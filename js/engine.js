@@ -676,15 +676,6 @@ function jingle(k) { if (!Snd.a || !Snd.on) return; const t = Snd.a.currentTime,
 function polyPts(P, ox, oy, seed, w, col, lw, al) { Pen.begin(seed, w); const a = []; for (let i = 0; i < P.length; i += 2) a.push(P[i] + ox + Pen.j() * .5, P[i + 1] + oy + Pen.j() * .5); Pen.S.push(a); Pen.draw(1, col || INK, lw || 2.2, al == null ? 1 : al); }
 
 // ---------- choices: words written into her sentence ----------
-function choose(list) {
-  const made = [], x0 = 70; let x = x0; // her "and i said..." stays on the page until you pick (see drawLines)
-  let r = Math.min(ROWS.length - 1, (S.row == null ? -1 : S.row) + 1); S.row = r; let y = ROWS[r];
-  for (const [s, fn] of list) {
-    const w = Hand.width(ctx, s, 23); if (made.length && x + w > PW - 12) { x = x0; r++; S.row = r; y = r < ROWS.length ? ROWS[r] : ROWS[ROWS.length - 1] + 32; }
-    const p = { s, x, y, w, t0: RT + made.length * .4, done: false, pick: () => { if (made.some(m => m.done)) return; p.done = true; p.chosen = RT; Snd.sfx('check'); made.forEach(m => m.done = true); fn(); } };
-    made.push(p); phrases.push(p); x += w + 46;
-  }
-}
 
 // ---------- the street draws itself: pencil ahead, ink when vi gets close ----------
 function item(x0, x1, draw, cover) { const it = { x0, x1, draw, born: null, cover }; items.push(it); return it; }
@@ -1539,7 +1530,6 @@ function banter(dt) {
 // anyone do anything. nobody has two verbs: tap any drawn thing to hop inside it and BE it (drag to move it, tap for its
 // trick), or drag on empty page to draw. the thing you're inside sparkles; each hop leaves a short glitter trail.
 const pgX = x => (x - cam) * Z, pgY = y => (y - GROUND) * Z + GY;
-const viSeen = () => { const v = vi(); return !!v && v.x > cam + 6 && v.x < cam + VIEWW - 6; };
 const wq = o => { const k = RT - (o.wig == null ? -9 : o.wig); return k < .5 ? Math.sin(k * 34) * (1 - k / .5) : 0; }; // a little wiggle after a poke
 const GLIT = ['#f8f6ff', ACC.pink, '#f8f6ff', ACC.lav, '#e4e1f0', ACC.cyan, '#f8f6ff', ACC.yel, '#f8f6ff'];
 // glitter gel pen: twinkling four-point stars and dust around whatever nobody is inside (drawn in the current transform; u = one page px)
@@ -1989,38 +1979,6 @@ function stepPad(dt) {
   for (const id in ptrs) { const q = ptrs[id]; if (q && q.ground && !q.drawing && !q.walk && state === 'play' && RT - q.t0 > .3) holdWalk(q); } // a press held still on the street // the inked knob follows the thumb closely and springs home when you let go
   const i = padIn(), m = Math.hypot(i.x, i.y), k = m > 1 ? 1 / m : 1, tx = i.x * k * (PAD.r - 7), ty = i.y * k * (PAD.r - 7), e = Math.min(1, dt * (PAD.id != null ? 28 : 11));
   PAD.kx += (tx - PAD.kx) * e; PAD.ky += (ty - PAD.ky) * e;
-}
-function drawPad() {
-  if (!S || state !== 'play') return;
-  const c = ctx, cx = PAD.x, cy = PAD.y, r = PAD.r, i = padIn(), on = PAD.id != null || Math.hypot(i.x, i.y) > PAD_DZ, v = vi();
-  const pk = clamp(on ? (RT - PAD.downT) / .12 : 1 - (RT - PAD.upT) / .35, 0, 1), dimmed = v && v.lock;
-  const al = dimmed ? .3 : .78 + .22 * pk, col = pk > .5 ? INK : '#b3aec4';
-  boil(on ? 'fx' : 'text');
-  fillCirc(cx, cy, r + 12, SOLID, .6); // the margin under it, so the street's lines don't run through the doodle
-  Pen.begin(6400, .9 + pk * .4).circ(cx, cy, r, r * .95); Pen.draw(1, col, 1.7 + pk * .5, al);
-  if (pk > .02) { Pen.begin(6401, .7).circ(cx + .8, cy - .6, r + 2.5, r * .95 + 2, .3, 2.2); Pen.draw(1, col, 1.1, al * .55 * pk); } // went over it twice when pressed
-  // the arrows: the one you're pushing gets scribbled in
-  const act = Math.abs(i.x) > PAD_DZ && Math.abs(i.x) >= Math.abs(i.y) * .8 ? (i.x > 0 ? 'r' : 'l') : i.y < -.5 ? 'u' : i.y > .45 ? 'd' : null;
-  const hint = S.chaseHintT && RT - S.chaseHintT < 7 ? .5 + .5 * Math.sin(RT * 6) : 0;
-  const AR = { r: [1, 0, 9.5], l: [-1, 0, 9.5], u: [0, -1, 8], d: [0, 1, 8] };
-  for (const key in AR) {
-    const [ux, uy, s] = AR[key], ax = cx + ux * (r + 9), ay = cy + uy * (r + 8), px = -uy, py = ux, hot = act === key, glow = (key === 'u' || key === 'd') ? hint : 0;
-    const P = [ax + ux * s * .6, ay + uy * s * .6, ax - ux * s * .5 + px * s * .62, ay - uy * s * .5 + py * s * .62, ax - ux * s * .5 - px * s * .62, ay - uy * s * .5 - py * s * .62];
-    if (hot) { fillPoly(P, ACC.pink, .35); Pen.begin(6410 + key.charCodeAt(0), .5).scribble(ax - ux * .5, ay - uy * .5, s * .45, 7); Pen.draw(1, ACC.pink, 1.3, .9); }
-    Pen.begin(6420 + key.charCodeAt(0), .45).poly(P, true); Pen.draw(1, hot || glow > .5 ? ACC.pink : col, 1.4, hot ? 1 : Math.max(al * .85, glow));
-  }
-  // the knob: a little inked blob that follows your thumb, with a pencil line back to the middle
-  const kx = cx + PAD.kx, ky = cy + PAD.ky, kr = 7 + pk * 1.5;
-  if (pk > .05 && Math.hypot(PAD.kx, PAD.ky) > 3) { Pen.begin(6430, .4).line(cx, cy, kx, ky, 0); Pen.draw(1, DIM, 1.1, .6 * pk); }
-  fillCirc(kx, ky, kr, SOLID, dimmed ? .3 : .9);
-  Pen.begin(6431, .5).scribble(kx, ky, kr * .8, 9); Pen.draw(1, ACC.pink, 1.3, (dimmed ? .2 : .6 + .4 * pk));
-  Pen.begin(6432, .6).circ(kx, ky, kr, kr * .92); Pen.draw(1, INK, 1.6, dimmed ? .3 : .85 + .15 * pk);
-  // her note beside it until you've used it: "walk" with a little arrow. later, while someone's after her: up/down
-  const used = S.padUsed != null ? clamp(1 - (RT - S.padUsed - 1.2) / 1.5, 0, 1) : 1, intro = S.introDone ? clamp((RT - S.introDone - .5) / 1.2, 0, 1) : 0;
-  const la = used * intro * (.6 + .15 * Math.sin(RT * 2.4)); boil('text');
-  const lx = cx + r + 24;
-  if (la > .01) { Hand.write(c, 'walk', lx, cy + 6, 19, null, { col: '#a7a2b8', seed: 6440, alpha: la }); Pen.begin(6441, .5).line(lx + 36, cy + 1, lx + 56, cy - 1, 0).line(lx + 56, cy - 1, lx + 49, cy - 6, 0).line(lx + 56, cy - 1, lx + 49, cy + 4, 0); Pen.draw(1, '#a7a2b8', 1.4, la); }
-  else if (hint > 0 || (S.chaseHintT && RT - S.chaseHintT < 7)) { const k = RT - S.chaseHintT, ha = clamp(Math.min(k * 2, 7 - k), 0, 1) * .9; Hand.write(c, 'up: jump   down: hide', lx, cy + 6, 17, null, { col: ACC.pink, seed: 6442, alpha: ha }); }
 }
 function camWant() {
   const v = vi(), h = NB && NB.in && NB.in.alive() && NB.in.camX ? NB.in : null;

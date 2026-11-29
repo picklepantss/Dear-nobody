@@ -125,4 +125,4 @@ Written for the lunch stop (`js/lunch.js`), and matched to the Finish Plan (`PLA
 
 Reused recorded lines at lunch: brad "ayy. MORTICIA." and "...did i fall asleep?", leo's reaction lines, jess's tap lines.
 
-**Removed in v42** (they came from the superseded mixtape/detention outline, and none were recorded): the two morning mixtape lines; at lunch "jess is at our table. the tape recorder is in my pocket. track twelve is still empty.", "recorder on the table. red light. track twelve.", "she laughed. i got it. on tape.", the tape playback "ha. ha. that was good.", "the fake one. louder. still fake.", "the recorder was off.", and the detention lines ("detention. three o'clock.", "for WHAT.", "and i'm calling your mother.", "get in line.", "that makes two calls. it is not even one.", "detention. for something nobody did."). vi's recorded "great. perfect. love that." is no longer used at lunch; its clip is untouched.
+Lines from the old mixtape and detention outline were removed in v42 (none were recorded).

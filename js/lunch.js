@@ -1,21 +1,21 @@
 'use strict';
-// v41: the day goes on. after the school gate the page turns to lunch, 12:04. (GUIDE.md, "v41" and "v42")
-// v42: matched to page 3 of the Finish Plan (PLAN.md): cafeteria chaos, then a hard cut toward the bathroom.
+// the day goes on. after the school gate the page turns to lunch, 12:04.
+// page 3 of the Finish Plan (PLAN.md): cafeteria chaos, then a hard cut toward the bathroom.
 // lunch is one stop: sit with jess, brad comes over for revenge, you answer it (or don't), vi gets the blame,
 // jess leaves first, vi follows her out, and everything goes silent. the bathroom itself is not built yet.
 // loaded last. it swaps STORY's methods (and a few IDLE habits) while lunch is on, and swaps them back when you start again.
-// new lines here have no recordings yet: they are written (and babbled). the list is in data/lines.md, "v41" and "v42".
+// new lines here have no recordings yet: they are written (and babbled). the list is in data/lines.md, "v41 and v42".
 
 const DAY = { ch: 'walk', m: {}, walkList: null };
 const WALK = Object.assign({}, STORY); // the morning, as story.js wrote it
 const IDLE_WALK = { jess: IDLE.jess, leo: IDLE.leo, brad: IDLE.brad };
 const DRAWFAR_WALK = drawFar, WORLD_WALK = WORLD;
 
-// the morning plays exactly as story.js wrote it. (v42 removed v41's mixtape setup: it came from the old outline.)
+// the morning plays exactly as story.js wrote it.
 const WALK41 = Object.assign({}, WALK);
 
 // ---------- the room ----------
-const CAF = { W: 1120, DOOR: 1068, LADY: 205, COUNTER: [112, 302], BT: [468, 540], BRAD: 556, KID: 452, TABLE: [800, 870], SEAT: 786, JESS: 884, LEO: 750, TRAY: 810, REC: 828, KET: 842, CEIL: GROUND - 170, TOP: GROUND - 33 };
+const CAF = { W: 1120, DOOR: 1068, LADY: 205, COUNTER: [112, 302], BT: [468, 540], BRAD: 556, KID: 452, TABLE: [800, 870], SEAT: 786, JESS: 884, LEO: 750, TRAY: 810, KET: 842, CEIL: GROUND - 170, TOP: GROUND - 33 };
 const KETC = '#e07a52'; // ketchup. not her red: that one is only for corrections.
 const sitY = a => GROUND - 12 * scaleOf(a); // on a stool, feet on the floor
 function seat(a, x, f) { a.x = x; a.goalX = null; a.sit = 'curb'; a.y = sitY(a); a.f = f; a.vx = 0; a.home = x; a.homeF = f; }

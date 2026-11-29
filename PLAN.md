@@ -1,33 +1,15 @@
 # Dear Nobody: The Finish Plan
 
-**This is the one official guide to the game.** It is musab's Finish Plan (Nov 17, 2026), copied here word for word from the PDF, with its Opening tab at the end. It replaces the two older plans (the Nov 11 Game Plan and the Creative Direction) and the "rest of the day" outline written on Nov 29 (mixtape, detention, skate spot), which is superseded.
+**This is the one official guide to the game.** It is musab's Finish Plan (Nov 17, 2026), copied here word for word from the PDF, with its Opening tab at the end. It replaces every older plan and outline.
+
+Dear Nobody stays dark: white ink on black paper, as built. The loud, bright doodle-comedy ideas belong to a separate future game, kept in [`IDEAS-FOR-LIGHTER-GAME.md`](IDEAS-FOR-LIGHTER-GAME.md). Don't build them here.
 
 - How the code is laid out, how to run it, how to change a line: [`GUIDE.md`](GUIDE.md).
-- Lessons from the earlier build sessions: [`DESIGN-NOTES.md`](DESIGN-NOTES.md). They are folded into this plan; where the two ever disagree, this plan wins.
 - Where the build differs from this plan today: [Plan vs build](#plan-vs-build), near the end.
 
 The plan says it itself: *this doc gets edited, never replaced. New ideas go to the parking list and wait for their page.*
 
 ---
-
-## Heart of the game
-
-In musab's words (Nov 29):
-
-> "An important thing that I want to be the heart of the game is those 90s high school drama comedy films and Disney movies and shows with that vibe, the aliveness, drama, comedy, exaggerated fun characters etc"
-
-So the heart is the 90s and 2000s high-school drama-comedy, on film and on TV: alive, dramatic, funny, with big exaggerated characters. Nobody writing back stays the secret heart underneath. The surface is a loud teen comedy, and the quiet scenes land harder because of it.
-
-### Proposals, not yet approved
-
-These are suggestions for bringing that energy in. **musab has not chosen among them. Do not build any of them until they are approved.**
-
-1. **Two or three bigger archetype characters.** For example a queen bee, a crush, a terrifying vice principal, a weird kid with a scheme. Today Brad is the only loud one.
-2. **One public event the whole school cares about,** like a dance, a talent show or an election, so Vi's Tuesday has something everyone is buzzing about.
-3. **Doodle fantasy cutaways as a signature.** The exaggerated doodle version of events, like Vi imagining Brad's funeral or her own triumphant slow clap. (The plan below keeps these to "a few daydream flashes"; this would expand them.)
-4. **Schemes that snowball in public.** A plan with steps that goes wrong in front of everyone. The wish loop is already a scheme engine.
-5. **Freeze-frame character intros.** A record scratch and Vi's label, like "brad. peaked in fourth grade."
-6. **Upbeat pop energy.** Music with comic timing, not only wistful.
 
 ---
 
@@ -548,7 +530,6 @@ Ideas that arrive mid-step go here and wait. They are looked at when their page 
 - The diary's cover as the title screen, seen only at the end (step 7)
 - A second play-through writes a different Tuesday (step 7)
 - The notebook platformer, as a daydream (after release)
-- From the Nov 29 outline (superseded): the mixtape and Jess's real laugh on tape as Vi's want, a detention stop, a skate spot. Parked, not planned.
 
 ---
 
@@ -839,5 +820,3 @@ Where the game in this repo (version 42, Nov 29) differs from the plan above. Th
 - **Systems marked "new" are not built.** The day's memory isn't saved (the browser only stores the mute setting), and pages aren't scene data on a shared engine: lunch swaps the morning's story code in and out (`js/lunch.js`).
 - **Night, Vi's room and the ending** (pages 4 and 5, her drawing of you, the constellations, "goodnight, nobody.") are not built.
 - **Voice.** About 295 clips exist for the morning. Lunch's lines are text only and babble until recorded, as the plan says (voice after the lines are frozen).
-
-The superseded Nov 29 outline also left these in the build until version 42 removed them: Vi's mixtape and tape recorder, Jess's "real laugh on tape" as the day's want, and the detention ending at lunch.
