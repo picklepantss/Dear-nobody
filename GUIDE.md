@@ -2,7 +2,9 @@
 
 A side-scrolling diary game about one Tuesday. Vi walks to school, then the page turns to lunch; the player is "Nobody", glitter ink that can hop into drawn things or draw on the page. Everything is one canvas, plain JavaScript, no build step, no libraries.
 
-Read this first, then open only the file you need. Design rules to follow are in `DESIGN-NOTES.md`.
+**What to build, and in what order, is decided in [`PLAN.md`](PLAN.md): the Finish Plan, the one official design guide.** This file only says how the code works. Its "Plan vs build" list says where the code differs from the plan. `DESIGN-NOTES.md` holds the lessons behind the plan; if they ever disagree, `PLAN.md` wins.
+
+Read this first, then open only the file you need.
 
 ## How to run
 
@@ -27,7 +29,7 @@ All scripts are classic `<script>` tags sharing one global scope, loaded in this
 | `js/expression.js` | ~115 | v37 expressiveness: mood faces, held poses, head tilts, bigger reactions, Jess's tell | how moods look |
 | `js/main.js` | ~140 | frame loop, title screen, ending, input wiring | title/ending, controls |
 | `js/look.js` | ~170 | v40 look pass: keyline, gaits, bodies, far town, sun, laptop cast page | the overall look |
-| `js/lunch.js` | ~330 | v41: the day goes on. the morning ends in a page turn to the cafeteria, the lunch stop, its room and light, the ending page | the lunch scene, or adding the next stop |
+| `js/lunch.js` | ~360 | v41/v42: the day goes on. the morning ends in a page turn to the cafeteria, the lunch stop, its room and light, the hard cut, the ending page | the lunch scene, or adding the next stop |
 | `data/lines.md` | | every scripted line found in the code, who says it, its audio file, whether it's recorded | checking or rewriting dialogue |
 
 ## Common jobs
@@ -37,9 +39,22 @@ All scripts are classic `<script>` tags sharing one global scope, loaded in this
 - **Tweak a character's look:** their `drawXxx2` function in `js/cast.js` (Vi is `drawVi`).
 - **Move a prop or a stop:** `js/street.js` for positions, `STOPS` in `js/story.js` for gates.
 
+## v42 (2026-11-29): lunch matched to the Finish Plan
+
+`PLAN.md` is now the official guide. The Nov 29 outline ("Dear Nobody Walk: the rest of the day": mixtape, detention, skate spot) is superseded, so v41's pieces of it are gone. Lunch now follows the plan's page 3: cafeteria chaos, then a hard cut toward the bathroom.
+
+- **No mixtape.** The two mixtape lines in the morning (story.js, x 2470) and the `fakeCheck` hook are removed. At lunch the tape recorder, "track twelve" and the playback are removed too.
+- **No detention.** `detention()` is now `blame()`: the lunch lady comes over, "you. the one in black." / "...me?" / "you know what." / "i genuinely did not know what." No detention, no call to Mom.
+- **Jess leaves first** (`jessGoes()`): "i'll be right back." She walks out the EXIT door and leaves her tray. Then the door glints and you walk Vi out after her.
+- **The hard cut** (`hardCut`, `renderCut`): no fade, music and room sound stop at once. A silent page with one door marked GIRLS and a flickering tube light, then "(to be continued.)". Tap after 2.5 seconds, or wait 7, and the list page follows. This is where the build stops: the bathroom scene itself is not built.
+- **The list** ends with "whatever the lunch lady thinks i did." and "(to be continued.)".
+- Both lunch paths (answer Brad, or let him dump his tray) reach the cut and the list, checked at phone (390×844) and laptop (1440×900) size with no console errors.
+- Changed and new lines are text only. They are listed in `data/lines.md`, "v42".
+- v41 backup: `archive/v41-split/`.
+
 ## v41 (2026-11-29): lunch, the first stop after the gate
 
-The story outline is the Claude Doc "Dear Nobody Walk: the rest of the day". This version builds its first new stop and nothing else.
+*Superseded in part by v42: the mixtape, the tape recorder and the detention ending below are removed.* The story outline was the Claude Doc "Dear Nobody Walk: the rest of the day" (now superseded by `PLAN.md`). This version built its first new stop and nothing else.
 
 - **The want.** In the morning (story.js, x 2470) Vi says she's making Jess a mixtape for Saturday and track twelve has to be Jess laughing, a real one. After that, Jess's first laugh gets a pencil "(fake.)".
 - **The page turn.** The morning no longer ends on the list page. `finish()` is wrapped in `js/lunch.js`: the first time it's called, the page turns to lunch (`startLunch`). The list page comes after lunch, with the morning's items and lunch's together.

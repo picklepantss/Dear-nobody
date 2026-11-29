@@ -1,6 +1,8 @@
 # Design notes: lessons from earlier sessions
 
-musab's notes from the earlier Fable sessions (shared 2026-11-28). Follow these when building more of the game. "Status" says how far the current build (v37) gets.
+> **The official guide is [`PLAN.md`](PLAN.md)** (the Finish Plan). These notes are the lessons it grew from and are folded into it. Where the two disagree, `PLAN.md` wins. For example, the plan's controls are "point at the ground and she walks there", with pointing vs a thumb pad still to be settled by playing; the "one controller" note below describes what the build does today. Its "Plan vs build" list tracks the gaps.
+
+musab's notes from the earlier Fable sessions (shared 2026-11-28). "Status" says how far the build got at v37 (lunch was added in v41/v42).
 
 ## Story and structure
 

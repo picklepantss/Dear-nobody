@@ -113,10 +113,7 @@ const STORY = {
     [BRADX - 160, () => { const b = A.brad; if (b && !b.born) b.born = RT; if (b && out(b) && !busy(b) && b.x > vi().x) { chat('brad', HECKLE[0]); anim(b, 'o', 1); b.heckT = RT; b.heckN = 1; } freshRows(); held(() => narrate('brad. at the bus stop. the guy who calls me "morticia." every. single. day.', { maxX: SCHOOL - 120, at: AT_BRAD })); then(() => STORY.wishOpen('bus')); }, { late: 600 }],
     // v17: small thoughts for the quiet stretches. nothing depends on them.
     [1505, () => narrate('mrs. kowalski waves at the school bus every morning. her kids are like forty.', { maxX: 1640 })],
-    [2470, () => { const jf = () => !!(A.jess && A.jess.follow); narrate('jess is being weird. jess is always weird. this is a different weird.', { if: jf, maxX: 2700 });
-      // v41: vi's want for the day. the tape recorder pays off at lunch (js/lunch.js). not recorded yet.
-      narrate("i'm making her a mixtape. for saturday. eleven songs done.", { if: jf, maxX: 3300 });
-      narrate("track twelve is jess laughing. a real one. she's been fake-laughing all week.", { if: jf, maxX: 3600 }); then(() => { mem('tape'); }); }],
+    [2470, () => { const jf = () => !!(A.jess && A.jess.follow); narrate('jess is being weird. jess is always weird. this is a different weird.', { if: jf, maxX: 2700 }); }], // v42: v41's mixtape lines removed (old outline)
     [2980, () => narrate("leo has been learning one trick since june. he says it's a kickflip. it's a fall.", { if: () => !!S.leoIn, maxX: 3220 })],
     [4000, () => narrate("the bus smells like a wet glove. even in june. that's why we walk.", { maxX: 4300 })],
     // the walk to the gate: if they never sat on the curb, the same little moment happens on the way in

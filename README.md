@@ -20,5 +20,6 @@ Controls: tap to walk, double-tap to run, hold to follow.
 
 - `index.html`, `js/`, `data/`: the game. `GUIDE.md` says what lives in which file and how to change lines.
 - `vo3/`: recorded voice clips the game plays, named by a hash of each line.
-- `DESIGN-NOTES.md`: design rules and lessons learned.
-- `archive/`: earlier versions (v36 to v40) kept as backups.
+- `PLAN.md`: **the Finish Plan, the official design guide.** What the game is, what gets built and in what order, and where the build differs from it today.
+- `DESIGN-NOTES.md`: lessons learned, folded into the plan.
+- `archive/`: earlier versions (v36 to v41) kept as backups.
