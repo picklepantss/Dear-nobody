@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+._*
+*.swp
+*~
+.vscode/
+.idea/
+.env
+.env.*
+vo2/
+art-review/
