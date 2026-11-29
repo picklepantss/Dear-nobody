@@ -43,6 +43,7 @@ All scripts are classic `<script>` tags that share one global scope, loaded in t
 - **Stops are gates.** Vi stops at Jess, Mrs. Kowalski, the puddle and the bus until that stop's goal is done (`done()` in `STOPS`), or until its `patience` runs out and you tap again.
 - **Lunch swaps the story.** `startLunch` in `js/lunch.js` copies the `LUNCH` methods over `STORY` and swaps habits, the room and the far background. `startGame` puts the morning back.
 - **The lunch ending** is `blame()`, then `jessGoes()`, then `end()`. `finish()` then shows the silent hard cut (`hardCut`, `renderCut`) before the list page. The bathroom itself isn't built.
+- **Which Vi:** `VI_LOOK` in `js/cast.js`. The default `'old'` is the round Vi with the pink clip and the heart (drawn by `drawChar2` and `HEADS.vi`), musab's pick on Nov 29. `'new'` is the tall Vi with the stripe (`drawVi`). Add `#vi-new` to the URL to see the tall one. `CHALKW` sets how thick people's chalk outlines are.
 - **Controls today:** tap the street to walk, double-tap to run, press and hold to have her follow your finger. Arrow keys and space work for testing.
 - **Voice:** only clips listed in `VO_DUR` are loaded, from `vo3/`. Some clips match lines that are put together while playing, so don't delete a clip because you can't find its words in the code.
 - **Lessons from earlier builds** (all are in `PLAN.md` too): one clock and one line at a time; your finger always wins; nothing runs on a hidden timer; record voice only after the writing is final; finish one slice completely before building the next.
