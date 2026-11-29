@@ -1,29 +1,26 @@
 'use strict';
-// v41: the day goes on. after the school gate the page turns to lunch, 12:04. (GUIDE.md, "v41")
-// the story outline: vi wants one thing today, a real jess laugh on tape for track twelve of the mixtape.
-// lunch is one stop: sit with jess, brad comes over for revenge, you answer it (or don't), and vi gets detention anyway.
+// the day goes on. after the school gate the page turns to lunch, 12:04.
+// page 3 of the Finish Plan (PLAN.md): cafeteria chaos, then a hard cut toward the bathroom.
+// lunch is one stop: sit with jess, brad comes over for revenge, you answer it (or don't), vi gets the blame,
+// jess leaves first, vi follows her out, and everything goes silent. the bathroom itself is not built yet.
 // loaded last. it swaps STORY's methods (and a few IDLE habits) while lunch is on, and swaps them back when you start again.
-// new lines here have no recordings yet: they are written (and babbled). the list is in data/lines.md, "v41".
+// new lines here have no recordings yet: they are written (and babbled). the list is in data/lines.md, "v41 and v42".
 
 const DAY = { ch: 'walk', m: {}, walkList: null };
 const WALK = Object.assign({}, STORY); // the morning, as story.js wrote it
 const IDLE_WALK = { jess: IDLE.jess, leo: IDLE.leo, brad: IDLE.brad };
 const DRAWFAR_WALK = drawFar, WORLD_WALK = WORLD;
 
-// ---------- the morning: two small things for the day's thread ----------
-// she says why she has a tape recorder (story.js, x 2470). after that, the first jess laugh gets a pencil note.
-function fakeCheck() { const j = A.jess; if (j && has('tape') && j.anim === 'laugh' && out(j) && once('fake1')) note(j, '(fake.)', { dur: 3 }); }
-const WALK41 = Object.assign({}, WALK, { update(dt) { WALK.update.call(STORY, dt); fakeCheck(); } });
-Object.assign(STORY, WALK41);
+// the morning plays exactly as story.js wrote it.
+const WALK41 = Object.assign({}, WALK);
 
 // ---------- the room ----------
-const CAF = { W: 1120, DOOR: 1068, LADY: 205, COUNTER: [112, 302], BT: [468, 540], BRAD: 556, KID: 452, TABLE: [800, 870], SEAT: 786, JESS: 884, LEO: 750, TRAY: 810, REC: 828, KET: 842, CEIL: GROUND - 170, TOP: GROUND - 33 };
+const CAF = { W: 1120, DOOR: 1068, LADY: 205, COUNTER: [112, 302], BT: [468, 540], BRAD: 556, KID: 452, TABLE: [800, 870], SEAT: 786, JESS: 884, LEO: 750, TRAY: 810, KET: 842, CEIL: GROUND - 170, TOP: GROUND - 33 };
 const KETC = '#e07a52'; // ketchup. not her red: that one is only for corrections.
 const sitY = a => GROUND - 12 * scaleOf(a); // on a stool, feet on the floor
 function seat(a, x, f) { a.x = x; a.goalX = null; a.sit = 'curb'; a.y = sitY(a); a.f = f; a.vx = 0; a.home = x; a.homeF = f; }
 function unseat(a) { if (!a.sit) return; a.sit = null; a.y = GROUND; }
 const KET = { kind: 'ketchup', name: 'the ketchup', x: CAF.KET, y: CAF.TOP, wig: -9, n: 0, st: {} };
-const REC = { kind: 'recorder', name: 'the tape recorder', x: CAF.REC, y: CAF.TOP };
 
 function startLunch(direct) {
   const o = S || { mem: new Set() }, W0 = o.wishes || {};
@@ -43,15 +40,41 @@ function startLunch(direct) {
 }
 const _startGame = startGame;
 startGame = function () {
-  DAY.ch = 'walk'; DAY.walkList = null; Object.assign(STORY, WALK41); Object.assign(IDLE, IDLE_WALK); drawFar = DRAWFAR_WALK; WORLD = WORLD_WALK;
+  DAY.ch = 'walk'; DAY.walkList = null; DAY.cutDone = 0; Object.assign(STORY, WALK41); Object.assign(IDLE, IDLE_WALK); drawFar = DRAWFAR_WALK; WORLD = WORLD_WALK;
   _startGame();
   if (/lunch/.test(location.hash)) startLunch(true); // #lunch: straight to lunch (for testing, or for playing it again)
 };
 const _finish = finish;
 finish = function (list) {
   if (DAY.ch === 'walk') { DAY.walkList = list; startLunch(false); return; } // the morning doesn't end the day any more
+  if (DAY.ch === 'lunch' && !DAY.cutDone) { hardCut(list); return; } // v42: the loudest scene runs straight into the quietest
   _finish(list);
 };
+
+// ---------- v42: the hard cut. sound out, one door, one flickering light. ----------
+// page 3 of the plan: "a hard cut to the bathroom, no sound". the bathroom scene itself is not built yet, so this is
+// where the build stops: a silent page with the door jess went through, then the list.
+function hardCut(list) {
+  DAY.cutList = list; DAY.cutT = RT; DAY.cutDone = 1; state = 'cut';
+  voStop(); Music.set(null); ambLevel(0); turn = null; // no fade. a cut.
+}
+function endCut() { if (state !== 'cut') return; state = 'end'; _finish(DAY.cutList); }
+const _render = render;
+render = function () { if (state === 'cut') return renderCut(); _render(); };
+function renderCut() {
+  screenPaper(); centered(440, 720); const el = RT - DAY.cutT; boil('env');
+  const on = !(Math.sin(RT * 23) > .55 && Math.sin(RT * 3.1) > .2); // the light that never quite works
+  if (on) { const g = ctx.createRadialGradient(0, -170, 4, 0, -60, 230); g.addColorStop(0, 'rgba(225,235,255,.10)'); g.addColorStop(1, 'rgba(225,235,255,0)'); ctx.fillStyle = g; ctx.fillRect(-220, -220, 440, 420); }
+  Pen.begin(9301, .3).line(-26, -184, -26, -176, 0).line(26, -184, 26, -176, 0).rect(-30, -176, 60, 5); Pen.draw(1, on ? '#8e93a8' : CAFDIM, 1.4, .95);
+  Pen.begin(9302, .6).rect(-48, -96, 96, 190).line(-40, -88, -40, 86, 0); Pen.draw(clamp(el / .4, 0, 1), CAFINK, 1.7);
+  Pen.begin(9303, .3).circ(32, 4, 4, 4); Pen.draw(clamp(el / .4, 0, 1), CAFINK, 1.4);
+  Pen.begin(9304, .5).line(-200, 94, 200, 95, 2); Pen.draw(1, CAFDIM, 1.3, .9);
+  boil('text'); Hand.write(ctx, 'GIRLS', 0, -110, 16, null, { align: 'center', face: FACE.scrawl, col: CAFDIM, seed: 9305 });
+  if (el > 2.2) Hand.write(ctx, '(to be continued.)', 0, 170, 20, Math.floor((el - 2.2) * 30), { align: 'center', col: DIM, seed: 9306 });
+  if (el > 7) endCut();
+}
+cvs.addEventListener('pointerdown', () => { if (state === 'cut' && RT - DAY.cutT > 2.5) endCut(); });
+addEventListener('keydown', e => { if (state === 'cut' && (e.code === 'Space' || e.code === 'Enter') && RT - DAY.cutT > 2.5) endCut(); });
 // heart on brad at lunch: there is exactly one person in this room he could fall for
 const _lovables = lovables;
 lovables = function (e) { if (DAY.ch === 'lunch' && e && e.id === 'brad' && A.lady && present(A.lady)) return [A.lady]; return _lovables(e); };
@@ -124,11 +147,11 @@ const LUNCH = {
     A.brad = P('brad', CAF.BRAD, { z: 1 }); seat(A.brad, CAF.BRAD, -1);
     A.lady = P('lady', CAF.LADY, { z: .5, f: 1 }); A.lady.home = CAF.LADY; A.lady.back = true;
     A.kid = P('kid', CAF.KID, { z: .8, look: 'x', faint: true }); seat(A.kid, CAF.KID, 1);
-    S.trayHeld = 1; S.rec = 0;
+    S.trayHeld = 1;
     A.vi.tapX = 120;
     wait(.9); narrate('lunch. 12:04.', { big: 1, keep: 1 }); wait(.4);
     then(() => note(A.lady, '(the cafeteria. where food goes to be misunderstood.)', { x: 206, y: CAF.CEIL + 14, dur: 6 }));
-    narrate('jess is at our table. the tape recorder is in my pocket. track twelve is still empty.');
+    narrate('jess is at our table. brad is at his.');
   },
   ltrig: [
     [100, () => { say('lady', "tuesday. it's the brown one."); say('vi', 'what is it.'); say('lady', 'brown.'); }],
@@ -152,8 +175,6 @@ const LUNCH = {
     if (Snd.a && Snd.on) { Snd.noise(.12, .05, 1200, 1); Snd.tone(220, .06, 'triangle', .03); }
     if (S.seatT) return; S.seatT = RT; mem('lunch_sat');
     wait(.6);
-    then(() => { S.rec = RT; if (Snd.a && Snd.on) Snd.tone(1300, .05, 'square', .02); note(REC, '(record.)', { x: REC.x, y: REC.y - 16, dur: 2.6 }); });
-    narrate('recorder on the table. red light. track twelve.');
     say('leo', "the brown one is good if you don't think about it.");
     say('vi', "i don't think about anything. it's a lifestyle.");
     then(() => { const j = A.jess; if (j) { anim(j, 'laugh', 1); note(j, '(fake.)', { dur: 3 }); } });
@@ -166,7 +187,6 @@ const LUNCH = {
     const b = A.brad; if (!b || S.bradWalk) return; S.bradWalk = RT; unseat(b); b.tray = 1; b.speed = 14; b.goalX = CAF.SEAT - 104; S.camFocus = { x: b.x + 60, until: RT + 3.2 };
     b.then = () => { if (!S.bradWalk || (S.wish && S.wish.done)) return; anim(b, 'laugh', 1.2); chat('brad', 'ayy. MORTICIA.'); later(4.5, () => { if (!S.bradWalk || (S.wish && S.wish.done)) return; b.goalX = CAF.SEAT - 64; b.speed = 10; b.then = () => this.dump(); }); };
     this.wishOpen('lunch');
-    then(() => { S.rec = 0; if (Snd.a && Snd.on) Snd.tone(700, .05, 'square', .02); note(REC, '(stop. save tape. he is not worth tape.)', { x: REC.x, y: REC.y - 16, dur: 3.6 }); });
     narrate('and here comes brad. with a tray. and a reason.');
   },
   answered(how) { // you got there first
@@ -189,42 +209,38 @@ const LUNCH = {
     then(() => { const j = A.jess; if (j) { anim(j, 'laugh', 3.2); later(3.3, () => anim(j, 'laugh', 2)); (S.pops = S.pops || []).push({ s: 'SNRK.', x: j.x, y: j.y - charH(j) - 26, t0: RT + .4, size: 22, col: ACC.cyan }); closeup(j, 2.6); } if (A.leo) anim(A.leo, 'laugh', 2.4); });
     say('jess', "i'm sorry. i'm SO sorry. your FACE.");
     narrate('she laughed. a real one. the big one, with the snort.');
-    wait(.8); then(() => note(REC, '(off.)', { x: REC.x, y: REC.y - 16, dur: 3.4 }));
-    narrate('the recorder was off.');
     then(() => { if (A.brad) { A.brad.goalX = null; } });
-    wait(1); then(() => this.detention());
+    wait(1); then(() => this.blame());
   },
-  laughBeat() { // after an answer: jess laughs, vi hits record in time, and then she plays it back
+  laughBeat() { // after an answer: jess laughs. it's the one with the gap in it.
     wait(.6);
-    then(() => { const j = A.jess; S.rec = RT; if (Snd.a && Snd.on) Snd.tone(1300, .05, 'square', .02); if (j) anim(j, 'laugh', 1.8); });
+    then(() => { const j = A.jess; if (j) { anim(j, 'laugh', 1.8); note(j, '(fake.)', { dur: 3 }); } });
     say('jess', 'HA. okay. that was good.');
-    narrate('she laughed. i got it. on tape.');
-    wait(.6); then(() => { S.rec = 0; S.play = RT; note(REC, '(rewind. play.)', { x: REC.x, y: REC.y - 16, dur: 2.4 }); if (Snd.a && Snd.on) Snd.noise(.6, .03, 3000, 2); });
-    wait(1.6); then(() => floatSay('ha. ha. that was good.', REC.x, REC.y - 30, 2.4));
-    wait(2.2);
-    narrate('the fake one. louder. still fake.');
-    then(() => { S.play = 0; });
-    wait(1); then(() => this.detention());
+    narrate('she laughed. the one with the gap.');
+    wait(1); then(() => this.blame());
   },
   ladyCome() { // she saw it. she always sees it. she comes out from behind the counter.
     const k = A.lady; if (!k || S.ladyGo) return; S.ladyGo = RT; k.back = false; k.stay = 1; k.goalX = CAF.LEO - 50; k.speed = 64; k.then = () => { k.f = 1; S.ladyHere = RT; };
   },
-  detention() { // whatever happened, it was vi
-    const k = A.lady; if (!k || S.detT) return; S.detT = RT;
-    then(() => { this.ladyCome(); S.detT = RT; });
-    until(() => !!S.ladyHere || RT - S.detT > 12);
+  blame() { // whatever happened, it was vi. the whole room saw, so the lunch lady saw. (v42: no detention any more)
+    const k = A.lady; if (!k || S.blameT) return; S.blameT = RT;
+    then(() => { this.ladyCome(); S.blameT = RT; });
+    until(() => !!S.ladyHere || RT - S.blameT > 12);
     say('lady', 'you. the one in black.');
     say('vi', '...me?');
-    say('lady', "detention. three o'clock.");
-    say('vi', 'for WHAT.');
     say('lady', 'you know what.');
     narrate('i genuinely did not know what.');
-    say('lady', "and i'm calling your mother.");
-    if (DAY.m.called) { say('vi', 'get in line.'); narrate('that makes two calls. it is not even one.'); }
-    else say('vi', 'great. perfect. love that.');
-    then(() => { mem('lunch_det'); ev('call', k, "called vi's mom. again", null); k.stay = 0; k.goalX = k.home; k.speed = 55; k.then = () => { k.back = true; }; S.lunchOver = RT; S.ban = null; });
-    narrate('detention. for something nobody did.');
-    then(() => { const v = vi(); if (v && v.sit) { unseat(v); v.f = 1; } glint({ x: CAF.DOOR - 22, y: GROUND - 64, w: 44, h: 64, life: 900, done: () => S.done }); note(vi(), '(detention. 3 p.m.)', { dur: 5 }); });
+    then(() => { mem('lunch_blamed'); k.stay = 0; k.goalX = k.home; k.speed = 55; k.then = () => { k.back = true; }; });
+    wait(1.2);
+    then(() => this.jessGoes());
+  },
+  jessGoes() { // jess gets up first. she leaves her tray. that's the cut toward the bathroom (page 3, part two: not built yet)
+    const j = A.jess;
+    if (j) then(() => { unseat(j); j.home = null; j.f = 1; j.goalX = CAF.DOOR; j.speed = 52; j.then = () => { j.back = true; S.jessOut = RT; if (Snd.a && Snd.on) Snd.noise(.3, .03, 500, .8); }; });
+    say('jess', "i'll be right back.");
+    until(() => !!S.jessOut || !A.jess || RT - S.blameT > 20);
+    narrate('she left her tray. she never leaves her tray.');
+    then(() => { S.lunchOver = RT; S.ban = null; const v = vi(); if (v && v.sit) { unseat(v); v.f = 1; } glint({ x: CAF.DOOR - 22, y: GROUND - 64, w: 44, h: 64, life: 900, done: () => S.done }); });
   },
   end() { // out the doors. jess stays at the table. (her face drops when vi's back is turned. that's js/engine.js secrets())
     const v = vi(); if (S.done) return; S.done = 1; v.lock = true; walkTo(v, CAF.DOOR); v.speed = 46;
@@ -270,11 +286,11 @@ function lunchList() {
   const L = { wet: 'the ketchup. all of it.', smitten: "brad and the lunch lady. i don't want to talk about it.", erase: 'brad disappearing. indoors this time.', sleep: 'brad. asleep. holding a tray.', fall: 'brad. horizontal. in the cafeteria.', hit: 'whatever hit brad.', startle: 'brad screaming in the cafeteria.', dump: 'the tray. on me. (that one was brad.)' };
   if (L[h]) add.push(L[h]);
   for (const id of ['jess', 'leo', 'lady', 'vi']) if (has('ketchup_' + id) && !(id === 'brad')) add.push(id === 'vi' ? 'the ketchup on me.' : id === 'lady' ? 'the ketchup on the lunch lady.' : 'the ketchup on ' + id + '.');
-  add.push('detention.');
+  if (has('lunch_blamed')) add.push('whatever the lunch lady thinks i did.');
   const all = old.slice(-5).concat(add).slice(0, 9);
   const out = all.map((s, i) => (i + 1) + '. ' + s);
   out.push((all.length + 1) + '. ________');
-  out.push('(to be continued: detention, 3 p.m.)');
+  out.push('(to be continued.)');
   return out;
 }
 
@@ -343,13 +359,10 @@ function drawTray(x, y, rot, al) { // a cafeteria tray, side on: a long flat box
 }
 function drawCafFront() {
   const v = vi(), T0 = CAF.TOP;
-  // what's on our table: vi's tray, jess's tray, the ketchup, the tape recorder
+  // what's on our table: vi's tray, jess's tray, the ketchup
   if (S.trayDown) drawTray(CAF.TRAY, T0 - 1, 0, 1); drawTray(CAF.JESS - 24, T0 - 1, 0, 1);
   if (!KET.gone) { const c = ctx, k = RT - KET.wig, wg = k < .5 ? Math.sin(k * 34) * (1 - k / .5) * .2 : 0; c.save(); c.translate(KET.x, KET.y); c.rotate(wg); boil('char');
     const p = [-3.5, 0, 3.5, 0, 4, -10, 2, -13, 1, -16, -1, -16, -2, -13, -4, -10]; fillPoly(p, CAFFILL); colorIn(p, KETC, .55, 4711, 2.2); Pen.begin(4710, .3).poly(p, true); Pen.draw(1, KETC, 1.4, 1); c.restore(); }
-  { const x = REC.x, y = REC.y - 1, c = ctx; boil('char'); fillPoly([x - 7, y, x + 7, y, x + 7, y - 8, x - 7, y - 8], CAFFILL); Pen.begin(4720, .25).rect(x - 7, y - 8, 14, 8).circ(x - 3, y - 4, 2, 2).circ(x + 3, y - 4, 2, 2); Pen.draw(1, INK, 1.2, 1);
-    if (S.rec && Math.sin(RT * 5) > -.3) fillCirc(x + 5.5, y - 9.5, 1.3, RED, 1);
-    if (S.play) { const g = RT * 6; Pen.begin(4721, .2).line(x - 3, y - 4, x - 3 + Math.cos(g) * 2, y - 4 + Math.sin(g) * 2, 0).line(x + 3, y - 4, x + 3 + Math.cos(g) * 2, y - 4 + Math.sin(g) * 2, 0); Pen.draw(1, INK, 1, 1); } }
   // trays in hands
   if (S.trayHeld && v && !v.sit) { const s = scaleOf(v); drawTray(v.x + v.f * 9 * s, v.y - (v.hy || 0) - 28 * s, 0, 1); }
   const b = A.brad; if (b && b.tray && out(b)) { const s = scaleOf(b); drawTray(b.x + b.f * 12 * s, b.y - (b.hy || 0) - 30 * s, Math.sin(RT * 2) * .03, 1); }

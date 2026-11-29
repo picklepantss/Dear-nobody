@@ -56,7 +56,6 @@ const LOOK = {
   xtall:{ leg: 27, tor: 23, head: 10, sh: 7.5, hip: 7, hair: 'plain', top: 'hoodie' },
   lady: { leg: 24, tor: 25, head: 10, sh: 8, hip: 10, hair: 'net', top: 'cardi' }
 };
-const NAME = { vi: 'vi', jess: 'jess', leo: 'leo', dana: 'dana', theo: 'theo', mom: 'mom', cat: 'socks' };
 const tinyK = a => { const k = a.animT / a.animDur; return k < .1 ? lerp(1, .6, k / .1) : k > .86 ? lerp(.6, 1, (k - .86) / .14) : .6; };
 const lookOf = a => LOOK[a.look || a.id] || LOOK.x;
 function scaleOf(a) { return depth(a.y) * CH * (a.scale || 1) * (a.anim === 'tiny' ? tinyK(a) : 1); }
@@ -266,10 +265,6 @@ function drawCat(a) {
 }
 
 // ---------- things you can hold ----------
-const ITEMS = {
-  toast: { name: 'toast', food: 1 }, keys: { name: 'keys' }, shoe: { name: "theo's shoe" }, dino: { name: 'tiny dinosaur' },
-  fry: { name: 'a fry', food: 1 }, roll: { name: 'the last roll', food: 1 }, bean: { name: 'a green bean', food: 1 }
-};
 function drawItem(k, x, y, al) {
   const c = ctx; boil('char'); Pen.begin(strHash(k), .35);
   if (k === 'toast') { fillPoly([x - 4, y + 3, x - 4, y - 3, x - 2, y - 5, x + 2, y - 5, x + 4, y - 3, x + 4, y + 3], PAPER, al); Pen.poly([x - 4, y + 3, x - 4, y - 3, x - 2, y - 5, x + 2, y - 5, x + 4, y - 3, x + 4, y + 3], true).line(x - 2, y - 1, x + 2, y + 1, 0); Pen.draw(1, INK, 1.4, al); }
@@ -281,41 +276,3 @@ function drawItem(k, x, y, al) {
   else if (k === 'bean') { Pen.circ(x, y + 3, 4, 3, Math.PI * 1.1, Math.PI * 1.9); Pen.draw(1, INK, 1.8, al); }
 }
 
-// ---------- speech bubbles, drawn last so they sit on top ----------
-function drawBubbles() {
-  const placed = [], list = Object.values(sc.A).filter(a => a.bubble).sort((p, q) => p.bubble.t0 - q.bubble.t0);
-  boil('text');
-  for (const a of list) {
-    const b = a.bubble, sz = b.sz, lh = sz + 2, lw = Math.max(...b.lines.map(l => Hand.width(ctx, l, sz))), w = lw + 20, h = b.lines.length * lh + 13;
-    const ax = a.x, ay = a.y - a.hop - charH(a) - 5;
-    let x = clamp(ax - w / 2, 50, PW - 6 - w), y = ay - 12 - h;
-    for (let it = 0; it < 6; it++) { const hit = placed.find(p => x < p.x + p.w && x + w > p.x && y < p.y + p.h + 4 && y + h + 4 > p.y); if (!hit) break; y = hit.y - h - 6; }
-    y = Math.max(ROOM_T - 6, y); placed.push({ x, y, w, h });
-    const age = RT - b.t0, fade = clamp((b.dur - age) / .35, 0, 1), al = clamp(age / .12, 0, 1) * fade * (a.faint ? .7 : 1);
-    const box = [x, y + 3, x + 3, y, x + w - 3, y, x + w, y + 3, x + w, y + h - 3, x + w - 3, y + h, x, y + h];
-    const tx = clamp(ax, x + 12, x + w - 12), tail = [tx - 6, y + h - 1, tx + 1 + (ax - tx) * .3, ay - 2, tx + 5, y + h - 1];
-    fillPoly(box, PAPER, al * .94); fillPoly(tail, PAPER, al * .94);
-    Pen.begin(a.seed + 300, .55).poly([tx + 5, y + h, x + w - 3, y + h, x + w, y + h - 3, x + w, y + 3, x + w - 3, y, x + 3, y, x, y + 3, x, y + h - 3, x + 3, y + h, tx - 6, y + h]).poly(tail);
-    Pen.draw(1, a.faint ? DIM : INK, 1.6, al);
-    const acc = lookOf(a).acc; if (acc && !a.faint) fillCirc(x + w - 7, y + 7, 2.2, ACC[acc], al);
-    let n = age * 36;
-    b.lines.forEach((l, i) => { if (n > 0) Hand.write(ctx, l, x + 10, y + sz + 3 + i * lh, sz, Math.floor(n), { col: a.faint ? DIM : INK, alpha: al, seed: a.seed + i * 13 + strHash(b.s) % 97, wob: .7 }); n -= l.length; });
-  }
-}
-
-// ---------- little effects ----------
-function drawFx() {
-  boil('fx');
-  for (const p of fx) {
-    if (p.t < 0) continue;
-    const k = p.t / p.max;
-    if (p.kind === 'txt') Hand.write(ctx, p.s, p.x, p.y - k * 18, 22, null, { align: 'center', alpha: 1 - k * k, col: p.col, seed: 9 });
-    else if (p.kind === 'heart') { Pen.begin(77, .4).heart(p.x, p.y - k * 26, 6 + k * 3); Pen.draw(1, ACC.pink, 2, 1 - k * k); }
-    else if (p.kind === 'scrib') { Pen.begin(78, 1.2).scribble(p.x, p.y, 10, 14); Pen.draw(1, RED, 1.7, 1 - k); }
-    else if (p.kind === 'note') { Hand.write(ctx, p.s || '♪', p.x + Math.sin(p.t * 3) * 6, p.y - k * 40, 20, null, { alpha: 1 - k, col: ACC.pink, seed: 3 }); }
-    else if (p.kind === 'fly') { const x = lerp(p.x0, p.x1, k), y = lerp(p.y0, p.y1, k) - Math.sin(k * Math.PI) * 50, g = p.t * 14; Pen.begin(79, .2).line(x - Math.cos(g) * 4, y - Math.sin(g) * 4, x + Math.cos(g) * 4, y + Math.sin(g) * 4, 0); Pen.draw(1, p.col || ACC.yel, 2.2); }
-    else if (p.kind === 'drop') { Pen.begin(80, .3).circ(p.x + p.dx * k * 30, p.y - Math.sin(k * Math.PI) * 18 + k * 10, 1.6); Pen.draw(1, ACC.cyan, 1.4, 1 - k); }
-  }
-}
-function fly(x0, y0, x1, y1, col, dur) { fx.push({ kind: 'fly', x0, y0, x1, y1, col, t: 0, max: dur || .55 }); }
-function notes(x, y, n) { for (let i = 0; i < (n || 3); i++) fx.push({ kind: 'note', x: x + i * 9 - 9, y, s: i % 2 ? '♫' : '♪', t: -i * .45, max: 2.2 }); }

@@ -76,16 +76,14 @@ Generated from the code (lines built at runtime from variables are not listed). 
 | street.js | brad | you've GOT to be kidding me. | v1co2a7u | yes |
 | street.js | kow (float) | you getting on or what? | v8pbjov | no |
 
-## v41: new lines, not recorded yet
+## v41 and v42: lunch lines, not recorded yet
 
-Written for the morning setup and the lunch stop (`js/story.js`, `js/lunch.js`). They show as handwriting and babble until recorded. Record them once the writing is final; then add each clip's duration to `voice-durations.js`. Lines marked "varies" are said only on one path.
+Written for the lunch stop (`js/lunch.js`), and matched to the Finish Plan (`PLAN.md`) in v42. They show as handwriting and babble until recorded. Record them once the writing is final; then add each clip's duration to `voice-durations.js`. Lines marked "varies" are said only on one path.
 
 | where | who | line | when |
 |---|---|---|---|
-| story.js | vi (narration) | i'm making her a mixtape. for saturday. eleven songs done. | morning, after "a different weird" |
-| story.js | vi (narration) | track twelve is jess laughing. a real one. she's been fake-laughing all week. | morning |
 | lunch.js | vi (narration) | lunch. 12:04. | lunch opens |
-| lunch.js | vi (narration) | jess is at our table. the tape recorder is in my pocket. track twelve is still empty. | lunch opens |
+| lunch.js | vi (narration) | jess is at our table. brad is at his. | lunch opens (v42) |
 | lunch.js | lady | tuesday. it's the brown one. | the counter |
 | lunch.js | vi | what is it. | the counter |
 | lunch.js | lady | brown. | the counter |
@@ -98,7 +96,6 @@ Written for the morning setup and the lunch stop (`js/story.js`, `js/lunch.js`).
 | lunch.js | brad | i had to WALK, morticia. i had to walk. | varies: missed the bus |
 | lunch.js | brad | thanks for the comb. it doesn't make us friends. | varies: comb given back |
 | lunch.js | brad | i didn't scream this morning. that was a car. | varies: startle |
-| lunch.js | vi (narration) | recorder on the table. red light. track twelve. | sits down |
 | lunch.js | leo | the brown one is good if you don't think about it. | table |
 | lunch.js | vi | i don't think about anything. it's a lifestyle. | table |
 | lunch.js | jess | ha. | table (the fake laugh) |
@@ -113,23 +110,19 @@ Written for the morning setup and the lunch stop (`js/story.js`, `js/lunch.js`).
 | lunch.js | vi (narration) | brad screamed. in front of the whole cafeteria. | varies: startle |
 | lunch.js | lady | ...extra pudding? | varies: heart |
 | lunch.js | jess | HA. okay. that was good. | any answer |
-| lunch.js | vi (narration) | she laughed. i got it. on tape. | any answer |
-| lunch.js | float (the tape) | ha. ha. that was good. | playback (could reuse jess's clip, sped up) |
-| lunch.js | vi (narration) | the fake one. louder. still fake. | any answer |
+| lunch.js | vi (narration) | she laughed. the one with the gap. | any answer (v42) |
 | lunch.js | brad | oops. | no answer: the tray |
 | lunch.js | jess | i'm sorry. i'm SO sorry. your FACE. | no answer: the real laugh |
 | lunch.js | vi (narration) | she laughed. a real one. the big one, with the snort. | no answer |
-| lunch.js | vi (narration) | the recorder was off. | no answer |
-| lunch.js | lady | you. the one in black. | detention |
-| lunch.js | vi | ...me? | detention |
-| lunch.js | lady | detention. three o'clock. | detention |
-| lunch.js | vi | for WHAT. | detention |
-| lunch.js | lady | you know what. | detention |
-| lunch.js | vi (narration) | i genuinely did not know what. | detention |
-| lunch.js | lady | and i'm calling your mother. | detention |
-| lunch.js | vi | get in line. | varies: mrs. kowalski already called |
-| lunch.js | vi (narration) | that makes two calls. it is not even one. | varies: mrs. kowalski already called |
-| lunch.js | vi (narration) | detention. for something nobody did. | detention |
+| lunch.js | lady | you. the one in black. | blame |
+| lunch.js | vi | ...me? | blame |
+| lunch.js | lady | you know what. | blame |
+| lunch.js | vi (narration) | i genuinely did not know what. | blame |
+| lunch.js | jess | i'll be right back. | jess leaves (v42) |
+| lunch.js | vi (narration) | she left her tray. she never leaves her tray. | jess leaves (v42) |
+| lunch.js | list | whatever the lunch lady thinks i did. | the list page (v42) |
 | lunch.js | lady | keep moving. / it's brown. that's all i know. | tap her |
 
-Reused recorded lines at lunch: brad "ayy. MORTICIA." and "...did i fall asleep?", vi "great. perfect. love that.", leo's reaction lines, jess's tap lines.
+Reused recorded lines at lunch: brad "ayy. MORTICIA." and "...did i fall asleep?", leo's reaction lines, jess's tap lines.
+
+Lines from the old mixtape and detention outline were removed in v42 (none were recorded).
