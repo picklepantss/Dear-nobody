@@ -10,6 +10,7 @@ LOOK.jess = { leg: 22, tor: 20, head: 10.5, sh: 6.5, hip: 7.5, hair: 'curly', to
 LOOK.leo = { leg: 31, tor: 24, head: 11, sh: 7, hip: 6.5, hair: 'beanie', top: 'hoodie', acc: 'lime' };
 LOOK.brad = { leg: 21, tor: 27, head: 13, sh: 11, hip: 10, hair: 'plain', top: 'tee' };
 LOOK.kow = { leg: 19, tor: 25, head: 11.5, sh: 8.5, hip: 10.5, hair: 'net', top: 'cardi' };
+const CHALKW = 1.3; // v43: how thick people's chalk outlines are (was 1.1)
 const SOLID = '#0c0d14'; // bodies are filled solid, so they read as people and not windows onto the paper
 function pathOf(p) { const c = Pen.c; c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); }
 function solid(p, al) { const c = Pen.c; c.globalAlpha = al == null ? 1 : al; c.fillStyle = SOLID; pathOf(p); c.fill(); c.globalAlpha = 1; }
@@ -75,10 +76,13 @@ function legPair(a, L, hipY, spread, stance) {
   return [[-spread * .8, hipY, (f1 - spread) / 2 + 1.4, hipY + L.leg * .5, f1, -l1], [spread * .8, hipY, (f2 + spread) / 2 + 1.4, hipY + L.leg * .5, f2, -l2]];
 }
 // ---------- v19: vi, take two. emo. black, white, and the red she crosses things out with ----------
+// v43: which vi to draw. 'old' = the round one with the pink clip and the heart (drawn by drawChar2 + HEADS.vi), 'new' = the tall one (drawVi).
+// add #vi-new or #vi-old to the url to switch while playing.
+const VI_LOOK = /vi-new/.test(location.hash) ? 'new' : /vi-old/.test(location.hash) ? 'old' : 'old';
 const VIRED = '#a65cf2', BRADC = '#c99a5b'; ACC.red = VIRED; // v36: vi's colour is violet
 function drawVi(a) {
   const L = lookOf(a), s = scaleOf(a), faint = a.faint, col = faint ? DIM : INK, al = faint ? .55 : 1, an = a.anim, sd = a.seed, c = ctx, F = faceOf(a), wob = .5, r = L.head;
-  boil(faint ? 'env' : 'char'); const pw = Pen.wmul; Pen.wmul = 1.1;
+  boil(faint ? 'env' : 'char'); const pw = Pen.wmul; Pen.wmul = faint ? 1.1 : CHALKW; // v43: thicker chalk line
   const mv = a.moving, ck = ckOf(a), idle = !mv && !an, fwd = 2.2;
   let bob = mv ? -Math.abs(Math.sin(a.ph)) * .9 : 0; if (a.running && mv) bob *= 1.8; // a heavy walk, not a bounce
   c.save(); c.translate(a.x, a.y - a.hop - (a.hy || 0) + bob * s); c.scale(s * a.f, s);
@@ -551,11 +555,11 @@ function drawMom2(a) {
 const CAST2 = { jess: drawJess2, leo: drawLeo2, brad: drawBrad2, kow: drawKow2, mom: drawMom2 };
 for (const k in LK2) Object.assign(LOOK[k], { leg: LK2[k].leg, tor: LK2[k].tor, head: LK2[k].r, sh: LK2[k].sh, hip: LK2[k].hip }); // charH and bubbles follow the new bodies
 function drawChar2(a) {
-  if (a.id === 'vi') return drawVi(a); // v19
+  if (a.id === 'vi' && VI_LOOK !== 'old') return drawVi(a); // v19: the tall vi. v43: the older, rounder vi (below) is back, see VI_LOOK
   const L = lookOf(a), s = scaleOf(a), faint = a.faint, col = faint ? DIM : INK, al = faint ? .55 : 1, an = a.anim, sd = a.seed, c = ctx, id = a.id;
   const acc = id === 'jess' ? ACC.cyan : id === 'leo' ? ACC.lime : id === 'brad' ? BRADC : id === 'kow' ? ACC.lav : ACC.pink;
   const F = faceOf(a), wob = id === 'brad' ? 1.05 : id === 'jess' ? .3 : id === 'vi' ? .6 : .45;
-  boil(faint ? 'env' : 'char'); const pw = Pen.wmul; Pen.wmul = 1.1;
+  boil(faint ? 'env' : 'char'); const pw = Pen.wmul; Pen.wmul = faint ? 1.1 : CHALKW; // v43: thicker chalk line
   const idle = !a.moving && !an;
   let bob = a.moving ? -Math.abs(Math.sin(a.ph)) * 1.4 : 0;
   if (id === 'leo' && idle) bob = -Math.abs(Math.sin(T * 5.2)) * 1.3; // leo can't stand still
@@ -709,7 +713,7 @@ const HEADS = {
     if (F.eyes === 'happy') Pen.circ(e[0], e[1] + 1, 2.4, 1.6, Math.PI * 1.1, Math.PI * 1.9);
     else if (F.eyes === 'shut' || F.eyes === 'down') Pen.circ(e[0], e[1] - .6, 2.6, 1.8, Math.PI * .1, Math.PI * .9);
     else if (F.eyes === 'x') Pen.line(e[0] - 2, e[1] - 2, e[0] + 2, e[1] + 2, 0).line(e[0] - 2, e[1] + 2, e[0] + 2, e[1] - 2, 0);
-    else { const big = F.eyes === 'wide' ? 1.2 : 1; Pen.circ(e[0], e[1], 4 * big, 3.3 * big); }
+    else { const big = (F.eyes === 'wide' ? 1.2 : 1) * (VI_LOOK === 'old' ? 1.15 : 1); Pen.circ(e[0], e[1], 4 * big, 3.3 * big); } // v43: a touch bigger, so it reads on a phone
     Pen.line(e[0] + 3.4, e[1] - 1, e[0] + 7, e[1] - 3.6, 0).line(e[0] + 3.6, e[1] - .2, e[0] + 6.4, e[1] - 1.8, 0); // the wing, done twice
     Pen.draw(1, col, 1.9, al);
     if (F.eyes === 'open' || F.eyes === 'lid' || F.eyes === 'wide') {
@@ -724,6 +728,8 @@ const HEADS = {
     const P = [-11, 8, -12, -2, -9, -9, -2, -12.5, 6, -11.2, 10.5, -5, 11.5, 4, 9, 3.5, 7, 1, 5, -2, 2, -4.5, -1.5, -4, -4.5, 1, -7, 9], hp = P.map(v => v * k);
     solid(hp, al); if (!faint) { c.save(); pathOf(hp); c.clip(); Pen.begin(sd + 110, .35).hatch(-r * 1.3, -r * 1.3, r * 2.6, r * 2.4, 2.2); Pen.draw(1, col, 1, al * .9); c.restore(); }
     Pen.begin(sd + 111, .45).poly(hp, true); Pen.draw(1, col, 1.45, al);
+    if (!faint && VI_LOOK === 'old' && F.eyes !== 'shut' && F.eyes !== 'down' && F.eyes !== 'x') { // v43: the other eye, just showing through the fringe
+      const e2 = [-r * .3, r * .08]; solidE(e2[0], e2[1], 4, 3.2, al); Pen.begin(sd + 113, .25).circ(e2[0], e2[1], 3.3, 2.7); Pen.draw(1, col, 1.6, al * .85); fillCirc(e2[0] + .7, e2[1] + .5, 1.1, col, al); }
     Pen.begin(sd + 112, .3).star(-r * .45, -r * .68, 2.7); Pen.draw(1, ACC.pink, 1.6, al);
   },
   jess(a, r, col, al, F, sd, faint) {

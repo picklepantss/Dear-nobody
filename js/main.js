@@ -55,7 +55,7 @@ function renderTitle() {
   screenPaper(); centered(460, 720); const t = RT; boil('text');
   Hand.write(ctx, 'dear nobody', 0, -230, 40, null, { face: FACE.scrawl, align: 'center', wob: .7, seed: 1 });
   Pen.begin(31, 1).line(-140, -212, 140, -216, 3); Pen.draw(1, RED, 2);
-  Hand.write(ctx, 'one tuesday', 0, -166, 32, null, { align: 'center', seed: 2 }); Hand.write(ctx, 'version 42', 0, 318, 15, null, { align: 'center', col: DIM, seed: 3 });
+  Hand.write(ctx, 'one tuesday', 0, -166, 32, null, { align: 'center', seed: 2 }); Hand.write(ctx, 'version 43', 0, 318, 15, null, { align: 'center', col: DIM, seed: 3 });
   titleVi.blinkT = (t % 3.7) < .13 ? -1 : 1; titleVi.fid = (t % 9) > 7.2 ? 1 : 0; drawChar(titleVi);
   boil('env'); Pen.begin(33, .7).line(-150, 72, 150, 70, 2); Pen.draw(1, DIM, 1.4);
   Hand.write(ctx, 'sound on. she talks.', 0, 190, 21, null, { align: 'center', col: VIRED, seed: 5 });
