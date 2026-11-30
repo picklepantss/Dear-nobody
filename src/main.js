@@ -5,6 +5,10 @@ let W = 0, H = 0, DPR = 1, K = 1, GY = 0, RT = 0, paper = null, state = 'title',
 let G = null;
 const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.lav];
 
+// TEMPORARY, while musab picks vi's colour: the little heart top right cycles through the options. #violet, #teal... start on one
+const VI_COLS = [['pink', '#f08fb0'], ['hot pink', '#ff5fa2'], ['violet', '#a78bfa'], ['coral', '#f2705f'], ['teal', '#5cc8bf'], ['mustard', '#e8c24a']];
+let viCol = Math.max(0, VI_COLS.findIndex(c => c[0].replace(' ', '') === location.hash.slice(1)));
+function setViCol(i) { viCol = (i + VI_COLS.length) % VI_COLS.length; COL.pink = VI_COLS[viCol][1]; COL.lav = VI_COLS[viCol][0] === 'violet' ? '#f08fb0' : '#b7a6ee'; GLIT[1] = COL.pink; GLIT[6] = COL.lav; } // if vi takes violet, mrs. kowalski takes the pink
 function newGame() {
   G = { vi: mkActor('vi', 0), jess: mkActor('jess', X.corner, { f: -1, pose: 'phone', face: 'soft' }), leo: mkActor('leo', X.leoStart, { f: -1, face: 'grin', onBoard: true }), brad: mkActor('brad', X.brad, { f: 1, pose: 'comb', face: 'smug' }),
     cam: 0, viewW: W / K, S: { sun: 0, shades: 0, curtain: 0, bridge: 0, cloud: 0 }, did: [], said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0, light: 0,
@@ -30,6 +34,7 @@ function ghostAt(wx, wy) { let best = null, bd = 1; for (const id in G.ghosts) {
 function personAt(wx, wy) { for (const id of ['brad', 'leo', 'jess', 'vi']) { const a = G[id]; if (a.born && a.p >= 1 && Math.abs(wx - a.x) < 20 && wy < 6 && wy > -HEADTOP[id]) return a; } return null; }
 function down(sx, sy, id) {
   Snd.wake();
+  if (sx > W - 130 - SAFE.r && sy < 56 + SAFE.t) { setViCol(viCol + 1); Snd.sfx('tick'); return; }
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) { Snd.setOn(!Snd.on); if (!Snd.on) voStopAll(); return; }
   if (state === 'title') { state = 'play'; Music.start(); Snd.sfx('page'); newGame(); return; }
   if (state === 'end') { if (RT - G.endShown > 1.2) { state = 'play'; Snd.sfx('page'); newGame(); } return; }
@@ -170,6 +175,7 @@ function render() {
   for (const s of G.sparks) { const t = RT - s.t, k = t / s.life; spark(s.x + s.vx * t, s.y + s.vy * t + 90 * t * t, s.s * (1 - k * .6), GLIT[s.c], 1 - k); }
   drawSaid(); drawDiary(); drawHint();
   c.globalAlpha = .5; Hand.write(c, Snd.on ? '♪' : '×', 20 + SAFE.l, 34 + SAFE.t, 24, null, { kind: 'pencil' }); c.globalAlpha = 1;
+  drawColPick();
   if (state === 'end') renderEnd();
 }
 function drawDiary() {
@@ -206,6 +212,7 @@ function drawHint() {
   if (h.after && RT < h.after) return; const t0 = h.shown = h.shown || RT, al = clamp((RT - t0) / .8, 0, 1) * (h.gone ? 1 - (RT - h.gone) / .6 : 1) * (.75 + .25 * Math.sin(RT * 2.4));
   Hand.write(ctx, h.text, W / 2, LAY.tall ? H - SAFE.b - 30 : Math.min(H - SAFE.b - 22, GY + 70 * K), Math.round(LAY.sz * .74), null, { kind: 'pencil', align: 'center', al });
 }
+function drawColPick() { const c = ctx, x = W - 26 - SAFE.r, y = 28 + SAFE.t, h = Pen.heart(x, y, 9); Pen.hatch(h, { gap: 2.4, w: 1.8, col: COL.pink, seed: 4 }); Pen.line(h, { close: true, w: 2.2, col: COL.pink, seed: 5, j: .3 }); Hand.write(c, VI_COLS[viCol][0], x - 16, y + 6, 20, null, { kind: 'pencil', align: 'right', al: .8 }); }
 function renderTitle() {
   const c = ctx, cx = W / 2, sz = Math.min(W * .17, H * .11, 96), ty = H * .3; Pen.boil = Math.floor(RT * 3);
   Pen.glow(cx, H * .6, Math.min(W * .7, 340), 230, .13);
@@ -215,6 +222,7 @@ function renderTitle() {
   const k = Math.min(2.1, H / 400), gy = H * .72; c.setTransform(DPR * k, 0, 0, DPR * k, cx * DPR, gy * DPR); Pen.k = DPR * k;
   Pen.line([-90, 0, 90, 0], { w: 2.4, seed: 3, j: .8 }); TV.blinkT -= 1 / 60; if (TV.blinkT < -.12) TV.blinkT = 2 + Math.random() * 3; drawVi(TV);
   screenT();
+  drawColPick();
   Hand.write(c, 'touch the page to open it', cx, H * .86, Math.max(22, sz * .36), null, { align: 'center', kind: 'pencil', al: .7 + .3 * Math.sin(RT * 2.2) });
   Hand.write(c, 'sound on. she talks.', cx, H * .86 + Math.max(26, sz * .42), Math.max(18, sz * .28), null, { align: 'center', col: COL.pink, al: .85 });
 }
@@ -237,6 +245,6 @@ function frame(ts) {
   for (let i = 0; i < SPEED; i++) { RT += dt; if (state !== 'title') update(dt); }
   render(); requestAnimationFrame(frame);
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); resize(); setViCol(viCol);
 const fontsIn = document.fonts && document.fonts.load ? Promise.race([document.fonts.load('30px "Nanum Pen Script"'), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
 fontsIn.then(() => { Hand.wc.clear(); requestAnimationFrame(frame); }, () => requestAnimationFrame(frame));
