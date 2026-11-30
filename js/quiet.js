@@ -81,7 +81,7 @@ function quietWindows() {
 }
 
 // ---------- the far town: dark shapes against a low glow, a few lit windows. no hatching ----------
-const _skyline44 = drawSkyline, QFILL = '#0b0a0c', QLINE = '#6f6873';
+const _skyline44 = drawSkyline, QLINE = '#6f6873'; let QFILL = '#0b0a0c';
 function qBlob(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fill(); }
 // far back: a warm glow low in the sky, and a soft line of hills and treetops. the school's bell tower still pokes up
 drawSkyline = function () {
@@ -141,9 +141,15 @@ function quietSuburb() {
   c.restore(); c.restore();
 }
 
-// ---------- the page: a warmer charcoal black ----------
+// ---------- the page: a warmer charcoal black. v46: or another paper colour, just to see (the "paper" button) ----------
+const PAPERS = { black: { col: null, fill: '#0b0a0c' }, green: { col: '#0d7a3e', fill: '#06451f' } }; // green: a fizzy-drink green, darkened a touch so the white ink still reads
+QUIET.paper = /green/.test(location.hash) ? 'green' : 'black';
 const _screenPaper45 = screenPaper;
-screenPaper = function () { _screenPaper45(); if (!qOn()) return; ctx.fillStyle = 'rgba(30,24,18,.38)'; ctx.fillRect(0, 0, W, H); };
+screenPaper = function () {
+  _screenPaper45(); QFILL = PAPERS[QUIET.paper].fill;
+  if (QUIET.paper !== 'black') { ctx.globalAlpha = .86; ctx.fillStyle = PAPERS[QUIET.paper].col; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; return; } // the paper's grain still shows through
+  if (!qOn()) return; ctx.fillStyle = 'rgba(30,24,18,.38)'; ctx.fillRect(0, 0, W, H);
+};
 
 // ---------- faces: bigger eyes, bolder brows and mouths, so a mood reads on a phone ----------
 const _render45 = render, _cMouth45 = cMouth;
@@ -174,4 +180,8 @@ drawDress = function (c) { return qOn() ? quietly(_dress44, 'dim')(c) : _dress44
   const show = () => { b.textContent = QUIET.on ? 'look: new' : 'look: old'; b.setAttribute('aria-pressed', QUIET.on); };
   b.addEventListener('click', () => { QUIET.on = !QUIET.on; show(); cvs.focus({ preventScroll: true }); });
   addEventListener('keydown', e => { if (e.code === 'KeyQ') setTimeout(show); });
-  const top = document.getElementById('top'); top.style.display = 'flex'; top.style.gap = '6px'; top.appendChild(b); show(); }
+  const top = document.getElementById('top'); top.style.display = 'flex'; top.style.gap = '6px'; top.appendChild(b); show();
+  const p = document.createElement('button'); p.className = 'btn'; p.id = 'bPaper'; p.setAttribute('aria-label', 'Paper colour'); p.style.cssText = b.style.cssText;
+  const showP = () => { p.textContent = 'paper: ' + QUIET.paper; };
+  p.addEventListener('click', () => { const k = Object.keys(PAPERS); QUIET.paper = k[(k.indexOf(QUIET.paper) + 1) % k.length]; showP(); cvs.focus({ preventScroll: true }); });
+  top.appendChild(p); showP(); }
