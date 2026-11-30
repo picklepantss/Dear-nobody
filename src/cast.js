@@ -28,7 +28,9 @@ function drawEye(a, x, y, r, lid, brow, o) {
   else {
     Pen.dot(x, y, r, COL.chalk, ep);
     const c = Pen.c; c.fillStyle = COL.dark; c.globalAlpha = ep;
-    c.beginPath(); c.arc(x + a.lookX * r * .42, y + a.lookY * r * .36 + lid * r * .3, r * .46, 0, TAU); c.fill();
+    c.beginPath(); const pr = r * (o.pupil || .46), px = x + a.lookX * (r - pr) * .8, py = y + a.lookY * (r - pr) * .7 + lid * r * .3;
+    c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
+    if (o.shine) { c.fillStyle = COL.chalk; c.beginPath(); c.arc(px + pr * .4, py - pr * .25, pr * .26, 0, TAU); c.fill(); c.fillStyle = COL.dark; }
     if (lid > 0) { c.beginPath(); c.rect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 * lid * .62 + 1); c.fill(); Pen.line([x - r - .6, y - r + r * 2 * lid * .62, x + r + .8, y - r + r * 2 * lid * .62 + (o.droop || 0)], { w: 2.1, seed: sd + 2, j: .25, p: a.p }); }
     c.globalAlpha = 1;
   }
@@ -102,7 +104,9 @@ function drawVi(a) {
   const head = Pen.oval(0, 0, 18.5, 17.5, 16, sd + 9, .05);
   Pen.shape(head, { w: 3.1, seed: sd + 10, p });
   // face first, then the hair falls over it
-  drawEye(a, 8.2, 3.4, 5.9, F[0], F[1], { browY: -9 });
+  // two sleepy eyes, big soft pupils. the far one mostly hides under her fringe
+  drawEye(a, .8, 3.8, 4.1, F[0], null, { sd: 20, pupil: .66, shine: 1 });
+  drawEye(a, 11, 3.6, 4.4, F[0], F[1], { browY: -7, pupil: .66, shine: 1 });
   drawMouth(a, 9, 12.4, 4.2, F[2]);
   if (a.blush) { Pen.line([12.5, 8, 15, 6.6], { w: 1.4, col: COL.pink, seed: sd + 12, j: .2 }); Pen.line([14.5, 9, 16.6, 7.6], { w: 1.4, col: COL.pink, seed: sd + 13, j: .2 }); }
   if (a.hoodDown) {
