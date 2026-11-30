@@ -28,9 +28,7 @@ function drawEye(a, x, y, r, lid, brow, o) {
   else {
     Pen.dot(x, y, r, COL.chalk, ep);
     const c = Pen.c; c.fillStyle = COL.dark; c.globalAlpha = ep;
-    c.beginPath(); const pr = r * (o.pupil || .46), px = x + a.lookX * (r - pr) * .8, py = y + a.lookY * (r - pr) * .7 + lid * r * .3;
-    c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
-    if (o.shine) { c.fillStyle = COL.chalk; c.beginPath(); c.arc(px + pr * .4, py - pr * .25, pr * .26, 0, TAU); c.fill(); c.fillStyle = COL.dark; }
+    c.beginPath(); c.arc(x + a.lookX * r * .42, y + a.lookY * r * .36 + lid * r * .3, r * .46, 0, TAU); c.fill();
     if (lid > 0) { c.beginPath(); c.rect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 * lid * .62 + 1); c.fill(); Pen.line([x - r - .6, y - r + r * 2 * lid * .62, x + r + .8, y - r + r * 2 * lid * .62 + (o.droop || 0)], { w: 2.1, seed: sd + 2, j: .25, p: a.p }); }
     c.globalAlpha = 1;
   }
@@ -83,20 +81,14 @@ function drawVi(a) {
   // back arm
   const sl = a.face === 'sad' ? 2 : 0;
   Pen.line([-10, -59 + sl, -15 - sway, -47, -11 - sway, -37], { w: 3.1, seed: sd + 3, p });
-  // a black hoodie a size too big, strings in her colour, hand in the front pocket
-  const body = [-12.5, -63 + sl, 12, -63 + sl, 15.5, -34, 15, -27, -15.5, -27, -16, -34];
+  // the shirt: a boxy black tee, a size too big
+  const body = [-11.5, -63 + sl, 11, -63 + sl, 14, -29, -14.5, -29];
   Pen.shape(body, { w: 3.1, seed: sd + 4, p });
-  if (a.hoodDown) { // pushed back: it hangs behind her neck, lining showing
-    const hood = [-9, -63 + sl, -19, -62 + sl, -25.5, -55, -24, -46.5, -15.5, -44.5];
-    Pen.fill(hood, COL.dark, Math.min(1, p * 1.6)); Pen.hatch(hood, { gap: 2, w: 1.6, col: COL.pink, seed: sd + 40, p }); Pen.line(hood, { close: true, w: 2.8, seed: sd + 41, p });
-  }
-  Pen.line([-15, -32.5, 14.5, -32.5], { w: 1.9, seed: sd + 42, j: .3, p });
-  Pen.line([2.5, -45.5, 9.5, -36.5], { w: 2, seed: sd + 43, j: .3, p });
-  Pen.line([1, -62, .2, -53], { w: 1.8, col: COL.pink, seed: sd + 5, j: .3, p }); Pen.line([6, -62, 7.2, -51.5], { w: 1.8, col: COL.pink, seed: sd + 6, j: .3, p });
+  const ht = Pen.heart(2.5, -49, 5.4); Pen.hatch(ht, { gap: 1.9, w: 1.4, col: COL.pink, seed: sd + 5, p }); Pen.line(ht, { close: true, w: 1.9, col: COL.pink, seed: sd + 6, j: .3, p });
   // front arm: hand in her pocket, unless she's doing something
   if (a.pose === 'cross') { Pen.line([10, -59, 15, -48, 2, -44], { w: 3.1, seed: sd + 7, p }); Pen.line([-10, -59, -14, -46, 0, -41], { w: 3.1, seed: sd + 8, p }); }
   else if (a.pose === 'up') Pen.line([10, -59, 18, -66, 21, -78], { w: 3.1, seed: sd + 7, p });
-  else Pen.line([11, -59 + sl, 18.5 + sway * .5, -47, 7.5, -39.5], { w: 3.6, seed: sd + 7, p });
+  else Pen.line([10, -59 + sl, 15.5 + sway, -47, 10 + sway, -37.5], { w: 3.1, seed: sd + 7, p });
   // head
   const hx = 1.5 + (a.lookX * 1), hy = -80 + (a.face === 'sad' ? 2 : 0), tiltH = (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05;
   c.save(); c.translate(hx, hy); c.rotate(tiltH);
@@ -104,31 +96,15 @@ function drawVi(a) {
   const head = Pen.oval(0, 0, 18.5, 17.5, 16, sd + 9, .05);
   Pen.shape(head, { w: 3.1, seed: sd + 10, p });
   // face first, then the hair falls over it
-  // two sleepy eyes, big soft pupils. the far one mostly hides under her fringe
-  drawEye(a, .8, 3.8, 4.1, F[0], null, { sd: 20, pupil: .66, shine: 1 });
-  drawEye(a, 11, 3.6, 4.4, F[0], F[1], { browY: -7, pupil: .66, shine: 1 });
+  drawEye(a, 8.2, 3.4, 5.9, F[0], F[1], { browY: -9 });
   drawMouth(a, 9, 12.4, 4.2, F[2]);
   if (a.blush) { Pen.line([12.5, 8, 15, 6.6], { w: 1.4, col: COL.pink, seed: sd + 12, j: .2 }); Pen.line([14.5, 9, 16.6, 7.6], { w: 1.4, col: COL.pink, seed: sd + 13, j: .2 }); }
-  if (a.hoodDown) {
-    const hair = [-19.5 + lag, 21, -22.5 + lag * .6, 6, -22, -6, -16.5, -17, -6, -22.5, 6, -22, 15.5, -16.5, 20.5, -7, 21.5, -2, 15.5, -5.5, 8.5, -6.5, 2, -3.5, -2.5, 4, -5, 13, -5.5 + lag * .5, 22.5, -12 + lag, 25];
-    Pen.fill(hair, COL.dark, Math.min(1, p * 1.6));
-    Pen.hatch(hair, { gap: 2.5, w: 1.75, seed: sd + 14, p, slant: .75 });
-    Pen.line(hair, { close: true, w: 3, seed: sd + 15, p });
-    const cl = Pen.heart(-9.5, -13.5, 4.2); Pen.fill(cl, COL.dark, p); Pen.hatch(cl, { gap: 1.5, w: 1.4, col: COL.pink, seed: sd + 16, p }); Pen.line(cl, { close: true, w: 1.8, col: COL.pink, seed: sd + 17, j: .25, p });
-  } else {
-    // hood up: only the fringe gets out, and the clip that holds it
-    const fr = [21, -9.5, 21.5, -2, 15.5, -5.5, 8.5, -6.5, 2, -3.5, -2.5, 4, -5, 13, -5.5 + lag * .5, 23, -11, 21, -11.5, 9, -8.5, -1, -2.5, -8.5, 6, -12.5, 14, -13];
-    Pen.fill(fr, COL.dark, Math.min(1, p * 1.6));
-    Pen.hatch(fr, { gap: 2.5, w: 1.75, seed: sd + 14, p, slant: .75 });
-    Pen.line(fr, { close: true, w: 2.6, seed: sd + 15, p });
-    const rim = [22.5, -10.5, 14, -14.5, 5, -14, -4, -9.5, -10, -1.5, -13, 9, -12.5, 21, -8, 26.5];
-    const hood = rim.concat([-19 + lag, 25, -26 + lag * .6, 10, -27, -6, -22, -20, -11, -28.5, 4, -29, 16, -23.5]);
-    Pen.fill(hood, COL.dark, Math.min(1, p * 1.6));
-    Pen.line(hood, { close: true, w: 3.1, seed: sd + 44, p });
-    Pen.line([-19, -15, -14, -21.5, -6, -25], { w: 1.6, seed: sd + 45, j: .3, al: .55, p }); Pen.line([-22.5, 4, -22, -6], { w: 1.6, seed: sd + 46, j: .3, al: .55, p });
-    Pen.line(rim.map((v, i) => v + (i % 2 ? .6 : -1.9)), { w: 1.9, col: COL.pink, seed: sd + 47, j: .25, p });
-    const cl = Pen.heart(1.5, -7.5, 4); Pen.fill(cl, COL.dark, p); Pen.hatch(cl, { gap: 1.5, w: 1.4, col: COL.pink, seed: sd + 16, p }); Pen.line(cl, { close: true, w: 1.8, col: COL.pink, seed: sd + 17, j: .25, p });
-  }
+  const hair = [-19.5 + lag, 21, -22.5 + lag * .6, 6, -22, -6, -16.5, -17, -6, -22.5, 6, -22, 15.5, -16.5, 20.5, -7, 21.5, -2, 15.5, -5.5, 8.5, -6.5, 2, -3.5, -2.5, 4, -5, 13, -5.5 + lag * .5, 22.5, -12 + lag, 25];
+  Pen.fill(hair, COL.dark, Math.min(1, p * 1.6));
+  Pen.hatch(hair, { gap: 2.5, w: 1.75, seed: sd + 14, p, slant: .75 });
+  Pen.line(hair, { close: true, w: 3, seed: sd + 15, p });
+  // the clip
+  const cl = Pen.heart(-9.5, -13.5, 4.2); Pen.fill(cl, COL.dark, p); Pen.hatch(cl, { gap: 1.5, w: 1.4, col: COL.pink, seed: sd + 16, p }); Pen.line(cl, { close: true, w: 1.8, col: COL.pink, seed: sd + 17, j: .25, p });
   c.restore();
   wetDrips(a, -12, 12, -28);
   c.restore();
