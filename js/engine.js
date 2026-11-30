@@ -1000,7 +1000,7 @@ function render() {
   let c = ctx;
   c.globalAlpha = .4; c.strokeStyle = RULE; c.lineWidth = 1; c.beginPath(); for (let y = RULE0; y < PH; y += RULEH) { c.moveTo(0, y); c.lineTo(PW, y); } c.stroke(); c.globalAlpha = 1;
   drawAir(); drawLight(c);
-  { const g = c.createLinearGradient(0, GY - 200, 0, GY + 6); const hz = typeof QUIET === 'object' && qOn() ? '226,176,150' : '173,159,227'; g.addColorStop(0, 'rgba(' + hz + ',0)'); g.addColorStop(1, 'rgba(' + hz + ',.09)'); c.fillStyle = g; c.fillRect(0, GY - 200, PW, 206); } // v18: morning haze low over the street
+  { const g = c.createLinearGradient(0, GY - 200, 0, GY + 6); const hz = typeof QUIET === 'object' && qOn() ? qGlow().h : '173,159,227'; g.addColorStop(0, 'rgba(' + hz + ',0)'); g.addColorStop(1, 'rgba(' + hz + ',.09)'); c.fillStyle = g; c.fillRect(0, GY - 200, PW, 206); } // v18: morning haze low over the street
   c.globalAlpha = .6; for (let y = 40; y < 640; y += 74) { c.fillStyle = '#050507'; c.beginPath(); c.arc(16, y, 5.5, 0, TAU); c.fill(); c.strokeStyle = RULE; c.stroke(); } c.globalAlpha = 1;
   c.restore();
   // the street, the people, your pen: one ink layer, so the gel pen skips the same everywhere and travels with the page

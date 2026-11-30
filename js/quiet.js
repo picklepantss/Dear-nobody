@@ -87,7 +87,7 @@ function qBlob(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2
 drawSkyline = function () {
   if (!qOn()) return _skyline44();
   const par = .15, c = atmWorld(par), B = GROUND - 30, x0 = cam * par - 40, x1 = x0 + VIEWW + 80; boil('env');
-  const hz = c.createLinearGradient(0, B - 220, 0, B + 30); hz.addColorStop(0, 'rgba(220,170,150,0)'); hz.addColorStop(.72, 'rgba(226,178,150,.13)'); hz.addColorStop(1, 'rgba(226,178,150,.05)');
+  const hz = c.createLinearGradient(0, B - 220, 0, B + 30); const G = qGlow(); hz.addColorStop(0, 'rgba(' + G.h + ',0)'); hz.addColorStop(.72, 'rgba(' + G.h + ',.13)'); hz.addColorStop(1, 'rgba(' + G.h + ',.05)');
   c.fillStyle = hz; c.fillRect(x0 - 40, B - 220, x1 - x0 + 80, 250);
   const ridge = [], step = 18;
   for (let x = Math.floor(x0 / step) * step - step; x <= x1 + step; x += step) {
@@ -143,7 +143,11 @@ function quietSuburb() {
 
 // ---------- the page: a warmer charcoal black. v46: or another paper colour, just to see (the "paper" button) ----------
 const PAPERS = { black: { col: null, fill: '#0b0a0c' }, green: { col: '#0d7a3e', fill: '#06451f' }, gray: { col: '#2c2c31', fill: '#161619' }, 'purple gray': { col: '#322b3c', fill: '#19151e' } }; // purple gray: same lightness, a slight violet tint // gray: a soft pencil-lead gray, dark enough for white ink // green: a fizzy-drink green, darkened a touch so the white ink still reads
-QUIET.paper = /green/.test(location.hash) ? 'green' : /purple/.test(location.hash) ? 'purple gray' : /gray/.test(location.hash) ? 'gray' : 'black';
+QUIET.paper = /green/.test(location.hash) ? 'green' : /purple/.test(location.hash) ? 'purple gray' : /black/.test(location.hash) ? 'black' : 'gray'; // v46: gray by default (musab liked it best)
+// v46: the glow low in the sky and around the sun. musab: cool, a purplish-blue gray, not the yellowish warm one. lit windows stay warm
+const GLOWS = { cool: { h: '150,150,196', s0: '196,194,230', s1: '160,156,204', s2: '140,140,190' }, warm: { h: '226,178,150', s0: '246,200,170', s1: '226,160,160', s2: '200,140,170' } };
+QUIET.glow = /warm/.test(location.hash) ? 'warm' : 'cool';
+function qGlow() { return GLOWS[QUIET.glow]; }
 const _screenPaper45 = screenPaper;
 screenPaper = function () {
   _screenPaper45(); QFILL = PAPERS[QUIET.paper].fill;
@@ -164,7 +168,7 @@ cMouth = function () { if (!qOn() || QUIET.env) return _cMouth45.apply(this, arg
 const _sun44 = drawSun;
 drawSun = function () {
   if (qOn()) { const par = .05, c = atmWorld(par), x = cam * par + VIEWW * .72, y = GROUND - 172, g = c.createRadialGradient(x, y, 18, x, y, 240);
-    g.addColorStop(0, 'rgba(246,200,170,0.10)'); g.addColorStop(.4, 'rgba(226,160,160,0.035)'); g.addColorStop(1, 'rgba(200,140,170,0)');
+    const G = qGlow(); g.addColorStop(0, 'rgba(' + G.s0 + ',0.10)'); g.addColorStop(.4, 'rgba(' + G.s1 + ',0.035)'); g.addColorStop(1, 'rgba(' + G.s2 + ',0)');
     c.fillStyle = g; c.fillRect(x - 240, y - 240, 480, 480); c.restore(); }
   return _sun44();
 };
@@ -184,4 +188,8 @@ drawDress = function (c) { return qOn() ? quietly(_dress44, 'dim')(c) : _dress44
   const p = document.createElement('button'); p.className = 'btn'; p.id = 'bPaper'; p.setAttribute('aria-label', 'Paper colour'); p.style.cssText = b.style.cssText;
   const showP = () => { p.textContent = 'paper: ' + QUIET.paper; };
   p.addEventListener('click', () => { const k = Object.keys(PAPERS); QUIET.paper = k[(k.indexOf(QUIET.paper) + 1) % k.length]; showP(); cvs.focus({ preventScroll: true }); });
-  top.appendChild(p); showP(); }
+  top.appendChild(p); showP();
+  const gb = document.createElement('button'); gb.className = 'btn'; gb.id = 'bGlow'; gb.setAttribute('aria-label', 'Sky glow colour'); gb.style.cssText = b.style.cssText;
+  const showG = () => { gb.textContent = 'glow: ' + QUIET.glow; };
+  gb.addEventListener('click', () => { QUIET.glow = QUIET.glow === 'cool' ? 'warm' : 'cool'; showG(); cvs.focus({ preventScroll: true }); });
+  top.appendChild(gb); showG(); }
