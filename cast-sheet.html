@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf8><title>cast test</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
+<body style="margin:0;background:#111"><canvas id=c width=1560 height=760></canvas>
+<script src="src/chalk.js"></script><script>let RT=0;</script><script src="src/cast.js"></script>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');Pen.c=x;
+const paper=makePaper(780,380,2);
+const A=[mkActor('vi',90),mkActor('vi',170,{moving:true,vx:62,face:'annoyed'}),mkActor('jess',310),mkActor('leo',470,{onBoard:true}),mkActor('brad',560-20,{pose:'comb'}),mkActor('vi',240+20,{face:'wide'}),mkActor('brad',20+690,{wet:1,face:'worry'}),mkActor('jess',400,{face:'sad',pose:'phone',f:-1}),mkActor('leo',560+70,{face:'wide'})];
+for(const a of A)a.born=true;
+const Q=new URLSearchParams(location.search),T0=+(Q.get('t')||0);
+function frame(t){RT=T0+t/1000;Pen.boil=Math.floor(RT*6);x.setTransform(1,0,0,1,0,0);x.drawImage(paper,0,0);const K=2*1.05;Pen.k=K;x.setTransform(K,0,0,K,0,300*2);
+Pen.line([-10,0,900,0],{w:2.6,seed:3,j:.8});
+for(const a of A){stepActor(a,1/60);a.gaze={x:a.x+100,y:-80};drawActor(a);}
+x.setTransform(2,0,0,2,0,0);Pen.k=2;Hand.write(x,'dear ~diary,~ nobody. i\'m vi. short for violet.',30,50,34);Hand.write(x,'(i wish she\'d stop staring.)',30,90,26,null,{kind:'pencil'});
+requestAnimationFrame(frame);}
+document.fonts.load('30px "Nanum Pen Script"').then(()=>document.fonts.ready).then(()=>requestAnimationFrame(frame));
+</script>
