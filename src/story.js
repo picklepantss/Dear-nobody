@@ -172,7 +172,7 @@ function* ending() {
   if (G.granted > 0) {
     yield narr(T.going); yield secs(.5); v.f = 1; v.front = true; yield narr(T.nobody, { gap: .2 }); pencil(PENCIL.you); G.ask = RT;
     yield until(() => G.answered || RT - G.ask > 14);
-    if (G.answered) { v.face = 'wide'; kick(v, .2); yield secs(1); v.face = 'soft'; yield say(v, 'okay'); }
+    if (G.answered) { v.face = 'wide'; kick(v, .2); yield secs(1); const po = v.pose; v.pose = 'up'; yield secs(.35); v.hoodDown = true; Snd.sfx('swish'); kick(v, .12); yield secs(.3); v.pose = po; v.face = 'soft'; yield secs(.4); yield say(v, 'okay'); }
   } else { v.front = true; yield narr(T.nobody, { gap: .3 }); pencil(PENCIL.quiet); yield secs(3); }
   yield secs(1.6); G.endT = RT; Snd.sfx('page');
 }

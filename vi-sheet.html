@@ -4,10 +4,10 @@
 <script src="src/chalk.js"></script><script>let RT=0;</script><script src="src/cast.js"></script>
 <script>
 const cv=document.getElementById('c'),x=cv.getContext('2d');Pen.c=x;const paper=makePaper(900,630,2);
-const OPT=[['mustard, heart tee','#e8c24a','tee'],['mustard hoodie','#e8c24a','hoodie'],['mustard hoodie, walking','#e8c24a','hoodie',1],['red, heart tee','#f2705f','tee'],['red hoodie','#f2705f','hoodie'],['red hoodie, walking','#f2705f','hoodie',1]];
-const A=OPT.map((o,i)=>mkActor('vi',0,{born:true,face:'flat',moving:!!o[3],ph:o[3]?1.2:0,vx:62}));
+const OPT=[['before: hood down',1,0,'flat'],['hood up',0,0,'flat'],['hood up, walking',0,1,'flat'],['hood up, annoyed',0,0,'annoyed'],['hood up, sad',0,0,'sad'],['the end: she pushes it back',1,0,'soft']];
+const A=OPT.map((o,i)=>mkActor('vi',0,{born:true,face:o[3],hoodDown:!!o[1],moving:!!o[2],ph:o[2]?1.2:0,vx:62}));
 function frame(t){RT=t/1000;Pen.boil=Math.floor(RT*6);x.setTransform(1,0,0,1,0,0);x.drawImage(paper,0,0);
-OPT.forEach((o,i)=>{COL.pink=o[1];VI.outfit=o[2];const col=i%3,row=Math.floor(i/3),ox=150+col*300,oy=250+row*280;const K=2*1.5;Pen.k=K;x.setTransform(K,0,0,K,ox*2,oy*2);
+OPT.forEach((o,i)=>{const col=i%3,row=Math.floor(i/3),ox=150+col*300,oy=250+row*280;const K=2*1.5;Pen.k=K;x.setTransform(K,0,0,K,ox*2,oy*2);
 Pen.glow(0,-50,90,80,.07);Pen.line([-70,0,70,0],{w:2.5,seed:3+i,j:.8});const a=A[i];a.blinkT=2;a.gaze={x:100,y:-80};stepActor(a,0);a.blinkT=2;drawActor(a);
 x.setTransform(2,0,0,2,0,0);Pen.k=2;Hand.write(x,o[0],ox,oy+34,26,null,{align:'center',kind:'pencil'});});
 requestAnimationFrame(frame);}
