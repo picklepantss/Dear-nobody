@@ -23,6 +23,7 @@ const COL = {
   pencil: '#b4b2c2',
   pink: '#f08fb0', blue: '#8fc4dc', gold: '#ecd27c', red: '#d9606a', lav: '#b7a6ee'
 };
+COL.leo = COL.gold; COL.brad = COL.red; // each person's own colour, so they can be shifted without touching the sun
 const HAND = '"Nanum Pen Script","Bradley Hand","Segoe Print","Comic Sans MS",cursive';
 
 // ---------- textures ----------

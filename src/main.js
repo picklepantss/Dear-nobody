@@ -6,9 +6,12 @@ let G = null;
 const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.lav];
 
 // TEMPORARY, while musab picks vi's colour: the little heart top right cycles through the options. #violet, #teal... start on one
-const VI_COLS = [['pink', '#f08fb0'], ['hot pink', '#ff5fa2'], ['violet', '#a78bfa'], ['coral', '#f2705f'], ['teal', '#5cc8bf'], ['mustard', '#e8c24a']];
-let viCol = Math.max(0, VI_COLS.findIndex(c => c[0].replace(' ', '') === location.hash.slice(1)));
-function setViCol(i) { viCol = (i + VI_COLS.length) % VI_COLS.length; COL.pink = VI_COLS[viCol][1]; COL.lav = VI_COLS[viCol][0] === 'violet' ? '#f08fb0' : '#b7a6ee'; GLIT[1] = COL.pink; GLIT[6] = COL.lav; } // if vi takes violet, mrs. kowalski takes the pink
+const VI_COLS = [['pink', '#f08fb0'], ['violet', '#a78bfa'], ['teal', '#5cc8bf'], ['mustard', '#e8c24a'], ['red', '#f2705f'], ['mustard hoodie', '#e8c24a', 'hoodie'], ['red hoodie', '#f2705f', 'hoodie']];
+let viCol = Math.max(0, VI_COLS.findIndex(c => c[0].replace(' ', '-') === location.hash.slice(1)));
+function setViCol(i) { // vi owns her colour: whoever it would clash with moves over
+  viCol = (i + VI_COLS.length) % VI_COLS.length; const o = VI_COLS[viCol], n = o[0].split(' ')[0]; COL.pink = o[1]; VI.outfit = o[2] || 'tee';
+  COL.lav = n === 'violet' ? '#f08fb0' : '#b7a6ee'; COL.leo = n === 'mustard' ? '#5cc8bf' : COL.gold; COL.brad = n === 'red' ? '#c9935a' : COL.red; GLIT[1] = COL.pink; GLIT[6] = COL.lav;
+}
 function newGame() {
   G = { vi: mkActor('vi', 0), jess: mkActor('jess', X.corner, { f: -1, pose: 'phone', face: 'soft' }), leo: mkActor('leo', X.leoStart, { f: -1, face: 'grin', onBoard: true }), brad: mkActor('brad', X.brad, { f: 1, pose: 'comb', face: 'smug' }),
     cam: 0, viewW: W / K, S: { sun: 0, shades: 0, curtain: 0, bridge: 0, cloud: 0 }, did: [], said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0, light: 0,
@@ -198,7 +201,7 @@ function drawSaid() {
   const c = ctx; Pen.boil = Math.floor(RT * 3);
   for (const s of G.said) {
     const a = s.a, t = RT - s.t0, al = clamp(t / .15, 0, 1) * (1 - clamp((t - s.dur) / .4, 0, 1)), sz = Math.round(LAY.sz * .82);
-    const ax = s.at ? s.at[0] : a.x, ay = s.at ? s.at[1] : a.y - HEADTOP[a.id] - 4, col = s.col || { vi: COL.pink, jess: COL.blue, leo: COL.gold, brad: COL.red }[a.id];
+    const ax = s.at ? s.at[0] : a.x, ay = s.at ? s.at[1] : a.y - HEADTOP[a.id] - 4, col = s.col || { vi: COL.pink, jess: COL.blue, leo: COL.leo, brad: COL.brad }[a.id];
     const lines = Hand.wrap(c, s.text, sz, Math.min(230, W - 40)); let w = 0; for (const ln of lines) w = Math.max(w, Hand.width(c, ln, sz));
     const cx = clamp(sx(ax), w / 2 + 14, W - w / 2 - 14), y0 = sy(ay) - 12 - (lines.length - 1) * sz * .95;
     c.save(); c.shadowColor = 'rgba(20,20,24,1)'; c.shadowBlur = 12;

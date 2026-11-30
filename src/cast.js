@@ -70,6 +70,7 @@ function begin(a) { const c = Pen.c; c.save(); c.translate(a.x, a.y - a.hop); c.
 function wetDrips(a, x0, x1, y) { if (a.wet <= 0) return; for (let i = 0; i < 4; i++) { const x = lerp(x0, x1, (i + .5) / 4), k = (RT * .9 + i * .37) % 1; Pen.line([x, y + k * 14, x, y + k * 14 + 4], { w: 1.6, col: COL.blue, seed: 900 + i, j: .2, al: a.wet * (1 - k) }); } }
 
 // ---------- VI: hair over her face, a pink clip, a heart on her shirt. emo, but secretly soft ----------
+const VI = { outfit: 'tee' };
 function drawVi(a) {
   const F = FACES[a.face] || FACES.flat, mv = a.moving, bob = mv ? Math.abs(Math.sin(a.ph)) * 1.6 : Math.sin(RT * 1.7) * .5, sd = a.seed, p = a.p;
   begin(a);
@@ -81,13 +82,25 @@ function drawVi(a) {
   // back arm
   const sl = a.face === 'sad' ? 2 : 0;
   Pen.line([-10, -59 + sl, -15 - sway, -47, -11 - sway, -37], { w: 3.1, seed: sd + 3, p });
-  // the shirt: a boxy black tee, a size too big
-  const body = [-11.5, -63 + sl, 11, -63 + sl, 14, -29, -14.5, -29];
-  Pen.shape(body, { w: 3.1, seed: sd + 4, p });
-  const ht = Pen.heart(2.5, -49, 5.4); Pen.hatch(ht, { gap: 1.9, w: 1.4, col: COL.pink, seed: sd + 5, p }); Pen.line(ht, { close: true, w: 1.9, col: COL.pink, seed: sd + 6, j: .3, p });
+  if (VI.outfit === 'hoodie') {
+    // a hoodie a size too big: the hood bunched behind her neck, strings in her colour, hands in the front pocket
+    const body = [-12.5, -63 + sl, 12, -63 + sl, 15.5, -34, 15, -27, -15.5, -27, -16, -34];
+    Pen.shape(body, { w: 3.1, seed: sd + 4, p });
+    const hood = [-9, -63 + sl, -19, -62 + sl, -25.5, -55, -24, -46.5, -15.5, -44.5];
+    Pen.fill(hood, COL.dark, Math.min(1, p * 1.6)); Pen.hatch(hood, { gap: 2, w: 1.6, col: COL.pink, seed: sd + 40, p }); Pen.line(hood, { close: true, w: 2.8, seed: sd + 41, p });
+    Pen.line([-15, -32.5, 14.5, -32.5], { w: 1.9, seed: sd + 42, j: .3, p });
+    Pen.line([2.5, -45.5, 9.5, -36.5], { w: 2, seed: sd + 43, j: .3, p });
+    Pen.line([1, -62, .2, -53], { w: 1.8, col: COL.pink, seed: sd + 5, j: .3, p }); Pen.line([6, -62, 7.2, -51.5], { w: 1.8, col: COL.pink, seed: sd + 6, j: .3, p });
+  } else {
+    // the shirt: a boxy black tee, a size too big
+    const body = [-11.5, -63 + sl, 11, -63 + sl, 14, -29, -14.5, -29];
+    Pen.shape(body, { w: 3.1, seed: sd + 4, p });
+    const ht = Pen.heart(2.5, -49, 5.4); Pen.hatch(ht, { gap: 1.9, w: 1.4, col: COL.pink, seed: sd + 5, p }); Pen.line(ht, { close: true, w: 1.9, col: COL.pink, seed: sd + 6, j: .3, p });
+  }
   // front arm: hand in her pocket, unless she's doing something
   if (a.pose === 'cross') { Pen.line([10, -59, 15, -48, 2, -44], { w: 3.1, seed: sd + 7, p }); Pen.line([-10, -59, -14, -46, 0, -41], { w: 3.1, seed: sd + 8, p }); }
   else if (a.pose === 'up') Pen.line([10, -59, 18, -66, 21, -78], { w: 3.1, seed: sd + 7, p });
+  else if (VI.outfit === 'hoodie') Pen.line([11, -59 + sl, 18.5 + sway * .5, -47, 7.5, -39.5], { w: 3.6, seed: sd + 7, p });
   else Pen.line([10, -59 + sl, 15.5 + sway, -47, 10 + sway, -37.5], { w: 3.1, seed: sd + 7, p });
   // head
   const hx = 1.5 + (a.lookX * 1), hy = -80 + (a.face === 'sad' ? 2 : 0), tiltH = (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05;
@@ -165,7 +178,7 @@ function drawLeo(a) {
   Pen.line([-10, -78, roll ? -22 : -14, roll ? -74 + fl : -64, roll ? -30 : -12, roll ? -80 - fl : -50], { w: 3.1, seed: sd + 4, p });
   const body = [-11, -82, 11, -82, 12.5, -44, -12.5, -44];
   Pen.shape(body, { w: 3, seed: sd + 5, p });
-  Pen.hatch([-12, -62, 12, -62, 12.3, -54, -12.3, -54], { gap: 2.4, w: 1.6, col: COL.gold, seed: sd + 6, p });
+  Pen.hatch([-12, -62, 12, -62, 12.3, -54, -12.3, -54], { gap: 2.4, w: 1.6, col: COL.leo, seed: sd + 6, p });
   Pen.line([-4, -80, 0, -74, 4, -80], { w: 1.8, seed: sd + 7, j: .3, p });
   Pen.line([10, -78, roll ? 22 : 14, roll ? -76 - fl : -64, roll ? 31 : 13, roll ? -72 + fl : -50], { w: 3.1, seed: sd + 8, p });
   c.save(); c.translate(1 + a.lookX, -97); c.rotate(-wob * 2 + a.lookY * .05);
@@ -174,7 +187,7 @@ function drawLeo(a) {
   drawMouth(a, 6, 8.5, 5, F[2]);
   const bean = [-15.5, -3, -14.5, -12, -8, -18.5, 1, -20.5, 9, -18, 14.5, -11, 15.5, -4];
   Pen.fill(bean, COL.dark, Math.min(1, p * 1.6)); Pen.hatch(bean, { gap: 3, w: 1.5, seed: sd + 11, p, al: .8 }); Pen.line(bean, { close: true, w: 2.8, seed: sd + 12, p });
-  Pen.line([-15.5, -6, 0, -7.5, 15.5, -6.5], { w: 3, col: COL.gold, seed: sd + 13, j: .3, p });
+  Pen.line([-15.5, -6, 0, -7.5, 15.5, -6.5], { w: 3, col: COL.leo, seed: sd + 13, j: .3, p });
   Pen.line([-14, -1, -16, 6], { w: 2, seed: sd + 14, j: .3, p }); Pen.line([-11, -1, -12.5, 7], { w: 2, seed: sd + 15, j: .3, p });
   c.restore();
   wetDrips(a, -12, 12, -40);
@@ -192,7 +205,7 @@ function drawBrad(a) {
   Pen.line([-21, -78, -27, -58, -24, -40], { w: 4.2, seed: sd + 3, p });
   const body = [-22, -84, 22, -84, 24, -28, -24, -28];
   Pen.shape(body, { w: 3.4, seed: sd + 4, p });
-  Pen.hatch([-22, -84, -8, -84, -9, -28, -24, -28], { gap: 3.4, w: 2, col: COL.red, seed: sd + 5, p }); Pen.hatch([9, -84, 22, -84, 24, -28, 10, -28], { gap: 3.4, w: 2, col: COL.red, seed: sd + 6, p });
+  Pen.hatch([-22, -84, -8, -84, -9, -28, -24, -28], { gap: 3.4, w: 2, col: COL.brad, seed: sd + 5, p }); Pen.hatch([9, -84, 22, -84, 24, -28, 10, -28], { gap: 3.4, w: 2, col: COL.brad, seed: sd + 6, p });
   c.save(); c.scale(a.f, 1); Pen.line([-3, -70, -3, -50], { w: 2.6, seed: sd + 7, j: .3, p }); Pen.line([-3, -70, 3, -68, 4, -62, -2, -60, 5, -58, 5, -52, -3, -50], { w: 2.4, seed: sd + 8, j: .3, p }); c.restore(); // the B always reads the right way round
   if (a.pose === 'comb') { const k = Math.sin(RT * 6) * 3; Pen.line([21, -78, 30, -92, 16 + k, -122], { w: 4.2, seed: sd + 9, p }); Pen.line([13 + k, -124, 21 + k, -122], { w: 2, col: COL.gold, seed: sd + 16, j: .2, p }); }
   else if (a.pose === 'point') Pen.line([21, -78, 32, -74, 44, -78], { w: 4.2, seed: sd + 9, p });
