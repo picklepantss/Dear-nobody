@@ -142,8 +142,8 @@ function quietSuburb() {
 }
 
 // ---------- the page: a warmer charcoal black. v46: or another paper colour, just to see (the "paper" button) ----------
-const PAPERS = { black: { col: null, fill: '#0b0a0c' }, green: { col: '#0d7a3e', fill: '#06451f' } }; // green: a fizzy-drink green, darkened a touch so the white ink still reads
-QUIET.paper = /green/.test(location.hash) ? 'green' : 'black';
+const PAPERS = { black: { col: null, fill: '#0b0a0c' }, green: { col: '#0d7a3e', fill: '#06451f' }, gray: { col: '#2c2c31', fill: '#161619' } }; // gray: a soft pencil-lead gray, dark enough for white ink // green: a fizzy-drink green, darkened a touch so the white ink still reads
+QUIET.paper = /green/.test(location.hash) ? 'green' : /gray/.test(location.hash) ? 'gray' : 'black';
 const _screenPaper45 = screenPaper;
 screenPaper = function () {
   _screenPaper45(); QFILL = PAPERS[QUIET.paper].fill;
