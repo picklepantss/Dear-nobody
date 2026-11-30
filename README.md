@@ -1,25 +1,33 @@
-# Dear Nobody Walk
+# Dear Nobody
 
-A side-scrolling diary game about one Tuesday. Vi (Violet), dry and a little emo, walks to school and on into lunch, drawn in white ink on black diary paper. You play "Nobody", a streak of glitter gel ink: tap anything drawn on the page to hop inside it and move it, or draw on the page yourself (hearts, suns, clouds, stars, zigzags) and watch the cast react. Voiced lines, lip sync, one accent colour per person.
+One Tuesday morning in a diary. Vi (Violet), dry and a little emo, writes to "nobody". You are Nobody.
 
-Plain JavaScript on one canvas. No build step, no libraries.
+**How it plays.** Touch the street and Vi walks there. As she walks she notices things and says them out loud. Now and then a wish shows up in pencil: a sun, curtains, a bridge, a rain cloud that isn't really there yet, twinkling. Touch it and it becomes real, the street answers, and Vi takes the credit. You never have to; walk on and she shrugs. Drag a finger across the sky and you leave glitter.
 
-## Run it locally
+**How it looks.** Three materials and nothing else:
 
-Voice clips load with `fetch`, so serve the folder rather than double-clicking `index.html`:
+- **Chalk**: thick, dry, bright. People, and anything real.
+- **Pencil**: thin, gray, quiet. The world, Vi's thoughts, and wishes that haven't happened yet.
+- **Light**: soft smudges on gray paper. The page only exists near Vi and draws itself as she walks.
+
+One colour per person (Vi pink, Jess blue, Leo yellow, Brad red, Mrs. Kowalski lavender). Glitter is yours.
+
+Chalk lines are voiced (clips in `vo3/`). Pencil lines are thoughts and stay silent.
+
+## Run it
+
+Voice clips load with `fetch`, so serve the folder:
 
 ```sh
 python3 -m http.server
 ```
 
-Then open http://localhost:8000. (Opening `index.html` directly works too, just without voices.)
-
-Controls: tap to walk, double-tap to run, hold to follow.
+Then open http://localhost:8000. Arrow keys walk, space grants the newest wish. Add `?speed=3` to play fast for testing.
 
 ## Where things are
 
-- `index.html`, `js/`, `data/`: the game. `GUIDE.md` says what lives in which file and how to change lines.
-- `vo3/`: recorded voice clips the game plays, named by a hash of each line.
-- `PLAN.md`: **the Finish Plan, the official design guide.** What the game is, what gets built and in what order, and where the build differs from it today.
-- `IDEAS-FOR-LIGHTER-GAME.md`: loud comedy ideas kept for a separate future game, not this one.
-- Earlier versions live in the git history.
+- `index.html`, `src/`: the game (take two). `GUIDE.md` says what lives in which file.
+- `cast-sheet.html`: everyone standing in a row, for looking at the drawings.
+- `vo3/`: recorded voice clips, named by a hash of each line. `data/voice-durations.js` has their lengths.
+- `old.html`, `js/`, `data/`: the first build (the toybox walk and lunch), kept playable for reference. `PLAN.md` is the plan written for it; the story and pacing have been open again since take two.
+- `IDEAS-FOR-LIGHTER-GAME.md`: loud comedy ideas kept for a separate future game.

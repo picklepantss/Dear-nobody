@@ -1,49 +1,31 @@
 # Dear Nobody: code guide
 
-A side-scrolling diary game about one Tuesday, in white ink on black paper. Vi walks to school, then the page turns to lunch. The player is "Nobody", glitter ink that can hop into drawn things or draw on the page. It's one canvas in plain JavaScript, with no build step and no libraries.
+One canvas, plain JavaScript, no build step, no libraries. The scripts are classic `<script>` tags sharing one global scope, loaded in this order by `index.html`.
 
-**[`PLAN.md`](PLAN.md) decides what gets built and in what order.** This file only says how the code works. Read it, then open only the file you need.
+| file | what lives there | open it to change... |
+|---|---|---|
+| `data/voice-durations.js` | `VO_DUR`: how long every recorded clip is | add a line when you add a clip |
+| `src/chalk.js` | colours, the paper, the pen (`Pen.line`, `Pen.shape`, `Pen.hatch`, `Pen.glow`), handwriting (`Hand`) | how chalk, pencil and paper look |
+| `src/sound.js` | small synth sounds, the guitar loop, voice clip loading and playing | sounds, music, voice |
+| `src/cast.js` | how Vi, Jess, Leo and Brad are drawn, their faces (`FACES`) and walk | a character's look or expression |
+| `src/world.js` | where things are on the street (`X`), houses, trees, lamps, Mrs. Kowalski, birds, and the drawings of each wish | the street, or a prop |
+| `src/story.js` | every line (`T`, `TC`, `PENCIL`), the wishes (`mkGhosts`, `GRANT`), and each beat of the morning in order | the story, the lines, the pacing |
+| `src/main.js` | the frame loop, camera, touch and keys, drawing a frame, title and end pages | controls, layout, screens |
 
-## How to run
+## How the pieces work
 
-- Voice clips load with `fetch`, so serve the folder: `python3 -m http.server`, then open http://localhost:8000. Opening `index.html` directly works too, but without voices.
-- Add `#lunch` to the URL to start at lunch.
-- Playable online copy: https://claude.ai/artifact/JVogZZt66ShrRLeiBh551P
+- **Units.** Everything on the street is drawn in "units": Vi is about 100 tall, her feet at y 0, up is negative. `K` converts units to screen pixels.
+- **The pen.** `Pen.line(points, { w, col, kind: 'chalk' | 'pencil', seed, p })`. `p` (0 to 1) is how much of the line is drawn so far; that is how the world and the wishes draw themselves in. Lines are rebuilt a few times a second with new wobble (`Pen.boil`).
+- **The world draws itself.** Each street item in `buildWorld` has a reveal value that rises once Vi is within `REACH`. The dark around her is one gradient in `render`; granting the sun pushes it back.
+- **Beats.** A beat is a generator function in `story.js`. It runs top to bottom and `yield`s whenever it waits: `yield narr(T.kow)` (Vi says a line), `yield say(jess, 'eyeliner')`, `yield secs(1)`, `yield until(() => ...)`. One beat runs at a time, in order.
+- **Triggers.** `mkTriggers` lists where each beat starts. A trigger's `stop` is where Vi stops by herself until the beat lets go (`G.stopX = null`). Stops are short and nothing waits on a hidden timer.
+- **Wishes.** `offer('sun', text)` shows a pencil wish. Touching it calls `grant`, which draws it in and runs `GRANT.sun`. A wish you walk away from retracts once it scrolls off the page.
+- **Voice.** Vi's lines are keyed by `voKey(words)`, everyone else by `voKey('who:words')`, same as the first build. Change the words and the clip no longer matches, so the line goes silent until it is recorded again. All lines used today have clips.
+- **Layout.** On a tall phone Vi's writing sits under the street and the sky stays free. On a wide screen it sits top left.
 
-## Files, in load order
+## Adding a stop to the walk
 
-All scripts are classic `<script>` tags that share one global scope, loaded in this order by `index.html`. Order matters only for code that runs at load time. Later files wrap earlier functions by reassigning them (for example `lunch.js` wraps `finish`, `startGame` and `render`).
-
-| file | lines | what lives there | open it to change... |
-|---|---|---|---|
-| `js/core.js` | ~330 | the Pen (wobbly lines, line boil), handwriting, synth sounds and music, doodle shapes | how lines and handwriting look, sounds, music |
-| `js/people.js` | ~280 | the diary screen layout, one procedural body for everyone, held items | body proportions, held things |
-| `data/voice-durations.js` | 1 | `VO_DUR`: length in seconds of every recorded clip (generated) | add a line when you add a clip |
-| `js/cast.js` | ~820 | how each person is drawn: faces, eyes, brows, mouths, heads | a character's look |
-| `js/street.js` | ~190 | street layout (`GAPS`, `SX()`), Mrs. Kowalski's yard, Princess the dog, puddles, the bus | where things stand, props |
-| `js/story.js` | ~320 | `STOPS` (the gates Vi waits at), `WISHES`, `HECKLE`, and `STORY`: every scene of the morning | the morning's story and lines |
-| `js/engine.js` | ~2,110 | walking, voice playback, the narration queue, the speech director, how people think, the world rules (wet, mad, smitten...), doodle recognition, becoming things | game rules and systems |
-| `js/atmosphere.js` | ~60 | the sky and depth behind the street | the background mood |
-| `data/moods.js` | ~35 | `DEF_MOOD`, `LINE_MOOD`, `LISTEN`: which face each line gets and how listeners react | a character's mood on a line |
-| `js/expression.js` | ~115 | mood faces, held poses, head tilts, Jess's tell | how moods look |
-| `js/main.js` | ~140 | frame loop, title screen, the list page, input wiring | title, list page, controls |
-| `js/look.js` | ~160 | keyline, gaits, bodies, far town, sun, the "cast" page on wide screens (each part can be switched off in `LOOK40`) | the overall look |
-| `js/lunch.js` | ~370 | the page turn to lunch, the cafeteria and its people, the hard cut toward the bathroom, the lunch list | lunch, or adding the next page |
-| `data/lines.md` | | every scripted line, who says it, its clip, whether it's recorded | checking or rewriting dialogue |
-
-## Common jobs
-
-- **Change or add a line of dialogue:** find it in `data/lines.md` (it says which file). Its clip is `vo3/<voKey>.mp3`, where the key is a hash of the words (`voKey` in `js/engine.js`; cast lines hash `"<id>:<line>"`). Changing the words means a new recording, or the line falls back to babble. Add the new clip's length to `data/voice-durations.js`.
-- **Give a line a mood:** add it to `LINE_MOOD` in `data/moods.js` (lowercase, exact text).
-- **Tweak a character's look:** their `drawXxx2` function in `js/cast.js` (Vi is `drawVi`).
-- **Move a prop or a stop:** `js/street.js` for positions, `STOPS` in `js/story.js` for gates.
-
-## Things to know
-
-- **Stops are gates.** Vi stops at Jess, Mrs. Kowalski, the puddle and the bus until that stop's goal is done (`done()` in `STOPS`), or until its `patience` runs out and you tap again.
-- **Lunch swaps the story.** `startLunch` in `js/lunch.js` copies the `LUNCH` methods over `STORY` and swaps habits, the room and the far background. `startGame` puts the morning back.
-- **The lunch ending** is `blame()`, then `jessGoes()`, then `end()`. `finish()` then shows the silent hard cut (`hardCut`, `renderCut`) before the list page. The bathroom itself isn't built.
-- **Controls today:** tap the street to walk, double-tap to run, press and hold to have her follow your finger. Arrow keys and space work for testing.
-- **Voice:** only clips listed in `VO_DUR` are loaded, from `vo3/`. Some clips match lines that are put together while playing, so don't delete a clip because you can't find its words in the code.
-- **Lessons from earlier builds** (all are in `PLAN.md` too): one clock and one line at a time; your finger always wins; nothing runs on a hidden timer; record voice only after the writing is final; finish one slice completely before building the next.
-- Older versions are in the git history: v41 is commit `423f55c`, and v36 to v40 are in its `archive/` folder.
+1. Put a place in `X` (`world.js`) and draw what stands there with `item(...)` in `buildWorld`.
+2. Add its lines to `T` / `TC` / `PENCIL` (`story.js`).
+3. If it has a wish: add it to `mkGhosts` (where it is, how it is drawn, what the end page says) and its answer to `GRANT`.
+4. Write the beat as a generator and add it to `mkTriggers`.
