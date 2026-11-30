@@ -7,7 +7,7 @@ A side-scrolling diary game about one Tuesday, in white ink on black paper. Vi w
 ## How to run
 
 - Voice clips load with `fetch`, so serve the folder: `python3 -m http.server`, then open http://localhost:8000. Opening `index.html` directly works too, but without voices.
-- Add `#lunch` to the URL to start at lunch.
+- Add `#lunch` to the URL to start at lunch. Add `#quiet` to try the quiet-page look (Q switches it while playing).
 - Playable online copy: https://claude.ai/artifact/JVogZZt66ShrRLeiBh551P
 
 ## Files, in load order
@@ -29,6 +29,7 @@ All scripts are classic `<script>` tags that share one global scope, loaded in t
 | `js/main.js` | ~140 | frame loop, title screen, the list page, input wiring | title, list page, controls |
 | `js/look.js` | ~160 | keyline, gaits, bodies, far town, sun, the "cast" page on wide screens (each part can be switched off in `LOOK40`) | the overall look |
 | `js/lunch.js` | ~370 | the page turn to lunch, the cafeteria and its people, the hard cut toward the bathroom, the lunch list | lunch, or adding the next page |
+| `js/quiet.js` | ~140 | v44 experiment, off by default: the "quiet page" look for the morning street (softer swelling world lines, dark far town against a low glow, warm windows, quieter corner doodles). Add `#quiet` to the URL, or press Q while playing | trying or dropping the quiet look |
 | `data/lines.md` | | every scripted line, who says it, its clip, whether it's recorded | checking or rewriting dialogue |
 
 ## Common jobs

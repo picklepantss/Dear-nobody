@@ -969,6 +969,7 @@ function drawFar() {
   const c = ctx, par = .35, B = GROUND - 34, x0 = cam * par - 30, x1 = x0 + VIEWW + 60; boil('env');
   c.save(); c.translate(0, GY); c.scale(Z, Z); c.translate(-cam * par, -GROUND);
   Pen.begin(6000, .5).line(x0, B, x1, B + 1, 0); Pen.draw(1, '#3c394a', 1, .8);
+  if (typeof QUIET === 'object' && qOn()) return c.restore(); // v44 quiet page: just the far horizon, no second town
   for (let i = Math.floor(x0 / 84) - 1; i <= Math.ceil(x1 / 84); i++) {
     const r = mulberry32(hash(i * 7919 + 13)), bx = i * 84 + r() * 26, w = 34 + r() * 30, h = 24 + r() * 44, kind = r();
     Pen.begin(6001 + (i & 1023), .5);
