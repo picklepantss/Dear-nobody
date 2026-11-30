@@ -5,15 +5,22 @@
 //  - the far town is dark shapes standing against a low glow, not hatched boxes. depth comes from light, not detail
 //  - a few warm windows with soft light around them
 //  - the corner doodles and the counter whisper instead of talking
-// only the morning street. people, faces, the wishes and every rule are untouched.
-// on with #quiet in the url. Q switches it on and off while playing, so it's easy to compare.
-const QUIET = { on: /quiet/.test(location.hash + location.search), env: false, dim: false, lw: .82, envA: .8, dimA: .6 };
+// v45 style pass (musab: suburban, not urban; warmer colour; clearer silhouettes and faces):
+//  - the far city is gone. behind the street: a low line of trees and hills, then a row of suburban houses,
+//    round trees, picket fences and telephone poles with sagging wires, all dark shapes against a warm morning glow
+//  - the page is a warmer charcoal black instead of blue-black, and the low haze is peach instead of lavender
+//  - people get a thicker paper edge so each one reads as one shape against the street, and eyes, brows and
+//    mouths are a bit bigger and bolder so moods survive a phone screen
+// only the morning street. the wishes and every rule are untouched.
+// on by default now. the "quiet: on/off" button (or Q) switches back to the v43 look to compare. #loud starts with it off.
+const QUIET = { on: !/loud/.test(location.hash + location.search), env: false, dim: false, mouth: false, lw: .82, envA: .8, dimA: .6 };
 addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat) QUIET.on = !QUIET.on; });
 const qOn = () => QUIET.on && typeof S !== 'undefined' && S && !S.indoor;
 
 // ---------- the pen, quieter: same wobbly points as Pen.draw, but the width swells and tapers, plus a faint second pass ----------
 const _penDraw44 = Pen.draw;
 Pen.draw = function (p, col, lw, al) {
+  if (QUIET.mouth) lw = (lw || 2) * 1.4;
   if (!QUIET.dim && !(QUIET.env && qOn())) return _penDraw44.call(this, p, col, lw, al);
   if (QUIET.dim && !QUIET.env) return _penDraw44.call(this, p, col, lw, (al == null ? 1 : al) * QUIET.dimA);
   const c = this.c, S0 = this.S; this.S = [];
@@ -74,46 +81,78 @@ function quietWindows() {
 }
 
 // ---------- the far town: dark shapes against a low glow, a few lit windows. no hatching ----------
-const _skyline44 = drawSkyline;
+const _skyline44 = drawSkyline, QFILL = '#0b0a0c', QLINE = '#6f6873';
+function qBlob(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fill(); }
+// far back: a warm glow low in the sky, and a soft line of hills and treetops. the school's bell tower still pokes up
 drawSkyline = function () {
   if (!qOn()) return _skyline44();
   const par = .15, c = atmWorld(par), B = GROUND - 30, x0 = cam * par - 40, x1 = x0 + VIEWW + 80; boil('env');
-  const hz = c.createLinearGradient(0, B - 210, 0, B + 30); hz.addColorStop(0, 'rgba(200,170,190,0)'); hz.addColorStop(.7, 'rgba(214,176,170,.12)'); hz.addColorStop(1, 'rgba(214,176,170,.05)');
-  c.fillStyle = hz; c.fillRect(x0 - 40, B - 210, x1 - x0 + 80, 240); // the morning sitting low behind the town
-  QUIET.env = true;
-  const lit = [];
-  for (let i = Math.floor(x0 / 70) - 1; i <= Math.ceil(x1 / 70); i++) {
-    const r = mulberry32(hash(i * 104729 + 31)), bx = i * 70 + r() * 20, w = 30 + r() * 34, h = 60 + r() * 110, kind = r();
-    if (kind < .12) { // a water tower, just its outline
-      const tx = bx + w / 2, th = h * .8; c.fillStyle = '#08090d'; c.fillRect(tx - 14, B - th - 22, 28, 22);
-      Pen.begin(6970 + (i & 511), .5).rect(tx - 14, B - th - 22, 28, 22).poly([tx - 16, B - th - 22, tx, B - th - 34, tx + 16, B - th - 22]).line(tx - 10, B - th, tx - 14, B, 0).line(tx + 10, B - th, tx + 14, B, 0);
-      Pen.draw(1, '#8a84a0', 1.7, 1); continue;
-    }
-    { const q = mulberry32(i * 77 + 5), j = () => (q() - .5) * 3; c.fillStyle = '#08090c'; c.beginPath(); c.moveTo(bx + j(), B - h + j()); c.lineTo(bx + w + j(), B - h + j()); c.lineTo(bx + w + j(), B + 2); c.lineTo(bx + j(), B + 2); c.closePath(); c.fill(); } // darker than the paper: a shape, not a box
-    c.save(); c.beginPath(); c.rect(bx, B - h, w, h); c.clip(); Pen.begin(6600 + (i & 511), .7).hatch(bx - 4, B - h - 4, w + 8, h + 8, 15 + (i & 3) * 2); Pen.draw(1, '#3a3648', 1, .7); c.restore(); // a few loose strokes inside, the pencil still shows
-    Pen.begin(6980 + (i & 511), .5).rect(bx, B - h, w, h);
-    if (r() < .4) Pen.rect(bx + w * .6, B - h - 10, 5, 10);
-    if (r() < .3) Pen.line(bx + w * .3, B - h, bx + w * .3, B - h - 16, 0).line(bx + w * .3 - 5, B - h - 12, bx + w * .3 + 5, B - h - 12, 0);
-    Pen.draw(1, '#8a84a0', 1.7, 1);
-    for (let wy = B - h + 10; wy < B - 10; wy += 14) for (let wx = bx + 6; wx < bx + w - 8; wx += 11) {
-      const q = hash((i * 131 + wx * 7 + wy * 13) | 0) % 100; if (q > 6) continue; // fewer windows than before, but they glow
-      if (q > 1 || Math.sin(RT * .3 + wx) > -.6) lit.push(wx + 2.5, wy + 3);
-    }
+  const hz = c.createLinearGradient(0, B - 220, 0, B + 30); hz.addColorStop(0, 'rgba(220,170,150,0)'); hz.addColorStop(.72, 'rgba(226,178,150,.13)'); hz.addColorStop(1, 'rgba(226,178,150,.05)');
+  c.fillStyle = hz; c.fillRect(x0 - 40, B - 220, x1 - x0 + 80, 250);
+  const ridge = [], step = 18;
+  for (let x = Math.floor(x0 / step) * step - step; x <= x1 + step; x += step) {
+    const i = Math.round(x / step), r = mulberry32(hash(i * 3301 + 9)), hill = 22 * Math.sin(x * .004) + 12 * Math.sin(x * .011 + 1.3);
+    ridge.push(x, B - 34 - hill - (r() < .55 ? 6 + r() * 12 : r() * 3)); // treetops bump the hill line
   }
-  QUIET.env = false;
-  c.save(); c.globalCompositeOperation = 'lighter';
-  for (let k = 0; k < lit.length; k += 2) {
-    const x = lit[k], y = lit[k + 1], g = c.createRadialGradient(x, y, .5, x, y, 9); g.addColorStop(0, 'rgba(238,210,150,.16)'); g.addColorStop(1, 'rgba(238,210,150,0)');
-    c.fillStyle = g; c.fillRect(x - 9, y - 9, 18, 18); fillCirc(x, y, 1.5, ATM.lit, .45);
-  }
-  c.restore();
+  c.fillStyle = QFILL; c.globalAlpha = .92; qBlob(c, ridge.concat([x1 + step, B + 4, x0 - step, B + 4])); c.globalAlpha = 1;
+  QUIET.env = true; Pen.begin(6610, .6).poly(ridge, false); Pen.draw(1, '#5e5862', 1.3, .8); QUIET.env = false;
   const sx = 820; if (sx > x0 - 40 && sx < x1 + 40) {
-    const h = 190; c.fillStyle = '#08090d'; c.fillRect(sx - 16, B - h, 32, h);
-    QUIET.env = true; Pen.begin(6999, .5).rect(sx - 16, B - h, 32, h).poly([sx - 20, B - h, sx, B - h - 30, sx + 20, B - h]).circ(sx, B - h + 22, 5, 5); Pen.draw(1, '#5a5570', 1.3, .85); QUIET.env = false;
-    boil('text'); Hand.write(c, '(school. unfortunately.)', sx + 22, B - h + 26, 12, null, { col: '#6a6680', seed: 7001 });
+    const h = 150; c.fillStyle = QFILL; c.fillRect(sx - 14, B - h, 28, h);
+    QUIET.env = true; Pen.begin(6999, .5).rect(sx - 14, B - h, 28, h).poly([sx - 18, B - h, sx, B - h - 28, sx + 18, B - h]).circ(sx, B - h + 20, 5, 5); Pen.draw(1, '#77707c', 1.3, .85); QUIET.env = false;
+    boil('text'); Hand.write(c, '(school. unfortunately.)', sx + 20, B - h + 24, 12, null, { col: '#6e6872', seed: 7001 });
   }
   c.restore();
 };
+// nearer: the suburb. drawn instead of the old faint pencil town (engine.js drawFar hands over to this)
+function quietSuburb() {
+  const par = .35, c = atmWorld(par), B = GROUND - 34, x0 = cam * par - 60, x1 = x0 + VIEWW + 120; boil('env');
+  const lit = [], TW = 120, PG = 260;
+  // telephone poles first, so houses and trees stand in front of them, with two sagging wires between each pair
+  QUIET.env = true;
+  for (let i = Math.floor(x0 / PG) - 1; i <= Math.ceil(x1 / PG); i++) {
+    const px = i * PG + 40, nx = px + PG, top = B - 98;
+    Pen.begin(6620 + (i & 255), .5).line(px, B, px - 1, top, 0).line(px - 11, top + 6, px + 11, top + 5, 0); Pen.draw(1, QLINE, 1.4, .85);
+    Pen.begin(6640 + (i & 255), .3); for (const k of [0, 1]) { const y0 = top + 6 + k * 0, a = [], dx = k ? 9 : -9; for (let t = 0; t <= 1.001; t += .1) a.push(px + dx + t * PG, y0 + Math.sin(t * Math.PI) * 13 + (t > .5 ? -1 : 0)); Pen.poly(a, false); } Pen.draw(1, '#5a5460', 1, .7);
+  }
+  QUIET.env = false;
+  for (let i = Math.floor(x0 / TW) - 1; i <= Math.ceil(x1 / TW); i++) {
+    const r = mulberry32(hash(i * 7919 + 13)), kind = r(), bx = i * TW + r() * 24;
+    if (kind < .58) { // a house: low walls, a pitched roof, a window or two
+      const w = 54 + r() * 28, h = 26 + r() * 14, rh = 18 + r() * 12, ov = 5;
+      c.fillStyle = QFILL; qBlob(c, [bx, B, bx, B - h, bx - ov, B - h, bx + w / 2, B - h - rh, bx + w + ov, B - h, bx + w, B - h, bx + w, B]);
+      QUIET.env = true; Pen.begin(6700 + (i & 511), .5).line(bx, B, bx, B - h, 0).line(bx + w, B, bx + w, B - h, 0).poly([bx - ov, B - h, bx + w / 2, B - h - rh, bx + w + ov, B - h], false).line(bx - ov, B - h, bx + w + ov, B - h, 0);
+      if (r() < .5) { const cx = bx + w * .72; Pen.line(cx, B - h - rh * .38, cx, B - h - rh * .38 - 11, 0).line(cx + 6, B - h - rh * .3, cx + 6, B - h - rh * .3 - 11, 0).line(cx, B - h - rh * .38 - 11, cx + 6, B - h - rh * .3 - 11, 0); }
+      const dw = bx + w * (.2 + r() * .1); Pen.rect(dw, B - 15, 8, 15);
+      const nw = 1 + (r() < .5 ? 1 : 0); for (let k = 0; k < nw; k++) { const wx = bx + w * (k ? .66 : .42) - 4, wy = B - h + 7; Pen.rect(wx, wy, 9, 8); if (r() < .45) lit.push(wx, wy, 9, 8); }
+      Pen.draw(1, QLINE, 1.3, .9); QUIET.env = false;
+      if (r() < .45) { QUIET.env = true; Pen.begin(6760 + (i & 511), .4); for (let x = bx + w + 6; x < bx + w + 40; x += 6) Pen.line(x, B, x, B - 9, 0); Pen.line(bx + w + 4, B - 6, bx + w + 40, B - 6, 0); Pen.draw(1, '#5e5862', 1, .75); QUIET.env = false; } // a little picket fence
+    } else if (kind < .9) { // a round tree
+      const tx = bx + 20, rr = 14 + r() * 10, ty = B - 22 - rr * .8, pts = blobPts(tx, ty, rr, 7, 6800 + (i & 511));
+      c.fillStyle = QFILL; qBlob(c, pts);
+      QUIET.env = true; Pen.begin(6800 + (i & 511), .6).poly(pts, true).line(tx - 2, B, tx - 2, ty + rr * .6, 0).line(tx + 3, B, tx + 2, ty + rr * .6, 0); Pen.draw(1, QLINE, 1.2, .85); QUIET.env = false;
+    }
+  }
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < lit.length; k += 4) {
+    const x = lit[k], y = lit[k + 1], w = lit[k + 2], h = lit[k + 3], cx = x + w / 2, cy = y + h / 2, g = c.createRadialGradient(cx, cy, 1, cx, cy, 16);
+    g.addColorStop(0, 'rgba(238,200,140,.16)'); g.addColorStop(1, 'rgba(238,200,140,0)'); c.fillStyle = g; c.fillRect(cx - 16, cy - 16, 32, 32);
+    c.fillStyle = 'rgba(238,200,140,.22)'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
+  }
+  c.restore(); c.restore();
+}
+
+// ---------- the page: a warmer charcoal black ----------
+const _screenPaper45 = screenPaper;
+screenPaper = function () { _screenPaper45(); if (!qOn()) return; ctx.fillStyle = 'rgba(30,24,18,.38)'; ctx.fillRect(0, 0, W, H); };
+
+// ---------- faces: bigger eyes, bolder brows and mouths, so a mood reads on a phone ----------
+const _render45 = render, _cMouth45 = cMouth;
+render = function () {
+  if (!qOn()) return _render45();
+  const e0 = FACEK.eye, b0 = FACEK.brow; FACEK.eye = e0 * 1.12; FACEK.brow = b0 * 1.25;
+  try { return _render45(); } finally { FACEK.eye = e0; FACEK.brow = b0; }
+};
+cMouth = function () { if (!qOn() || QUIET.env) return _cMouth45.apply(this, arguments); QUIET.mouth = true; try { return _cMouth45.apply(this, arguments); } finally { QUIET.mouth = false; } };
 
 // ---------- the sun: a wider, softer glow, like a light left on in the sky ----------
 const _sun44 = drawSun;
@@ -132,7 +171,7 @@ drawDress = function (c) { return qOn() ? quietly(_dress44, 'dim')(c) : _dress44
 // ---------- a little switch next to the sound button, so it can be compared on a phone or ipad (no Q key there) ----------
 { const b = document.createElement('button'); b.className = 'btn'; b.id = 'bQuiet'; b.setAttribute('aria-label', 'Quiet page look on or off');
   b.style.cssText = 'background:none;border:none;color:var(--ink-dim);font-size:17px;width:auto;padding:0 8px;opacity:.75';
-  const show = () => { b.textContent = QUIET.on ? 'quiet: on' : 'quiet: off'; b.setAttribute('aria-pressed', QUIET.on); };
+  const show = () => { b.textContent = QUIET.on ? 'look: new' : 'look: old'; b.setAttribute('aria-pressed', QUIET.on); };
   b.addEventListener('click', () => { QUIET.on = !QUIET.on; show(); cvs.focus({ preventScroll: true }); });
   addEventListener('keydown', e => { if (e.code === 'KeyQ') setTimeout(show); });
   const top = document.getElementById('top'); top.style.display = 'flex'; top.style.gap = '6px'; top.appendChild(b); show(); }

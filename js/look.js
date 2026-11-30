@@ -52,7 +52,7 @@ drawPerson = function (a) {
   if (!LOOK40.keyline || ctx !== inkX || a.inside || a.erasedT != null || (a.id === 'kow' && a.mode !== 'out') || a.faint || !LAY) return _drawPerson39(a);
   const m = ctx.getTransform(); if (Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6) return _drawPerson39(a);
   const h = charH(a) * 1.5 + 30, x0 = m.a * (a.x - 48) + m.e, x1 = m.a * (a.x + 48) + m.e, y0 = m.d * (a.y - (a.hop || 0) - (a.hy || 0) - h) + m.f, y1 = m.d * (a.y + 14) + m.f;
-  const R = Math.max(1.5, 1.9 * LAY.s * DPR), pad = Math.ceil(R) + 2, w = Math.ceil(x1 - x0) + pad * 2, hh = Math.ceil(y1 - y0) + pad * 2;
+  const R = Math.max(1.5, 1.9 * LAY.s * DPR) * (typeof QUIET === 'object' && qOn() ? 1.6 : 1), pad = Math.ceil(R) + 2, w = Math.ceil(x1 - x0) + pad * 2, hh = Math.ceil(y1 - y0) + pad * 2;
   if (w <= 0 || hh <= 0 || w > 4096 || hh > 4096) return _drawPerson39(a);
   const P = KEYC.p, Sl = KEYC.s; if (P.width < w || P.height < hh) { P.width = Sl.width = Math.max(P.width, w); P.height = Sl.height = Math.max(P.height, hh); }
   const px = P.getContext('2d'), sx = Sl.getContext('2d');
