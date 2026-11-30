@@ -128,3 +128,11 @@ drawSun = function () {
 const _dress44 = drawDress, _write44 = Hand.write;
 Hand.write = function (c, str, x, y, sz, n, o) { if (QUIET.dim) o = Object.assign({}, o, { alpha: (o && o.alpha != null ? o.alpha : 1) * QUIET.dimA }); return _write44.call(this, c, str, x, y, sz, n, o); };
 drawDress = function (c) { return qOn() ? quietly(_dress44, 'dim')(c) : _dress44(c); };
+
+// ---------- a little switch next to the sound button, so it can be compared on a phone or ipad (no Q key there) ----------
+{ const b = document.createElement('button'); b.className = 'btn'; b.id = 'bQuiet'; b.setAttribute('aria-label', 'Quiet page look on or off');
+  b.style.cssText = 'background:none;border:none;color:var(--ink-dim);font-size:17px;width:auto;padding:0 8px;opacity:.75';
+  const show = () => { b.textContent = QUIET.on ? 'quiet: on' : 'quiet: off'; b.setAttribute('aria-pressed', QUIET.on); };
+  b.addEventListener('click', () => { QUIET.on = !QUIET.on; show(); cvs.focus({ preventScroll: true }); });
+  addEventListener('keydown', e => { if (e.code === 'KeyQ') setTimeout(show); });
+  const top = document.getElementById('top'); top.style.display = 'flex'; top.style.gap = '6px'; top.appendChild(b); show(); }
