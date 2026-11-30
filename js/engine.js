@@ -969,6 +969,7 @@ function drawFar() {
   const c = ctx, par = .35, B = GROUND - 34, x0 = cam * par - 30, x1 = x0 + VIEWW + 60; boil('env');
   c.save(); c.translate(0, GY); c.scale(Z, Z); c.translate(-cam * par, -GROUND);
   Pen.begin(6000, .5).line(x0, B, x1, B + 1, 0); Pen.draw(1, '#3c394a', 1, .8);
+  if (typeof QUIET === 'object' && qOn()) { c.restore(); return quietSuburb(); } // v45: the quiet page draws a suburb here instead
   for (let i = Math.floor(x0 / 84) - 1; i <= Math.ceil(x1 / 84); i++) {
     const r = mulberry32(hash(i * 7919 + 13)), bx = i * 84 + r() * 26, w = 34 + r() * 30, h = 24 + r() * 44, kind = r();
     Pen.begin(6001 + (i & 1023), .5);
@@ -999,7 +1000,7 @@ function render() {
   let c = ctx;
   c.globalAlpha = .4; c.strokeStyle = RULE; c.lineWidth = 1; c.beginPath(); for (let y = RULE0; y < PH; y += RULEH) { c.moveTo(0, y); c.lineTo(PW, y); } c.stroke(); c.globalAlpha = 1;
   drawAir(); drawLight(c);
-  { const g = c.createLinearGradient(0, GY - 200, 0, GY + 6); g.addColorStop(0, 'rgba(173,159,227,0)'); g.addColorStop(1, 'rgba(173,159,227,.09)'); c.fillStyle = g; c.fillRect(0, GY - 200, PW, 206); } // v18: morning haze low over the street
+  { const g = c.createLinearGradient(0, GY - 200, 0, GY + 6); const hz = typeof QUIET === 'object' && qOn() ? '226,176,150' : '173,159,227'; g.addColorStop(0, 'rgba(' + hz + ',0)'); g.addColorStop(1, 'rgba(' + hz + ',.09)'); c.fillStyle = g; c.fillRect(0, GY - 200, PW, 206); } // v18: morning haze low over the street
   c.globalAlpha = .6; for (let y = 40; y < 640; y += 74) { c.fillStyle = '#050507'; c.beginPath(); c.arc(16, y, 5.5, 0, TAU); c.fill(); c.strokeStyle = RULE; c.stroke(); } c.globalAlpha = 1;
   c.restore();
   // the street, the people, your pen: one ink layer, so the gel pen skips the same everywhere and travels with the page
