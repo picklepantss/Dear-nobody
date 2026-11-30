@@ -31,3 +31,9 @@ Then open http://localhost:8000. Arrow keys walk, space grants the newest wish. 
 - `vo3/`: recorded voice clips, named by a hash of each line. `data/voice-durations.js` has their lengths.
 - `old.html`, `js/`, `data/`: the first build (the toybox walk and lunch), kept playable for reference. `PLAN.md` is the plan written for it; the story and pacing have been open again since take two.
 - `IDEAS-FOR-LIGHTER-GAME.md`: loud comedy ideas kept for a separate future game.
+
+## The Thursday Club (a new story, page one)
+
+`tower/` is the opening of a new story in the same look and with the same wish loop: three friends, a note in an old
+library book, and a walk to the water tower. It shares `src/chalk.js`, `src/sound.js` and `src/cast.js` with Dear Nobody
+and has its own `world.js`, `story.js` and `main.js`. Open `tower/index.html`. Text only, no voices yet.

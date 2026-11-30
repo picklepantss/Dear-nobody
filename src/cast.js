@@ -131,7 +131,7 @@ function drawJess(a) {
   if (ph) { Pen.line([9, -64, 15, -55, 13, -60], { w: 3, seed: sd + 8, p }); }
   else Pen.line([9, -64, 14 + sway, -52, 12 + sway, -42], { w: 3, seed: sd + 8, p });
   const px = ph ? 13 : 12 + sway, py = ph ? -64 : -41, bz = a.buzz && RT < a.buzz ? Math.sin(RT * 70) * .8 : 0;
-  Pen.shape([px - 2.5 + bz, py - 5, px + 2.5 + bz, py - 5, px + 2.5 + bz, py + 3, px - 2.5 + bz, py + 3], { w: 1.6, seed: sd + 9, j: .2, p, still: true });
+  if (!a.noPhone) Pen.shape([px - 2.5 + bz, py - 5, px + 2.5 + bz, py - 5, px + 2.5 + bz, py + 3, px - 2.5 + bz, py + 3], { w: 1.6, seed: sd + 9, j: .2, p, still: true });
   if (bz) { Pen.line([px + 6, py - 6, px + 9, py - 3, px + 6, py, px + 9, py + 3], { w: 1.5, col: COL.blue, seed: sd + 50 + Pen.boil, j: .3 }); Pen.line([px - 6, py - 6, px - 9, py - 3, px - 6, py, px - 9, py + 3], { w: 1.5, col: COL.blue, seed: sd + 51 + Pen.boil, j: .3 }); }
   // head and curls
   const hy = -84 + (a.face === 'sad' ? 2 : 0);
