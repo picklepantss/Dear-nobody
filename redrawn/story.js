@@ -9,8 +9,8 @@
 // ---------- every line ----------
 const T = { // birdie, out loud (chalk, in her rows)
   hi: "hi. i'm birdie. i'm sixteen, and today is the last day of summer.",
-  tater: 'my best friend tater moves away tomorrow. three thousand miles. so today has to be the best day of my life.',
-  lake: "and tonight, at the lake, i'm going to tell her something.",
+  tater: 'tater is my best friend. tomorrow morning she moves away. three thousand miles. so today has to be perfect.',
+  lake: "tonight is our last night. at the lake, i'm going to tell her something i have never said.",
   mirror: "i practised it forty times in the mirror. the mirror is sick of me.",
   sky: "the sky hadn't decided what kind of day it was yet.",
   sunny: 'oh. sun. thanks, sky.',
@@ -27,6 +27,10 @@ const T = { // birdie, out loud (chalk, in her rows)
   mine: 'just like mine.'
 };
 const PEN = { // the other hand
+  who1: "(i'm thirty-six. this is the last day of summer, the year i was sixteen.)",
+  who2: '(it is the day i lost my best friend.)',
+  who3: '(so i keep drawing it again. until it ends differently.)',
+  me: "(that's me. birdie. she has no idea i'm here.)",
   again: '(okay. again. from the beginning.)',
   fortyone: '(it was forty-one.)',
   sun: "(there was sun that day. i'm almost sure there was sun.)",
@@ -141,9 +145,13 @@ function* opening() {
   yield secs(.8);
   // something was here a moment ago. it's being rubbed out.
   for (let i = 0; i < 5; i++) { rub(-40 + i * 22 + Math.random() * 10, -60 + Math.sin(i) * 30, 80, 6); yield secs(.22); }
-  yield secs(.7);
-  yield hand(PEN.again, { gap: .6 });
-  v.born = true; v.p = 0; G.drawVi = RT; Snd.sfx('draw'); yield secs(1.6);
+  yield secs(.5);
+  // the one who is drawing all this. you meet her first, so you always know more than birdie does
+  S.prolog = true; S.hand = RT; Snd.sfx('draw'); yield secs(2.2);
+  yield hand(PEN.who1, { gap: .5 }); yield hand(PEN.who2, { gap: .5 }); yield hand(PEN.who3, { gap: .9 });
+  fresh(); yield hand(PEN.again, { gap: .4 });
+  v.born = true; v.p = 0; G.drawVi = RT; S.drawing = RT; Snd.sfx('draw'); yield secs(2.3);
+  yield hand(PEN.me, { gap: .8 }); S.handOut = RT; yield secs(1.3); S.hand = 0; S.handOut = 0; S.prolog = false;
   fresh(); yield narr(T.hi);
   G.worldOn = true; Snd.sfx('draw');
   yield narr(T.tater);

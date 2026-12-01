@@ -40,7 +40,8 @@ const QUICK = {
 function* opening2() {
   const v = G.vi, t = G.tater, S = G.S; G.lock = true; G.worldOn = true; G.worldAl = 0;
   yield secs(1.2);
-  yield narr('afternoon. tater has a list.');
+  yield narr('so. a giant hand is redrawing my day. only i can see it.'); yield narr('it wants tonight to go differently. it gave you an eraser.', { gap: .8 });
+  fresh(); yield narr('afternoon. tater has a list for our last day.');
   t.pose = 'idle'; t.face = 'grin'; yield say(t, 'THE LAST DAY LIST. item one: say goodbye to sir reginald.');
   yield narr("sir reginald is the gnome she stole from mrs. pennywhistle.", { gap: 0 }); yield say(t, 'LIBERATED.');
   t.f = 1; t.gaze = { x: X2.gnome, y: -10 }; t.face = 'sad'; S.speech = RT; t.talkT = RT; t.talkDur = 99;

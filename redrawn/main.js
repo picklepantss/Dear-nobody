@@ -32,7 +32,7 @@ function resize() {
 }
 
 // ---------- the hand: where its pencil tip is ----------
-function handIn() { return G.ch === 2 ? ease(G.S.hk) : G.S.hand ? ease(clamp((RT - G.S.hand) / 2.2, 0, 1)) : 0; }
+function handIn() { const S = G.S; return G.ch === 2 ? ease(S.hk) : S.hand ? ease(clamp((RT - S.hand) / 2.2, 0, 1)) * (S.handOut ? 1 - ease(clamp((RT - S.handOut) / 1.2, 0, 1)) : 1) : 0; }
 function handLean() { return .3 + Math.sin(RT * .5) * .02; }
 function handTip2() {
   const S = G.S, v = G.vi, cx = (X2.scr0 + X2.scr1) / 2, k = handIn(); let x, y;
@@ -46,6 +46,7 @@ function handTip2() {
 function handTip() {
   if (G.ch === 2) return handTip2();
   const S = G.S, bx = X.edge + 30, by = -30, k = handIn();
+  if (S.prolog) { const d = S.drawing ? clamp((RT - S.drawing) / 2.2, 0, 1) : 0, wob = S.drawing && d < 1 ? 1 : .15; return [(S.drawing ? 14 : 46) + Math.sin(RT * 9) * 9 * wob, (S.drawing ? -8 - d * 92 : -46) + Math.sin(RT * 13) * 6 * wob - (1 - k) * 520]; }
   let x = bx, y = by;
   if (S.handStill) { const q = clamp((RT - S.handStill) / 1.2, 0, 1); x = bx + 14 * q; y = by - 24 * q; }
   else if (S.scribT) { const t = RT - S.scribT; x = bx - 40 + ((t * 1.6) % 2 < 1 ? (t * 1.6) % 1 : 1 - (t * 1.6) % 1) * 170; y = by - 30 + Math.sin(t * 15) * 40; }
@@ -153,8 +154,8 @@ function update(dt) {
   if (G.worldOn) { G.worldAl = Math.min(1, G.worldAl + dt / 2.5); stepWorld(dt); }
   G.light = approach(G.light, G.ch === 2 ? 1 - .72 * (S.duskT ? clamp((RT - S.duskT) / 7, 0, 1) : 0) : S.sun, dt * .5);
   // camera: she sits a little left of the middle, so you see where she's going. at the end it leans toward the hand
-  const lead = LAY.tall ? .34 : .4, endLean = S.hand && G.ch === 1 ? clamp((RT - S.hand) / 2, 0, 1) * (LAY.tall ? 70 : 40) : 0;
-  const want = G.ch === 2 ? (S.duskT && v.x > X2.stopEnd - 30 ? X2.scr1 + 8 - G.viewW : v.x - G.viewW * (v.f > 0 ? lead : 1 - lead - .08)) : S.hand ? lerp(v.x - G.viewW * lead, v.x - G.viewW * .24, endLean ? 1 : 0) : v.x - G.viewW * (v.f > 0 ? lead : 1 - lead - .08); G.cam += (want - G.cam) * Math.min(1, dt * (G.worldOn ? 2 : 6));
+  const lead = LAY.tall ? .34 : .4, endLean = S.hand && G.ch === 1 && !S.prolog ? clamp((RT - S.hand) / 2, 0, 1) * (LAY.tall ? 70 : 40) : 0;
+  const want = G.ch === 2 ? (S.duskT && v.x > X2.stopEnd - 30 ? X2.scr1 + 8 - G.viewW : v.x - G.viewW * (v.f > 0 ? lead : 1 - lead - .08)) : S.hand && !S.prolog ? lerp(v.x - G.viewW * lead, v.x - G.viewW * .24, endLean ? 1 : 0) : v.x - G.viewW * (v.f > 0 ? lead : 1 - lead - .08); G.cam += (want - G.cam) * Math.min(1, dt * (G.worldOn ? 2 : 6));
   G.trail = G.trail.filter(q => RT - q.t < 3.4); G.sparks = G.sparks.filter(s => RT - s.t < s.life); G.drops = G.drops.filter(d => RT - d.t < 1.1);
   G.crumbs = G.crumbs.filter(q => RT - q.t < 5); G.smudges = G.smudges.filter(q => RT - q.t < 6);
   D.rows = D.rows.filter(r => r.fade == null || RT - r.fade < .7); G.said = G.said.filter(s => RT - s.t0 < s.dur + .4);
