@@ -24,10 +24,10 @@ function erOn(id) { const e = G.er[id]; if (e.state === 'off') { e.state = 'on';
 function erOff(id) { const e = G.er[id]; if (e.state === 'on') e.state = 'off'; }
 const gone = id => G.er[id].state === 'gone';
 function erased(id) {
-  const e = G.er[id]; if (e.state !== 'on') return; e.state = 'gone'; e.k = 1; e.t1 = RT; G.did.push(e.did); G.rubbed++;
+  const e = G.er[id]; if (e.state !== 'on') return; e.state = 'gone'; e.k = 1; e.t1 = RT; if (e.did) G.did.push(e.did); G.rubbed++;
   Snd.sfx('erase'); Snd.sfx('tick'); const P = e.pos(); rub(P[0], P[1], e.r, 14);
   if (QUICK[id]) QUICK[id]();
-  if (G.rubbed === 2 && !G.S.scold) { G.S.scold = true; hand('(that is not what the eraser is for.)'); }
+  if (G.ch === 2 && G.rubbed === 2 && !G.S.scold) { G.S.scold = true; hand('(that is not what the eraser is for.)'); }
 }
 // small things answer straight away, without stopping anything
 const QUICK = {

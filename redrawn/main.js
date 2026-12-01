@@ -10,11 +10,12 @@ const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL
 
 const CARRY = { sun: true }; // what chapter one hands on
 function newGame(ch) {
-  ch = ch || 1; const two = ch === 2;
+  ch = ch || 1; const two = ch === 2, three = ch === 3;
   G = { ch, carry: CARRY, vi: mkActor('vi', two ? X2.start : 0), tater: mkActor('tater', two ? X2.start - 56 : X.tater + 10, { f: two ? 1 : -1, pose: 'cam', face: 'grin' }), gus: mkActor('gus', two ? X2.tree + 104 : X.gusStart, { f: -1, face: 'grin', onBoard: !two }),
     cam: 0, viewW: W / K, S: { sun: 0, bridge: 0, pennyP: 1, pennyBob: 0, pennyHappy: false, redoOut: 0, redoIn: 0, hk: 0, hkT: 0 }, did: [], said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0, light: two ? 1 : 0,
     offered: 0, granted: 0, rubbed: 0, er: {}, pencil: two ? .62 : 1, pencilT: two ? .62 : 1, minX: two ? X2.start - 120 : -170, maxX: two ? X2.stopEnd : X.end,
     trail: [], sparks: [], drops: [], crumbs: [], smudges: [], hint: null, endT: 0, ptr: null, frozen: 0 };
+  D.rows = []; D.y = 0; D.wipe = -9; Q.length = 0; cur = null; if (three) { G.light = .5; G.minX = X3.start - 60; G.maxX = X3.end; return start3(); }
   G.ghosts = two ? {} : mkGhosts(); G.triggers = two ? mkTriggers2() : mkTriggers(); if (two) buildWorld2(); else buildWorld(); D.rows = []; D.y = 0; D.wipe = -9; Q.length = 0; cur = null;
   if (two) { const v = G.vi, t = G.tater, g = G.gus; G.er = mkErasables(); v.born = t.born = g.born = true; v.p = t.p = g.p = 1; t.follow = true; G.S.gus2 = 'swing'; g.face = 'worry'; G.cam = v.x - G.viewW * .34; run(opening2); }
   else { G.cam = -G.viewW * .5; run(opening); }
@@ -62,11 +63,12 @@ function personAt(wx, wy) { for (const id of ['gus', 'tater', 'vi']) { const a =
 function down(sx, sy, id) {
   Snd.wake();
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) { Snd.setOn(!Snd.on); return; }
-  if (state === 'title') { state = 'play'; Music.start(); Snd.sfx('page'); newGame(sy > H * .9 || location.hash === '#2' ? 2 : 1); return; }
-  if (state === 'end') { if (RT - G.endShown > 3) { state = 'play'; Music.duck = 1; Snd.sfx('page'); if (G.ch === 1) CARRY.sun = G.ghosts.sun.state === 'done'; newGame(2); } return; }
+  if (state === 'title') { state = 'play'; Music.start(); Snd.sfx('page'); newGame(location.hash === '#3' ? 3 : location.hash === '#2' ? 2 : sy > H * .9 ? (sx > W / 2 ? 3 : 2) : 1); return; }
+  if (state === 'end') { if (RT - G.endShown > 3) { state = 'play'; Music.duck = 1; Snd.sfx('page'); if (G.ch === 1) CARRY.sun = G.ghosts.sun.state === 'done'; newGame(G.ch === 1 ? 2 : 3); } return; }
   const [wx, wy] = toWorld(sx, sy), gid = ghostAt(wx, wy);
   if (gid) { grant(gid, [sx, sy]); return; }
   const eid = erAt(wx, wy); if (eid) { G.ptr = { id, sx, sy, mode: 'erase', er: eid, moved: 0, last: 0 }; return; }
+  if (G.ch === 3 && !G.lock && wy > -110 && wy < 90 && holeNear(wx)) { G.ptr = { id, sx, sy, mode: 'draw', moved: 0 }; draw3Start(wx, wy); return; }
   const a = personAt(wx, wy); if (a) { poke(a); return; }
   const sky = wy < -150;
   G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: sky ? 'sky' : 'walk', t0: RT, moved: 0 };
@@ -77,11 +79,12 @@ function move(sx, sy, id) {
   if (p.mode === 'erase') { // rubbing something out. it goes a little at a time, and stays as gone as you got it
     const e = G.er[p.er]; if (e.state === 'on') { e.rub += d; e.k = Math.min(1, e.rub / e.need); if (p.moved - p.last > 26) { p.last = p.moved; const w = toWorld(sx, sy); rub(w[0], w[1], 22, 3); } if (e.k >= 1) erased(p.er); }
   }
+  else if (p.mode === 'draw') { const w = toWorld(sx, sy); draw3Move(w[0], w[1]); }
   else if (p.mode === 'sky') { if (p.moved > 10 && d > 1.5) { const n = Math.ceil(d / 7); for (let i = 1; i <= n; i++) G.trail.push({ x: lerp(p.sx, sx, i / n), y: lerp(p.sy, sy, i / n), t: RT, c: (G.trail.length) % GLIT.length }); if (G.trail.length % 9 === 0) Snd.sfx('tick'); if (!G.frozen) G.vi.gaze = { sx, sy, until: RT + 2.5 }; } }
   else if (!G.lock) G.target = toWorld(sx, sy)[0];
   p.sx = sx; p.sy = sy;
 }
-function up(id) { const p = G && G.ptr; if (!p || p.id !== id) return; if (p.mode === 'sky' && p.moved <= 10 && !G.lock) G.target = toWorld(p.sx, p.sy)[0]; G.ptr = null; }
+function up(id) { const p = G && G.ptr; if (!p || p.id !== id) return; if (p.mode === 'draw') draw3End(); if (p.mode === 'sky' && p.moved <= 10 && !G.lock) G.target = toWorld(p.sx, p.sy)[0]; G.ptr = null; }
 cvs.addEventListener('pointerdown', e => { e.preventDefault(); cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); down(e.clientX, e.clientY, e.pointerId); });
 cvs.addEventListener('pointermove', e => move(e.clientX, e.clientY, e.pointerId));
 cvs.addEventListener('pointerup', e => up(e.pointerId)); cvs.addEventListener('pointercancel', e => up(e.pointerId));
@@ -94,6 +97,7 @@ addEventListener('keydown', e => {
     if (state !== 'play') { down(W / 2, H / 2, -1); return; }
     let best = null, bd = -1; for (const id in G.ghosts) { const g = G.ghosts[id]; if (g.state === 'offer' && g.t0 > bd) { bd = g.t0; best = id; } } // the newest wish
     if (best) { const P = G.ghosts[best].pos(); grant(best, [(P[0] - G.cam) * K, GY + P[1] * K]); }
+    else if (G.ch === 3 && G.S.holes.some(h => !h.st && Math.abs(h.x0 - 8 - G.vi.x) < 30)) { const h = G.S.holes.find(h => !h.st && Math.abs(h.x0 - 8 - G.vi.x) < 30); draw3Start(h.x0 - 10, -2); draw3Move((h.x0 + h.x1) / 2, -9); draw3Move(h.x1 + 10, -2); draw3End(); }
     else { let eb = null, et = -1; for (const id in G.er) { const e = G.er[id]; if (e.state === 'on' && e.t0 > et) { et = e.t0; eb = id; } } if (eb) erased(eb); } // keys: space rubs out the newest thing
   }
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
@@ -106,7 +110,7 @@ function splash(wx, n) { for (let i = 0; i < n; i++) G.drops.push({ x: wx + (Mat
 function spark(x, y, s, col, al) { const c = ctx; c.globalAlpha = al; c.fillStyle = col; c.beginPath(); c.moveTo(x, y - s); c.quadraticCurveTo(x, y, x + s, y); c.quadraticCurveTo(x, y, x, y + s); c.quadraticCurveTo(x, y, x - s, y); c.quadraticCurveTo(x, y, x, y - s); c.fill(); c.globalAlpha = 1; }
 
 // ---------- one step of the world ----------
-const groundAt = x => G.S.bridge >= 1 && Math.abs(x - X.puddle) < 56 ? -15 * Math.cos((x - X.puddle) / 56 * Math.PI / 2) : 0;
+const groundAt = x => G.ch === 3 ? ground3(x) : G.S.bridge >= 1 && Math.abs(x - X.puddle) < 56 ? -15 * Math.cos((x - X.puddle) / 56 * Math.PI / 2) : 0;
 function follow(a, gap, dt) {
   const v = G.vi, want = v.x - gap, dx = want - a.x, far = Math.abs(dx);
   if (far > (a.moving ? 3 : 16)) { const sp = far > 110 ? 112 : far > 40 ? 78 : 56; a.vx = Math.sign(dx) * sp; a.x += a.vx * dt; a.f = Math.sign(dx); a.moving = true; }
@@ -128,14 +132,14 @@ function update(dt) {
   const t = G.tater, l = G.gus, fz = !!G.frozen;
   if (G.ch === 1 && !t.born && v.x > X.tater - REACH - 40) { t.born = true; t.p = 0; } if (t.born && t.p < 1) t.p = Math.min(1, t.p + dt / 1.3);
   if (!fz) {
-    if (t.follow) follow(t, S.seats ? -44 : 56, dt); else if (t.born && !talking(t)) t.f = v.x < t.x ? -1 : 1;
+    if (t.follow) follow(t, S.seats ? -44 : S.near ? 34 : 56, dt); else if (t.born && !talking(t)) t.f = v.x < t.x ? -1 : 1;
     if (l.born) {
       if (S.gus === 'far') { l.x -= 26 * dt; l.vx = -26; l.moving = true; }
       else if (S.gus === 'go') { l.x -= 118 * dt; l.vx = -118; l.moving = true; }
       else if (S.gus === 'fell') { l.moving = false; l.hop = Math.max(0, l.hop - dt * 50); }
       else if (S.gus2 === 'swing') { const P = swingAt(); l.x = P[0]; l.y = P[1] + 42; l.tilt = -P[2] * .8; l.moving = false; }
       else if (S.gus2 === 'drop' || S.gus2 === 'landed' || S.gus2 === 'climb') l.moving = false;
-      else if (l.follow) follow(l, S.seats ? 30 : t.follow ? 112 : 58, dt);
+      else if (l.follow) follow(l, S.seats ? 30 : S.near ? 68 : t.follow ? 112 : 58, dt);
       else l.moving = false;
     }
   }
@@ -150,12 +154,12 @@ function update(dt) {
   S.hk = approach(S.hk, S.hkT, dt * (S.lunge && !S.stolen ? 2.6 : 1.1)); G.pencil = approach(G.pencil, G.pencilT, dt * .12);
   if (v.front) { v.lookX = approach(v.lookX, 0, dt * 6); v.lookY = approach(v.lookY, .1, dt * 6); }
   if (S.pennyBounce) S.pennyBob = Math.max(0, Math.sin(clamp((RT - S.pennyBounce) * 5, 0, Math.PI * 3)) * 4 * (1 - clamp((RT - S.pennyBounce) / 2, 0, 1)));
-  stepTriggers(); stepStory(); if (G.ch === 1) stepGhosts(dt);
+  stepTriggers(); stepStory(); if (G.ch === 1) stepGhosts(dt); if (G.ch === 3) update3(dt);
   if (G.worldOn) { G.worldAl = Math.min(1, G.worldAl + dt / 2.5); stepWorld(dt); }
-  G.light = approach(G.light, G.ch === 2 ? 1 - .72 * (S.duskT ? clamp((RT - S.duskT) / 7, 0, 1) : 0) : S.sun, dt * .5);
+  G.light = approach(G.light, G.ch === 3 ? (S.lens && !S.lensOff ? .2 : .5) : G.ch === 2 ? 1 - .72 * (S.duskT ? clamp((RT - S.duskT) / 7, 0, 1) : 0) : S.sun, dt * .5);
   // camera: she sits a little left of the middle, so you see where she's going. at the end it leans toward the hand
   const lead = LAY.tall ? .34 : .4, endLean = S.hand && G.ch === 1 && !S.prolog ? clamp((RT - S.hand) / 2, 0, 1) * (LAY.tall ? 70 : 40) : 0;
-  const want = G.ch === 2 ? (S.duskT && v.x > X2.stopEnd - 30 ? X2.scr1 + 8 - G.viewW : v.x - G.viewW * (v.f > 0 ? lead : 1 - lead - .08)) : S.hand && !S.prolog ? lerp(v.x - G.viewW * lead, v.x - G.viewW * .24, endLean ? 1 : 0) : v.x - G.viewW * (v.f > 0 ? lead : 1 - lead - .08); G.cam += (want - G.cam) * Math.min(1, dt * (G.worldOn ? 2 : 6));
+  const want = G.ch === 3 && S.near ? v.x - G.viewW * .3 : G.ch === 2 ? (S.duskT && v.x > X2.stopEnd - 30 ? X2.scr1 + 8 - G.viewW : v.x - G.viewW * (v.f > 0 ? lead : 1 - lead - .08)) : S.hand && !S.prolog ? lerp(v.x - G.viewW * lead, v.x - G.viewW * .24, endLean ? 1 : 0) : v.x - G.viewW * (v.f > 0 ? lead : 1 - lead - .08); G.cam += (want - G.cam) * Math.min(1, dt * (G.worldOn ? 2 : 6));
   G.trail = G.trail.filter(q => RT - q.t < 3.4); G.sparks = G.sparks.filter(s => RT - s.t < s.life); G.drops = G.drops.filter(d => RT - d.t < 1.1);
   G.crumbs = G.crumbs.filter(q => RT - q.t < 5); G.smudges = G.smudges.filter(q => RT - q.t < 6);
   D.rows = D.rows.filter(r => r.fade == null || RT - r.fade < .7); G.said = G.said.filter(s => RT - s.t0 < s.dur + .4);
@@ -174,9 +178,9 @@ function render() {
   c.fillStyle = `rgba(12,12,15,${.3 * wa})`; c.fillRect(0, GY + 3 * K, W, H - GY);
   worldT(); Pen.boil = Math.floor(RT * 2.5);
   if (S.sun > 0) { const P = G.ghosts.sun.pos(); drawSun('chalk', S.sun, P[0], P[1]); }
-  c.setTransform(DPR * K, 0, 0, DPR * K, 0, GY * DPR); drawFar(wa * .95); worldT();
+  c.setTransform(DPR * K, 0, 0, DPR * K, 0, GY * DPR); if (G.ch !== 3) drawFar(wa * .95); worldT();
   for (const it of ITEMS) if (it.r > 0 && it.x1 > G.cam - 60 && it.x0 < G.cam + G.viewW + 60) it.draw(it.r);
-  if (G.ch === 2) drawCh2();
+  if (G.ch === 3) draw3World(); else if (G.ch === 2) drawCh2();
   else {
     if (NAMED.penny.r > 0) drawPenny(NAMED.penny.r);
     if (NAMED.redo.r > 0) drawRedo(NAMED.redo.r);
@@ -186,13 +190,14 @@ function render() {
   Pen.glow(v.x, 3, 74, 10, .12 * v.p);
   // people. when the day stops, everyone but birdie stops boiling too
   for (const a of [G.gus, G.tater]) { Pen.boil = G.frozen ? 1 : Math.floor(RT * 6); drawActor(a); if (a === G.gus && G.ch === 2) drawTire(); }
-  Pen.boil = Math.floor(RT * 6); drawActor(G.vi);
+  Pen.boil = Math.floor(RT * 6); drawActor(G.vi); if (G.ch === 3) draw3Front();
   if (S.stolen) { const q = ease(clamp((RT - S.stolen) / .7, 0, 1)); drawBigPencil(lerp(v.x + 21, v.x + 20, q), lerp(-79 - v.hop, 0, q), lerp(.3, .16, q) + Math.sin(RT * 1.3) * .012); }
   for (const d of G.drops) { const t = RT - d.t, x = d.x + d.vx * t, y = d.y + d.vy * t + 420 * t * t; if (y < 4) Pen.line([x, y, x - d.vx * .02, y - d.vy * .02 - 3], { w: 1.8, col: COL.blue, seed: 1, j: .2, al: 1 - t / 1.1 }); }
   Pen.boil = Math.floor(RT * 4); drawRubbings();
   // the dark: the page only really exists near her. the sun pushes it back
   screenT();
   { const r0 = lerp(120, 230, G.light) * K, r1 = lerp(470, 900, G.light) * K, a = lerp(.7, .4, G.light), g = c.createRadialGradient(vsx + 30 * K, GY - 60 * K, r0, vsx + 30 * K, GY - 60 * K, r1); g.addColorStop(0, 'rgba(16,16,19,0)'); g.addColorStop(1, `rgba(16,16,19,${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  if (G.ch === 3) { draw3Wipe(); draw3Lens(); screenT(); }
   // the hand is above the dark: it isn't in the day, it's drawing it
   worldT(); Pen.boil = Math.floor(RT * 3);
   if (S.hand) { const P = handTip(), k = handIn(); if (S.wristGlow) { const w = wristPos(P[0], P[1], handLean()); Pen.glow(w[0], w[1], 60, 50, .18 * clamp((RT - S.wristGlow) / 1, 0, 1), '200,180,250'); } drawHand(P[0], P[1], G.ch === 2 ? Math.min(1, k * 1.5) * (S.stolen ? 1 - clamp((RT - S.stolen) / 1.2, 0, 1) : 1) : k, handLean(), !!S.stolen); }
@@ -211,7 +216,7 @@ function render() {
   for (const id in G.er) { const e = G.er[id]; if (e.state !== 'on') continue; const P = e.pos(), px = sx(P[0]), py = sy(P[1]), R = e.r * K * .7, a = clamp((RT - e.t0) / .6, 0, 1) * (1 - e.k * .6);
     for (let i = 0; i < 4; i++) { const ph = Math.floor(RT * 1.4 + i * .41), r = mulberry(hashN(ph * 37 + i * 11 + strHash(id))), tw = (RT * 1.4 + i * .41) % 1; spark(px + (r() - .5) * 2 * R, py + (r() - .5) * 1.5 * R, (2.5 + r() * 4) * Math.sin(tw * Math.PI), i % 2 ? COL.lav : COL.chalk, a * Math.sin(tw * Math.PI)); } }
   if (G.ptr && G.ptr.mode === 'erase') { c.save(); c.translate(G.ptr.sx, G.ptr.sy - 26); c.scale(K * .8, K * .8); Pen.k = DPR * K * .8; drawEraser('chalk', 1, Math.sin(RT * 30) * 2, 0, -.5); c.restore(); Pen.k = DPR; }
-  drawSpeech(); drawPencilClock();
+  if (G.ch === 2) drawSpeech(); drawPencilClock();
   screenT(); Pen.boil = Math.floor(RT * 6);
   // the eraser, once you take it, comes to you
   if (S.eraserGot) { const k = ease(clamp((RT - S.eraserGot) / 1.4, 0, 1)), f = S.eraserFrom, tx = W * .5, ty = LAY.tall ? GY - 110 * K : H * .45, x = lerp(f[0], tx, k), y = lerp(f[1], ty, k) - Math.sin(k * Math.PI) * 60, fade = 1 - clamp((RT - S.eraserGot - 2.6) / .8, 0, 1);
@@ -276,25 +281,26 @@ function renderTitle() {
   screenT();
   Hand.write(c, 'touch the page to open it', cx, H * .85, Math.max(22, sz * .4), null, { align: 'center', kind: 'pencil', al: .7 + .3 * Math.sin(RT * 2.2) });
   Hand.write(c, 'chapter one. about five minutes.', cx, H * .85 + Math.max(26, sz * .44), Math.max(17, sz * .3), null, { align: 'center', col: COL.pink, al: .85 });
-  Hand.write(c, 'played it? touch here for chapter two.', cx, H * .955, Math.max(16, sz * .26), null, { align: 'center', kind: 'pencil', al: .6 });
+  Hand.write(c, 'skip to:   chapter two      chapter three', cx, H * .955, Math.max(16, sz * .26), null, { align: 'center', kind: 'pencil', al: .6 });
 }
 const TV = mkActor('vi', 0, { born: true });
 function renderEnd() {
   const c = ctx, k = clamp((RT - G.endShown) / 1.2, 0, 1), L = LAY; c.globalAlpha = k; c.drawImage(paper, 0, 0, W, H); c.globalAlpha = 1; if (k < 1) return;
   const t = RT - G.endShown - 1.2, sz = L.sz, x = L.m + (W > 760 ? W * .18 : 0); let y = SAFE.t + Math.max(60, H * .1); Pen.boil = Math.floor(RT * 2.5);
   const row = (s, o, t0, size) => { const n = (t - t0) * 22; for (const ln of Hand.wrap(c, s, size || sz, Math.min(W - x - L.m, 560))) { if (n > 0) Hand.write(c, ln, x, y, size || sz, n, o); y += (size || sz) * 1.12; } };
-  const two = G.ch === 2;
-  row(two ? 'the last day of summer. afternoon.' : 'the last day of summer. morning.', {}, 0); y += sz * .3;
+  const two = G.ch >= 2, three = G.ch === 3;
+  row(three ? 'the last day of summer. sunset.' : two ? 'the last day of summer. afternoon.' : 'the last day of summer. morning.', {}, 0); y += sz * .3;
   const did = G.did.length ? G.did : [two ? 'nothing. the slow way.' : 'nothing. not yet.'];
-  row(two ? 'what got rubbed out:' : 'what got redrawn:', { kind: 'pencil' }, 1.2, sz * .84);
+  row(three ? 'what we did under the page:' : two ? 'what got rubbed out:' : 'what got redrawn:', { kind: 'pencil' }, 1.2, sz * .84);
   if (!two) row('· mrs. pennywhistle, happier. (that one was me.)', {}, 2, sz * .82);
   did.forEach((d, i) => row('· ' + d, {}, 2.8 + i * .8, sz * .82));
   y += sz * .4; const t2 = 3.6 + did.length * .8;
-  if (two) { row('the tape says 9:47 pm. tater, waiting. for me.', {}, t2, sz * .86); row("i have the pencil now. i'm going to find out why.", {}, t2 + 2, sz * .86); }
+  if (three) { row('tater waits at the lake tonight. alone.', {}, t2, sz * .86); row("she can't draw it. so i'm going to go and look.", {}, t2 + 2, sz * .86); }
+  else if (two) { row('the tape says 9:47 pm. tater, waiting. for me.', {}, t2, sz * .86); row("i have the pencil now. i'm going to find out why.", {}, t2 + 2, sz * .86); }
   else { row("(tonight is next. i've drawn it eleven times.)", { kind: 'pencil' }, t2, sz * .84); row('(the eraser is yours now.)', { kind: 'pencil' }, t2 + 2, sz * .84);
     if (t > t2 + 2.6) { c.save(); c.translate(x + 40, y + sz * 1.1); c.scale(K, K); Pen.k = DPR * K; drawEraser('chalk', clamp((t - t2 - 2.6) / 1, 0, 1), 0, 0, -.2); c.restore(); Pen.k = DPR; } }
   y = Math.max(y + sz * 2.6, H * .78);
-  if (t > t2 + 4) { Hand.write(c, two ? 'next: chapter three. under the page.' : 'next: chapter two. the last day list.', x, y, sz * .9, (t - t2 - 4) * 22, {}); Hand.write(c, two ? 'touch the page to play chapter two again.' : 'touch the page to turn it.', x, y + sz * 1.1, sz * .7, null, { kind: 'pencil', al: (.55 + .3 * Math.sin(RT * 2.2)) * clamp(t - t2 - 6, 0, 1) }); }
+  if (t > t2 + 4) { Hand.write(c, three ? 'next: chapter four. the tape.' : two ? 'next: chapter three. under the page.' : 'next: chapter two. the last day list.', x, y, sz * .9, (t - t2 - 4) * 22, {}); Hand.write(c, three ? 'touch the page to play chapter three again.' : two ? 'touch the page to turn it.' : 'touch the page to turn it.', x, y + sz * 1.1, sz * .7, null, { kind: 'pencil', al: (.55 + .3 * Math.sin(RT * 2.2)) * clamp(t - t2 - 6, 0, 1) }); }
 }
 
 // ---------- go ----------
