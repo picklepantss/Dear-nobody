@@ -69,13 +69,13 @@ function buildWorld() {
 
 // far away: a low line of hills and roofs, no outlines. it stops where the street stops.
 function drawFar(al) {
-  const c = Pen.c, par = .32, x0 = G.cam * par - 20, x1 = Math.min(x0 + G.viewW + 40, X.edge * par + 260); if (x1 <= x0) return;
+  const c = Pen.c, par = .32, x0 = G.cam * par - 20, E = G.ch === 2 ? 1e9 : X.edge * par + 260, x1 = Math.min(x0 + G.viewW + 40, E); if (x1 <= x0) return;
   c.globalAlpha = al; c.fillStyle = '#242428'; c.beginPath(); c.moveTo(x0 - G.cam * par, 4);
   for (let x = Math.floor(x0 / 12) * 12; x <= x1 + 12; x += 12) {
     let y = -46 - 16 * Math.sin(x * .0052) - 9 * Math.sin(x * .013 + 2); const m = ((x % 240) + 240) % 240;
     if (m > 60 && m < 132) y = Math.min(y, -58 - (36 - Math.abs(m - 96)) * .72);
     if (m > 168 && m < 204) y = Math.min(y, -60 - 14 * Math.sin((m - 168) / 36 * Math.PI));
-    const fade = clamp((X.edge * par + 260 - x) / 90, 0, 1); c.lineTo(x - G.cam * par, lerp(2, y, fade));
+    const fade = clamp((E - x) / 90, 0, 1); c.lineTo(x - G.cam * par, lerp(2, y, fade));
   }
   c.lineTo(x1 - G.cam * par, 4); c.closePath(); c.fill(); c.globalAlpha = 1;
 }
@@ -186,15 +186,20 @@ function drawLake(p, scrib) {
 // ---------- the hand. pencil, huge, gentle. tip at (x,y), the arm goes up off the page ----------
 // drawn in a frame where the pencil stands straight up from its tip, then leaned.
 const HS = .62;
-function drawHand(x, y, p, lean) {
-  if (p <= 0) return; const c = Pen.c; c.save(); c.translate(x, y); c.rotate(lean); c.scale(HS, HS);
-  const H = (pts, o) => PL(pts, 1, Object.assign({ w: 1.5, j: .7 }, o));
-  const arm = [-46, -560, -42, -230, -40, -170, -48, -118, -36, -84, -16, -62, -8, -54, 6, -40, 22, -36, 44, -52, 60, -86, 74, -150, 80, -230, 92, -560];
-  Pen.fill(arm, '#2e2e34', .92 * p);
-  // the pencil
+function pencilBody(p) {
+  const H = (pts, o) => PL(pts, 1, Object.assign({ w: 1.5, j: .7, al: p }, o));
   Pen.fill([-5, -22, 0, 0, 5, -22, 5, -200, -5, -200], '#3a3a42', p);
   H([-5, -200, -5, -24, 0, 0, 5, -24, 5, -200], { w: 1.3, seed: 7001 }); H([-5, -22, 5, -22], { w: 1, seed: 7002 }); Pen.line([-1.5, -5, 0, 0, 1.5, -5], { w: 2.2, col: '#77768a', seed: 7003, j: .2, al: p });
   H([-5, -200, -5, -212, 5, -212, 5, -200], { w: 1.2, seed: 7004 }); Pen.hatch([-5, -212, 5, -212, 5, -218, -5, -218], { kind: 'pencil', gap: 2, w: 1, seed: 7005, al: p }); H([-5, -212, -5, -224, 5, -224, 5, -212], { close: false, w: 1.2, seed: 7006, col: COL.lav, al: .8 }); // the eraser end. it's worn down
+}
+// the pencil on its own, once birdie has it. tip at (x,y)
+function drawBigPencil(x, y, lean, p) { const c = Pen.c; c.save(); c.translate(x, y); c.rotate(lean); c.scale(HS, HS); pencilBody(p == null ? 1 : p); c.restore(); }
+function drawHand(x, y, p, lean, noPencil) {
+  if (p <= 0) return; const c = Pen.c; c.save(); c.translate(x, y); c.rotate(lean); c.scale(HS, HS);
+  const H = (pts, o) => PL(pts, 1, Object.assign({ w: 1.5, j: .7 }, o, { al: (o && o.al != null ? o.al : 1) * Math.min(1, p) }));
+  const arm = [-46, -560, -42, -230, -40, -170, -48, -118, -36, -84, -16, -62, -8, -54, 6, -40, 22, -36, 44, -52, 60, -86, 74, -150, 80, -230, 92, -560];
+  Pen.fill(arm, '#2e2e34', .92 * p);
+  if (!noPencil) pencilBody(p);
   // thumb
   H([-44, -118, -32, -92, -18, -72, -8, -58, -4, -54], { seed: 7010 }); H([-4, -54, -10, -50, -24, -60, -36, -80, -48, -104], { seed: 7011 }); H([-12, -60, -9, -56], { w: 1, seed: 7012, al: .7 });
   // index finger, along the top of the pencil

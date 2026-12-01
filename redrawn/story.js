@@ -36,6 +36,7 @@ const PEN = { // the other hand
   sayNow: '(say it now. please. just say it now.)',
   wont: "(it won't let me change that part.)",
   never: '(she never said it. not at the lake. not ever.)',
+  far: '(this is as far as i ever got.)',
   lakeWas: '(the lake. it was right here.)',
   notIt: "(no. that's not how it looked either.)",
   yes: '(yes.)',
@@ -120,7 +121,7 @@ const GRANT = {
   *eraser() { }
 };
 function grant(id, sp) {
-  const g = G.ghosts[id]; if (g.state !== 'offer') return; g.state = 'done'; g.t1 = RT; if (g.did) G.did.push(g.did); G.granted++;
+  const g = G.ghosts[id]; if (g.state !== 'offer') return; G.pencilT -= .07; g.state = 'done'; g.t1 = RT; if (g.did) G.did.push(g.did); G.granted++;
   Snd.sfx('glit'); Snd.sfx('draw'); burst(sp[0], sp[1], 16); if (g.row) g.row.granted = RT;
   if (id !== 'say') G.vi.gaze = { x: g.pos()[0], y: g.pos()[1], until: RT + 2.5 };
   if (id === 'eraser') { G.S.eraserGot = RT; G.S.eraserFrom = [sp[0], sp[1]]; return; }
@@ -156,7 +157,7 @@ function* pennyBeat() {
   const v = G.vi, S = G.S; fresh(); v.gaze = { x: X.pennyWin + 30, y: -130, until: RT + 9 };
   yield narr(T.penny); yield until(() => v.x > X.pennyWin - 150 || G.stopX == null);
   S.pennyBob = 0; yield pennySay('oh. morning, birdie.'); yield secs(.5);
-  yield hand(PEN.happier);
+  yield hand(PEN.happier); G.pencilT -= .07;
   // the page takes her back, and draws her again
   const said = G.said.find(q => q.a === PENNY); if (said) said.erasing = RT;
   const t0 = RT; rub(X.pennyWin + 31, -128, 70, 16);
@@ -177,6 +178,7 @@ function* taterBeat() {
   yield narr(T.taterIs);
   yield say(t, "day eighty-one of summer. the last one. birdie is wearing her sad shirt.");
   yield say(v, "it's my only shirt.");
+  yield say(t, 'the tape never lies, birdie.');
   t.follow = true; G.stopX = null;
 }
 function* gnomeBeat() {
@@ -185,7 +187,7 @@ function* gnomeBeat() {
 }
 function* redoBeat() {
   const S = G.S, v = G.vi; yield until(() => NAMED.redo.r >= 1 && v.x >= X.redo); yield secs(.4);
-  fresh(); yield hand(PEN.porch, { gap: 0 });
+  fresh(); yield hand(PEN.porch, { gap: 0 }); G.pencilT -= .07;
   const t0 = RT; rub(X.redo + 40, -60, 90, 10); rub(X.redo + 140, -100, 90, 10);
   yield until(() => { S.redoOut = clamp((RT - t0) / 1, 0, 1); return S.redoOut >= 1; }); Snd.sfx('draw');
   const t1 = RT; yield until(() => { S.redoIn = clamp((RT - t1) / 1.4, 0, 1); return S.redoIn >= 1; });
@@ -225,14 +227,14 @@ function* ending() {
   const v = G.vi, S = G.S, t = G.tater, gs = G.gus;
   if (G.ghosts.say.state === 'offer') retract('say');
   retract('sun'); G.hint = null; fresh();
-  yield narr(T.stops); v.gaze = { x: X.edge + 120, y: -40, until: RT + 3 };
+  yield narr(T.stops); yield hand(PEN.far, { gap: .5 }); v.gaze = { x: X.edge + 120, y: -40, until: RT + 3 };
   G.frozen = RT; Snd.sfx('page'); Music.duck = .25; yield secs(.6);
   v.f = -1; yield say(v, 'tater?'); yield secs(.6); yield say(v, '...gus?'); v.f = 1;
   yield narr(T.stopped, { gap: .9 });
   // the hand comes down onto the page
   S.hand = RT; Snd.sfx('draw'); yield secs(2.4); fresh();
   S.lakeT = RT; yield hand(PEN.lakeWas, { gap: 1.6 });
-  S.scribT = RT; yield secs(1.6); yield hand(PEN.notIt, { gap: .4 });
+  S.scribT = RT; G.pencilT -= .1; yield secs(1.6); yield hand(PEN.notIt, { gap: .4 });
   v.gaze = { x: X.edge + 200, y: -250, until: RT + 60 }; v.face = 'wide'; kick(v, .15);
   yield say(v, 'hey.'); S.handStill = RT; yield secs(1.2);
   v.face = 'flat'; yield say(v, 'are you... drawing me?'); yield secs(1);
