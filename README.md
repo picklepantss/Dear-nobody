@@ -31,3 +31,7 @@ Then open http://localhost:8000. Arrow keys walk, space grants the newest wish. 
 - `vo3/`: recorded voice clips, named by a hash of each line. `data/voice-durations.js` has their lengths.
 - `old.html`, `js/`, `data/`: the first build (the toybox walk and lunch), kept playable for reference. `PLAN.md` is the plan written for it; the story and pacing have been open again since take two.
 - `IDEAS-FOR-LIGHTER-GAME.md`: loud comedy ideas kept for a separate future game.
+
+## The Redrawn Day (page one, in `redrawn/`)
+
+A new story in the same look. Birdie, sixteen, walks through the last day of summer. Her best friend Tater moves away tomorrow, and tonight at the lake Birdie means to tell her something. Small things on the street keep getting rubbed out and drawn again, and the pencil lines aren't quite her thoughts. At the end of the street the page runs out, and the hand drawing her day is right there. Open `redrawn/index.html` (it shares `src/chalk.js`, `sound.js`, `cast.js`). Text only, no voices yet. `?speed=3` plays fast.
