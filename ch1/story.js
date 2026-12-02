@@ -299,6 +299,7 @@ function townSpots() {
   if (fisher) G.spots.push({ id: 'fisher', a: fisher, rx: 30, ry: 60, gap: 40, act: function* () { const n = (G.seenSpot && G.seenSpot.fisher) || 0; yield say(fisher, ['caught a shopping cart this morning. third one this year.', "fish don't care who burned what. that's why i like fish.", "your gran used to sit on that bench. she never caught anything either."][n % 3]); } });
 }
 function startTown() {
+  G.townOpen = true;
   objective('find out who was with tater'); Score.play('town'); Amb.set('lake'); tod('day');
   show(G.june, X.tower + 6, { f: -1, pose: 'cross', face: 'smile', bracelet: true });
   G.mayor.follow = G.vi; G.mayor.gap = 56; G.mayor.side = null;
@@ -428,7 +429,7 @@ ACTS.main = function () { // carrying on from a save: tater has just got her sho
   startMainStreet();
 };
 ACTS.ruins = function () {
-  G.place = 'town'; tod('golden', 'golden', 'lake'); G.power = true; G.fade = 1; G.fadeT = 1; revealAll(-330, X.tape + 40);
+  G.place = 'town'; tod('golden', 'golden', 'lake'); G.power = true; G.townOpen = true; G.fade = 1; G.fadeT = 1; revealAll(-330, X.tape + 40);
   for (const t of G.town) t.on = false; hide(G.june, G.tater, G.mooney, G.mum); G.town = [];
   show(G.haddock, X.shop + 150, { f: -1, pose: 'scoop' }); show(G.ollie, X.rack + 34, { f: -1, pose: 'crouch' }); G.S.closed = 1; G.S.door = 1; G.S.juneBike = 0;
   placeVi(X.tape - 80, 1); show(G.mayor, X.tape - 150, { pose: 'sit', f: 1 });
@@ -469,7 +470,7 @@ ACTS.ruins = function () {
 // 6. june, at sunset
 // ======================================================================
 ACTS.june = function () {
-  G.place = 'town'; tod('dusk', 'tension', 'lake'); G.power = true; G.fade = 1; G.fadeT = 1; revealAll(-330, X.edge); G.town = [];
+  G.place = 'town'; tod('dusk', 'tension', 'lake'); G.power = true; G.townOpen = true; G.fade = 1; G.fadeT = 1; revealAll(-330, X.edge); G.town = [];
   hide(G.tater, G.mooney, G.mum); G.S.tapeDown = 1; G.S.closed = 1; G.S.door = 1;
   show(G.june, X.tower - 40, { f: 1, pose: 'sit', face: 'sad', bracelet: true, noLook: true }); G.june.gaze = { x: X.tower + 200, y: -40 };
   placeVi(X.tower + 160, -1); show(G.mayor, X.tower + 220, { follow: G.vi, gap: 60 });
@@ -542,7 +543,7 @@ function* confront() {
 // 7. that night. tater's window
 // ======================================================================
 ACTS.night = function () {
-  G.place = 'town'; tod('night', 'night', 'night'); G.power = true; G.fade = 1; G.fadeT = 1; revealAll(-330, X.edge); G.town = [];
+  G.place = 'town'; tod('night', 'night', 'night'); G.power = true; G.townOpen = true; G.fade = 1; G.fadeT = 1; revealAll(-330, X.edge); G.town = [];
   hide(G.june, G.haddock, G.ollie, G.mum); G.S.door = 0; G.S.taterWin = 1; G.S.music = 0; G.S.smoke = 0; G.S.closed = 1;
   placeVi(X.taterHouse - 160, 1); show(G.mayor, X.taterHouse - 220, { follow: G.vi, gap: 60 });
   const tell = G.flags.big === 'tell';
@@ -590,9 +591,9 @@ ACTS.night = function () {
       show(G.tater, X.taterHouse + 196, { f: -1, pose: 'flail', face: 'grin', oneShoe: false, toast: false, y: -120 });
       yield tween(G.tater, 'y', 0, .7, k => k * k); G.tater.y = 0; Snd.sfx('thump'); kick(G.tater, .25); G.tater.pose = null;
       yield say(G.tater, 'ow.', { small: 1 });
-      yield walkTo(G.tater, G.vi.x + 30, 60); G.tater.f = -1;
-      G.vi.pose = 'sit'; G.tater.pose = 'sit'; G.tater.f = -1; G.vi.f = 1; G.zoomT = 1.2; G.camLock = G.vi.x + 15;
-      G.mayor.follow = null; yield walkTo(G.mayor, G.vi.x - 40, 30); G.mayor.f = 1; G.mayor.pose = 'sit';
+      yield walkTo(G.tater, G.vi.x + 64, 60); G.tater.f = -1;
+      G.vi.pose = 'sit'; G.tater.pose = 'sit'; G.tater.f = -1; G.vi.f = 1; G.zoomT = 1.15; G.camLock = G.vi.x + 32;
+      G.mayor.follow = null; yield walkTo(G.mayor, G.vi.x - 62, 30); G.mayor.f = 1; G.mayor.pose = 'sit';
       Score.play('end');
       yield say(G.tater, 'i should have told you. about her.', { small: 1 });
       yield say(G.tater, 'i wanted one thing that was just mine. that is a terrible reason.', { small: 1 });
@@ -671,7 +672,7 @@ function remembered() {
 }
 function renderEnd() {
   const c = ctx, t = RT - G.endShown, L = LAY, sz = L.sz, x = L.m + (W > 760 ? W * .14 : 0), mw = Math.min(W - x - L.m, 560); let y = SAFE.t + 70; Pen.boil = Math.floor(RT * 2.5); screenT();
-  const row = (s, o, t0, size) => { size = size || sz; const n = (t - t0) * 30; for (const ln of Hand.wrap(c, s, size, mw)) { if (n > 0) Hand.write(c, ln, x, y, size, n, o); y += size * 1.12; } };
+  const row = (s, o, t0, size) => { size = size || sz; let n = (t - t0) * 30; for (const ln of Hand.wrap(c, s, size, mw)) { if (n > 0) Hand.write(c, ln, x, y, size, n, o); n -= ln.length; y += size * 1.12; } };
   row('what hollow lake remembers', {}, .3, Math.round(sz * 1.15)); y += sz * .5;
   const R = remembered(); let tt = 1.2;
   for (const [s, col] of R.out) { if (t > tt) spark(x - 12, y - sz * .3, 4, col, 1); const xx = x; row(s, { col: COL.chalk }, tt, Math.round(sz * .9)); y += sz * .2; tt += .9; }

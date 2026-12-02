@@ -21,7 +21,7 @@ const TRACES = {
   },
   // the shop, at closing: two cones. later, mrs. haddock, alone
   shop: {
-    place: 'town', x0: X.shop - 40, x1: X.shop + 280, cx: X.shop + 120, t0: tm(22, 50), t1: tm(23, 30), rate: 4.5, label: 'last night', when: () => G.power,
+    place: 'town', x0: X.shop - 40, x1: X.shop + 280, cx: X.shop + 120, t0: tm(22, 50), t1: tm(23, 30), rate: 4.5, label: 'last night', when: () => G.townOpen,
     tracks: [
       { who: 'june', keys: [[tm(22, 53), X.shop + 330], [tm(22, 56), X.shop + 116, 'idle'], [tm(22, 59), X.shop + 116, 'cone'], [tm(23, 0.5), X.shop + 150, 'cone'], [tm(23, 3), X.shop + 340, 'cone']] },
       { who: 'haddock', keys: [[tm(22, 50), X.shop + 160, 'scoop', null, -1], [tm(23, 1), X.shop + 160, 'idle', null, -1], [tm(23, 4), X.shop + 160, 'idle', null, -1], [tm(23, 9), X.shop + 150, 'dance', 'shut'], [tm(23, 24), X.shop + 150, 'dance', 'shut'], [tm(23, 26), X.shop + 120, null], [tm(23, 27), X.shop + 118, null]] }
@@ -34,7 +34,7 @@ const TRACES = {
   },
   // the bike rack: ollie, all afternoon, rehearsing. june, at night, locking up a very clean bike
   rack: {
-    place: 'town', x0: X.rack - 80, x1: X.rack + 160, cx: X.rack + 40, t0: tm(16, 0), t1: tm(23, 0), rate: 55, label: 'yesterday', when: () => G.power,
+    place: 'town', x0: X.rack - 80, x1: X.rack + 160, cx: X.rack + 40, t0: tm(16, 0), t1: tm(23, 0), rate: 55, label: 'yesterday', when: () => G.townOpen,
     tracks: [
       { who: 'ollie', keys: [[tm(16, 2), X.rack + 60, 'practice', 'shy'], [tm(16, 40), X.rack + 60, 'practice', 'shy'], [tm(16, 44), X.rack + 60, 'neck', 'shy']] },
       { who: 'june', keys: [[tm(22, 41), X.rack + 260], [tm(22, 47), X.rack + 64, 'idle'], [tm(22, 50), X.rack + 64, 'idle'], [tm(22, 55), X.rack + 300]] }
@@ -48,14 +48,14 @@ const TRACES = {
   },
   // the hot dog stand. a crime
   hotdog: {
-    place: 'town', x0: X.hotdog - 120, x1: X.hotdog + 140, cx: X.hotdog + 10, t0: tm(21, 4), t1: tm(21, 24), rate: 2.6, label: 'last night', when: () => G.power,
+    place: 'town', x0: X.hotdog - 120, x1: X.hotdog + 140, cx: X.hotdog + 10, t0: tm(21, 4), t1: tm(21, 24), rate: 2.6, label: 'last night', when: () => G.townOpen,
     tracks: [{ who: 'mayor', keys: [[tm(21, 7), X.hotdog - 180], [tm(21, 10), X.hotdog - 10, 'sniff'], [tm(21, 12.5), X.hotdog - 10, 'sniff'], [tm(21, 13), X.hotdog - 10, 'eat'], [tm(21, 15), X.hotdog - 10, 'eat'], [tm(21, 18), X.hotdog + 220, 'eat']] }],
     moments: [{ id: 'mayor', t: tm(21, 14), win: 1.2, who: 'mayor', label: 'the mayor. grand theft hot dog.', note: 'mayor', noteText: 'the mayor stole a hot dog at 9:14 pm. frank still blames the gulls.' }],
     words: []
   },
   // the boathouse. everything
   ruins: {
-    place: 'town', x0: X.tape - 200, x1: X.dock + 180, cx: X.dock + 10, t0: tm(23, 15), t1: tm(24, 34), rate: 6, label: 'last night', zoom: .85, when: () => G.power,
+    place: 'town', x0: X.tape - 200, x1: X.dock + 180, cx: X.dock + 10, t0: tm(23, 15), t1: tm(24, 34), rate: 6, label: 'last night', zoom: .85, when: () => G.townOpen,
     tracks: [
       { who: 'tater', keys: [[tm(23, 15), X.tape - 150], [tm(23, 19), X.dock + 30, 'sitdock', 'grin'], [tm(23, 33), X.dock + 30, 'tie', 'soft'], [tm(23, 38), X.dock + 30, 'sitdock', 'soft'], [tm(23, 42), X.dock + 52, 'blow'], [tm(23, 45), X.dock + 30, 'sitdock', 'grin'], [tm(23, 49.5), X.dock + 30, 'sitdock', 'wide', -1], [tm(23, 50), X.dock + 30, 'idle', 'wide', -1], [tm(23, 50.6), X.dock + 30, 'run', 'wide'], [tm(23, 53), X.tape - 250, 'run', 'wide']], run: 1 },
       { who: 'june', keys: [[tm(23, 15.3), X.tape - 190], [tm(23, 19.3), X.dock + 62, 'sitdock', 'smile', -1], [tm(23, 31), X.dock + 62, 'lean', 'shy', -1], [tm(23, 41), X.dock + 62, 'sitdock', 'laugh', -1], [tm(23, 49.5), X.dock + 62, 'sitdock', 'worry', -1], [tm(23, 50), X.dock + 62, 'idle', 'wide', -1], [tm(23, 50.9), X.dock + 62, 'run', 'wide'], [tm(23, 53.4), X.tape - 230, 'run', 'wide']], run: 1 },

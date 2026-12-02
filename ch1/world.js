@@ -4,7 +4,7 @@
 
 const X = {
   viHouse: -150, lamp1: 70, gossip: 470, sprinkler: 690, pole1: 860, pole2: 1110, cat: 1180, taterHouse: 1300, taterDoor: 1340, taterWin: 1425, tramp: 1560,
-  lamp2: 1700, mainSign: 1770, bakery: 1830, post: 2030, shop: 2190, rack: 2450, car: 2640, run: 2620,
+  lamp2: 1700, mainSign: 1770, bakery: 1830, post: 2030, shop: 2190, rack: 2450, car: 2640, run: 2390,
   board: 2820, hotdog: 2960, bench: 3170, gulls: 3330, fisher: 3460, tower: 3640, tape: 3860, ruins: 3960, dock: 4140, edge: 4300
 };
 const REACH = 200;
