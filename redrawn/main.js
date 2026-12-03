@@ -10,7 +10,7 @@ const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL
 
 const CARRY = { sun: true }; // what chapter one hands on
 function newGame(ch) {
-  ch = ch || 1; const two = ch === 2, three = ch === 3;
+  ch = ch || 1; const two = ch === 2, three = ch === 3; rvStopAll();
   G = { ch, carry: CARRY, vi: mkActor('vi', two ? X2.start : 0), tater: mkActor('tater', two ? X2.start - 56 : X.tater + 10, { f: two ? 1 : -1, pose: 'cam', face: 'grin' }), gus: mkActor('gus', two ? X2.tree + 104 : X.gusStart, { f: -1, face: 'grin', onBoard: !two }),
     cam: 0, viewW: W / K, S: { sun: 0, bridge: 0, pennyP: 1, pennyBob: 0, pennyHappy: false, redoOut: 0, redoIn: 0, hk: 0, hkT: 0 }, did: [], said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0, light: two ? 1 : 0,
     offered: 0, granted: 0, rubbed: 0, er: {}, pencil: two ? .62 : 1, pencilT: two ? .62 : 1, minX: two ? X2.start - 120 : -170, maxX: two ? X2.stopEnd : X.end,

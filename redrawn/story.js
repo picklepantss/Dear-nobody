@@ -117,7 +117,7 @@ const GRANT = {
     // you try. the page won't take it.
     const v = G.vi, t = G.tater, gs = G.gus; G.S.trySay = true; v.face = 'wide'; yield secs(.6);
     yield say(v, 'actually. tater. i—'); yield secs(.3);
-    const s = G.said.find(q => q.a === v); if (s) { s.erasing = RT; rub(v.x + 10, -HEADTOP.vi - 20, 50, 14); } yield secs(1);
+    const s = G.said.find(q => q.a === v); if (s) { s.erasing = RT; rvStop('birdie'); rub(v.x + 10, -HEADTOP.vi - 20, 50, 14); } yield secs(1);
     G.said = G.said.filter(q => q.a !== v);
     if (gs.follow) { gs.face = 'wide'; gs.f = 1; yield say(gs, 'IS THAT THE ICE CREAM TRUCK?'); t.f = 1; v.f = 1; yield secs(.8); }
     v.face = 'flat'; yield say(v, '...never mind.'); fresh(); yield hand(PEN.wont); yield hand(PEN.never); G.S.sayDone = true; G.stopX = null;

@@ -132,10 +132,10 @@ function* screenBeat() {
   S.shot = 3; S.shotT = RT; Snd.sfx('psst'); fresh(); yield secs(1.3);
   S.shot = 4; S.shotT = RT; Music.duck = .2; yield secs(2.4);
   yield narr('and then the tape kept going.', { gap: .2 });
-  S.tapeLine = "she's coming. she's just late."; S.tapeLineT = RT; yield secs(3.2);
+  S.tapeLine = "she's coming. she's just late."; S.tapeLineT = RT; yield secs(Math.max(3.2, rvPlay('tater', S.tapeLine, 'tape') + .6));
   t.pose = 'idle'; t.face = 'worry'; yield say(t, "...that's my voice. i didn't film that.");
   if (g.follow) { g.face = 'wide'; yield say(g, "it says 9:47 pm. that's TONIGHT. how is that tonight?"); }
-  S.tapeLine = 'birdie?'; S.tapeLineT = RT; yield secs(2.2);
+  S.tapeLine = 'birdie?'; S.tapeLineT = RT; rvPlay('tater', 'birdie?', 'tape'); yield secs(2.2);
   // the hand comes down for the screen. birdie gets there first
   fresh(); S.lunge = RT; S.hkT = 1; Snd.sfx('draw'); yield hand('(STOP.)', { gap: 0 });
   v.face = 'annoyed'; yield say(v, 'YOU.'); S.film = 0;
