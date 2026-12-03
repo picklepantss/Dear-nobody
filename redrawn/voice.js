@@ -3,7 +3,9 @@
 // with a clip, the writing keeps time with the voice. with no clip (or sound off) everything falls back to reading speed, as before.
 // who: 'narr' birdie to us, 'vi' birdie out loud, 'hand' grown-up birdie, then tater, gus, penny, tg, d1, d2.
 const RV = { raw: {}, ch: {}, n: 0, decoded: false };
-if (typeof fetch !== 'undefined') for (const k in VO_DUR) fetch('vo/' + k + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; RV.raw[k] = b; if (RV.decoded) rvDecode(k); }).catch(() => { });
+// a single-file build can carry the clips inside the page as RV_INLINE = { key: base64 }
+if (typeof RV_INLINE !== 'undefined') { for (const k in RV_INLINE) { const b = atob(RV_INLINE[k]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); RV.raw[k] = u.buffer; } }
+else if (typeof fetch !== 'undefined') for (const k in VO_DUR) fetch('vo/' + k + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; RV.raw[k] = b; if (RV.decoded) rvDecode(k); }).catch(() => { });
 function rvDecode(k) { const b = RV.raw[k]; if (!b || !Snd.a) return; delete RV.raw[k]; try { Snd.a.decodeAudioData(b, buf => { VOICE.buf[k] = buf; }, () => { }); } catch (e) { } }
 function rvWake() { if (RV.decoded || !Snd.a) return; RV.decoded = true; for (const k of Object.keys(RV.raw)) rvDecode(k); }
 const rvLen = (who, text) => { const b = Snd.on && Snd.a && SPEED === 1 && VOICE.buf[voKey(who + ':' + text)]; return b ? b.duration : 0; };
