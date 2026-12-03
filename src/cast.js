@@ -23,7 +23,7 @@ function stepActor(a, dt) {
 // ----- face parts -----
 // a round chalk eye. lid 0 (wide open) .. 1 (shut). brow: tilt in radians (+ = angry toward the nose), null = none
 function drawEye(a, x, y, r, lid, brow, o) {
-  o = o || {}; const blink = a.blinkT < 0 || lid >= 1, sd = a.seed + (o.sd || 0), ep = clamp(a.p * 4 - 3, 0, 1); if (ep <= 0) return; // the eyes go in last
+  o = o || {}; if (a.lidAdd) lid = clamp(lid + a.lidAdd, 0, lid >= 1 ? 1 : .92); if (a.browT && brow != null) brow += a.browT; const blink = a.blinkT < 0 || lid >= 1, sd = a.seed + (o.sd || 0), ep = clamp(a.p * 4 - 3, 0, 1); if (ep <= 0) return; // the eyes go in last
   if (blink) Pen.line([x - r, y + .5, x + r, y + .8], { w: 2, seed: sd + 1, j: .3, p: a.p });
   else {
     Pen.dot(x, y, r, COL.chalk, ep);
@@ -34,11 +34,16 @@ function drawEye(a, x, y, r, lid, brow, o) {
     if (lid > 0) { c.beginPath(); c.rect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 * lid * .62 + 1); c.fill(); Pen.line([x - r - .6, y - r + r * 2 * lid * .62, x + r + .8, y - r + r * 2 * lid * .62 + (o.droop || 0)], { w: 2.1, seed: sd + 2, j: .25, p: a.p }); }
     c.globalAlpha = 1;
   }
-  if (brow != null) { const bw = r * 1.5, by = y - r - 3.2 + (o.browY || 0), s = Math.sin(brow) * bw; Pen.line([x - bw, by + s * -1, x + bw, by + s], { w: 2.6, seed: sd + 3, j: .3, p: a.p }); }
+  if (brow != null) { const bw = r * 1.5, by = y - r - 3.2 + (o.browY || 0) - (a.browUp || 0), s = Math.sin(brow) * bw; Pen.line([x - bw, by + s * -1, x + bw, by + s], { w: 2.6, seed: sd + 3, j: .3, p: a.p }); }
 }
 // mouths: flat, smile, frown, o, grin, smirk, wavy. opens and shuts while talking
 function drawMouth(a, x, y, w, kind) {
-  const t = talking(a), open = t && Math.floor((RT - a.talkT) * 9 + a.seed) % 3 !== 0, sd = a.seed + 40, c = Pen.c;
+  const t = talking(a), sd = a.seed + 40, c = Pen.c;
+  if (t && a.lv != null) { // a recorded voice: the mouth is as open as the voice is loud, and changes shape as it goes
+    if (a.lv > .1) { const k = Math.min(1, a.lv), wide = .5 + .5 * Math.sin(RT * 7 + a.seed), rr = w * (.36 + .3 * wide * (1 - k * .4)), ry = w * (.1 + .52 * k), pts = Pen.oval(x, y + 1 + ry * .25, rr, ry, 9, sd, .1); Pen.fill(pts, '#0c0c0e', a.p); Pen.line(pts, { close: true, w: 1.9, seed: sd, j: .25, p: a.p }); return; }
+    if (kind === 'o') kind = 'flat';
+  }
+  const open = t && a.lv == null && Math.floor((RT - a.talkT) * 9 + a.seed) % 3 !== 0;
   if (open || kind === 'o') { const rr = kind === 'o' ? w * .42 : w * .5, ry = kind === 'o' ? w * .5 : w * (.28 + .16 * Math.abs(Math.sin(RT * 13))); const pts = Pen.oval(x, y + 1, rr, ry, 9, sd, .1); Pen.fill(pts, '#0c0c0e', a.p); Pen.line(pts, { close: true, w: 1.9, seed: sd, j: .25, p: a.p }); return; }
   if (kind === 'smile') Pen.line(Pen.arc(x, y - w * .3, w * .7, w * .6, .25, Math.PI - .25, 6), { w: 2.2, seed: sd, j: .25, p: a.p });
   else if (kind === 'frown') Pen.line(Pen.arc(x, y + w * .55, w * .7, w * .55, Math.PI + .3, TAU - .3, 6), { w: 2.2, seed: sd, j: .25, p: a.p });
@@ -68,7 +73,9 @@ function shoe(a, L, w, h, o) {
   if (o.toe) Pen.hatch([x + w * .5, y, x + w * .5, y - h, x + w, y - h * .5, x + w, y], { gap: 2, w: 1.3, seed: a.seed + 30, p: a.p, al: .9 });
   if (o.lace) { Pen.line([x + 1.5, y - h - 1.6, x + w * .55, y - h - 2.2], { w: 1.7, col: o.lace, seed: a.seed + 31, j: .3, p: a.p }); Pen.line([x + 1.5, y - h - 4.6, x + w * .5, y - h - 5.2], { w: 1.7, col: o.lace, seed: a.seed + 32, j: .3, p: a.p }); }
 }
-function begin(a) { const c = Pen.c; c.save(); c.translate(a.x, a.y - a.hop); c.scale(a.f * (1 - a.sq * .5), 1 + a.sq); if (a.tilt) c.rotate(a.tilt); }
+function begin(a) { const c = Pen.c; c.save(); c.translate(a.x, a.y - a.hop); c.scale(a.f * (1 - a.sq * .5), 1 + a.sq); if (a.tilt || a.lean) c.rotate((a.tilt || 0) + (a.lean || 0)); }
+// an arm that reaches for a point: shoulder, a bent elbow, a hand. used when someone is acting (a.armF / a.armB = where the hand is)
+function armTo(a, sx, sy, h, bend, w, seed) { const mx = (sx + h[0]) / 2, my = (sy + h[1]) / 2, dx = h[0] - sx, dy = h[1] - sy, d = Math.hypot(dx, dy) || 1; Pen.line([sx, sy, mx - dy / d * bend, my + dx / d * bend, h[0], h[1]], { w, seed, p: a.p }); }
 function wetDrips(a, x0, x1, y) { if (a.wet <= 0) return; for (let i = 0; i < 4; i++) { const x = lerp(x0, x1, (i + .5) / 4), k = (RT * .9 + i * .37) % 1; Pen.line([x, y + k * 14, x, y + k * 14 + 4], { w: 1.6, col: COL.blue, seed: 900 + i, j: .2, al: a.wet * (1 - k) }); } }
 
 // ---------- VI: hair over her face, a pink clip, a heart on her shirt. emo, but secretly soft ----------
@@ -81,8 +88,8 @@ function drawVi(a) {
   const c = Pen.c; c.translate(0, -bob);
   const sway = mv ? Math.sin(a.ph) * 1.2 : 0;
   // back arm
-  const sl = a.face === 'sad' ? 2 : 0;
-  Pen.line([-10, -59 + sl, -15 - sway, -47, -11 - sway, -37], { w: 3.1, seed: sd + 3, p });
+  const sl = (a.face === 'sad' ? 2 : 0) - (a.shrug || 0);
+  if (a.armB) armTo(a, -10, -59 + sl, a.armB, 5, 3.1, sd + 3); else Pen.line([-10, -59 + sl, -15 - sway, -47, -11 - sway, -37], { w: 3.1, seed: sd + 3, p });
   // the shirt: a boxy black tee, a size too big
   const body = [-11.5, -63 + sl, 11, -63 + sl, 14, -29, -14.5, -29];
   Pen.shape(body, { w: 3.1, seed: sd + 4, p });
@@ -90,9 +97,10 @@ function drawVi(a) {
   // front arm: hand in her pocket, unless she's doing something
   if (a.pose === 'cross') { Pen.line([10, -59, 15, -48, 2, -44], { w: 3.1, seed: sd + 7, p }); Pen.line([-10, -59, -14, -46, 0, -41], { w: 3.1, seed: sd + 8, p }); }
   else if (a.pose === 'up') Pen.line([10, -59, 18, -66, 21, -78], { w: 3.1, seed: sd + 7, p });
+  else if (a.armF) armTo(a, 10, -59 + sl, a.armF, -5, 3.1, sd + 7);
   else Pen.line([10, -59 + sl, 15.5 + sway, -47, 10 + sway, -37.5], { w: 3.1, seed: sd + 7, p });
   // head
-  const hx = 1.5 + (a.lookX * 1), hy = -80 + (a.face === 'sad' ? 2 : 0), tiltH = (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05;
+  const hx = 1.5 + (a.lookX * 1), hy = -80 + (a.face === 'sad' ? 2 : 0) + (a.headDy || 0), tiltH = (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05 + (a.nod || 0);
   c.save(); c.translate(hx, hy); c.rotate(tiltH);
   const lag = mv ? -1.6 : Math.sin(RT * 1.3) * .4;
   const head = Pen.oval(0, 0, 18.5, 17.5, 16, sd + 9, .05);
@@ -165,13 +173,13 @@ function drawLeo(a) {
   shoe(a, L[0], 14, 5.5, { toe: 1 }); shoe(a, L[1], 14, 5.5, { toe: 1 });
   const bob = !roll && a.moving ? Math.abs(Math.sin(a.ph)) * 2 : Math.sin(RT * 1.4 + 1) * .5; c.translate(0, -bob);
   const fl = a.pose === 'flail' ? Math.sin(RT * 16) * 8 : roll ? Math.sin(RT * 2.4) * 3 : 0;
-  Pen.line([-10, -78, roll ? -22 : -14, roll ? -74 + fl : -64, roll ? -30 : -12, roll ? -80 - fl : -50], { w: 3.1, seed: sd + 4, p });
+  if (a.armB) armTo(a, -10, -78, a.armB, 6, 3.1, sd + 4); else Pen.line([-10, -78, roll ? -22 : -14, roll ? -74 + fl : -64, roll ? -30 : -12, roll ? -80 - fl : -50], { w: 3.1, seed: sd + 4, p });
   const body = [-11, -82, 11, -82, 12.5, -44, -12.5, -44];
   Pen.shape(body, { w: 3, seed: sd + 5, p });
   Pen.hatch([-12, -62, 12, -62, 12.3, -54, -12.3, -54], { gap: 2.4, w: 1.6, col: COL.leo, seed: sd + 6, p });
   Pen.line([-4, -80, 0, -74, 4, -80], { w: 1.8, seed: sd + 7, j: .3, p });
-  Pen.line([10, -78, roll ? 22 : 14, roll ? -76 - fl : -64, roll ? 31 : 13, roll ? -72 + fl : -50], { w: 3.1, seed: sd + 8, p });
-  c.save(); c.translate(1 + a.lookX, -97); c.rotate(-wob * 2 + a.lookY * .05);
+  if (a.armF) armTo(a, 10, -78, a.armF, -6, 3.1, sd + 8); else Pen.line([10, -78, roll ? 22 : 14, roll ? -76 - fl : -64, roll ? 31 : 13, roll ? -72 + fl : -50], { w: 3.1, seed: sd + 8, p });
+  c.save(); c.translate(1 + a.lookX, -97 + (a.headDy || 0)); c.rotate(-wob * 2 + a.lookY * .05 + (a.nod || 0));
   Pen.shape(Pen.oval(0, 0, 14.5, 15, 14, sd + 9, .05), { w: 2.9, seed: sd + 10, p });
   drawEye(a, .5, 0, 3.6, F[0], null, { sd: 1 }); drawEye(a, 10.5, .3, 3.6, F[0], null, { sd: 5 });
   drawMouth(a, 6, 8.5, 5, F[2]);

@@ -2,7 +2,9 @@
 // recorded voices. a clip is vo/<key>.mp3, where key = voKey(who + ':' + the words). VO_DUR (vo-durations.js) holds each clip's length.
 // with a clip, the writing keeps time with the voice. with no clip (or sound off) everything falls back to reading speed, as before.
 // who: 'narr' birdie to us, 'vi' birdie out loud, 'hand' grown-up birdie, then tater, gus, penny, tg, d1, d2.
-const RV = { raw: {}, ch: {}, n: 0, decoded: false };
+const RV = { raw: {}, ch: {}, an: {}, n: 0, decoded: false };
+// how loud a voice channel is right now, 0..1. null when nothing is playing on it
+function rvLevel(ch) { const A = RV.an[ch]; if (!A || RV.ch[ch] !== A.src) return null; A.an.getByteTimeDomainData(A.buf); let m = 0; for (let i = 0; i < A.buf.length; i += 4) { const v = (A.buf[i] - 128) / 128; m += v * v; } return Math.min(1, Math.sqrt(m / (A.buf.length / 4)) * 4.6); }
 // a single-file build can carry the clips inside the page as RV_INLINE = { key: base64 }
 if (typeof RV_INLINE !== 'undefined') { for (const k in RV_INLINE) { const b = atob(RV_INLINE[k]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); RV.raw[k] = u.buffer; } }
 else if (typeof fetch !== 'undefined') for (const k in VO_DUR) fetch('vo/' + k + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; RV.raw[k] = b; if (RV.decoded) rvDecode(k); }).catch(() => { });
@@ -14,6 +16,7 @@ function rvStopAll() { for (const ch in RV.ch) rvStop(ch); }
 function rvPlay(who, text, ch, delay) {
   const buf = VOICE.buf[voKey(who + ':' + text)]; if (!buf || !Snd.on || !Snd.a || SPEED !== 1) return 0; rvStop(ch);
   const src = Snd.a.createBufferSource(), g = Snd.a.createGain(); src.buffer = buf; g.gain.value = who === 'hand' ? .9 : 1; src.connect(g); g.connect(Snd.m); src.start(Snd.a.currentTime + Math.max(0, delay || 0));
+  try { const an = Snd.a.createAnalyser(); an.fftSize = 512; g.connect(an); RV.an[ch] = { an, buf: new Uint8Array(512), src, t0: Snd.a.currentTime + Math.max(0, delay || 0) }; } catch (e) { }
   if (!RV.n++) { RV.duck = Music.duck; Music.duck = Math.min(Music.duck, .35); } RV.ch[ch] = src;
   src.onended = () => { if (RV.ch[ch] === src) RV.ch[ch] = null; if (!--RV.n) Music.duck = Math.max(Music.duck, Math.min(RV.duck, Music.duck < .3 ? Music.duck : 1)); };
   return buf.duration;

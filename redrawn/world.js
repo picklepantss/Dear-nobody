@@ -134,15 +134,16 @@ function drawTater(a) {
   const L = legs(a, 4.5, -36, 36, { stride: 10, w: 3 });
   shoe(a, L[0], 12, 5, { lace: COL.blue }); shoe(a, L[1], 12, 5, { lace: COL.blue });
   const c = Pen.c; c.translate(0, -bob); const sway = mv ? Math.sin(a.ph) * 2 : 0, cam = a.pose === 'cam';
-  Pen.line([-9, -64, -13 - sway, -52, -11 - sway, -42], { w: 3, seed: sd + 3, p });
+  if (a.armB) armTo(a, -9, -64 - (a.shrug || 0), a.armB, 5, 3, sd + 3); else Pen.line([-9, -64, -13 - sway, -52, -11 - sway, -42], { w: 3, seed: sd + 3, p });
   const skirt = [-11, -46, 11, -46, 15, -32, -15, -32];
   Pen.shape(skirt, { w: 2.8, seed: sd + 4, p });
   const body = [-10, -68, 10, -68, 12, -44, -12, -44];
   Pen.shape(body, { w: 2.8, seed: sd + 5, p });
   Pen.hatch([-10, -68, -3, -68, -4, -44, -12, -44], { gap: 2.6, w: 1.5, col: COL.blue, seed: sd + 6, p }); Pen.hatch([4, -68, 10, -68, 12, -44, 5, -44], { gap: 2.6, w: 1.5, col: COL.blue, seed: sd + 7, p });
-  if (!cam) { Pen.line([9, -64, 14 + sway, -52, 12 + sway, -42], { w: 3, seed: sd + 8, p }); camcorder(a, 12 + sway, -38, .7, sd, p, false); }
-  const hy = -84 + (a.face === 'sad' ? 2 : 0);
-  c.save(); c.translate(1 + a.lookX, hy); c.rotate((a.face === 'sad' ? .12 : 0) + a.lookY * .05);
+  if (!cam && a.armF) { armTo(a, 9, -64 - (a.shrug || 0), a.armF, -5, 3, sd + 8); camcorder(a, a.armF[0], a.armF[1] + 4, .7, sd, p, false); }
+  else if (!cam) { Pen.line([9, -64, 14 + sway, -52, 12 + sway, -42], { w: 3, seed: sd + 8, p }); camcorder(a, 12 + sway, -38, .7, sd, p, false); }
+  const hy = -84 + (a.face === 'sad' ? 2 : 0) + (a.headDy || 0);
+  c.save(); c.translate(1 + a.lookX, hy); c.rotate((a.face === 'sad' ? .12 : 0) + a.lookY * .05 + (a.nod || 0));
   const cloud = []; for (let i = 0; i < 30; i++) { const g = Math.PI * (.6 + i / 30 * 1.82), lump = 1 + .16 * Math.abs(Math.sin(i * 1.05 + sd)), rr = 23.5 * lump; cloud.push(Math.cos(g) * rr * 1.04 - 2.5, Math.sin(g) * rr * .98 - 2 + Math.sin(RT * 2 + i) * (mv ? .5 : .15)); }
   cloud.push(9, 15, -9, 17);
   Pen.shape(cloud, { w: 2.9, seed: sd + 60, p, j: .9 });
