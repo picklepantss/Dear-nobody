@@ -174,3 +174,28 @@ function drawBus(x) {
   Pen.line([x + w - 30, y - h + 18, x + w - 30, y - 14], { w: 1.8, seed: 621 });
   for (const wx of [x + 48, x + w - 52]) { const wh = Pen.oval(wx, y - 8, 15, 15, 12, 630 + (wx | 0) % 7, .05); Pen.shape(wh, { w: 3, seed: 631, fill: '#0c0c0e' }); Pen.line(Pen.arc(wx, y - 8, 5, 5, RT * 9, RT * 9 + 4.5, 6), { w: 1.6, seed: 640, j: .2 }); }
 }
+
+// the fly. tiny, and the most powerful thing at the bus stop
+function drawFly(kind, p, x, y) {
+  const pen = kind === 'pencil', fl = Math.sin(RT * 38) * 1.4;
+  Pen.shape(Pen.oval(x, y, 4.2, 3.1, 8, 700, .12), { kind, w: pen ? 1.1 : 2, seed: 701, j: .2, p, fill: pen ? null : '#0c0c0e' });
+  for (const s of [-1, 1]) Pen.line(Pen.arc(x + s * 2.6, y - 4.6, 2.8, 3.6 + fl, 0, TAU, 8), { kind, w: pen ? .9 : 1.4, seed: 702 + s, j: .15, p, al: .85 });
+}
+// brad's headphones. tangled in pencil; in chalk, they reach his ears
+function drawBuds(kind, p) {
+  const b = G.brad, P = (lx, ly) => budsAt(lx, ly), pen = kind === 'pencil';
+  if (!b.born) return;
+  if (pen) {
+    const a = P(-16, -34), k = P(-18, -16); Pen.line([a[0], a[1], (a[0] + k[0]) / 2 + 2, -26, k[0], k[1]], { kind, w: 1, seed: 720, p });
+    for (let i = 0; i < 4; i++) Pen.line(Pen.arc(k[0] + Math.cos(i * 1.9) * 2.5, k[1] + Math.sin(i * 2.3) * 2, 4 + i % 2, 3.2, 0, TAU, 9), { kind, w: .9, seed: 721 + i, j: .6, p });
+    const e1 = P(-23, -9), e2 = P(-13, -7); Pen.line([k[0], k[1] + 2, e1[0], e1[1]], { kind, w: .9, seed: 726, p }); Pen.line([k[0], k[1] + 2, e2[0], e2[1]], { kind, w: .9, seed: 727, p });
+    Pen.line(Pen.arc(e1[0], e1[1] + 1.5, 1.8, 1.8, 0, TAU, 6), { kind, w: 1, seed: 728, p }); Pen.line(Pen.arc(e2[0], e2[1] + 1.5, 1.8, 1.8, 0, TAU, 6), { kind, w: 1, seed: 729, p });
+    return;
+  }
+  const pts = [[-16, -34], [-20, -56], [-13, -80], [-5, -94], [-3, -100]].map(q => P(q[0], q[1])).flat();
+  Pen.line(pts, { w: 1.6, seed: 730, j: .3, p }); if (p >= 1) { const e = P(-3, -100); Pen.dot(e[0], e[1], 2.4, COL.chalk); }
+  if (G.S.music && p >= 1) for (let i = 0; i < 2; i++) { // two small notes, drifting up
+    const k = ((RT - G.S.music) * .32 + i * .5) % 1, n = P(4 + k * 18, -130 - k * 34), al = Math.sin(k * Math.PI) * .7;
+    Pen.line(Pen.arc(n[0], n[1], 2.6, 2, 0, TAU, 7), { kind: 'pencil', w: 1.3, seed: 740 + i, j: .2, al }); Pen.line([n[0] + 2.4, n[1], n[0] + 2.4, n[1] - 10, n[0] + 6, n[1] - 8], { kind: 'pencil', w: 1.1, seed: 742 + i, j: .2, al });
+  }
+}

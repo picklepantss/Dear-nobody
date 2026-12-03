@@ -14,6 +14,13 @@ function newGame() {
   run(opening);
 }
 
+// play the bus stop again without the walk: everyone already there, just before brad
+function toBusStop() {
+  const v = G.vi, j = G.jess, l = G.leo, S = G.S; Q.length = 0; cur = null; G.lock = false; G.worldOn = true; G.worldAl = 1;
+  v.born = true; v.p = 1; v.x = X.brad - 360; v.f = 1; G.cam = v.x - G.viewW * (LAY.tall ? .36 : .4);
+  Object.assign(j, { born: true, p: 1, follow: true, pose: 'idle', face: 'soft', x: v.x - 56 }); Object.assign(l, { born: true, p: 1, follow: true, face: 'grin', x: v.x - 112 }); S.leo = 'join';
+  for (const t of G.triggers) if (t.x < v.x) t.fired = true; for (const it of ITEMS) if (it.x0 < v.x + REACH) it.r = 1;
+}
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight; cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
   const s = getComputedStyle(document.getElementById('safe')); SAFE = { t: parseFloat(s.paddingTop) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0, r: parseFloat(s.paddingRight) || 0 };
@@ -33,7 +40,7 @@ function down(sx, sy, id) {
   Snd.wake();
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) { Snd.setOn(!Snd.on); if (!Snd.on) voStopAll(); return; }
   if (state === 'title') { state = 'play'; Music.start(); Snd.sfx('page'); newGame(); return; }
-  if (state === 'end') { if (RT - G.endShown > 1.2) { state = 'play'; Snd.sfx('page'); newGame(); } return; }
+  if (state === 'end') { if (RT - G.endShown > 1.2) { const bus = G.busY && sy > G.busY; state = 'play'; Snd.sfx('page'); newGame(); if (bus) toBusStop(); } return; }
   const [wx, wy] = toWorld(sx, sy), gid = ghostAt(wx, wy);
   if (gid) { grant(gid, [sx, sy]); return; }
   if (G.ask && !G.answered) { G.answered = true; Snd.sfx('glit'); burst(sx, sy, 26); G.vi.gaze = { sx, sy, until: RT + 6 }; return; }
@@ -151,6 +158,8 @@ function render() {
   Pen.boil = Math.floor(RT * 6);
   for (const a of [G.brad, G.leo, G.jess, G.vi]) drawActor(a);
   for (const d of G.drops) { const t = RT - d.t, x = d.x + d.vx * t, y = d.y + d.vy * t + 420 * t * t; if (y < 4) Pen.line([x, y, x - d.vx * .02, y - d.vy * .02 - 3], { w: 1.8, col: COL.blue, seed: 1, j: .2, al: 1 - t / 1.1 }); }
+  if (S.buds > 0) drawBuds('chalk', S.buds);
+  if (S.fly > 0 && G.brad.born) { const P = flyPos(); drawFly('chalk', 1, P[0], P[1]); }
   if (S.cloud > 0 && !S.cloudGone) { const P = G.ghosts.cloud.pos(); drawCloud('chalk', S.cloud, P[0], P[1], S.raining); }
   if (S.bus) drawBus(S.bus.x);
   // the dark: the page only really exists near her. granting the sun pushes it back
@@ -228,7 +237,7 @@ function renderEnd() {
   if (G.did.length) { row('things i did today. with my mind:', { kind: 'pencil' }, 1.1, sz * .82); G.did.forEach((d, i) => row('· ' + d, {}, 2 + i * .9, sz * .86)); y += sz * .3; row('(i think it was my mind.)', { kind: 'pencil' }, 2.4 + G.did.length * .9, sz * .82); }
   else { row('nothing happened. as usual.', { kind: 'pencil' }, 1.1, sz * .82); row('(i left some wishes in pencil. nobody touched them.)', { kind: 'pencil' }, 2.3, sz * .82); }
   y = Math.max(y + sz, H * .8); const tt = 4.5 + G.did.length * .9;
-  if (t > tt) { Hand.write(c, 'next page: school. not drawn yet.', x, y, sz * .74, null, { kind: 'pencil', al: .8 }); Hand.write(c, 'touch the page to read this one again.', x, y + sz, sz * .74, null, { kind: 'pencil', al: .55 + .3 * Math.sin(RT * 2.2) }); }
+  if (t > tt) { Hand.write(c, 'next page: school. not drawn yet.', x, y, sz * .74, null, { kind: 'pencil', al: .8 }); Hand.write(c, 'touch the page to read this one again.', x, y + sz, sz * .74, null, { kind: 'pencil', al: .55 + .3 * Math.sin(RT * 2.2) }); Hand.write(c, '(or just the bus stop.)', x, y + sz * 2.3, sz * .74, null, { kind: 'pencil', al: .55 + .3 * Math.sin(RT * 2.2 + 1) }); G.busY = y + sz * 1.6; }
 }
 
 // ---------- go ----------

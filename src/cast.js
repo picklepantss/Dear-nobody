@@ -48,7 +48,7 @@ function drawMouth(a, x, y, w, kind) {
   else Pen.line([x - w * .7, y, x + w * .7, y - .5], { w: 2.2, seed: sd, j: .25, p: a.p });
 }
 const FACES = { // lid, brow tilt, mouth
-  flat: [.42, .05, 'flat'], annoyed: [.5, .38, 'flat'], wide: [0, -.25, 'o'], smile: [.2, -.12, 'smile'], sad: [.35, -.4, 'frown'], smug: [.45, .3, 'smirk'], grin: [.15, -.1, 'grin'], soft: [.3, -.2, 'smile'], worry: [.1, -.42, 'wavy'], shut: [1, 0, 'flat']
+  flat: [.42, .05, 'flat'], annoyed: [.5, .38, 'flat'], wide: [0, -.25, 'o'], smile: [.2, -.12, 'smile'], sad: [.35, -.4, 'frown'], smug: [.45, .3, 'smirk'], grin: [.15, -.1, 'grin'], soft: [.3, -.2, 'smile'], worry: [.1, -.42, 'wavy'], shut: [1, 0, 'flat'], tight: [.05, -.38, 'flat']
 };
 
 // ----- legs and shoes, shared -----
@@ -199,8 +199,9 @@ function drawBrad(a) {
   c.save(); c.scale(a.f, 1); Pen.line([-3, -70, -3, -50], { w: 2.6, seed: sd + 7, j: .3, p }); Pen.line([-3, -70, 3, -68, 4, -62, -2, -60, 5, -58, 5, -52, -3, -50], { w: 2.4, seed: sd + 8, j: .3, p }); c.restore(); // the B always reads the right way round
   if (a.pose === 'comb') { const k = Math.sin(RT * 6) * 3; Pen.line([21, -78, 30, -92, 16 + k, -122], { w: 4.2, seed: sd + 9, p }); Pen.line([13 + k, -124, 21 + k, -122], { w: 2, col: COL.gold, seed: sd + 16, j: .2, p }); }
   else if (a.pose === 'point') Pen.line([21, -78, 32, -74, 44, -78], { w: 4.2, seed: sd + 9, p });
+  else if (a.pose === 'swat') { const k = Math.sin(RT * 11) * 8; Pen.line([21, -78, 33, -98, 20 + k, -120], { w: 4.2, seed: sd + 9, p }); }
   else Pen.line([21, -78, 27, -58, 24, -40], { w: 4.2, seed: sd + 9, p });
-  c.save(); c.translate(2 + a.lookX, -102); c.rotate(a.lookY * .04 + (droop ? .08 : 0));
+  c.save(); c.translate(2 + a.lookX, -102); c.rotate(a.lookY * .04 + (droop ? .08 : 0) + (a.nod ? Math.sin(RT * 4.2) * .06 : 0));
   const head = [-15, 16, -17, 0, -15, -13, -6, -19, 8, -19, 16, -12, 18, 2, 15, 16, 2, 20];
   Pen.shape(head, { w: 3.3, seed: sd + 10, p });
   // the hair. his whole personality
