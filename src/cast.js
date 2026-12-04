@@ -113,7 +113,7 @@ function drawVi(a) {
   c.restore();
 }
 
-// ---------- JESS: drawn with care. a cloud of curls, a cardigan, a phone she isn't looking at ----------
+// ---------- JESS: drawn with care. a floppy hat, long straight hair, a cardigan, a phone she isn't looking at ----------
 function drawJess(a) {
   const F = FACES[a.face] || FACES.soft, mv = a.moving, bob = mv ? Math.abs(Math.sin(a.ph)) * 1.5 : Math.sin(RT * 1.5 + 2) * .5, sd = a.seed, p = a.p;
   begin(a);
@@ -136,16 +136,25 @@ function drawJess(a) {
   // head and curls
   const hy = -84 + (a.face === 'sad' ? 2 : 0);
   c.save(); c.translate(1 + a.lookX, hy); c.rotate((a.face === 'sad' ? .12 : 0) + a.lookY * .05);
-  // the curls: one lumpy cloud, then loops scribbled inside it
-  const cloud = []; for (let i = 0; i < 30; i++) { const g = Math.PI * (.6 + i / 30 * 1.82), lump = 1 + .16 * Math.abs(Math.sin(i * 1.05 + sd)), rr = 23.5 * lump; cloud.push(Math.cos(g) * rr * 1.04 - 2.5, Math.sin(g) * rr * .98 - 2 + Math.sin(RT * 2 + i) * (mv ? .5 : .15)); }
-  cloud.push(9, 15, -9, 17);
-  Pen.shape(cloud, { w: 2.9, seed: sd + 60, p, j: .9 });
-  for (let i = 0; i < 9; i++) { const g = Math.PI * (.7 + i * .2), cx = Math.cos(g) * 19 - 2.5, cy = Math.sin(g) * 18.5 - 2; Pen.line(Pen.arc(cx, cy, 3.6, 3.4, i * 1.3, i * 1.3 + 4.6, 7), { w: 1.6, seed: sd + 70 + i, p, j: .4, al: .85 }); }
+  // her hair: long and straight, down past her shoulders, with a blunt fringe. it sways a little when she walks
+  const hs = mv ? Math.sin(a.ph) * 1.2 : Math.sin(RT * 1.3) * .3;
+  const hair = [-15, -12, -20, -2, -21 + hs, 12, -20 + hs, 26, -15 + hs, 33, -9 + hs, 31, -6, 18, 6, 18, 13, 22 + hs * .5, 17, 12, 18, -4, 12, -14];
+  Pen.shape(hair, { w: 2.6, seed: sd + 60, p, j: .6 });
+  for (let i = 0; i < 3; i++) Pen.line([-15 + i * 3, 2, -16 + i * 3 + hs, 27 - i * 2], { w: 1.3, seed: sd + 61 + i, p, j: .5, al: .6 }); // a few strands
   Pen.shape(Pen.oval(0, 0, 16, 15.5, 14, sd + 9, .04), { w: 2.8, seed: sd + 10, p });
+  Pen.fill([-12, -13, 15, -14, 16, -5, 9, -4.4, 2, -5.2, -5, -4.6, -12, -6], COL.dark, Math.min(1, p * 1.6)); // the fringe, cut straight
+  Pen.line([-11, -5.5, -4, -4.6, 3, -5.4, 9.5, -4.4, 15.5, -5.2], { w: 2.2, seed: sd + 64, p, j: .4 });
+  // the hat: a soft, wide, slightly floppy brim and a low crown, tipped back a little. a blue band, and the brim scribbled in blue
+  c.save(); c.rotate(-.1);
+  const crown = [-12, -12, -13, -21, -9, -27, 0, -29.5, 9, -28, 14, -22, 14, -12];
+  Pen.shape(crown, { w: 2.8, seed: sd + 65, p, j: .5 });
+  Pen.hatch([-12.5, -12, 14, -12, 14, -17.5, -12.5, -17], { gap: 2, w: 1.6, col: COL.blue, seed: sd + 67, p, slant: .4 }); // the band
+  const fl = mv ? Math.sin(a.ph * 2) * .9 : Math.sin(RT * 1.1) * .25; // the brim is soft. it gives a little
+  const brim = [-31, -2 + fl, -27, -8, -16, -13, 0, -15.5, 16, -14.5, 28, -10, 34, -3 - fl, 31, -1.5 - fl, 25, -6.5, 12, -10.5, 0, -11.5, -14, -10, -24, -5.5, -28, -.5 + fl];
+  Pen.shape(brim, { w: 2.9, seed: sd + 68, p, j: .6 });
+  c.restore();
   drawEye(a, 2.5, 1, 3.9, F[0], F[1], { sd: 1 }); drawEye(a, 11.5, 1.2, 3.6, F[0], F[1] == null ? null : -F[1], { sd: 5 });
   drawMouth(a, 7.5, 9.5, 3.8, F[2]);
-  // a blue clip in the curls
-  Pen.line([-9, -14, -3, -15], { w: 2.4, col: COL.blue, seed: sd + 12, j: .2, p });
   c.restore();
   wetDrips(a, -12, 12, -30);
   c.restore();
