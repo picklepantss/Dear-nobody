@@ -62,6 +62,15 @@ const Snd = {
       case 'clunk': this.noise(.12, .12, 700, 2); this.tone(220, .14, 'square', .015, 160); break; // the mailbox
       case 'ratchet': for (let i = 0; i < 4; i++) this.noise(.02, .05, 4200, 5, t + i * .035); break; // the wrench
       case 'clank': this.noise(.07, .08, 3000 + Math.random() * 2000, 4); this.tone(1200 + Math.random() * 700, .08, 'square', .016); break;
+      case 'whoosh': { // a car going by, close: a rush of noise that rises and falls, and an engine dropping in pitch as it passes
+        const a = this.a, src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = this.nb; src.loop = true; f.type = 'bandpass'; f.Q.value = .8;
+        f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2600, t + .3); f.frequency.exponentialRampToValueAtTime(300, t + .9);
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.32, t + .28); g.gain.exponentialRampToValueAtTime(.0001, t + 1.1);
+        src.connect(f); f.connect(g); g.connect(this.m); src.start(t); src.stop(t + 1.2);
+        this.tone(150, .35, 'sawtooth', .025, 120, t + .05); this.tone(110, .6, 'sawtooth', .02, 60, t + .3); break; }
+      case 'rustle': for (let i = 0; i < 26; i++) this.noise(.06 + Math.random() * .05, .025 + Math.random() * .02, 2500 + Math.random() * 3500, 2, t + i * .04 + Math.random() * .03); this.noise(1, .06, 700, .5, t, 'lowpass'); break; // leaves going up, and the wind
+      case 'splat': this.tone(120, .14, 'sine', .2, 50); this.noise(.16, .22, 900, .7, t, 'lowpass'); this.noise(.06, .08, 2400, 1.5, t + .01); break; // wet paper, flat on a face
+      case 'peel': for (let i = 0; i < 10; i++) this.noise(.05, .018, 1800 + i * 120, 3, t + i * .11); break; // and off it comes, slowly
       case 'creak': this.tone(260, .3, 'sawtooth', .012, 200); break; // a dad's back
     }
   }

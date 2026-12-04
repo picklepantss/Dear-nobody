@@ -11,7 +11,10 @@ const T = { // cleo, to you. handwriting
   lamp: 'this lamp turns on every time i walk past. i think it likes me.',
   crack: "i don't step on that crack. not superstitious. it knows what it did.",
   house: "that's jess's house. her dad lives in the garage. mostly.",
-  anyway: "anyway. that's jess.",
+  thisIs: 'anyway. this is cleo.',
+  myStory: 'and this is my story.',
+  my: 'my.', story: 'story.',
+  fine: '...fine. our story.',
   tbc: '(to be continued.)'
 };
 const TC = { // out loud: [who, words]
@@ -22,9 +25,10 @@ const TC = { // out loud: [who, words]
   stretch: ['jess', "...it'll stretch."], dontmove: ['jess', "don't move."], notmoving: ['vi', "i'm not moving."], abit: ['jess', "you're moving a bit."],
   done: ['jess', "done. perfect. let's go."], heel: ['vi', 'your heel.'], style: ['jess', "it's a style."],
   byeMr: ['vi', 'bye mr. pickett!'], byeDad: ['jess', 'bye dad!'], dBye: ['dad', 'bye girls. home by nine.'], fine: ['dad', "...that's fine."],
+  andJess: ['jess', 'and jess.'], ourStory: ['jess', 'OUR story. jerk.'], pizza: ['jess', 'two for one pizza.'], mmf: ['vi', 'mmf.'], keep: ['jess', "we're keeping this."],
   vHm: ['vi', 'hm?'], vWhat: ['vi', 'what.'], jWhat: ['jess', 'what?'], jHey: ['jess', 'hey!'], dHm: ['dad', 'hm?'], dWho: ['dad', 'who goes there.']
 };
-const FX = { thud: 'thud.', thump: 'thump', crash: 'bang!' }; // noises, written where they happen
+const FX = { thud: 'thud.', thump: 'thump', crash: 'bang!', splat: 'splat.' }; // noises, written where they happen
 for (const k in T) VOICE.want.add(voKey(T[k]));
 for (const k in TC) VOICE.want.add(voKey(TC[k][0] + ':' + TC[k][1]));
 
@@ -55,12 +59,12 @@ function stepTweens() { G.tw = G.tw.filter(t => { const k = clamp((RT - t.t0) / 
 
 // ---------- the diary line: her handwriting along the page ----------
 const D = { rows: [], y: 0 };
-function fresh() { for (const r of D.rows) if (r.fade == null) { r.fade = RT; D.wipe = RT; } D.y = 0; }
+function fresh(blow) { for (const r of D.rows) if (r.fade == null) { r.fade = RT; r.blow = blow; D.wipe = RT; } D.y = 0; } // blow: the wind takes it
 function addRow(text, o) {
-  const L = LAY, lines = Hand.wrap(ctx, text, L.sz, L.textW);
+  const L = LAY, lines = Hand.wrap(ctx, text, L.sz * (o && o.big || 1), L.textW);
   if (D.y + lines.length > L.maxRows) fresh();
   const r = Object.assign({ text, lines, t0: Math.max(RT, (D.wipe || -9) + .3), dur: 1, len: Hand.len(text), y: D.y, fade: null, kind: 'chalk' }, o || {});
-  D.y += r.lines.length + (r.kind === 'pencil' ? .15 : 0); D.rows.push(r); return r;
+  D.y += r.lines.length * (r.big || 1) + (r.kind === 'pencil' ? .15 : 0); D.rows.push(r); return r;
 }
 // cleo tells you something: it writes itself along the page, and her mouth goes while it does
 function narr(text, o) {
@@ -263,10 +267,65 @@ function* jessHeel() {
     if (n >= 1) return;
   }
 }
-// a bit further on, the scene closes
-function* ending() {
-  const v = G.vi, j = G.jess; yield secs(.6); fresh(); v.gaze = { x: j.x, y: -85, until: RT + 1.6 }; v.face = 'smile'; yield narr(T.anyway);
-  v.face = 'flat'; yield secs(.5); pencil(T.tbc); yield secs(3.2); G.endT = RT; Snd.sfx('page');
+// a bit further on: whose story this is. the big moment, a car, the wind, and a flyer. then the scene closes
+function* storyBeat() {
+  const v = G.vi, j = G.jess, S = G.S;
+  act(j, null); j.hold = false; pose(j, 'stand', { k: 120 }); S.quiet = true; tween(G, 'fz', 1.45, 1.6, 'io'); // no heel business now, and nothing of yours chiming in
+  yield secs(.3); fresh(); v.face = 'smile'; v.gaze = { x: v.x + 80, y: -60, until: RT + 1.2 };
+  yield narr(T.thisIs, { gap: .15 });
+  // jess, right in her space
+  j.gap = 30; j.face = 'smug'; j.gaze = { who: v }; pose(j, 'tease', { k: 200, z: .42 }); kick(j, .08); v.gaze = { who: j, until: RT + 1 }; v.face = 'flat'; yield say(j, 'andJess');
+  pose(j, 'stand', { k: 110 }); j.face = 'grin'; j.gap = 40;
+  v.face = 'smug'; v.gaze = { x: v.x + 90, y: -110, until: RT + 1.6 }; nudge(v, { ht: -.1 }, { k: 90 }); yield narr(T.myStory, { gap: .1 });
+  // a shove
+  j.gap = 30; j.face = 'annoyed'; pose(j, 'shove', { k: 260, z: .5 }); yield secs(.16);
+  j.face = 'yell'; kick(v, .2); pose(v, 'shoved', { k: 300, z: .3 }); v.face = 'wide'; glide(v, v.x + 15, .28, 'out'); Snd.sfx('step'); say(j, 'ourStory'); yield secs(.4);
+  pose(v, 'pocket', { k: 110 }); v.face = 'flat'; j.face = 'smug'; j.gap = 40; yield secs(.5); pose(j, 'stand', { k: 120 }); yield secs(.6);
+  // they get where they're going (or you stop): she stops walking
+  { const t0 = RT; yield until(() => v.x >= G.stopX - 4 || (!v.moving && RT - t0 > .6) || RT - t0 > 8); }
+  G.lock = true; G.target = null; yield until(() => !v.moving); j.follow = false; j.moving = false; j.vx = 0; j.f = 1; glide(j, v.x - 60, .3, 'io');
+  G.view = { x0: v.x - 100, x1: v.x + 46, top: 180, zin: 1.7 }; v.f = 1; yield secs(.3);
+  // the wind-up: down, feet apart. then up into it: turned to you, chin up, fists on hips
+  fresh(); pose(v, 'plant', { k: 220, z: .55 }); v.face = 'flat'; v.gaze = null; yield secs(.32);
+  pose(v, 'hero', { k: 260, z: .36 }); kick(v, .14); v.face = 'hero'; j.gaze = { who: v }; j.face = 'flat'; Snd.sfx('stamp');
+  narr(T.my, { big: 1.35, dur: .3 }); yield secs(.75);
+  narr(T.story, { big: 1.35, dur: .45 }); yield secs(.22);
+  // right on the word: a car
+  { const cw = G.cam + G.viewW, z = -40, s = dS(z); G.car = { t0: RT, z, dur: .8, x0: camC() + (cw + 150 - camC()) / s, x1: camC() + (G.cam - 260 - camC()) / s }; } Snd.sfx('whoosh');
+  yield secs(.34); fresh(true);
+  // its wind, a beat later
+  yield secs(.08); tween(G.wind, 'x', -1, .22, 'out'); tween(G, 'push', .14, 1, 'io'); tween(G, 'starB', .9, .5); spawnLeaves(v.x, 12); Snd.sfx('rustle');
+  j.face = 'wide'; pose(j, 'wow', { k: 150, z: .4 }); kick(j, .1);
+  yield secs(.5); G.car = null; j.face = 'grin'; nudge(j, { ht: -.16 }, { k: 80 }); // okay. that's cool
+  // and on the tail of it, a sheet of paper
+  { const h = headAt(v); G.fly = { t0: RT, dur: .62, x0: G.cam + G.viewW + 30, y0: h.y - 60 }; } yield secs(.62);
+  // splat
+  G.fly = null; v.paper = { peel: 0, off: 0 }; Snd.sfx('splat'); { const h = headAt(v); noise(FX.splat, h.x + 26, h.y - 30, { sz: 1.2 }); } kick(v, -.1); nudge(v, { ht: -.3 }, { k: 320, z: .3 });
+  tween(G.wind, 'x', 0, .1, 'out'); tween(G, 'starB', 0, .4); Music.duck = .1; j.face = 'wide';
+  yield secs(.18); nudge(v, { ht: -.2 }, { k: 160, z: .5 });
+  // nothing. nobody says anything. a last leaf comes down
+  { const l = G.leaves.find(l => l.mode === 'fall' || l.mode === 'swirl'); if (l) { const h = headAt(v); Object.assign(l, { mode: 'head', x: h.x + 10, y: h.y - 120, z: 0, vx0: 0 }); } }
+  yield secs(.55); j.face = 'hold'; pose(j, 'lip', { k: 120, z: .5 });
+  for (let i = 0; i < 4; i++) { kick(j, .035); yield secs(.24); } // she is not laughing
+  yield secs(.35);
+  // jess leans in and reads it
+  j.face = 'flat'; j.gaze = spot(v, 12, -82); pose(j, 'peek', { k: 150, z: .5 }); glide(j, v.x - 50, .35, 'io'); yield secs(.4);
+  tween(v.paper, 'peel', 1, .25, 'out'); Snd.sfx('rub'); yield secs(.3);
+  yield say(j, 'pizza');
+  tween(v.paper, 'peel', 0, .15); pose(j, 'stand', { k: 110 }); glide(j, v.x - 60, .4, 'io'); j.face = 'hold'; j.gaze = { who: v }; yield secs(.45);
+  say(v, 'mmf'); kick(v, .05); yield secs(1);
+  // she peels it off. slowly
+  pose(v, 'peel', { k: 50, z: .8 }); yield secs(.6); tween(v.paper, 'off', 1, 1.2, 'in'); Snd.sfx('peel'); yield secs(.75); v.face = 'dead'; v.damp = 1; yield secs(.5);
+  v.paper = null; v.flyer = true; pose(v, 'peeled', { k: 90, z: .6 }); yield secs(.7);
+  yield narr(T.fine, { gap: .5 });
+  // jess grins, and bumps her
+  j.face = 'happy'; pose(j, 'bump', { k: 280, z: .4 }); glide(j, v.x - 32, .16, 'out'); yield secs(.15);
+  kick(v, .2); glide(v, v.x + 10, .25, 'out'); pose(v, 'shoved', { k: 220, z: .4 }); Snd.sfx('step'); yield secs(.3);
+  v.face = 'smile'; v.flyer = false; j.flyer = true; pose(j, 'keep', { k: 180, z: .45 }); glide(j, v.x - 52, .3, 'io'); say(j, 'keep'); pose(v, 'pocket', { k: 100 }); yield secs(1.3);
+  // and on they go
+  S.quiet = false; Music.duck = 1; tween(G, 'push', 0, 1.5, 'io'); tween(G, 'fz', 1, 3, 'io'); pose(j, 'stand', { k: 100 }); j.follow = true; G.view = null; G.stopX = null; G.target = v.x + 200;
+  side(function* () { yield secs(1.5); tween(v, 'damp', 0, 4); });
+  yield secs(1.4); pencil(T.tbc); yield secs(3.2); G.endT = RT; Snd.sfx('page');
 }
 
 // place-bound beats: they start when cleo gets there. `stop` is where she stops on her own until the beat lets go
@@ -274,7 +333,7 @@ function mkTriggers() {
   return [
     { x: 70, run: jobBeat }, { x: X.lamp1 - 50, run: lampBeat }, { x: X.crack + 12, run: crackBeat }, { x: X.lamp2 - 170, run: houseBeat },
     { x: X.gStop - 190, run: garageBeat, stop: X.gStop }, { x: X.yard - 3, run: yellBeat }, { x: X.yard - 3, run: runBeat }, { x: X.yard - 3, run: doorBeat }, { x: X.yard - 3, run: byeBeat },
-    { x: X.end, run: ending }
+    { x: X.story, run: storyBeat, stop: X.plant }
   ];
 }
 function stepTriggers() { const vx = G.vi.x; for (const t of G.triggers) if (!t.fired && vx >= t.x) { t.fired = true; if (t.stop != null) G.stopX = t.stop; run(t.run); } }
