@@ -66,7 +66,7 @@ function move(sx, sy, id) {
 }
 function up(id) { const p = G && G.ptr; if (!p || p.id !== id) return;
   if (p.mode === 'word') { const lo = G.loose, w = toWorld(lo.hx, lo.hy), b = G.brad; G.ptr = null; lo.held = false; if (b.born && Math.abs(w[0] - b.x) < 30 && w[1] > -140 && w[1] < -60) grant('word', [lo.hx, lo.hy]); else Snd.sfx('tick'); return; } // on his face, or back in the line
-  if (p.mode === 'can') { const c = G.can; c.held = false; c.vx = clamp(c.vx, -320, 320); c.vy = 0; G.ptr = null; return; }
+  if (p.mode === 'can') { const c = G.can; c.held = false; c.byYou = true; c.vx = clamp(c.vx, -320, 320); c.vy = 0; G.ptr = null; return; }
   if (p.mode === 'bird') { const B = G.S.bird; G.ptr = null; if (p.moved <= 10 && G.ghosts.shades.state === 'offer') { G.S.bird = null; grant('shades', [p.sx, p.sy]); return; } B.held = false; B.back = RT; B.fx = B.x; B.fy = B.y; return; } if (p.mode === 'ink') { inkStep(p.gid, 'end', toWorld(p.sx, p.sy), 0, [p.sx, p.sy]); G.ptr = null; return; } if (p.mode === 'sky' && p.moved <= 10 && !G.lock) G.target = toWorld(p.sx, p.sy)[0]; G.ptr = null; }
 cvs.addEventListener('pointerdown', e => { e.preventDefault(); cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); down(e.clientX, e.clientY, e.pointerId); });
 cvs.addEventListener('pointermove', e => move(e.clientX, e.clientY, e.pointerId));
@@ -253,12 +253,12 @@ function renderTitle() {
 const TV = mkActor('vi', 0, { born: true });
 function renderEnd() {
   const c = ctx, k = clamp((RT - G.endShown) / 1.2, 0, 1), L = LAY; c.globalAlpha = k; c.drawImage(paper, 0, 0, W, H); c.globalAlpha = 1; if (k < 1) return;
-  const t = RT - G.endShown - 1.2, sz = L.sz, x = L.m + (W > 760 ? W * .18 : 0); let y = L.top + sz; Pen.boil = Math.floor(RT * 2.5);
+  const t = RT - G.endShown - 1.2, sz = L.sz, x = L.m + (W > 760 ? W * .18 : 0); let y = (L.tall ? SAFE.t + H * .14 : L.top) + sz; Pen.boil = Math.floor(RT * 2.5);
   const row = (s, o, t0, size) => { const n = (t - t0) * 24; if (n > 0) { for (const ln of Hand.wrap(c, s, size || sz, Math.min(W - x - L.m, 560))) { Hand.write(c, ln, x, y, size || sz, n, o); y += (size || sz) * 1.12; } } else y += (size || sz) * 1.12; };
   row('tuesday. before school.', {}, 0); y += sz * .3;
   if (G.did.length) { row('things i did today. with my mind:', { kind: 'pencil' }, 1.1, sz * .82); G.did.forEach((d, i) => row('· ' + d, {}, 2 + i * .9, sz * .86)); y += sz * .3; row('(i think it was my mind.)', { kind: 'pencil' }, 2.4 + G.did.length * .9, sz * .82); }
   else { row('nothing happened. as usual.', { kind: 'pencil' }, 1.1, sz * .82); row('(i left some wishes in pencil. nobody touched them.)', { kind: 'pencil' }, 2.3, sz * .82); }
-  y = Math.max(y + sz, H * .8); const tt = 4.5 + G.did.length * .9;
+  y = Math.min(Math.max(y + sz, H * .8), H - SAFE.b - sz * 3); const tt = 4.5 + G.did.length * .9;
   if (t > tt) { Hand.write(c, 'next page: school. not drawn yet.', x, y, sz * .74, null, { kind: 'pencil', al: .8 }); Hand.write(c, 'touch the page to read this one again.', x, y + sz, sz * .74, null, { kind: 'pencil', al: .55 + .3 * Math.sin(RT * 2.2) }); Hand.write(c, '(or just the bus stop.)', x, y + sz * 2.3, sz * .74, null, { kind: 'pencil', al: .55 + .3 * Math.sin(RT * 2.2 + 1) }); G.busY = y + sz * 1.6; }
 }
 

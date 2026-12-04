@@ -82,7 +82,7 @@ function mkGhosts() {
     sun: { state: 'off', r: 62, pos: () => { const sx = Math.max(G.viewW * .3, G.viewW * .76 - (G.cam - (S.sunCam || 0)) * .05); return [G.cam + sx, -LAY.skyY]; }, draw: (kind, p, P) => drawSun(kind, p, P[0], P[1]), did: 'made the sky try. it tried too hard.' },
     shades: { state: 'off', r: 46, pos: () => [X.birds + 27, wireY(X.birds + 27) - 9], draw: null, did: 'three birds. three pairs of sunglasses.' },
     curtains: { state: 'off', r: 52, pos: () => [X.kowWin + 31, -121], draw: (kind, p) => drawCurtains(kind, p), did: 'got mrs. kowalski curtains.' },
-    bridge: { state: 'off', r: 60, pos: () => [X.puddle, -10], draw: (kind, p) => drawBridge(kind, p), did: 'built leo a bridge. he did not notice.' },
+    bridge: { state: 'off', r: 34, pos: () => [X.puddle, -10], draw: (kind, p) => drawBridge(kind, p), did: 'built leo a bridge. he did not notice.' },
     cloud: { state: 'off', r: 58, pos: () => [S.cloudX == null ? X.brad : S.cloudX, -178], draw: (kind, p, P) => drawCloud(kind, p, P[0], P[1], false), did: 'made it rain. only on brad.' },
     // the bus stop has three ways to grant one wish. become a thing that's there, bring something new, or be kind
     fly: { state: 'off', r: 40, pos: flyPos, draw: (kind, p, P) => drawFly(kind, p, P[0], P[1]), did: 'was a fly. brad kept his mouth shut.' },
@@ -307,7 +307,7 @@ function stepToys(dt) {
   const c = G.can, v = G.vi;
   if (!c.held) {
     if (v.moving && v.vx > 0 && c.x - v.x > 0 && c.x - v.x < 10 && Math.abs(c.vx) < 40 && c.h <= 0) { // she kicks it
-      c.vx = 150 + Math.random() * 40; c.vy = 70; Snd.sfx('clank'); c.kicks++;
+      c.vx = 150 + Math.random() * 40; c.vy = 70; Snd.sfx('clank'); c.kicks++; c.byYou = false;
       if (c.kicks === 1 && !storyBusy()) { fresh(); pencil('(kicked a can. very cinematic.)'); }
       else if (c.kicks === 3 && G.jess.follow && !storyBusy() && !G.said.length) say(G.jess, 'litter');
     }
@@ -316,8 +316,8 @@ function stepToys(dt) {
   }
   if (c.x < -150 || c.x > X.edge - 40) { c.x = clamp(c.x, -150, X.edge - 40); c.vx = -c.vx * .4; Snd.sfx('clank'); }
   c.rot += c.vx * dt / 5; if (!c.vx && c.h <= 0) { const q = Math.round(c.rot / (Math.PI / 2)) * Math.PI / 2; c.rot = lerp(c.rot, q, Math.min(1, dt * 8)); }
-  // under brad's foot, while vi is wishing he'd stop: that's an answer too
-  const b = G.brad; if (G.ghosts.can.state === 'offer' && b.born && Math.abs(c.x - b.x) < 16 && Math.abs(c.vx) > 25) grant('can', [sx(c.x), sy(-6)]);
+  // under brad's foot, while vi is wishing he'd stop: that's an answer too. only if you sent it; her own kick doesn't count
+  const b = G.brad; if (G.ghosts.can.state === 'offer' && b.born && Math.abs(c.x - b.x) < 16 && Math.abs(c.vx) > 25 && c.byYou) grant('can', [sx(c.x), sy(-6)]);
   // the bird you're being, or the one flying home
   const B = G.S.bird; if (B && !B.held) { const k = clamp((RT - B.back) / 1, 0, 1), hx = X.birds + B.i * 27, hy = wireY(hx); B.x = lerp(B.fx, hx, ease(k)); B.y = lerp(B.fy, hy, ease(k)) - Math.sin(k * Math.PI) * 30; if (k >= 1) G.S.bird = null; }
 }
