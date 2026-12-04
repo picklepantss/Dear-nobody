@@ -48,10 +48,11 @@ function down(sx, sy, id) {
   if (canAt(wx, wy)) { const c = G.can; c.held = true; c.vx = 0; Snd.sfx('clank'); G.ptr = { id, sx, sy, mode: 'can', moved: 0, lx: wx, lt: RT }; return; } // you're the can
   const bi = birdAt(wx, wy); if (bi >= 0 && !(G.S.bird && G.S.bird.i !== bi)) { const hx = X.birds + bi * 27; G.S.bird = { i: bi, x: hx, y: wireY(hx), held: true }; Snd.sfx('chirp'); G.ptr = { id, sx, sy, mode: 'bird', moved: 0 }; return; } // you're a bird
   if (G.ask && !G.answered) { G.answered = true; Snd.sfx('glit'); burst(sx, sy, 26); G.vi.gaze = { sx, sy, until: RT + 6 }; return; }
-  const a = personAt(wx, wy); if (a) { poke(a); return; }
-  const sky = wy < -150;
-  G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: sky ? 'sky' : 'walk', t0: RT, moved: 0 };
-  if (!sky && !G.lock) G.target = wx;
+  const cr = critterAt(wx, wy); if (cr) { squeak(cr); G.ptr = { id, sx, sy, mode: 'crit', moved: 0 }; return; } // one of the things you drew: it squeaks
+  // the ground walks her. the air is yours: a drag there draws (doodle.js), a tap there still walks her, or pokes whoever you tapped
+  const a = personAt(wx, wy), air = wy < -20 && G.worldOn; if (a && !air) { poke(a); return; }
+  G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: air ? 'air' : 'walk', who: a, t0: RT, moved: 0 };
+  if (!air && !G.lock) G.target = wx;
 }
 function move(sx, sy, id) {
   const p = G && G.ptr; if (!p || p.id !== id) return; const d = Math.hypot(sx - p.sx, sy - p.sy); p.moved += d;
@@ -59,15 +60,18 @@ function move(sx, sy, id) {
   if (p.mode === 'can') { const w = toWorld(sx, sy), c = G.can, dt = Math.max(.016, RT - p.lt); c.vx = lerp(c.vx, (w[0] - c.x) / dt, .5); c.x = w[0]; c.h = clamp(-w[1] - 6, 0, 30); p.lt = RT; c.rot += (w[0] - p.lx) / 5; p.lx = w[0]; p.sx = sx; p.sy = sy; if (Math.random() < .08) Snd.sfx('clank'); return; }
   if (p.mode === 'bird') { const w = toWorld(sx, sy), B = G.S.bird; B.x = w[0]; B.y = Math.min(-14, w[1] + 8); G.vi.gaze = { x: B.x, y: B.y, until: RT + 1.5 }; p.sx = sx; p.sy = sy; if (Math.random() < .03) Snd.sfx('chirp'); return; }
   if (p.mode === 'ink') { const n = Math.ceil(d / 7); for (let i = 1; i <= n; i++) G.trail.push({ x: lerp(p.sx, sx, i / n), y: lerp(p.sy, sy, i / n), t: RT, c: G.trail.length % GLIT.length }); rubWish(p.gid, 'move', toWorld(sx, sy), d / K, [sx, sy]); p.sx = sx; p.sy = sy; return; }
-  if (p.mode === 'sky') { if (p.moved > 10 && d > 1.5) { const n = Math.ceil(d / 7); for (let i = 1; i <= n; i++) G.trail.push({ x: lerp(p.sx, sx, i / n), y: lerp(p.sy, sy, i / n), t: RT, c: (G.trail.length) % GLIT.length }); if (G.trail.length % 9 === 0) Snd.sfx('tick'); G.vi.gaze = { sx, sy, until: RT + 2.5 }; } }
-  else if (!G.lock) G.target = toWorld(sx, sy)[0];
+  if (p.mode === 'crit') return;
+  if (p.mode === 'air' && Math.hypot(sx - p.x0, sy - p.y0) > 12) { p.mode = 'draw'; penStart(p.x0, p.y0); } // it moved: it's a drawing now
+  if (p.mode === 'draw') penMove(sx, sy);
+  else if (p.mode === 'walk' && !G.lock) G.target = toWorld(sx, sy)[0];
   p.sx = sx; p.sy = sy;
 }
 function up(id) { const p = G && G.ptr; if (!p || p.id !== id) return;
   if (p.mode === 'erase') { G.ptr = null; return; }
   if (p.mode === 'can') { const c = G.can; c.held = false; c.byYou = true; c.vx = clamp(c.vx, -320, 320); c.vy = 0; G.ptr = null; return; }
   if (p.mode === 'bird') { const B = G.S.bird; G.ptr = null; B.held = false; B.back = RT; B.fx = B.x; B.fy = B.y; return; } if (p.mode === 'ink') { const g = G.ghosts[p.gid]; G.ptr = null; if (p.moved < 12 && g.state === 'offer' && !G.rubTold) { G.rubTold = true; G.hint = { text: 'rub it in. like shading.', done: () => g.state !== 'offer' || g.ink > .35 }; } return; } // a tap only marks it. rubbing inks it
-  if (p.mode === 'sky' && p.moved <= 10 && !G.lock) G.target = toWorld(p.sx, p.sy)[0]; G.ptr = null; }
+  G.ptr = null; if (p.mode === 'draw') penEnd(); // what it becomes depends on where it is
+  else if (p.mode === 'air') { if (p.who) poke(p.who); else if (!G.lock) G.target = toWorld(p.sx, p.sy)[0]; } }
 cvs.addEventListener('pointerdown', e => { e.preventDefault(); cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); down(e.clientX, e.clientY, e.pointerId); });
 cvs.addEventListener('pointermove', e => move(e.clientX, e.clientY, e.pointerId));
 cvs.addEventListener('pointerup', e => up(e.pointerId)); cvs.addEventListener('pointercancel', e => up(e.pointerId));
@@ -134,7 +138,7 @@ function update(dt) {
     stepActor(a, dt);
   }
   if (v.front) { v.lookX = approach(v.lookX, 0, dt * 6); }
-  stepTriggers(); stepStory(); stepGhosts(dt); stepToys(dt);
+  stepTriggers(); stepStory(); stepGhosts(dt); stepToys(dt); stepDoodles(dt);
   if (G.worldOn) { G.worldAl = Math.min(1, G.worldAl + dt / 2.5); stepWorld(dt); }
   G.light = approach(G.light, S.sun, dt * .5);
   // camera: she sits a little left of the middle, so you see where she's going
@@ -185,6 +189,7 @@ function render() {
     for (let i = 0; i < 6; i++) { const ph = Math.floor(RT * 1.6 + i * .37), r = mulberry(hashN(ph * 31 + i * 7 + strHash(id))), tw = (RT * 1.6 + i * .37) % 1; spark(px + (r() - .5) * 2 * R, py + (r() - .5) * 1.6 * R, (3 + r() * 5) * Math.sin(tw * Math.PI), GLIT[(ph + i) % GLIT.length], a * Math.sin(tw * Math.PI)); }
     worldT();
   }
+  drawDoodles(); // your lines, in gold
   screenT(); Pen.boil = Math.floor(RT * 6);
   // your marks: glitter that fades
   for (const t of G.trail) { const k = (RT - t.t) / 3.4, tw = .6 + .4 * Math.sin(RT * 9 + t.x * .3); spark(t.x, t.y, (3.4 + (t.c % 3) * 1.8) * (1 - k * .5), GLIT[t.c], (1 - k) * tw); }
@@ -262,8 +267,8 @@ function renderEnd() {
   const row = (s, o, t0, size) => { const n = (t - t0) * 24; if (n > 0) { for (const ln of Hand.wrap(c, s, size || sz, Math.min(W - x - L.m, 560))) { Hand.write(c, ln, x, y, size || sz, n, o); y += (size || sz) * 1.12; } } else y += (size || sz) * 1.12; };
   row('tuesday. before school.', {}, 0); y += sz * .3;
   if (G.did.length) { row('things i did today. with my mind:', { kind: 'pencil' }, 1.1, sz * .82); G.did.forEach((d, i) => row('· ' + d, {}, 2 + i * .9, sz * .86)); y += sz * .3; row('(i think it was my mind.)', { kind: 'pencil' }, 2.4 + G.did.length * .9, sz * .82); }
-  if (G.S.read) row(FOUND.list, { kind: 'pencil' }, 3.4 + G.did.length * .9, sz * .82);
   else { row('nothing happened. as usual.', { kind: 'pencil' }, 1.1, sz * .82); row('(i left some wishes in pencil. nobody touched them.)', { kind: 'pencil' }, 2.3, sz * .82); }
+  if (G.S.read) row(FOUND.list, { kind: 'pencil' }, 3.4 + G.did.length * .9, sz * .82);
   y = Math.min(Math.max(y + sz, H * .8), H - SAFE.b - sz * 3); const tt = 4.5 + G.did.length * .9 + (G.S.read ? 1 : 0);
   if (t > tt) { Hand.write(c, 'next page: school. not drawn yet.', x, y, sz * .74, null, { kind: 'pencil', al: .8 }); Hand.write(c, 'touch the page to read this one again.', x, y + sz, sz * .74, null, { kind: 'pencil', al: .55 + .3 * Math.sin(RT * 2.2) }); Hand.write(c, '(or just the bus stop.)', x, y + sz * 2.3, sz * .74, null, { kind: 'pencil', al: .55 + .3 * Math.sin(RT * 2.2 + 1) }); G.busY = y + sz * 1.6; }
 }
