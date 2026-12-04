@@ -34,7 +34,7 @@ function drawEye(a, x, y, r, lid, brow, o) {
     if (lid > 0) { c.beginPath(); c.rect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 * lid * .62 + 1); c.fill(); Pen.line([x - r - .6, y - r + r * 2 * lid * .62, x + r + .8, y - r + r * 2 * lid * .62 + (o.droop || 0)], { w: 2.1, seed: sd + 2, j: .25, p: a.p }); }
     c.globalAlpha = 1;
   }
-  if (brow != null) { const bw = r * 1.5, by = y - r - 3.2 + (o.browY || 0), s = Math.sin(brow) * bw; Pen.line([x - bw, by + s * -1, x + bw, by + s], { w: 2.6, seed: sd + 3, j: .3, p: a.p }); }
+  if (brow != null) { const bw = r * (o.browW || 1.5), by = y - r - 3.2 + (o.browY || 0), s = Math.sin(brow) * bw; Pen.line([x - bw, by + s * -1, x + bw, by + s], { w: o.browT || 2.6, seed: sd + 3, j: .3, p: a.p }); }
 }
 // mouths: flat, smile, frown, o, grin, smirk, wavy. opens and shuts while talking
 function drawMouth(a, x, y, w, kind) {
@@ -81,9 +81,6 @@ function drawVi(a) {
   shoe(a, L[0], 14, 6, { lace: COL.pink }); shoe(a, L[1], 14, 6, { lace: COL.pink });
   const c = Pen.c; c.translate(0, -bob);
   const sway = mv ? Math.sin(a.ph) * 1.2 : 0, sl = a.face === 'sad' ? 2 : 0;
-  // the backpack, on one strap, behind her
-  const bag = [-25, -60 + sl, -12, -61 + sl, -11, -34, -24, -35]; Pen.shape(bag, { w: 2.6, seed: sd + 20, p, j: .4 }); Pen.line([-23, -45, -13, -45.5], { w: 1.3, seed: sd + 21, p, al: .6 });
-  { const sw2 = mv ? Math.sin(a.ph + 1) * .5 : Math.sin(RT * 1.6) * .12, kx = -24 + Math.sin(sw2) * 7, ky = -41 + Math.cos(sw2) * 7; Pen.line([-24, -48, kx, ky], { w: 1.2, seed: sd + 50, j: .2, p }); Pen.shape(Pen.oval(kx, ky + 2.4, 2.6, 2.4, 7, sd + 51, .15), { w: 1.6, seed: sd + 52, j: .2, p, fill: COL.dark }); } // a keyring on the bag. it swings
   // the hood, bunched up behind her neck
   Pen.shape([-14, -58 + sl, -17, -66 + sl, -10, -71 + sl, -2, -68 + sl, -4, -61 + sl], { w: 2.6, seed: sd + 22, p, j: .4 });
   // back arm: hangs, sleeve over the hand
@@ -94,29 +91,30 @@ function drawVi(a) {
   Pen.hatch(body, { gap: 3.2, w: 1.4, col: COL.pink, seed: sd + 5, p, al: .8 });
   Pen.line([-15, -30.5, 14.6, -30.8], { w: 1.4, seed: sd + 25, p, al: .7 }); Pen.line([-8, -38, -6, -46, 7, -46, 9, -38], { w: 1.6, seed: sd + 26, p, j: .3 });
   Pen.line([1.5, -63 + sl, 1, -53], { w: 1.5, seed: sd + 27, j: .3, p }); Pen.line([5, -63 + sl, 5.8, -54.5], { w: 1.5, seed: sd + 28, j: .3, p }); // the drawstrings, chewed
-  Pen.line([-9, -63 + sl, -6, -54, -10.5, -44], { w: 1.9, seed: sd + 29, p, j: .3 }); // the one strap
   // front arm: hand in the pocket, unless she's doing something
   if (a.pose === 'cross') { Pen.line([10, -59, 15, -48, 2, -44], { w: 3.4, seed: sd + 7, p }); Pen.line([-10, -59, -14, -46, 0, -41], { w: 3.4, seed: sd + 8, p }); }
   else if (a.pose === 'up') { Pen.line([10, -59, 18, -66, 21, -78], { w: 3.4, seed: sd + 7, p }); Pen.shape(Pen.oval(21.5, -80.5, 3, 3.2, 7, sd + 30, .1), { w: 2, seed: sd + 31, p }); }
   else Pen.line([10, -60 + sl, 14.5 + sway * .4, -50, 6, -42], { w: 3.4, seed: sd + 7, p });
   // head
-  const hx = 3 + (a.lookX * 1), hy = -79 + (a.face === 'sad' ? 2 : 0), tiltH = .07 + (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05;
+  const hx = 3 + (a.lookX * 1), hy = -79 + (a.face === 'sad' ? 2 : 0), tiltH = .02 + (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05;
   c.save(); c.translate(hx, hy); c.rotate(tiltH);
-  const lag = mv ? -2 + Math.sin(a.ph * 2) * 2.2 : Math.sin(RT * 1.3) * .7, up = mv ? Math.abs(Math.cos(a.ph)) * 2.5 : 0;
-  // the ponytail: her shape. it sticks out the back, above the bag, and bounces when she walks
-  const pony = [-16, -6, -23 + lag * .5, -9 - up, -29 + lag, -5 - up, -31 + lag * 1.3, 4 - up * .5, -28 + lag * 1.5, 14 - up * .3, -26 + lag * 1.4, 16, -25 + lag, 8, -21 + lag * .6, 2, -15, 3];
-  Pen.fill(pony, COL.dark, Math.min(1, p * 1.6)); Pen.hatch(pony, { gap: 3, w: 1.4, seed: sd + 32, p, slant: .8, al: .55 }); Pen.line(pony, { close: true, w: 2.6, seed: sd + 33, p });
-  Pen.line([-17.5, -5, -17, 4.5], { w: 2.6, col: COL.pink, seed: sd + 34, j: .2, p });
-  const head = Pen.oval(0, 0, 18, 17.5, 16, sd + 9, .05);
-  Pen.shape(head, { w: 3.1, seed: sd + 10, p });
-  // her hair: pulled back, a side fringe that stays out of her eyes, a few bits that escaped
-  const hair = [-15, 10, -19, 0, -17.5, -11, -9, -18.5, 2, -19.5, 12, -15.5, 17.5, -9, 13.5, -11, 8, -12.5, 2, -11.5, -3.5, -8, -7, -1, -9, 6, -11, 12];
-  Pen.fill(hair, COL.dark, Math.min(1, p * 1.6)); Pen.hatch(hair, { gap: 3.4, w: 1.4, seed: sd + 14, p, slant: .75, al: .55 }); // dark hair with chalk strands, not a white cap Pen.line(hair, { close: true, w: 2.9, seed: sd + 15, p });
-  Pen.line([15.5, -9, 17.8, -2, 16.5, 4], { w: 1.3, seed: sd + 35, p, j: .4, al: .85 }); Pen.line([-6, 0, -7.5, 6, -6.5, 10], { w: 1.2, seed: sd + 36, p, j: .4, al: .7 });
-  // both eyes, a bit tired; a small mouth
-  drawEye(a, 4, 2, 3.9, F[0], F[1], { sd: 1, pupil: .58 }); drawEye(a, 12.5, 2.2, 3.6, F[0], F[1] == null ? null : -F[1], { sd: 5, pupil: .58 });
-  drawMouth(a, 9, 10.8, 3.6, F[2]);
-  if (a.blush) { Pen.line([13.5, 7.2, 16, 5.8], { w: 1.4, col: COL.pink, seed: sd + 12, j: .2 }); Pen.line([1, 7.4, 3.5, 6], { w: 1.4, col: COL.pink, seed: sd + 13, j: .2 }); }
+  const lag = mv ? -1.5 + Math.sin(a.ph * 2) * 2 : Math.sin(RT * 1.3) * .6, up = mv ? Math.abs(Math.cos(a.ph)) * 2.2 : 0;
+  // a short, stubby ponytail that sticks out the back and bounces. it was done in four seconds
+  const pony = [-15, -7, -21 + lag * .5, -11 - up, -27 + lag, -9 - up, -29.5 + lag * 1.3, -2 - up * .5, -26 + lag * 1.4, 6 - up * .3, -24.5 + lag * 1.2, 2, -22 + lag, 5, -20 + lag * .6, -1, -15, 1];
+  Pen.fill(pony, COL.dark, Math.min(1, p * 1.6)); Pen.fill(pony, COL.chalk, .2 * Math.min(1, p * 1.6)); Pen.hatch(pony, { gap: 3, w: 1.4, seed: sd + 32, p, slant: .8, al: .55 }); Pen.line(pony, { close: true, w: 2.5, seed: sd + 33, p });
+  Pen.line([-17.6, -8, -17.2, 1.5], { w: 2.8, col: COL.pink, seed: sd + 34, j: .2, p });
+  const head = Pen.oval(0, .5, 18.5, 17.5, 16, sd + 9, .04);
+  Pen.shape(head, { w: 3, seed: sd + 10, p });
+  // her hair: parted at the back, the fringe swept across her forehead to one side, ending in a point. a tuft that never lies flat
+  const sw = mv ? Math.sin(a.ph * 2 + .6) * .7 : Math.sin(RT * 1.1) * .25;
+  const hair = [-12.5, 11.5, -18.5, 4, -19.6, -4, -17, -12.5, -9, -18.6, 2, -19.6, 11, -17, 17, -11.5, 20 + sw * .4, -7, 19.8 + sw, -.4, 15, -6, 10.6, -8.2, 9.2 + sw * .5, -4.8, 5.5, -8.4, 0, -9.8, -6, -8.6, -7.8, 1, -8.8, 8];
+  Pen.fill(hair, COL.dark, Math.min(1, p * 1.6)); Pen.fill(hair, COL.chalk, .2 * Math.min(1, p * 1.6)); Pen.hatch(hair, { gap: 2.6, w: 1.4, seed: sd + 14, p, slant: -.6, al: .6 }); Pen.line(hair, { close: true, w: 2.3, seed: sd + 15, p });
+  Pen.line([-3.5, -19, -1.5 + sw * 1.5, -24.5 - up * .4, 2.5 + sw * 2, -22], { w: 2.3, seed: sd + 36, p, j: .35 }); // the tuft
+  // her eyes sit low and big, a little apart; thin short brows; a small mouth; cheeks that are always a bit pink
+  const ly = F[0] >= 1 ? 1 : F[0] * .5, bt = F[1] == null ? null : F[1] * .8;
+  drawEye(a, 2.6, 4.2, 4.7, ly, bt, { sd: 1, pupil: .7, shine: 1, browW: 1.05, browT: 1.9, browY: .4 }); drawEye(a, 12.6, 4.4, 4.3, ly, bt == null ? null : -bt, { sd: 5, pupil: .7, shine: 1, browW: 1.05, browT: 1.9, browY: .4 });
+  if (a.face === 'flat' || !a.face) drawMouth(a, 8.4, 12.4, 2.3, 'smile'); else drawMouth(a, 8.2, 12.2, 3, F[2]); // her resting face is a small almost-smile
+  { const ba = a.blush ? .95 : .5, bc = '#e79a94'; for (let i = 0; i < 3; i++) { Pen.line([-3.6 + i * 1.9, 10.6, -2.4 + i * 1.9, 8.6], { w: 1.2, col: bc, seed: sd + 60 + i, j: .2, al: ba, p }); if (i < 2) Pen.line([15 + i * 1.7, 10.4, 16 + i * 1.7, 8.6], { w: 1.2, col: bc, seed: sd + 64 + i, j: .2, al: ba, p }); } }
   c.restore();
   wetDrips(a, -12, 12, -28);
   c.restore();
