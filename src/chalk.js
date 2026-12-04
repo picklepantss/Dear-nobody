@@ -41,6 +41,15 @@ function tile(col, kind) {
   const k = col + kind; if (TILES[k]) return TILES[k];
   return TILES[k] = kind === 'pencil' ? grainTile(col, 1900, 96, 11, .3) : grainTile(col, 1050, 96, 7, .25);
 }
+// a rubbed tone: the side of the chalk dragged over the paper. short soft strokes at one slant, with gaps. hatch: tidier parallel lines (roofs)
+function scumbleTile(col, kind) {
+  const size = 128, g = document.createElement('canvas'); g.width = g.height = size; const x = g.getContext('2d'), r = mulberry(kind === 'hatch' ? 31 : 29);
+  x.strokeStyle = col; x.lineCap = 'round';
+  if (kind === 'hatch') { for (let i = -size; i < size * 2; i += 5 + r() * 3) { x.globalAlpha = .35 + r() * .5; x.lineWidth = .8 + r() * 1.2; x.beginPath(); x.moveTo(i, size + 4); x.lineTo(i + size * .8, -4); x.stroke(); } }
+  else for (let i = 0; i < 1100; i++) { const a = (r() - .5) * 2.4, l = 2 + r() * 6, px = r() * size, py = r() * size; x.globalAlpha = .1 + r() * .4; x.lineWidth = 1 + r() * 2.6; for (const ox of [0, -size, size]) for (const oy of [0, -size, size]) { x.beginPath(); x.moveTo(px + ox, py + oy); x.lineTo(px + ox + Math.cos(a) * l, py + oy + Math.sin(a) * l); x.stroke(); } }
+  x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 900; i++) { x.globalAlpha = .4 + r() * .6; x.fillRect(r() * size, r() * size, 1 + r() * 1.5, 1 + r()); } // the paper's tooth, showing through
+  return g;
+}
 
 // ---------- the pen ----------
 const Pen = {
@@ -89,8 +98,14 @@ const Pen = {
     c.globalAlpha = 1;
   },
   path(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); },
-  // a flat shape with no outline. al fades it
-  fill(pts, col, al) { const c = this.c; c.globalAlpha = (al == null ? 1 : al) * this.fade; c.fillStyle = col || COL.dark; this.path(c, pts); c.fill(); c.globalAlpha = 1; },
+  // a rubbed chalk tone over a shape (walls, roofs, lawns): grainy, uneven, never a flat colour. kind 'hatch' for roofs
+  tone(pts, col, al, kind) {
+    const c = this.c, key = col + (kind || 's') + 'T'; let p = this.pats.get(key);
+    if (!p) { p = c.createPattern(scumbleTile(col, kind), 'repeat'); this.pats.set(key, p); }
+    const s = 1.2 / this.k; p.setTransform(new DOMMatrix([s, 0, 0, s, 0, 0])); c.globalAlpha = (al == null ? 1 : al) * this.fade; c.fillStyle = p; this.path(c, pts); c.fill(); c.globalAlpha = 1;
+  },
+  // a flat shape with no outline. al fades it (depth doesn't: solid things stay solid however far back)
+  fill(pts, col, al) { const c = this.c; c.globalAlpha = al == null ? 1 : al; c.fillStyle = col || COL.dark; this.path(c, pts); c.fill(); c.globalAlpha = 1; },
   // a filled shape with a hand-drawn edge
   shape(pts, o) { o = o || {}; if (o.fill !== null) this.fill(pts, o.fill || COL.dark, o.fal == null ? Math.min(1, (o.p == null ? 1 : o.p) * 1.6) * (o.al == null ? 1 : o.al) : o.fal); this.line(pts, Object.assign({ close: true }, o)); },
   // scribbled shading inside a shape: slanted strokes, like filling in with the side of the chalk

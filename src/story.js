@@ -106,7 +106,7 @@ function* dadHello() {
   d.gaze = { x: v.x, y: -80 }; nudge(d, { cr: 10, lean: .62 }, { k: 220, z: .5 }); yield secs(.2); // the dip before
   d.f = -1; kick(d, .12); pose(d, 'back', { k: 120, z: .45 }); d.face = 'phew'; Snd.sfx('creak'); yield secs(.5);
   pose(d, 'wave', { k: 200, z: .35 }); d.face = 'grin'; kick(d, .15); yield say(d, 'cleopatra');
-  pose(d, 'stand', { k: 100 }); yield* walkTo(d, X.garage + 104, 160, 1.1);
+  pose(d, 'stand', { k: 100 }); yield* walkTo(d, X.garage + 150, 112, 1.3);
   pose(d, 'point', { k: 120, z: .5 }); d.face = 'soft';
 }
 
@@ -128,8 +128,8 @@ function* strollLooks() {
   }
 }
 function* jobBeat() { fresh(); yield narr(T.job); }
-function* lampBeat() { const v = G.vi; yield until(() => lampOn() > .5 || RT - G.lamp.t > 2); v.gaze = { x: X.lamp1 + 24, y: -172, z: Z.lamp, until: RT + 2 }; v.face = 'wide'; yield secs(.5); fresh(); v.face = 'smug'; yield narr(T.lamp); v.face = 'flat'; }
-function* crackBeat() { const v = G.vi; fresh(); v.face = 'annoyed'; yield narr(T.crack); v.face = 'flat'; G.hint = { text: 'drag in the air to draw. it stays.', after: RT + 1, done: () => dd().made > 0 || G.S.house, until: RT + 9 }; }
+function* lampBeat() { const v = G.vi; yield until(() => lampOn() > .5 || RT - G.lamp.t > 2); v.gaze = { x: X.lamp1 + 24, y: -172, z: Z.lamp, until: RT + 2 }; v.face = 'wide'; yield secs(.5); fresh(); v.face = 'grin'; yield narr(T.lamp); v.face = 'flat'; }
+function* crackBeat() { const v = G.vi; fresh(); v.face = 'tight'; yield narr(T.crack); v.face = 'flat'; G.hint = { text: 'drag in the air to draw. it stays.', after: RT + 1, done: () => dd().made > 0 || G.S.house, until: RT + 9 }; }
 function* houseBeat() { const v = G.vi; v.gaze = { x: X.house + 240, y: -250, z: Z.house, until: RT + 2 }; fresh(); yield narr(T.house); }
 
 // the garage: her name, shouted
@@ -138,7 +138,7 @@ function* garageBeat() {
   yield until(() => !v.moving || v.x > X.gStop - 3);
   G.lock = true; G.target = null; v.gaze = { who: d }; act(d, dadHello); yield secs(1.1);
   yield until(() => !talking(d)); v.face = 'smile'; pose(v, 'small', { k: 110 }); v.blush = true; yield say(v, 'hiMr'); v.blush = false; v.face = 'flat';
-  yield say(d, 'upstairs'); v.face = 'smug'; pose(v, 'pocket', { k: 100 }); yield say(v, 'classic');
+  yield say(d, 'upstairs'); v.face = 'grin'; pose(v, 'pocket', { k: 100 }); yield say(v, 'classic');
   act(d, function* () { yield secs(.4); d.f = 1; d.face = 'flat'; yield* walkTo(d, X.garage + 112, Z.dad, 1.2); yield* dadWork(); }); // back up the drive, back to it
   // to the front of the house
   v.gaze = null; G.stopX = null; G.view = VIEW.house; G.target = X.yard; const t0 = RT; yield until(() => Math.abs(v.x - X.yard) < 3 || RT - t0 > 20); v.x = X.yard;
@@ -215,9 +215,9 @@ function* doorBeat() {
   pose(j, 'stampUp', { k: 200, z: .5 }); nudge(j, { hFx: mx, hFy: -58 }); j.face = 'effort'; yield secs(.36);
   pose(j, 'stamp', { k: 700, z: .35 }); nudge(j, { hFx: mx, hFy: -54 }, { k: 700, z: .35 }); yield secs(.07); j.shoes.F.on = 1; kick(j, -.3); Snd.sfx('stamp'); puff(j.x + 13, 5, j.z); S.mailWob = RT; yield secs(.25);
   j.face = 'happy'; pose(j, 'proud', { k: 170, z: .38 }); say(j, 'ha'); yield secs(.8);
-  v.face = 'smug'; v.gaze = Object.assign(spot(j, 12, 0), { until: RT + 1 }); say(v, 'wrong'); yield secs(.85);
+  v.face = 'smile'; v.gaze = Object.assign(spot(j, 12, 0), { until: RT + 1 }); say(v, 'wrong'); yield secs(.85);
   j.face = 'grin'; j.gaze = { x: v.x, y: -80 }; pose(j, 'talk', { k: 120 }); say(j, 'right'); yield secs(.95);
-  v.face = 'smug'; say(v, 'exactly'); nudge(v, { ht: .12 }, { k: 90 }); yield secs(.7);
+  v.face = 'grin'; say(v, 'exactly'); nudge(v, { ht: .12 }, { k: 90 }); yield secs(.7);
   j.face = 'flat'; j.gaze = spot(j, 14, 0); nudge(j, { ht: .2, lean: .06 }, { k: 80 }); yield secs(.6); // she looks at her foot. she thinks about it
   j.face = 'smug'; j.gaze = { x: v.x, y: -80 }; nudge(j, { ht: -.06 }, { k: 90 }); say(j, 'stretch'); yield secs(1.1);
   // shoe two. hop, hop, and lean on cleo
@@ -231,7 +231,7 @@ function* doorBeat() {
   pose(j, 'poke', { k: 260, z: .45 }); nudge(j, { hFx: sx, hFy: -62 }); Snd.sfx('squeak'); tween(j.shoes.B, 'crush', 1, .3); tween(j.shoes.B, 'on', .85, .3); yield secs(.45);
   pose(j, 'done', { k: 220, z: .38 }); j.shoes.B.on = 1; kick(j, -.18); Snd.sfx('stamp'); puff(j.x - 4, 3, j.z); pose(v, 'pocket', { k: 100 }); v.face = 'flat'; yield secs(.12);
   j.face = 'happy'; jump(j, 70); say(j, 'done'); yield secs(1.2);
-  v.gaze = Object.assign(spot(j, -6, 0), { until: RT + 1 }); v.face = 'smug'; say(v, 'heel'); yield secs(1.0);
+  v.gaze = Object.assign(spot(j, -6, 0), { until: RT + 1 }); v.face = 'smile'; say(v, 'heel'); yield secs(1.0);
   j.face = 'smug'; j.gaze = { x: v.x, y: -80 }; pose(j, 'talk', { k: 110 }); nudge(j, { lean: -.16, ht: -.14 }); say(j, 'style'); yield secs(1.2);
 }
 // bye to the dad. he doesn't look up
@@ -240,10 +240,11 @@ function* byeBeat() {
   v.f = -1; j.f = -1; v.gaze = { who: d }; j.gaze = { who: d }; pose(v, 'wave', { k: 140, z: .45 }); v.face = 'smile'; say(v, 'byeMr'); yield secs(.35);
   pose(j, 'wave', { k: 160, z: .4 }); j.face = 'grin'; say(j, 'byeDad'); yield secs(1.1);
   pose(v, 'pocket', { k: 100 }); pose(j, 'stand', { k: 100 }); yield until(() => d.pose === 'turn' || d.pose === 'bend'); // he waits for a good moment in his work, which is any moment
-  yield say(d, 'dBye');
+  G.view = VIEW.byeDad; yield secs(.7); yield say(d, 'dBye');
   // and drops the wrench
   act(d, null); const h = here0(d); d.tool = false; S.wrench = { x: h, h: 46, v: 0, r: .3 }; d.face = 'wide'; pose(d, 'look', { k: 200, z: .5 }); yield until(() => S.wrench.h <= 0 && S.wrench.v === 0); S.bulb = RT;
   d.gaze = { x: S.wrench.x, y: 0 }; yield secs(.6); d.face = 'flat'; yield say(d, 'fine');
+  G.view = VIEW.bye; yield secs(.6);
   v.f = 1; j.f = 1; v.gaze = { x: j.x, y: -85, until: RT + 1 }; j.gaze = { x: v.x, y: -85, until: RT + 1 }; v.face = 'grin'; j.face = 'laugh'; jump(j, 60); yield secs(.9); // a look between them
   v.face = 'flat'; j.face = 'grin';
   act(d, dadPickUp);
@@ -263,7 +264,7 @@ function* jessHeel() {
 }
 // a bit further on, the scene closes
 function* ending() {
-  const v = G.vi, j = G.jess; yield secs(.6); fresh(); v.gaze = { x: j.x, y: -85, until: RT + 1.6 }; v.face = 'soft'; yield narr(T.anyway);
+  const v = G.vi, j = G.jess; yield secs(.6); fresh(); v.gaze = { x: j.x, y: -85, until: RT + 1.6 }; v.face = 'smile'; yield narr(T.anyway);
   v.face = 'flat'; yield secs(.5); pencil(T.tbc); yield secs(3.2); G.endT = RT; Snd.sfx('page');
 }
 
@@ -289,7 +290,7 @@ function poke(a) {
 function stepStreet(dt) {
   const v = G.vi, b = G.peb, S = G.S;
   if (v.moving && v.vx > 0 && !G.S.hopped && v.x > X.crack - 20 && v.x < X.crack) { G.S.hopped = true; jump(v, 170); kick(v, .1); } // over the crack, never on it
-  if (v.moving && v.vx > 0 && b.h <= 0 && Math.abs(b.vx) < 5 && b.x - v.x > 2 && b.x - v.x < 11) { b.vx = 150 + Math.random() * 30; b.vy = 70; Snd.sfx('tick'); b.kicks = (b.kicks || 0) + 1; if (b.kicks === 1) { v.gaze = { x: b.x + 60, y: 0, until: RT + 1 }; v.face = 'smug'; side(function* () { yield secs(1.2); if (v.face === 'smug') v.face = 'flat'; }); } }
+  if (v.moving && v.vx > 0 && b.h <= 0 && Math.abs(b.vx) < 5 && b.x - v.x > 2 && b.x - v.x < 11) { b.vx = 150 + Math.random() * 30; b.vy = 70; Snd.sfx('tick'); b.kicks = (b.kicks || 0) + 1; if (b.kicks === 1) { v.gaze = { x: b.x + 60, y: 0, until: RT + 1 }; v.face = 'smile'; side(function* () { yield secs(1.2); if (v.face === 'smug') v.face = 'flat'; }); } }
   b.x += b.vx * dt; b.vx *= Math.pow(.25, dt); if (Math.abs(b.vx) < 3) b.vx = 0; b.r += b.vx * dt / 3;
   b.vy -= 500 * dt; b.h += b.vy * dt; if (b.h < 0) { b.h = 0; b.vy = b.vy < -50 ? -b.vy * .3 : 0; }
   if (b.x > X.garage - 70 && b.x < X.garage - 40) b.vx = Math.min(b.vx, 10); // it stops before the driveway

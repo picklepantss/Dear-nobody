@@ -185,7 +185,7 @@ function drawEye(a, x, y, r, lid, brow, o) {
   else {
     Pen.dot(x, y, r, COL.chalk, ep);
     const c = Pen.c; c.fillStyle = COL.dark; c.globalAlpha = ep;
-    const pr = r * (o.pupil || .46), px = x + a.lookX * (r - pr) * .8, py = y + a.lookY * (r - pr) * .7 + lid * r * .3;
+    const pr = r * (o.pupil || .46), px = x + a.lookX * (r - pr) * .8, py = y + a.lookY * (r - pr) * (a.id === 'vi' ? .25 : .7) + lid * r * .3; // cleo's big pupils barely go up or down: at the top of the eye they read as sleepy lids
     c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
     if (o.shine) { c.fillStyle = COL.chalk; c.beginPath(); c.arc(px + pr * .4, py - pr * .25, pr * .26, 0, TAU); c.fill(); c.fillStyle = COL.dark; }
     if (lid > 0) { c.beginPath(); c.rect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 * lid * .62 + 1); c.fill(); Pen.line([x - r - .6, y - r + r * 2 * lid * .62, x + r + .8, y - r + r * 2 * lid * .62 + (o.droop || 0)], { w: 2.1, seed: sd + 2, j: .25, p: a.p }); }

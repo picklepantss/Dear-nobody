@@ -7,7 +7,7 @@ const X = { // where things are along the street. for things at the back, x is o
   home: -250, lamp1: 300, crack: 520, peb: 640, lamp2: 744, gStop: 870,
   garage: 790, gW: 250, house: 1070, hW: 440, door: 1150, mail: 1226, yard: 1272, end: 1640, edge: 1950
 };
-const Z = { house: 230, deep: 130, porch: 206, steps: 188, dad: 220, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
+const Z = { house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
 // jess's house, on its own plane: windows [x, y, w, h], her two floors, the front door
 const HOUSE = {
   bed: [1408, -292, 88, 84], land: [1352, -300, 40, 160], down: [1224, -152, 104, 92], up: -170, dn: -24,
@@ -35,70 +35,92 @@ function inWorld(fn) { const c = Pen.c, k = Pen.k; c.save(); c.setTransform(Pen.
 const L3 = (pts, p, o) => PL(P3(pts), p, Object.assign({}, o, { w: (o && o.w || 1.1) * dS(pts[2]) }));
 const F3 = (pts, col, al) => Pen.fill(P3(pts), col, al);
 
-// a window. lit: warm, someone's home. tv: a blue flicker. curtain: one that moves a little
+// a window. lit: warm, someone's home, and some of it spills out. tv: a blue flicker. curtain: one that moves a little
+const LIT = '#f2c98c';
 function litWindow(x, y, w, h, p, lit, o) {
   const c = Pen.c; o = o || {};
-  if (lit) { Pen.glow(x + w / 2, y + h / 2, w * 1.4, h * 1.4, .15 * p * lit, COL.warm); c.globalAlpha = .4 * p * lit * Pen.fade; c.fillStyle = '#e6c590'; c.fillRect(x, y, w, h); c.globalAlpha = 1; }
-  if (o.tv) { const f = .5 + .3 * Math.sin(RT * 7.3) + .2 * Math.sin(RT * 17.1 + 1) + (Math.sin(RT * 1.7) > .9 ? .4 : 0); c.globalAlpha = .28 * p * f * Pen.fade; c.fillStyle = '#8fb0e8'; c.fillRect(x, y, w, h); c.globalAlpha = 1; Pen.glow(x + w / 2, y + h / 2, w, h, .12 * f * p, '150,180,240'); }
-  if (o.curtain) { const sw = Math.sin(RT * .8 + x) * 3 + Math.sin(RT * 2.1) * 1.2; PL([x + 4, y + 2, x + 8 + sw * .5, y + h * .5, x + 6 + sw, y + h - 2], p, { w: 1.6, seed: (x | 0) + 9, al: .8 }); PL([x + w - 4, y + 2, x + w - 9 + sw * .4, y + h * .5, x + w - 7 + sw * .8, y + h - 2], p, { w: 1.6, seed: (x | 0) + 10, al: .8 }); }
-  PL([x, y, x + w, y, x + w, y + h, x, y + h], p, { close: true, w: 1.5, seed: x | 0 }); PL([x + w / 2, y, x + w / 2, y + h], p, { w: 1.1, seed: (x | 0) + 1 }); PL([x, y + h * .5, x + w, y + h * .5], p, { w: .9, seed: (x | 0) + 2, al: .7 });
-  PL([x - 5, y + h + 2, x + w + 5, y + h + 2], p, { w: 1.6, seed: (x | 0) + 3 }); // the sill
+  if (lit) { Pen.glow(x + w / 2, y + h / 2, w * 1.7, h * 1.6, .26 * p * lit, COL.warm); c.globalAlpha = .7 * p * lit * Pen.fade; c.fillStyle = LIT; c.fillRect(x, y, w, h); c.globalAlpha = 1; Pen.tone([x, y, x + w, y, x + w, y + h, x, y + h], '#fff0d0', .35 * p * lit); }
+  else { c.globalAlpha = .9 * p * Pen.fade; c.fillStyle = '#1e2029'; c.fillRect(x, y, w, h); c.globalAlpha = 1; Pen.tone([x, y, x + w, y, x + w, y + h, x, y + h], '#7a86a8', .18 * p); } // dark glass, a bit of sky in it
+  if (lit && y + h > -170) Pen.glow(x + w / 2, 10, w * 1.3, 30, .2 * p * lit, COL.warm); // a pool of it on the ground below
+  if (o.tv) { const f = .5 + .3 * Math.sin(RT * 7.3) + .2 * Math.sin(RT * 17.1 + 1) + (Math.sin(RT * 1.7) > .9 ? .4 : 0); c.globalAlpha = .34 * p * f * Pen.fade; c.fillStyle = '#8fb0e8'; c.fillRect(x, y, w, h); c.globalAlpha = 1; Pen.glow(x + w / 2, y + h / 2, w * 1.2, h * 1.2, .14 * f * p, '150,180,240'); }
+  if (o.curtain) { const sw = Math.sin(RT * .8 + x) * 3 + Math.sin(RT * 2.1) * 1.2; for (const [a, b, sd] of [[x + 3, x + 14, 9], [x + w - 3, x + w - 14, 10]]) { const cp = [a, y + 1, b + sw * .4, y + 1, b + sw, y + h - 1, a, y + h - 1]; Pen.fill(cp, '#c98a6a', .5 * p); PL([b + sw * .4, y + 1, b + sw * .7, y + h * .5, b + sw, y + h - 1], p, { w: 1.6, seed: (x | 0) + sd }); } }
+  PL([x, y, x + w, y, x + w, y + h, x, y + h], p, { close: true, w: 2.2, seed: x | 0 }); PL([x + w / 2, y, x + w / 2, y + h], p, { w: 1.5, seed: (x | 0) + 1 }); PL([x, y + h * .5, x + w, y + h * .5], p, { w: 1.2, seed: (x | 0) + 2, al: .8 });
+  PL([x - 6, y + h + 3, x + w + 6, y + h + 3], p, { w: 2.6, seed: (x | 0) + 3 }); // the sill
+}
+// flowers under a window: a low bush, a few dots of colour
+function bed(x0, x1, p, seed) {
+  const r = mulberry(seed), pts = [x0, 0]; for (let x = x0; x <= x1; x += 9) pts.push(x, -12 - r() * 10); pts.push(x1, 0);
+  Pen.fill(pts, '#263026', p); Pen.tone(pts, '#7fa070', .45 * p); PL(pts.slice(2, -2), p, { w: 1.6, seed, j: 1.2 });
+  for (let i = 0; i < (x1 - x0) / 7; i++) Pen.dot(lerp(x0 + 4, x1 - 4, r()), -6 - r() * 14, 1.8, ['#e8949e', '#ecd27c', '#f0e6d8'][i % 3], p * .9);
 }
 // a house: a box set back from the street. its front is drawn on its own plane, and the side you can see (if any) runs back into the page.
-// o: z, d (how deep), peak, chim, door [x, w, h], win [[x, y, w, h, lit, {tv, curtain}]], porch [x0, x1], light (porch light on)
+// o: z, d (how deep), peak, chim, door [x, w, h], win [[x, y, w, h, lit, {tv, curtain}]], light (porch light), tone (the wall's colour), beds [[x0, x1]]
 function house(x, w, h, roof, p, o) {
-  o = o || {}; const z = o.z || Z.house, d = o.d || Z.deep, peak = x + w * (o.peak || .5), e = 14, cc = camC();
-  // the side, if it shows: the left one when the house is right of the middle of the screen, and the other way round
+  o = o || {}; const z = o.z || Z.house, d = o.d || Z.deep, peak = x + w * (o.peak || .5), e = 14, cc = camC(), wt = o.tone || '#9890a8';
+  // the side, if it shows: the left one when the house is right of the middle of the screen, and the other way round. in shade
   const sx = x > cc ? x : x + w < cc ? x + w : null;
   if (sx != null) inWorld(() => {
-    const ex = sx === x ? x - e : x + w + e;
-    F3([sx, 0, z, sx, 0, z + d, sx, -h, z + d, sx, -h, z], '#19191c', p); F3([ex, -h, z, peak, -h - roof, z, peak, -h - roof, z + d, ex, -h, z + d], '#1c1c20', p);
-    L3([sx, 0, z + d, sx, -h, z + d, ex, -h, z + d], p, { w: 1.3, seed: (x | 0) + 20, al: .6 }); L3([peak, -h - roof, z, peak, -h - roof, z + d], p, { w: 1.4, seed: (x | 0) + 21, al: .7 });
-    L3([sx, -h, z, sx, -h, z + d], p, { w: 1.1, seed: (x | 0) + 22, al: .5 });
+    const ex = sx === x ? x - e : x + w + e, side = P3([sx, 0, z, sx, 0, z + d, sx, -h, z + d, sx, -h, z]);
+    Pen.fill(side, '#24232b', p); Pen.tone(side, wt, .14 * p); F3([ex, -h, z, peak, -h - roof, z, peak, -h - roof, z + d, ex, -h, z + d], '#1d1c23', p);
+    L3([sx, 0, z + d, sx, -h, z + d, ex, -h, z + d], p, { w: 2, seed: (x | 0) + 20, al: .75 }); L3([peak, -h - roof, z, peak, -h - roof, z + d], p, { w: 2.2, seed: (x | 0) + 21, al: .85 });
+    L3([sx, -h, z, sx, -h, z + d], p, { w: 1.6, seed: (x | 0) + 22, al: .7 });
   });
-  Pen.fill([x, 0, x, -h, x + w, -h, x + w, 0], COL.shade, p); Pen.fill([x - e, -h, peak, -h - roof, x + w + e, -h], COL.shade, p);
-  PL([x - e, -h + 1, peak, -h - roof, x + w + e, -h + 1], p, { w: 2.2, seed: x | 0, j: .8 });
-  PL([x, -h, x, 0], p * .9, { w: 1.5, seed: (x | 0) + 3, al: .7 }); PL([x + w, -h, x + w, 0], p * .9, { w: 1.5, seed: (x | 0) + 4, al: .7 }); PL([x - 4, 0, x + w + 4, 0], p, { w: 1.4, seed: (x | 0) + 7, al: .6 });
-  if (o.chim) { const cx = peak + w * .22; PL([cx, -h - roof * .5, cx, -h - roof - 22, cx + 24, -h - roof - 22, cx + 24, -h - roof * .28], p, { w: 1.6, seed: (x | 0) + 5 }); }
+  const wall = [x, 0, x, -h, x + w, -h, x + w, 0], gable = [x - e, -h, peak, -h - roof, x + w + e, -h];
+  Pen.fill(wall, '#2c2b34', p); Pen.tone(wall, wt, .3 * p); Pen.tone([x, -h * .4, x + w, -h * .4, x + w, 0, x, 0], wt, .12 * p); // a little more where the light from the street reaches
+  Pen.fill(gable, '#212029', p); Pen.tone(gable, '#5e5870', .5 * p, 'hatch');
+  PL([x - e, -h + 1, peak, -h - roof, x + w + e, -h + 1], p, { w: 3.2, seed: x | 0, j: .8 });
+  PL([x, -h, x, 0], p, { w: 2.2, seed: (x | 0) + 3, al: .9 }); PL([x + w, -h, x + w, 0], p, { w: 2.2, seed: (x | 0) + 4, al: .9 }); PL([x - 4, 0, x + w + 4, 0], p, { w: 2, seed: (x | 0) + 7, al: .8 });
+  if (o.chim) { const cx = peak + w * .22, ch = [cx, -h - roof * .5, cx, -h - roof - 22, cx + 24, -h - roof - 22, cx + 24, -h - roof * .28]; Pen.fill(ch, '#2a2630', p); Pen.tone(ch, '#8a6a64', .4 * p); PL(ch, p, { w: 2.2, seed: (x | 0) + 5 }); }
+  for (const b of o.beds || []) bed(x + b[0], x + b[1], p, (x | 0) + b[0]);
   for (const wd of o.win || []) litWindow(x + wd[0], wd[1], wd[2], wd[3], p, wd[4], wd[5]);
-  if (o.door) { const dx = x + o.door[0], dw = o.door[1], dh = o.door[2]; Pen.shape([dx, -24, dx, -24 - dh, dx + dw, -24 - dh, dx + dw, -24], { kind: 'pencil', w: 1.6, seed: (x | 0) + 6, p, fill: '#202024' }); Pen.dot(dx + dw - 9, -24 - dh * .45, 2, COL.pencil, p); }
+  if (o.door) { const dx = x + o.door[0], dw = o.door[1], dh = o.door[2], dp = [dx, -24, dx, -24 - dh, dx + dw, -24 - dh, dx + dw, -24]; Pen.fill(dp, '#3a2a2a', p); Pen.tone(dp, o.doorCol || '#a05a4a', .45 * p); PL(dp, p, { close: true, w: 2.2, seed: (x | 0) + 6 }); Pen.dot(dx + dw - 9, -24 - dh * .45, 2.4, '#e8d2a0', p); }
   if (o.light) porchLight(x + o.light, -24 - 160, p, x | 0);
 }
-// a porch light, and the moths that live in it
+// a porch light, its pool of light, and the moths that live in it
 function porchLight(x, y, p, seed) {
-  Pen.glow(x, y, 50, 40, .4 * p, COL.warm); Pen.shape(Pen.oval(x, y, 5, 7, 8, seed + 40, .1), { kind: 'pencil', w: 1.2, seed: seed + 41, p, fill: '#f3d9a8', fal: p });
-  for (let i = 0; i < 3; i++) { const t = RT * (2.2 + i * .7) + i * 2.1 + seed, r = 12 + i * 5; Pen.dot(x + Math.cos(t) * r + Math.sin(t * 2.7) * 3, y + Math.sin(t * 1.3) * r * .6, 1.3, '#e8e2d0', p * .8); }
+  Pen.glow(x, y, 70, 60, .5 * p, COL.warm); Pen.glow(x - 20, -14, 90, 26, .22 * p, COL.warm); Pen.shape(Pen.oval(x, y, 5.5, 7.5, 8, seed + 40, .1), { kind: 'pencil', w: 1.6, seed: seed + 41, p, fill: '#fbe4b4', fal: p });
+  for (let i = 0; i < 3; i++) { const t = RT * (2.2 + i * .7) + i * 2.1 + seed, r = 12 + i * 5; Pen.dot(x + Math.cos(t) * r + Math.sin(t * 2.7) * 3, y + Math.sin(t * 1.3) * r * .6, 1.4, '#f0eadc', p * .9); }
 }
-// the porch, in front of the wall: a floor, two steps, two posts, a little roof. x0..x1 on the house's plane
+// the porch, in front of the wall: a floor slab, two solid steps, posts, a little roof. x0..x1 on the house's plane
 function porch(x0, x1, p, seed, o) {
-  o = o || {}; const z = Z.house, zf = Z.porch, ph = -24, top = -196, s0 = o.steps[0], s1 = o.steps[1];
+  o = o || {}; const z = Z.house, zf = Z.porch, ph = -24, top = -196, s0 = o.steps[0], s1 = o.steps[1], wood = '#8a7868';
   inWorld(() => {
-    F3([x0 - 6, top, z, x1 + 6, top, z, x1 + 6, top, zf - 6, x0 - 6, top, zf - 6], '#141417', p); // under its roof
-    F3([x0, ph, z, x1, ph, z, x1, ph, zf, x0, ph, zf], '#232327', p); F3([x0, 0, zf, x1, 0, zf, x1, ph, zf, x0, ph, zf], '#1d1d21', p);
-    L3([x0, ph, zf, x1, ph, zf], p, { w: 1.8, seed }); L3([x0, ph, zf, x0, ph, z], p, { w: 1.2, seed: seed + 1, al: .7 }); L3([x1, ph, zf, x1, ph, z], p, { w: 1.2, seed: seed + 2, al: .7 });
+    const under = P3([x0 - 6, top, z, x1 + 6, top, z, x1 + 6, top, zf - 6, x0 - 6, top, zf - 6]); Pen.fill(under, '#2a2428', p); Pen.glow(...P3([(x0 + x1) / 2, top + 8, zf + 10]), 60, 14, .2 * p, COL.warm); // under its roof, lit
+    const floor = P3([x0, ph, z, x1, ph, z, x1, ph, zf, x0, ph, zf]), face = P3([x0, 0, zf, x1, 0, zf, x1, ph, zf, x0, ph, zf]);
+    Pen.fill(floor, '#3a3236', p); Pen.tone(floor, wood, .5 * p); Pen.fill(face, '#2a262c', p); Pen.tone(face, wood, .3 * p);
+    L3([x0, ph, zf, x1, ph, zf], p, { w: 2.6, seed }); L3([x0, 0, zf, x0, ph, zf, x0, ph, z], p, { w: 1.8, seed: seed + 1, al: .85 }); L3([x1, 0, zf, x1, ph, zf, x1, ph, z], p, { w: 1.8, seed: seed + 2, al: .85 });
     // two steps down to the path
-    F3([s0, -12, zf, s1, -12, zf, s1, -12, zf - 9, s0, -12, zf - 9], '#262629', p); F3([s0, 0, zf - 9, s1, 0, zf - 9, s1, -12, zf - 9, s0, -12, zf - 9], '#1d1d21', p);
-    L3([s0, -12, zf - 9, s1, -12, zf - 9], p, { w: 1.6, seed: seed + 3 }); L3([s0, 0, zf - 18, s1, 0, zf - 18], p, { w: 1.4, seed: seed + 4, al: .8 });
-    L3([s0, ph, zf, s0, -12, zf - 9, s0, 0, zf - 18], p, { w: 1.2, seed: seed + 5, al: .7 }); L3([s1, ph, zf, s1, -12, zf - 9, s1, 0, zf - 18], p, { w: 1.2, seed: seed + 6, al: .7 });
+    const t1 = P3([s0, -12, zf, s1, -12, zf, s1, -12, zf - 9, s0, -12, zf - 9]), r1 = P3([s0, 0, zf - 9, s1, 0, zf - 9, s1, -12, zf - 9, s0, -12, zf - 9]), t2 = P3([s0, 0, zf - 9, s1, 0, zf - 9, s1, 0, zf - 18, s0, 0, zf - 18]);
+    Pen.fill(t1, '#3e383c', p); Pen.tone(t1, '#b0a090', .5 * p); Pen.fill(r1, '#2a262c', p); Pen.tone(r1, wood, .3 * p); Pen.fill(t2, '#3a3438', p); Pen.tone(t2, '#b0a090', .4 * p);
+    L3([s0, -12, zf - 9, s1, -12, zf - 9], p, { w: 2.4, seed: seed + 3 }); L3([s0, 0, zf - 18, s1, 0, zf - 18], p, { w: 2, seed: seed + 4 });
+    L3([s0, ph, zf, s0, -12, zf, s0, -12, zf - 9, s0, 0, zf - 9, s0, 0, zf - 18], p, { w: 1.6, seed: seed + 5 }); L3([s1, ph, zf, s1, -12, zf, s1, -12, zf - 9, s1, 0, zf - 9, s1, 0, zf - 18], p, { w: 1.6, seed: seed + 6 });
     // the railing, both sides of the steps
-    if (o.rail !== false) for (const [a, b] of [[x0 + 4, s0 - 4], [s1 + 4, x1 - 4]]) if (b - a > 10) { L3([a, ph - 40, zf + 2, b, ph - 40, zf + 2], p, { w: 1.4, seed: seed + 7 + a % 5 }); for (let x = a + 12; x < b - 4; x += 14) L3([x, ph, zf + 2, x, ph - 40, zf + 2], p, { w: .9, seed: seed + x % 13, al: .7 }); }
-    // posts and the roof's edge
-    for (const x of [x0 + 4, x1 - 4]) L3([x, ph, zf, x, top, zf], p, { w: 2.2, seed: seed + 9 + x % 7 });
-    L3([x0 - 8, top, zf - 6, x1 + 8, top, zf - 6, x1 + 4, top - 12, zf - 6, x0 - 4, top - 12, zf - 6, x0 - 8, top, zf - 6], p, { w: 1.6, seed: seed + 11 });
-    if (o.mat) F3([s0 + 6, ph, z - 2, s1 - 6, ph, z - 2, s1 - 6, ph, z - 12, s0 + 6, ph, z - 12], '#3a3328', p * .8); // a doormat
+    if (o.rail !== false) for (const [a, b] of [[x0 + 4, s0 - 4], [s1 + 4, x1 - 4]]) if (b - a > 10) { L3([a, ph - 40, zf + 2, b, ph - 40, zf + 2], p, { w: 2.2, seed: seed + 7 + a % 5 }); for (let x = a + 12; x < b - 4; x += 14) L3([x, ph, zf + 2, x, ph - 40, zf + 2], p, { w: 1.3, seed: seed + x % 13, al: .85 }); }
+    // posts and the roof
+    for (const x of [x0 + 4, x1 - 4]) { const q = P3([x - 3, ph, zf, x + 3, ph, zf, x + 3, top, zf, x - 3, top, zf]); Pen.fill(q, '#4a4048', p); Pen.tone(q, '#c8b8a8', .4 * p); L3([x - 3, ph, zf, x - 3, top, zf], p, { w: 1.8, seed: seed + 9 + x % 7 }); L3([x + 3, ph, zf, x + 3, top, zf], p, { w: 1.4, seed: seed + 10 + x % 7, al: .8 }); }
+    const rf = P3([x0 - 8, top, zf - 6, x1 + 8, top, zf - 6, x1 + 2, top - 16, z - 4, x0 - 2, top - 16, z - 4]); Pen.fill(rf, '#2a2630', p); Pen.tone(rf, '#5e5870', .55 * p, 'hatch');
+    L3([x0 - 8, top, zf - 6, x1 + 8, top, zf - 6, x1 + 2, top - 16, z - 4, x0 - 2, top - 16, z - 4, x0 - 8, top, zf - 6], p, { w: 2.2, seed: seed + 11 });
+    if (o.mat) F3([s0 + 6, ph, z - 2, s1 - 6, ph, z - 2, s1 - 6, ph, z - 12, s0 + 6, ph, z - 12], '#6a5038', p * .9); // a doormat
   });
+}
+// a lawn: from the house to the pavement, x0..x1. rubbed in green, in bands, denser near you. the path and the drive go over it
+function lawn(x0, x1, p, seed) {
+  const zs = [Z.house, 150, 92, 48, Z.edge], al = [.2, .26, .32, .4];
+  const all = P3([x0, 0, Z.house, x1, 0, Z.house, x1, 0, Z.edge, x0, 0, Z.edge]); Pen.fill(all, '#252b25', p);
+  for (let i = 0; i < 4; i++) Pen.tone(P3([x0, 0, zs[i], x1, 0, zs[i], x1, 0, zs[i + 1], x0, 0, zs[i + 1]]), '#86a874', al[i] * p);
+  PL(P3([x0, 0, Z.house, x0, 0, Z.edge]), p, { w: 1.4, seed, al: .55 }); PL(P3([x1, 0, Z.house, x1, 0, Z.edge]), p, { w: 1.4, seed: seed + 1, al: .55 }); PL(P3([x0, 0, Z.edge + 2, x1, 0, Z.edge + 2]), p, { w: 1.8, seed: seed + 2, col: '#9ab88a', al: .5 });
 }
 // grass: a few tufts, never a carpet. they stir. flat: drawn on the ground at their own depth
 function tufts(x0, x1, z0, z1, n, seed, p) {
   const r = mulberry(seed); for (let i = 0; i < n; i++) {
     const x = lerp(x0, x1, r()), z = lerp(z0, z1, r() * r() + r() * .3), q = proj(x, 0, z), s = q.s, sw = Math.sin(RT * 1.3 + x * .05 + z * .02) * 1.6 * s, h = (5 + r() * 5) * s;
-    for (let k = -1; k <= 1; k++) PL([q.x + k * 2.4 * s, q.y, q.x + k * 3.4 * s + sw * (k ? .7 : 1), q.y - h * (k ? .75 : 1)], p, { w: 1.1 * s, seed: seed + i * 3 + k, j: .3, al: .55 });
+    for (let k = -1; k <= 1; k++) PL([q.x + k * 2.4 * s, q.y, q.x + k * 3.4 * s + sw * (k ? .7 : 1), q.y - h * (k ? .75 : 1)], p, { w: 1.5 * s, col: '#a8c49a', seed: seed + i * 3 + k, j: .3, al: .7 });
   }
 }
 // a path or a driveway: from (a0..a1 at za) to (b0..b1 at zb), lying on the ground. slabs: lines across it
 function groundStrip(a0, a1, za, b0, b1, zb, p, seed, slabs) {
-  const pts = P3([a0, 0, za, a1, 0, za, b1, 0, zb, b0, 0, zb]); Pen.fill(pts, '#2c2c31', p * .9);
-  PL(P3([a0, 0, za, b0, 0, zb]), p, { w: 1.2, seed, al: .7 }); PL(P3([a1, 0, za, b1, 0, zb]), p, { w: 1.2, seed: seed + 1, al: .7 });
+  const pts = P3([a0, 0, za, a1, 0, za, b1, 0, zb, b0, 0, zb]); Pen.fill(pts, '#34323a', p); Pen.tone(pts, '#b0a8a0', .3 * p);
+  PL(P3([a0, 0, za, b0, 0, zb]), p, { w: 1.8, seed, al: .85 }); PL(P3([a1, 0, za, b1, 0, zb]), p, { w: 1.8, seed: seed + 1, al: .85 });
   for (let i = 1; i < (slabs || 0); i++) { const t = i / slabs, z = lerp(za, zb, t); PL(P3([lerp(a0, b0, t), 0, z, lerp(a1, b1, t), 0, z]), p, { w: .9 * dS(z), seed: seed + 2 + i, al: .5 }); }
 }
 function tree(x, h, r, p, seed) {
@@ -107,7 +129,7 @@ function tree(x, h, r, p, seed) {
   for (let i = 0; i < 4; i++) { const g = i * 1.7 + seed, cx = x + sw + Math.cos(g) * r * .42, cy = -h + Math.sin(g) * r * .36; PL(Pen.arc(cx, cy, r * .26, r * .2, Math.PI * 1.05, Math.PI * 1.9, 7), p, { w: 1.2, seed: seed + 10 + i, al: .5 }); }
 }
 function fence(x0, x1, p, seed) { for (let x = x0, i = 0; x <= x1; x += 15, i++) PL([x, 0, x, -30, x + 3.5, -35, x + 7, -30, x + 7, 0], p, { w: 1.3, seed: seed + i, al: .8 }); PL([x0 - 4, -12, x1 + 11, -12], p, { w: 1.2, seed: seed + 98, al: .8 }); PL([x0 - 4, -24, x1 + 11, -24], p, { w: 1.2, seed: seed + 99, al: .8 }); }
-function hedge(x0, x1, p, seed) { const pts = [x0, 0]; const r = mulberry(seed); for (let x = x0; x <= x1; x += 12) pts.push(x, -30 - r() * 8); pts.push(x1, 0); Pen.fill(pts, '#1e1e22', p); PL(pts.slice(2, -2), p, { w: 1.5, seed, j: 1.4 }); for (let i = 0; i < 4; i++) PL(Pen.arc(lerp(x0, x1, (i + .5) / 4), -18, 6, 4, Math.PI * 1.1, Math.PI * 1.9, 5), p, { w: 1, seed: seed + i, al: .5 }); }
+function hedge(x0, x1, p, seed) { const pts = [x0, 0]; const r = mulberry(seed); for (let x = x0; x <= x1; x += 12) pts.push(x, -30 - r() * 8); pts.push(x1, 0); Pen.fill(pts, '#222a22', p); Pen.tone(pts, '#7a9a6a', .5 * p); PL(pts.slice(2, -2), p, { w: 1.8, seed, j: 1.4, col: '#a8c49a', kind: 'chalk', al: .7 }); for (let i = 0; i < 4; i++) PL(Pen.arc(lerp(x0, x1, (i + .5) / 4), -18, 6, 4, Math.PI * 1.1, Math.PI * 1.9, 5), p, { w: 1, seed: seed + i, al: .5 }); }
 // a street lamp, on the kerb. on: 0 (off) .. 1
 function lamp(x, p, on) {
   const c = Pen.c; PL([x, 0, x, -160, x + 6, -172, x + 24, -175], p, { w: 2.2, seed: x | 0 });
@@ -126,29 +148,29 @@ function buildWorld() {
   // the pavement: a back edge, slabs, and the kerb in front
   item(-400, X.edge, p => drawPavement(p), .9, null, 0, true);
   // cleo's house, behind her. somebody left the kitchen light on
-  item(-380, -90, p => { groundStrip(-276, -236, Z.steps, -276, -236, Z.edge, p, 31, 6); tufts(-380, -90, Z.edge, 200, 14, 33, p); }, 1.1, null, 0, true);
-  item(-380, -90, p => house(-370, 270, 230, 120, p, { door: [80, 52, 140], win: [[160, -150, 70, 66, 1], [40, -220, 66, 56, .6, { curtain: 1 }], [160, -220, 66, 56, 0]], chim: 1, light: 146 }), 1.1, null, Z.house);
+  item(-380, -90, p => { lawn(-392, -84, p, 30); groundStrip(-276, -236, Z.steps, -276, -236, Z.edge, p, 31, 6); tufts(-380, -90, Z.edge, 200, 14, 33, p); }, 1.1, null, 0, true);
+  item(-380, -90, p => house(-370, 270, 230, 120, p, { door: [80, 52, 140], win: [[160, -150, 70, 66, 1], [40, -220, 66, 56, .6, { curtain: 1 }], [160, -220, 66, 56, 0]], chim: 1, light: 146, tone: '#a8a0b8', beds: [[150, 240]] }), 1.1, null, Z.house);
   item(-380, -90, p => porch(-310, -200, p, 35, { steps: [-286, -236] }), 1, null, Z.porch);
   item(-390, -100, p => fence(-380, -296, p, 70), 1, null, Z.fence);
   item(X.lamp1 - 30, X.lamp1 + 40, p => lamp(X.lamp1, p, lampOn()), .9, 'lamp1', Z.lamp);
   // next door: the tv is on. it's always on. a flamingo nobody admits to
-  item(60, 360, p => { groundStrip(150, 196, Z.steps, 150, 196, Z.edge, p, 81, 6); tufts(60, 360, Z.edge, 220, 16, 83, p); }, 1.1, null, 0, true);
-  item(60, 360, p => house(70, 290, 220, 110, p, { door: [86, 52, 140], win: [[170, -150, 86, 70, 1, { tv: 1 }], [30, -210, 70, 56, 0], [170, -210, 86, 56, .5]], chim: 1, peak: .4, light: 152 }), 1.1, null, Z.house);
+  item(60, 360, p => { lawn(40, 384, p, 80); groundStrip(150, 196, Z.steps, 150, 196, Z.edge, p, 81, 6); tufts(60, 360, Z.edge, 220, 16, 83, p); }, 1.1, null, 0, true);
+  item(60, 360, p => house(70, 290, 220, 110, p, { door: [86, 52, 140], win: [[170, -150, 86, 70, 1, { tv: 1 }], [30, -210, 70, 56, 0], [170, -210, 86, 56, .5]], chim: 1, peak: .4, light: 152, tone: '#b8a890', doorCol: '#5a7aa0' }), 1.1, null, Z.house);
   item(60, 360, p => porch(130, 214, p, 85, { steps: [150, 196], mat: 1 }), 1, null, Z.porch);
   item(250, 290, p => flamingo(270, p), .8, null, 90);
-  item(110, 250, p => tree(220, 190, 62, p, 190), 1.1, null, 150);
+  item(300, 420, p => tree(350, 190, 58, p, 190), 1.1, null, 110);
   item(40, 140, p => hedge(40, 136, p, 140), .9, null, Z.fence); item(210, 380, p => hedge(214, 370, p, 141), .9, null, Z.fence);
   // the crack in the pavement. she has history with it
   item(X.crack - 20, X.crack + 20, p => PL([X.crack - 12, 1, X.crack - 4, 5, X.crack - 7, 8, X.crack + 3, 12, X.crack + 1, 16, X.crack + 9, 19], p, { w: 1.4, seed: 521, j: .4 }), .6, null, 1);
   // the quiet house: one window, a curtain, a gnome, a sprinkler going tick, tick, tick
-  item(420, 720, p => { groundStrip(498, 540, Z.steps, 498, 540, Z.edge, p, 91, 6); tufts(420, 720, Z.edge, 220, 18, 93, p); }, 1.1, null, 0, true);
-  item(420, 720, p => house(430, 280, 200, 130, p, { door: [76, 50, 136], win: [[164, -140, 74, 64, 0], [36, -196, 62, 52, 0], [170, -196, 66, 52, 1, { curtain: 1 }]], peak: .55 }), 1.1, null, Z.house);
+  item(420, 720, p => { lawn(410, 736, p, 90); groundStrip(498, 540, Z.steps, 498, 540, Z.edge, p, 91, 6); tufts(420, 720, Z.edge, 220, 18, 93, p); }, 1.1, null, 0, true);
+  item(420, 720, p => house(430, 280, 200, 130, p, { door: [76, 50, 136], win: [[164, -140, 74, 64, 0], [36, -196, 62, 52, 0], [170, -196, 66, 52, 1, { curtain: 1 }]], peak: .55, tone: '#90a8a0', doorCol: '#7a6a9a', beds: [[150, 250], [20, 70]] }), 1.1, null, Z.house);
   item(420, 720, p => porch(480, 560, p, 95, { steps: [498, 540], rail: false }), 1, null, Z.porch);
   item(590, 640, p => gnome(612, p), .8, null, 60); item(640, 700, p => sprinkler(664, p), .8, null, 110);
   item(420, 500, p => fence(424, 490, p, 420), .9, null, Z.fence); item(540, 720, p => fence(552, 712, p, 540), .9, null, Z.fence);
   item(X.lamp2 - 30, X.lamp2 + 40, p => lamp(X.lamp2, p, .95 + .05 * Math.sin(RT * 23)), .9, null, Z.lamp);
   // jess's: the driveway up to the garage, the path up to the door, a lawn, a ball nobody put away
-  item(X.garage - 20, X.house + X.hW, p => { groundStrip(X.garage + 6, X.garage + X.gW - 6, Z.house, X.garage - 14, X.garage + X.gW + 12, Z.edge, p, 801, 0); groundStrip(HOUSE.path[0], HOUSE.path[1], Z.steps, HOUSE.path[0], HOUSE.path[1], Z.edge, p, 811, 9);
+  item(X.garage - 20, X.house + X.hW, p => { lawn(X.garage - 20, X.house + X.hW + 60, p, 800); groundStrip(X.garage + 6, X.garage + X.gW - 6, Z.house, X.garage - 14, X.garage + X.gW + 12, Z.edge, p, 801, 0); groundStrip(HOUSE.path[0], HOUSE.path[1], Z.steps, HOUSE.path[0], HOUSE.path[1], Z.edge, p, 811, 9);
     tufts(X.garage + X.gW + 12, HOUSE.path[0] - 6, Z.edge + 6, 220, 8, 813, p); tufts(HOUSE.path[1] + 8, X.house + X.hW + 40, Z.edge + 6, 220, 22, 815, p); }, 1.3, null, 0, true);
   item(X.garage - 10, X.garage + X.gW, p => drawGarage(p), 1.4, 'garage', Z.house);
   item(X.house - 10, X.house + X.hW + 10, p => drawJessHouse(p), 1.8, 'house', Z.house);
@@ -158,8 +180,8 @@ function buildWorld() {
   item(1520, 1640, p => tree(1580, 230, 74, p, 1510), 1.1, null, 160);
   item(1420, 1520, p => hedge(1424, 1516, p, 1424), .9, null, Z.fence);
   // the house after: a porch swing, going on its own
-  item(1600, 1900, p => { groundStrip(1680, 1722, Z.steps, 1680, 1722, Z.edge, p, 1601, 6); tufts(1600, 1900, Z.edge, 220, 16, 1603, p); }, 1.1, null, 0, true);
-  item(1600, 1900, p => house(1610, 300, 230, 120, p, { door: [76, 52, 140], win: [[170, -150, 90, 70, 1], [40, -220, 70, 56, 1], [180, -220, 70, 56, 0]], chim: 1, light: 142 }), 1.1, null, Z.house);
+  item(1600, 1900, p => { lawn(1590, 1920, p, 1600); groundStrip(1680, 1722, Z.steps, 1680, 1722, Z.edge, p, 1601, 6); tufts(1600, 1900, Z.edge, 220, 16, 1603, p); }, 1.1, null, 0, true);
+  item(1600, 1900, p => house(1610, 300, 230, 120, p, { door: [76, 52, 140], win: [[170, -150, 90, 70, 1], [40, -220, 70, 56, 1], [180, -220, 70, 56, 0]], chim: 1, light: 142, tone: '#b0a0a8', beds: [[160, 270]] }), 1.1, null, Z.house);
   item(1600, 1900, p => { porch(1640, 1760, p, 1640, { steps: [1680, 1722] }); }, 1, null, Z.porch);
   item(1600, 1900, p => porchSwing(1735, p), 1, null, Z.porch + 10);
   item(1760, 1800, p => lamp(1770, p, 1), .9, null, Z.lamp);
@@ -174,35 +196,42 @@ function drawPavement(p) {
   for (let x = Math.floor(x0 / 130) * 130; x < x1 + 130; x += 130) PL(P3([x, 0, Z.edge, x, 0, Z.kerb]), p, { w: 1, seed: x | 0, al: .4 }); // slab joints
 }
 
-// ---------- the sky: a low sun going down behind the far roofs, and the first stars ----------
-// dusk: 0 when she sets out, 1 by jess's. both are drawn on the far layer, so they hardly move
+// ---------- the sky: early evening. grey-violet up high, easing to a warm peach glow low behind the roofs, a sun going down, a few clouds ----------
+// the colour is rubbed in once (chalk strokes, side of the stick) onto its own canvas, in units: y from SKY.y0 to SKY.y1. each frame just lays it down
+const SKY = { y0: -980, y1: -120, cv: null,
+  stops: [[-980, '#23212c'], [-700, '#2f2b40'], [-540, '#463e5c'], [-430, '#5f5070'], [-350, '#8a6878'], [-280, '#b37c72'], [-225, '#d4946c'], [-190, '#e6a874'], [-120, '#e6a874']] };
+function skyCol(y) { const S = SKY.stops; let i = 0; while (i < S.length - 2 && y > S[i + 1][0]) i++; const a = S[i], b = S[i + 1], t = clamp((y - a[0]) / (b[0] - a[0]), 0, 1), h = q => [1, 3, 5].map(k => parseInt(q.slice(k, k + 2), 16)); const A = h(a[1]), B = h(b[1]); return '#' + A.map((v, k) => Math.round(lerp(v, B[k], t)).toString(16).padStart(2, '0')).join(''); }
+function skyCanvas() {
+  if (SKY.cv) return SKY.cv; const w = 320, hgt = SKY.y1 - SKY.y0, cv = document.createElement('canvas'); cv.width = w; cv.height = hgt; const c = cv.getContext('2d'), pc = Pen.c, pk = Pen.k, pb = Pen.boil, pf = Pen.fade;
+  Pen.c = c; Pen.k = 1; Pen.boil = 0; Pen.fade = 1; c.fillStyle = '#1d1c24'; c.fillRect(0, 0, w, hgt);
+  for (let y = 0; y < hgt; y += 7) { const wy = SKY.y0 + y, col = skyCol(wy); Pen.fill([0, y - 6, w, y - 6, w, y + 8, 0, y + 8], col, .55); Pen.line([-20, y + 2, w * .3, y - 1, w * .65, y + 3, w + 20, y], { w: 13 + (y * 7 % 9), col, seed: 2000 + y, j: 3, al: .5, still: true }); } // rubbed in, row by row
+  for (let i = 0; i < 26; i++) { const y = 380 + ((i * 97) % (hgt - 420)), x = (i * 173) % w; Pen.line([x - 60, y, x + 70, y - 2], { w: 6 + (i % 4) * 2, col: skyCol(SKY.y0 + y - 30), seed: 2500 + i, j: 2, al: .35, still: true }); } // streaks where the hand went over it again
+  Pen.c = pc; Pen.k = pk; Pen.boil = pb; Pen.fade = pf; return SKY.cv = cv;
+}
+// dusk: 0 when she sets out, 1 by jess's. the sun goes down while she walks. drawn on the far layer: it hardly moves
 function drawSky(al) {
-  const d = G.dusk, par = .2, span = G.viewW + 120;
-  // dusk, low behind the roofs: rubbed in with the side of the chalk. grey-violet, and a thin ember line at the very bottom
-  const sw = G.viewW + 80, dk = 1 - d * .35;
-  for (let i = 0; i < 9; i++) { const y = -214 - i * 17 - i * i * 1.6, w = 22 + i * 3; Pen.line([-40, y + 3, sw * .35, y - 2, sw * .7, y + 2, sw, y - 1], { w, col: i < 4 ? '#6c6482' : '#4a465e', seed: 900 + i, j: 2.5, al: al * dk * (.2 - i * .019), still: true }); }
-  for (let i = 0; i < 3; i++) Pen.line([-40, -200 - i * 5, sw * .5, -203 - i * 5, sw, -199 - i * 5], { w: 4 - i, col: '#d99a6a', seed: 950 + i, j: 1.2, al: al * dk * (.42 - i * .12), still: true });
-  // a few clouds, flat underneath, drifting. the bottoms catch what's left of the sun
+  const d = G.dusk, c = Pen.c, vw = W / K;
+  c.globalAlpha = al; c.drawImage(skyCanvas(), -20, SKY.y0, vw + 40, SKY.y1 - SKY.y0); c.globalAlpha = 1;
+  // the sun, low, going down behind the far roofs
+  const x = 150 - G.cam * .2, y = -228 + d * 50, sr = 22;
+  Pen.glow(x, y, 380, 150, .2 * al * (1 - d * .4), '246,184,128'); Pen.glow(x, y, 80, 70, .3 * al * (1 - d * .4), '250,206,150');
+  const disc = Pen.oval(x, y, sr, sr, 18, 41, .03); Pen.fill(disc, '#eaa974', al * .75); Pen.hatch(disc, { gap: 3, w: 1.3, col: '#f6cc98', seed: 42, al: al * .8 }); Pen.line(disc, { close: true, w: 2, col: '#f6d0a0', seed: 43, al: al * .9, j: .4 });
+  // a few clouds, flat underneath, drifting. lit warm from below
   for (let i = 0; i < 3; i++) {
-    const span = G.viewW + 300, x = ((i * 470 + 90 + RT * (2.2 + i * .8) - G.cam * (.1 + i * .03)) % span + span) % span - 150, y = -300 - i * 52 - (i % 2) * 20, cw = 70 + i * 24, ch = 18 + i * 4;
-    const top = []; for (let k = 0; k <= 8; k++) { const t = k / 8; top.push(x - cw / 2 + cw * t, y - ch * (.35 + .65 * Math.sin(t * Math.PI)) * (1 + .25 * Math.sin(k * 2.3 + i))); }
-    const pts = top.concat([x + cw / 2, y, x - cw / 2, y]); Pen.fill(pts, '#2b2a33', al * .9);
-    Pen.hatch(pts, { gap: 5, w: 1.2, col: '#6c6482', seed: 960 + i * 7, al: al * .35, still: true }); Pen.line(top, { kind: 'pencil', w: 1.3, seed: 970 + i, al: al * .6, still: true });
-    Pen.line([x - cw / 2 + 4, y, x + cw / 2 - 4, y + .5], { w: 2, col: '#d9a070', seed: 980 + i, j: .6, al: al * dk * .45, still: true });
+    const span = vw + 320, cx = ((i * 470 + 90 + RT * (2.2 + i * .8) - G.cam * (.1 + i * .03)) % span + span) % span - 160, cy = -300 - i * 34 - (i % 2) * 16, cw = 76 + i * 26, ch = 18 + i * 5;
+    const top = []; for (let k = 0; k <= 8; k++) { const t = k / 8; top.push(cx - cw / 2 + cw * t, cy - ch * (.35 + .65 * Math.sin(t * Math.PI)) * (1 + .25 * Math.sin(k * 2.3 + i))); }
+    const pts = top.concat([cx + cw / 2, cy, cx - cw / 2, cy]); Pen.fill(pts, '#4c4258', al * .85); Pen.tone(pts, '#9a8aa8', al * .35); Pen.tone([cx - cw / 2, cy - ch * .45, cx + cw / 2, cy - ch * .45, cx + cw / 2, cy, cx - cw / 2, cy], '#f0b080', al * .55);
+    Pen.line(top, { kind: 'pencil', w: 1.3, seed: 970 + i, al: al * .5, still: true }); Pen.line([cx - cw / 2 + 4, cy, cx + cw / 2 - 4, cy + .5], { w: 2.4, col: '#f4bc88', seed: 980 + i, j: .6, al: al * .8, still: true });
   }
-  // the stars, one at a time as it gets later, high up
-  const r = mulberry(77); for (let i = 0; i < 30; i++) {
-    const x = r() * 1700, y = -400 - r() * 360, s = 1.4 + r() * 1.6, tr = r(), sx0 = ((x - G.cam * par * .5) % span + span) % span - 60, on = clamp((d * 30 - i) / 3, 0, 1), tw = .55 + .45 * Math.sin(RT * (1.3 + tr) + i * 2);
-    if (on <= 0) continue; const a = al * on * tw; Pen.line([sx0 - s, y, sx0 + s, y + .2], { w: 1, seed: 300 + i, j: .1, al: a, col: '#f4ecd8' }); Pen.line([sx0, y - s, sx0 + .2, y + s], { w: 1, seed: 330 + i, j: .1, al: a, col: '#f4ecd8' });
+  // a few stars, only at the very top. it isn't night yet
+  const top = -GY / K, r = mulberry(77); for (let i = 0; i < 9; i++) {
+    const sx0 = r() * vw, y = top + 14 + r() * 70, s = 1.3 + r() * 1.3, on = clamp((d * 12 - i) / 2, 0, 1), tw = .55 + .45 * Math.sin(RT * (1.3 + r()) + i * 2);
+    if (on <= 0) continue; const a = al * on * tw * .8; Pen.line([sx0 - s, y, sx0 + s, y + .2], { w: 1, seed: 300 + i, j: .1, al: a, col: '#f4ecd8' }); Pen.line([sx0, y - s, sx0 + .2, y + s], { w: 1, seed: 330 + i, j: .1, al: a, col: '#f4ecd8' });
   }
-  // the sun, already low, going down while she walks
-  const x = 140 - G.cam * par, y = -200 + d * 50, sr = 22;
-  Pen.glow(x, y, 300, 90, .13 * al * (1 - d * .6), '240,170,120'); Pen.glow(x, y, 70, 60, .22 * al * (1 - d * .5), '246,196,140');
-  const disc = Pen.oval(x, y, sr, sr, 18, 41, .03); Pen.fill(disc, '#e8a873', al * .5); Pen.hatch(disc, { gap: 3, w: 1.3, col: '#f2c08c', seed: 42, al: al * .7 }); Pen.line(disc, { close: true, w: 2, col: '#f2c08c', seed: 43, al: al * .9, j: .4 });
 }
 // far away: a low line of hills, roofs and trees, no outlines at all. it sits in front of the sun. the ground comes forward from it to the pavement
 function drawFar(al) {
-  const c = Pen.c, par = .2, x0 = G.cam * par - 20, x1 = x0 + G.viewW + 40; c.globalAlpha = al; c.fillStyle = '#232327'; c.beginPath(); c.moveTo(x0 - G.cam * par, 60);
+  const c = Pen.c, par = .2, x0 = G.cam * par - 20, x1 = x0 + G.viewW + 40; c.globalAlpha = al; c.fillStyle = '#2a2632'; c.beginPath(); c.moveTo(x0 - G.cam * par, 60);
   for (let x = Math.floor(x0 / 12) * 12; x <= x1 + 12; x += 12) {
     let y = -196 - 12 * Math.sin(x * .0052) - 7 * Math.sin(x * .013 + 2); const m = ((x % 240) + 240) % 240;
     if (m > 60 && m < 132) y = Math.min(y, -204 - (36 - Math.abs(m - 96)) * .55); // a far roof
@@ -210,6 +239,7 @@ function drawFar(al) {
     c.lineTo(x - G.cam * par, y);
   }
   c.lineTo(x1 - G.cam * par, 60); c.closePath(); c.fill(); c.globalAlpha = 1;
+  { const gy = proj(0, 0, 320).y; c.globalAlpha = al; c.fillStyle = '#24272a'; c.fillRect(x0 - G.cam * par, gy, x1 - x0, 80 - gy); c.globalAlpha = 1; Pen.tone([x0 - G.cam * par, gy, x1 - G.cam * par, gy, x1 - G.cam * par, 80, x0 - G.cam * par, 80], '#6a8060', .14 * al); } // the ground, from back there to the pavement
   for (let i = 0; i < 9; i++) { const x = i * 180 + 96 - G.cam * par + (i % 3) * 20, y = -206 + (i % 2) * 4; Pen.glow(x, y, 6, 4, .35 * al * clamp(G.dusk * 3 - i * .2, 0, 1), COL.warm); } // far windows, coming on
 }
 
@@ -217,11 +247,12 @@ function drawFar(al) {
 function drawGarage(p) {
   const c = Pen.c, x = X.garage, w = X.gW, h = 170, S = G.S, sw = Math.sin(RT * 1.3) * .07 + (S.bulb ? Math.sin((RT - S.bulb) * 7) * Math.exp(-(RT - S.bulb) * 1.5) * .35 : 0), cc = camC();
   if (x > cc) inWorld(() => { F3([x, 0, Z.house, x, 0, Z.house + 120, x, -h, Z.house + 120, x, -h, Z.house], '#19191c', p); L3([x, 0, Z.house + 120, x, -h, Z.house + 120, x, -h, Z.house], p, { w: 1.3, seed: 1000, al: .6 }); });
-  Pen.fill([x, 0, x, -h, x + w, -h, x + w, 0], '#1a1a1d', p); Pen.fill([x - 8, -h, x + w * .5, -h - 54, x + w + 6, -h], COL.shade, p);
-  PL([x - 8, -h + 1, x + w * .5, -h - 54, x + w + 6, -h + 1], p, { w: 2.2, seed: 1001, j: .8 });
+  { const gw = [x - 10, 0, x - 10, -h - 8, x + w + 8, -h - 8, x + w + 8, 0], gb = [x - 18, -h - 8, x + w * .5, -h - 62, x + w + 16, -h - 8]; Pen.fill(gw, '#2c2b34', p); Pen.tone(gw, '#a0a8c0', .3 * p); Pen.fill(gb, '#212029', p); Pen.tone(gb, '#5e5870', .5 * p, 'hatch'); }
+  Pen.fill([x, 0, x, -h, x + w, -h, x + w, 0], '#221f20', p);
+  PL([x - 18, -h - 7, x + w * .5, -h - 62, x + w + 16, -h - 7], p, { w: 3.2, seed: 1001, j: .8 }); PL([x - 10, 0, x - 10, -h - 8], p, { w: 2, seed: 999 }); PL([x + w + 8, 0, x + w + 8, -h - 8], p, { w: 2, seed: 998 });
   // inside: warm, and a bit of a mess
   const on = clamp((p - .5) * 2, 0, 1), m = 12;
-  Pen.glow(x + w * .5, -90, 170, 110, .26 * on, COL.warm); c.globalAlpha = .12 * on * Pen.fade; c.fillStyle = '#e6c590'; c.fillRect(x + m, -h + 22, w - m * 2, h - 22); c.globalAlpha = 1;
+  Pen.glow(x + w * .5, -90, 190, 120, .38 * on, COL.warm); c.globalAlpha = .26 * on * Pen.fade; c.fillStyle = '#e6c590'; c.fillRect(x + m, -h + 22, w - m * 2, h - 22); c.globalAlpha = 1;
   PL([x + 20, -140, x + 104, -140, x + 104, -84, x + 20, -84], p, { close: true, w: 1.4, seed: 1002, al: .7 }); // the pegboard
   PL([x + 30, -132, x + 30, -106, x + 25, -103, x + 35, -103], p, { w: 1.6, seed: 1003 }); PL(Pen.arc(x + 60, -118, 9, 9, 0, TAU, 9), p, { w: 1.4, seed: 1004, close: true }); PL([x + 80, -134, x + 94, -96], p, { w: 1.6, seed: 1005 }); // hammer, tape, saw
   PL([x + 126, -118, x + 222, -118], p, { w: 1.6, seed: 1006 }); for (let i = 0; i < 3; i++) PL([x + 136 + i * 26, -118, x + 136 + i * 26, -138, x + 154 + i * 26, -138, x + 154 + i * 26, -118], p, { w: 1.3, seed: 1007 + i, al: .8 }); // a shelf of paint tins
@@ -231,7 +262,7 @@ function drawGarage(p) {
   drawBike(p);
   // the door, rolled up, and the frame
   PL([x, 0, x, -h, x + w, -h, x + w, 0], p, { w: 2.2, seed: 1013 }); for (let i = 0; i < 3; i++) PL([x + 3, -h + 6 + i * 6, x + w - 3, -h + 6 + i * 6], p, { w: 1.2, seed: 1014 + i, al: .7 });
-  Pen.glow(x + w * .5, 6, w * .9, 22, .26 * on, COL.warm); // light out onto the driveway
+  Pen.glow(x + w * .5, 14, w * 1.1, 40, .32 * on, COL.warm); // light out onto the driveway
   const wr = S.wrench; if (wr) { c.save(); c.translate(wr.x, -2.5 - wr.h); c.rotate(wr.r); Pen.line([-10, 0, 10, 0], { w: 3, col: COL.pencil, seed: 1020, j: .25 }); Pen.line(Pen.arc(13, 0, 3.6, 3.6, .7, TAU - .7, 7), { w: 2.4, col: COL.pencil, seed: 1021, j: .2 }); c.restore(); } // the wrench, on the floor
 }
 // a kid's bike, upside down on its seat and handlebars. streamers. a bell. the back wheel has a wobble nobody can fix
@@ -253,14 +284,17 @@ function drawBike(p) {
 function drawJessHouse(p) {
   const c = Pen.c, x = X.house, w = X.hW, h = HOUSE.h, S = G.S, sh = S.shake ? clamp(1 - (RT - S.shake) / .3, 0, 1) : 0, cc = camC(), peak = x + w * .55;
   if (x + w < cc) inWorld(() => { F3([x + w, 0, Z.house, x + w, 0, Z.house + 150, x + w, -h, Z.house + 150, x + w, -h, Z.house], '#19191c', p); L3([x + w, 0, Z.house + 150, x + w, -h, Z.house + 150, x + w + 14, -h, Z.house + 150], p, { w: 1.3, seed: 1140, al: .6 }); L3([peak, -h - HOUSE.roof, Z.house, peak, -h - HOUSE.roof, Z.house + 150], p, { w: 1.4, seed: 1139, al: .7 }); });
-  Pen.fill([x, 0, x, -h, x + w, -h, x + w, 0], COL.shade, p); Pen.fill([x - 16, -h, peak, -h - HOUSE.roof, x + w + 16, -h], COL.shade, p);
-  PL([x - 16, -h + 1, peak, -h - HOUSE.roof, x + w + 16, -h + 1], p, { w: 2.4, seed: 1141, j: .8 });
-  PL([x + w * .8, -h - 50, x + w * .8, -h - 110, x + w * .8 + 28, -h - 110, x + w * .8 + 28, -h - 28], p, { w: 1.7, seed: 1142 }); // the chimney
-  PL([x, -h, x, 0], p, { w: 1.5, seed: 1143, al: .7 }); PL([x + w, -h, x + w, 0], p, { w: 1.5, seed: 1144, al: .7 }); PL([x - 4, -h * .5 - 6, x + w + 4, -h * .5 - 6], p, { w: 1, seed: 1145, al: .35 }); // where the floors meet
+  const wall = [x, 0, x, -h, x + w, -h, x + w, 0], gable = [x - 16, -h, peak, -h - HOUSE.roof, x + w + 16, -h], chim = [x + w * .8, -h - 50, x + w * .8, -h - 110, x + w * .8 + 28, -h - 110, x + w * .8 + 28, -h - 28];
+  Pen.fill(chim, '#2a2630', p); Pen.tone(chim, '#8a6a64', .45 * p); Pen.fill(wall, '#2c2b34', p); Pen.tone(wall, '#a0a8c0', .3 * p); Pen.tone([x, -h * .4, x + w, -h * .4, x + w, 0, x, 0], '#a0a8c0', .12 * p);
+  Pen.fill(gable, '#212029', p); Pen.tone(gable, '#5e5870', .5 * p, 'hatch');
+  PL([x - 16, -h + 1, peak, -h - HOUSE.roof, x + w + 16, -h + 1], p, { w: 3.4, seed: 1141, j: .8 }); PL(chim, p, { w: 2.4, seed: 1142 }); // the roof, the chimney
+  PL([x, -h, x, 0], p, { w: 2.4, seed: 1143, al: .9 }); PL([x + w, -h, x + w, 0], p, { w: 2.4, seed: 1144, al: .9 }); PL([x - 4, -h * .5 - 6, x + w + 4, -h * .5 - 6], p, { w: 1.3, seed: 1145, al: .4 }); PL([x - 4, 0, x + w + 4, 0], p, { w: 2, seed: 1146, al: .8 }); // where the floors meet, the ground
+  bed(x + 140, x + 270, p, 1147); bed(x + 300, x + 420, p, 1148); // her mum's flowers
   const on = clamp((p - .6) * 2.5, 0, 1); if (on <= 0) return;
   // the rooms, lit. the landing light comes on when somebody thunders down the stairs
   const W = [[HOUSE.bed, S.bedLit == null ? .8 : S.bedLit], [HOUSE.land, S.landLit || .3], [HOUSE.down, .9]];
-  for (const [r, lit] of W) { Pen.glow(r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] * 1.4, r[3] * 1.2, .16 * on * lit, COL.warm); c.globalAlpha = .4 * on * lit * Pen.fade; c.fillStyle = '#e6c590'; c.fillRect(r[0], r[1], r[2], r[3]); c.globalAlpha = 1; }
+  for (const [r, lit] of W) { Pen.glow(r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] * 1.7, r[3] * 1.4, .26 * on * lit, COL.warm); c.globalAlpha = Math.min(.85, .66 * on * lit) * Pen.fade; c.fillStyle = LIT; c.fillRect(r[0], r[1], r[2], r[3]); c.globalAlpha = 1; }
+  Pen.glow(HOUSE.down[0] + 52, 12, 130, 32, .22 * on, COL.warm); // the front room's light, out on the lawn
   const dr = HOUSE.door, da = S.door ? S.door.a : 0; // the door open: a warm slab of hallway
   if (da > .02) { c.globalAlpha = .45 * on * clamp(da * 3, 0, 1) * Pen.fade; c.fillStyle = '#e6c590'; c.fillRect(dr[0], dr[1], dr[2], dr[3]); c.globalAlpha = 1; Pen.glow(dr[0] + 32, -80, 90, 80, .25 * on * clamp(da * 2, 0, 1), COL.warm); }
   // what's inside: a poster in her room, a picture on the landing that does not like being thumped past, a lamp downstairs

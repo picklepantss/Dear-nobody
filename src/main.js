@@ -6,7 +6,8 @@ let G = null;
 const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
 const SAY_COL = { vi: COL.pink, jess: COL.blue, dad: COL.dad };
 // what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
-const VIEW = { garage: { x0: X.gStop - 70, x1: X.garage + X.gW, top: 300 }, house: { x0: 1150, x1: 1430, top: 380 }, bye: { x0: 950, x1: 1320, top: 330 } };
+const VIEW = { garage: { x0: X.gStop - 60, x1: X.garage + X.gW - 10, top: 260, zin: 1.3 }, house: { x0: 1150, x1: 1430, top: 380 }, bye: { x0: 985, x1: 1300, top: 320 },
+  byeDad: { x0: X.garage + 50, x1: X.garage + X.gW - 70, top: 200, zin: 1.5 } }; // the bye cuts across to him for his line, then back
 
 function newGame() {
   G = { vi: mkActor('vi', 0), jess: mkActor('jess', 1450, { f: -1 }), dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
@@ -137,7 +138,7 @@ function update(dt) {
 // the camera: she sits a little left of the middle, so you see where she's going. at jess's it holds the house, and zooms out on a phone so it all fits
 function camWant() {
   const V = G.view, v = G.vi; let z = 1;
-  if (V) { const avail = LAY.tall ? (GY - SAFE.t - 20) / KB : (GY - 24) / KB; z = Math.min(1, (W / KB) / (V.x1 - V.x0), avail / V.top); }
+  if (V) { const avail = LAY.tall ? (GY - SAFE.t - 20) / KB : (GY - 24) / KB; z = Math.min(V.zin || 1, (W / KB) / (V.x1 - V.x0), avail / V.top); } // zin: a view that may lean in past normal size
   const vw = W / (KB * z); let cam;
   if (V) cam = LAY.tall ? (V.x0 + V.x1) / 2 - vw / 2 : Math.max(V.x1 + 20 - vw, V.x0 - 20 - vw * .45); // on a wide screen, the house sits right of her writing
   else { const lead = LAY.tall ? .36 : .4; cam = v.x - vw * (v.f > 0 ? lead : 1 - lead - .08); }
