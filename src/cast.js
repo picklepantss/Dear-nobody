@@ -71,7 +71,7 @@ function shoe(a, L, w, h, o) {
 function begin(a) { const c = Pen.c; c.save(); c.translate(a.x, a.y - a.hop); c.scale(a.f * (1 - a.sq * .5), 1 + a.sq); if (a.tilt) c.rotate(a.tilt); }
 function wetDrips(a, x0, x1, y) { if (a.wet <= 0) return; for (let i = 0; i < 4; i++) { const x = lerp(x0, x1, (i + .5) / 4), k = (RT * .9 + i * .37) % 1; Pen.line([x, y + k * 14, x, y + k * 14 + 4], { w: 1.6, col: COL.blue, seed: 900 + i, j: .2, al: a.wet * (1 - k) }); } }
 
-// ---------- VI: an ordinary kid. a gray hoodie a size too big, sleeves over her hands, a backpack on one strap, a low ponytail. both eyes, a bit tired ----------
+// ---------- VI: an ordinary kid. a green hoodie a size too big, sleeves over her hands, a backpack on one strap, a low ponytail. both eyes, a bit tired ----------
 function drawVi(a) {
   const F = FACES[a.face] || FACES.flat, mv = a.moving, bob = mv ? Math.abs(Math.sin(a.ph)) * 1.6 : Math.sin(RT * 1.7) * .5, sd = a.seed, p = a.p;
   begin(a);
@@ -87,12 +87,12 @@ function drawVi(a) {
   Pen.shape([-14, -58 + sl, -17, -66 + sl, -10, -71 + sl, -2, -68 + sl, -4, -61 + sl], { w: 2.6, seed: sd + 22, p, j: .4 });
   // back arm: hangs, sleeve over the hand
   Pen.line([-10, -60 + sl, -15 - sway, -48, -12 - sway, -37], { w: 3.4, seed: sd + 3, p }); Pen.shape(Pen.oval(-12 - sway, -35.5, 3.2, 2.6, 7, sd + 23, .1), { w: 2, seed: sd + 24, p });
-  // the hoodie: boxy, gray, a front pocket, a ribbed hem
+  // the hoodie: boxy, sage green (her colour), a front pocket, a ribbed hem
   const body = [-13, -64 + sl, 12, -64 + sl, 15, -27, -15.5, -27];
   Pen.shape(body, { w: 3.1, seed: sd + 4, p });
-  Pen.hatch(body, { gap: 3.1, w: 1.15, seed: sd + 5, p, al: .32 });
+  Pen.hatch(body, { gap: 3.2, w: 1.4, col: COL.pink, seed: sd + 5, p, al: .8 });
   Pen.line([-15, -30.5, 14.6, -30.8], { w: 1.4, seed: sd + 25, p, al: .7 }); Pen.line([-8, -38, -6, -46, 7, -46, 9, -38], { w: 1.6, seed: sd + 26, p, j: .3 });
-  Pen.line([1.5, -63 + sl, 1, -53], { w: 1.5, col: COL.pink, seed: sd + 27, j: .3, p }); Pen.line([5, -63 + sl, 5.8, -54.5], { w: 1.5, col: COL.pink, seed: sd + 28, j: .3, p }); // the drawstrings, chewed
+  Pen.line([1.5, -63 + sl, 1, -53], { w: 1.5, seed: sd + 27, j: .3, p }); Pen.line([5, -63 + sl, 5.8, -54.5], { w: 1.5, seed: sd + 28, j: .3, p }); // the drawstrings, chewed
   Pen.line([-9, -63 + sl, -6, -54, -10.5, -44], { w: 1.9, seed: sd + 29, p, j: .3 }); // the one strap
   // front arm: hand in the pocket, unless she's doing something
   if (a.pose === 'cross') { Pen.line([10, -59, 15, -48, 2, -44], { w: 3.4, seed: sd + 7, p }); Pen.line([-10, -59, -14, -46, 0, -41], { w: 3.4, seed: sd + 8, p }); }

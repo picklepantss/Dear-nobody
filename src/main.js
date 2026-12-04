@@ -5,7 +5,6 @@ let W = 0, H = 0, DPR = 1, K = 1, GY = 0, RT = 0, paper = null, state = 'title',
 let G = null;
 const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.lav];
 
-// TEMPORARY, while musab picks vi's colour: the little heart top right cycles through the options. #violet, #teal... start on one
 function newGame() {
   G = { vi: mkActor('vi', 0), jess: mkActor('jess', X.corner, { f: -1, pose: 'phone', face: 'soft' }), leo: mkActor('leo', X.leoStart, { f: -1, face: 'grin', onBoard: true }), brad: mkActor('brad', X.brad, { f: 1, pose: 'comb', face: 'smug' }),
     cam: 0, viewW: W / K, S: { sun: 0, shades: 0, curtain: 0, bridge: 0, cloud: 0 }, did: [], said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0, light: 0,

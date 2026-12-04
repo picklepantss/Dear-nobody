@@ -1,5 +1,7 @@
 # Dear Nobody: code guide
 
+The girl is called Nell. In the code she is still `vi` (`G.vi`, `drawVi`, `T.vi`) from before her name changed; her colour is still `COL.pink`, now sage green.
+
 One canvas, plain JavaScript, no build step, no libraries. The scripts are classic `<script>` tags sharing one global scope, loaded in this order by `index.html`.
 
 | file | what lives there | open it to change... |

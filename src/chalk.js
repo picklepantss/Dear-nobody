@@ -21,9 +21,9 @@ const COL = {
   shade: '#1f1f23',   // houses and trees: quiet dark shapes
   chalk: '#efeadf',
   pencil: '#b4b2c2',
-  pink: '#a78bfa', blue: '#8fc4dc', gold: '#ecd27c', red: '#d9606a', lav: '#f08fb0'
+  pink: '#a3cf8e', blue: '#8fc4dc', gold: '#ecd27c', red: '#d9606a', lav: '#f08fb0'
 };
-COL.leo = COL.gold; COL.brad = COL.red; // COL.pink is vi's colour (violet now; the name is from her first shirt), COL.lav is mrs. kowalski's (rose, since vi took violet)
+COL.leo = COL.gold; COL.brad = COL.red; // COL.pink is nell's colour: sage green (the key is still called pink from the first build). COL.lav is mrs. kowalski's, rose
 const HAND = '"Nanum Pen Script","Bradley Hand","Segoe Print","Comic Sans MS",cursive';
 
 // ---------- textures ----------
