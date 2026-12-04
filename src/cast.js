@@ -185,7 +185,7 @@ function drawEye(a, x, y, r, lid, brow, o) {
   else {
     Pen.dot(x, y, r, COL.chalk, ep);
     const c = Pen.c; c.fillStyle = COL.dark; c.globalAlpha = ep;
-    const pr = r * (o.pupil || .46), px = x + a.lookX * (r - pr) * .8, py = y + a.lookY * (r - pr) * (a.id === 'vi' ? .25 : .7) + lid * r * .3; // cleo's big pupils barely go up or down: at the top of the eye they read as sleepy lids
+    const pr = r * (o.pupil || .46), px = x + a.lookX * (r - pr) * .8, py = y + (a.id === 'vi' ? (r - pr) * .12 : a.lookY * (r - pr) * .7) + lid * r * .3; // cleo's pupils sit level, a touch low: white above them reads bright. looking up, her head tips instead
     c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
     if (o.shine) { c.fillStyle = COL.chalk; c.beginPath(); c.arc(px + pr * .4, py - pr * .25, pr * .26, 0, TAU); c.fill(); c.fillStyle = COL.dark; }
     if (lid > 0) { c.beginPath(); c.rect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 * lid * .62 + 1); c.fill(); Pen.line([x - r - .6, y - r + r * 2 * lid * .62, x + r + .8, y - r + r * 2 * lid * .62 + (o.droop || 0)], { w: 2.1, seed: sd + 2, j: .25, p: a.p }); }
@@ -278,8 +278,8 @@ function drawVi(a) {
   Pen.fill(hair, COL.dark, hp); Pen.fill(hair, HC, .34 * hp); Pen.hatch(hair, { gap: 2.6, w: 1.4, col: HC, seed: sd + 14, p, slant: -.6, al: .8 }); Pen.line(hair, { close: true, w: 2.3, seed: sd + 15, p });
   Pen.line([-3.5, -19, -1.5 + sw * 1.5, -24.5 - up * .4, 2.5 + sw * 2, -22], { w: 2.3, seed: sd + 36, p, j: .35 }); // the tuft
   // her eyes sit low and big, a little apart; thin short brows; a small mouth; cheeks that are always a bit pink
-  const rest = a.face === 'flat' || !a.face, ly = F[0] >= 1 ? 1 : rest ? .06 : F[0] * .45, bt = F[1] == null ? null : rest ? -.14 : F[1] * .8; // at rest her eyes are open and her brows sit easy
-  drawEye(a, 2.6, 4.2, 4.7, ly, bt, { sd: 1, pupil: .7, shine: 1, browW: .8, browT: 1.7, browY: -1.3 }); drawEye(a, 12.6, 4.4, 4.3, ly, bt == null ? null : -bt, { sd: 5, pupil: .7, shine: 1, browW: .8, browT: 1.7, browY: -1.3 });
+  const rest = a.face === 'flat' || !a.face, ly = F[0] >= 1 ? 1 : rest || F[0] < .3 ? 0 : F[0] * .45, bt = F[1] == null ? null : rest ? -.14 : F[1] * .8; // at rest her eyes are open and her brows sit easy. a little lid is just a line across her eye, and that reads sleepy: so none
+  drawEye(a, 2.6, 4.2, 4.7, ly, bt, { sd: 1, pupil: .62, shine: 1, browW: .8, browT: 1.7, browY: -2.2 }); drawEye(a, 12.6, 4.4, 4.3, ly, bt == null ? null : -bt, { sd: 5, pupil: .62, shine: 1, browW: .8, browT: 1.7, browY: -2.2 });
   if (rest) drawMouth(a, 8.4, 12, 3.4, 'smile'); else drawMouth(a, 8.2, 12.2, 3, F[2]); // her resting face is a small almost-smile
   { const ba = a.blush ? .95 : .5, bc = '#e79a94'; for (let i = 0; i < 3; i++) { Pen.line([-3.6 + i * 1.9, 10.6, -2.4 + i * 1.9, 8.6], { w: 1.2, col: bc, seed: sd + 60 + i, j: .2, al: ba, p }); if (i < 2) Pen.line([15 + i * 1.7, 10.4, 16 + i * 1.7, 8.6], { w: 1.2, col: bc, seed: sd + 64 + i, j: .2, al: ba, p }); } }
   c.restore();
