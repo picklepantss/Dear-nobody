@@ -1,5 +1,5 @@
 'use strict';
-// sound: tiny synths (nothing loaded), a plucked guitar loop, and recorded voices from vo3/ (if a line has one).
+// sound: tiny synths (nothing loaded), a plucked guitar loop, and recorded voices from vo4/ (if a line has one).
 const Snd = {
   a: null, m: null, on: true, nb: null, ks: new Map(), unlocked: false,
   init() {
@@ -101,13 +101,14 @@ function voKey(s) { return 'v' + (strHash(s.toLowerCase().replace(/[^a-z0-9]/g, 
 const voDur = k => (typeof VO_DUR !== 'undefined' && VO_DUR[k]) || 0;
 function voLoad() {
   if (VOICE.loading || !Snd.a || typeof fetch === 'undefined') return; VOICE.loading = true;
-  for (const k of VOICE.want) if (voDur(k)) fetch('vo3/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => Snd.a.decodeAudioData(b, ok, no))).then(buf => { VOICE.buf[k] = buf; }).catch(() => { });
+  for (const k of VOICE.want) if (voDur(k)) fetch('vo4/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => Snd.a.decodeAudioData(b, ok, no))).then(buf => { VOICE.buf[k] = buf; }).catch(() => { });
 }
+const VO_CH = ['cur', 'vi', 'jess', 'dad']; // her diary voice, and one each out loud: they talk over each other, nobody talks over themselves
 function voPlay(k, ch) {
   const buf = VOICE.buf[k]; if (!buf || !Snd.on || !Snd.a) return;
   if (VOICE[ch]) { try { VOICE[ch].stop(); } catch (e) { } }
   const src = Snd.a.createBufferSource(), g = Snd.a.createGain(); src.buffer = buf; g.gain.value = 1; src.connect(g); g.connect(Snd.m); src.start();
-  VOICE[ch] = src; Music.duck = .3; const end = () => { if (VOICE[ch] === src) { VOICE[ch] = null; if (!VOICE.cur && !VOICE.cast) Music.duck = 1; } };
+  VOICE[ch] = src; Music.duck = .3; const end = () => { if (VOICE[ch] === src) { VOICE[ch] = null; if (!VO_CH.some(c => VOICE[c])) Music.duck = 1; } };
   src.onended = end; setTimeout(end, (buf.duration + .5) * 1000); // onended never comes if the page is asleep: never let a voice hold the story up
 }
-function voStopAll() { for (const ch of ['cur', 'cast']) if (VOICE[ch]) { try { VOICE[ch].stop(); } catch (e) { } VOICE[ch] = null; } Music.duck = 1; }
+function voStopAll() { for (const ch of VO_CH) if (VOICE[ch]) { try { VOICE[ch].stop(); } catch (e) { } VOICE[ch] = null; } Music.duck = 1; }

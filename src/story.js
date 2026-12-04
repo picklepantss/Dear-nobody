@@ -78,7 +78,7 @@ function pencil(text, o) { return addRow(text, Object.assign({ kind: 'pencil', d
 function say(a, key, o) {
   const text = TC[key][1], k = voKey(a.id + ':' + text), d = voDur(k) || .7 + Hand.len(text) / 15;
   a.talkT = RT; a.talkDur = Math.min(d, .5 + Hand.len(text) / 14); kick(a, .06);
-  G.said = G.said.filter(s => s.a !== a); G.said.push(Object.assign({ a, text, t0: RT, dur: d + .1 }, o || {})); voPlay(k, 'cast');
+  G.said = G.said.filter(s => s.a !== a); G.said.push(Object.assign({ a, text, t0: RT, dur: d + .1 }, o || {})); voPlay(k, a.id);
   const t1 = RT + d + .2; return () => RT >= t1;
 }
 // a noise, written where it happened
@@ -141,7 +141,7 @@ function* garageBeat() {
   const v = G.vi, d = G.dad, S = G.S; S.house = true; G.view = VIEW.garage;
   yield until(() => !v.moving || v.x > X.gStop - 3);
   G.lock = true; G.target = null; v.gaze = { who: d }; act(d, dadHello); yield secs(1.1);
-  yield until(() => !talking(d)); v.face = 'smile'; pose(v, 'small', { k: 110 }); v.blush = true; yield say(v, 'hiMr'); v.blush = false; v.face = 'flat';
+  yield until(() => !talking(d) && !VOICE.dad); v.face = 'smile'; pose(v, 'small', { k: 110 }); v.blush = true; yield say(v, 'hiMr'); v.blush = false; v.face = 'flat';
   yield say(d, 'upstairs'); v.face = 'grin'; pose(v, 'pocket', { k: 100 }); yield say(v, 'classic');
   act(d, function* () { yield secs(.5); d.gaze = null; d.f = 1; d.face = 'flat'; yield* dadWork(); }); // and straight back to it
   // to the front of the house
@@ -213,8 +213,9 @@ function* doorBeat() {
   v.face = 'flat'; pose(v, 'pocket', { k: 80 });
   // tug. tug. tug
   j.gaze = spot(j, 18, -10); j.face = 'strain';
+  yield until(() => !VOICE.jess); say(j, 'come'); // she says it through the tugging, once she's done being an athlete
   for (let i = 0; i < 3; i++) { pose(j, 'tug', { k: 320, z: .4 }); nudge(j, { hFx: mx, hFy: -54 }, { k: 320 }); Snd.sfx('squeak'); tween(j.shoes.F, 'on', .5 + i * .12, .2); yield secs(.22); pose(j, 'tug2', { k: 320, z: .4 }); nudge(j, { hFx: mx, hFy: -56 }, { k: 320 }); yield secs(.2); }
-  say(j, 'come'); j.face = 'yell';
+  j.face = 'yell';
   // and stamp it in: knee up, wait for it, down
   pose(j, 'stampUp', { k: 200, z: .5 }); nudge(j, { hFx: mx, hFy: -58 }); j.face = 'effort'; yield secs(.36);
   pose(j, 'stamp', { k: 700, z: .35 }); nudge(j, { hFx: mx, hFy: -54 }, { k: 700, z: .35 }); yield secs(.07); j.shoes.F.on = 1; kick(j, -.3); Snd.sfx('stamp'); puff(j.x + 13, 5, j.z); S.mailWob = RT; yield secs(.25);
@@ -350,7 +351,7 @@ function stepTriggers() { const vx = G.vi.x; for (const t of G.triggers) if (!t.
 const POKE = { vi: ['vHm', 'vWhat'], jess: ['jWhat', 'jHey'], dad: ['dHm', 'dWho'] };
 function poke(a) {
   kick(a, .22); jump(a, 90); Snd.sfx('boing');
-  if (VOICE.cur || VOICE.cast || G.said.some(s => RT - s.t0 < s.dur) || storyBusy()) return;
+  if (VO_CH.some(c => VOICE[c]) || G.said.some(s => RT - s.t0 < s.dur) || storyBusy()) return;
   a.pk2 = (a.pk2 || 0) + 1; say(a, POKE[a.id][(a.pk2 - 1) % 2]);
 }
 
