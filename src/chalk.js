@@ -44,7 +44,7 @@ function tile(col, kind) {
 
 // ---------- the pen ----------
 const Pen = {
-  c: null, boil: 0, k: 1, // k: device pixels per drawing unit, so the grain stays the size of real chalk dust whatever the zoom
+  c: null, boil: 0, k: 1, fade: 1, // k: device pixels per drawing unit, so the grain stays the size of real chalk dust whatever the zoom. fade: further back is fainter
   pats: new Map(),
   pat(col, kind) {
     const key = col + kind; let p = this.pats.get(key);
@@ -80,7 +80,7 @@ const Pen = {
       const cx = x + nx * wander, cy = y + ny * wander;
       lx.push(cx + nx * h); ly.push(cy + ny * h); rx.push(cx - nx * h); ry.push(cy - ny * h);
     }
-    c.globalAlpha = o.al == null ? 1 : o.al; c.fillStyle = this.pat(o.col || (kind === 'pencil' ? COL.pencil : COL.chalk), kind);
+    c.globalAlpha = (o.al == null ? 1 : o.al) * this.fade; c.fillStyle = this.pat(o.col || (kind === 'pencil' ? COL.pencil : COL.chalk), kind);
     c.beginPath(); c.moveTo(lx[0], ly[0]); for (let i = 1; i < m; i++) c.lineTo(lx[i], ly[i]); for (let i = m - 1; i >= 0; i--) c.lineTo(rx[i], ry[i]); c.closePath(); c.fill();
     if (kind === 'chalk' && w > 1.6) { // went over it twice: a thin second pass, a little off
       c.globalAlpha *= .5; c.lineWidth = w * .28; c.strokeStyle = c.fillStyle; c.lineJoin = c.lineCap = 'round'; c.beginPath(); const ox = (r() - .5) * w * .9, oy = (r() - .5) * w * .9;
@@ -90,7 +90,7 @@ const Pen = {
   },
   path(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); },
   // a flat shape with no outline. al fades it
-  fill(pts, col, al) { const c = this.c; c.globalAlpha = al == null ? 1 : al; c.fillStyle = col || COL.dark; this.path(c, pts); c.fill(); c.globalAlpha = 1; },
+  fill(pts, col, al) { const c = this.c; c.globalAlpha = (al == null ? 1 : al) * this.fade; c.fillStyle = col || COL.dark; this.path(c, pts); c.fill(); c.globalAlpha = 1; },
   // a filled shape with a hand-drawn edge
   shape(pts, o) { o = o || {}; if (o.fill !== null) this.fill(pts, o.fill || COL.dark, o.fal == null ? Math.min(1, (o.p == null ? 1 : o.p) * 1.6) * (o.al == null ? 1 : o.al) : o.fal); this.line(pts, Object.assign({ close: true }, o)); },
   // scribbled shading inside a shape: slanted strokes, like filling in with the side of the chalk
@@ -104,10 +104,10 @@ const Pen = {
   // points around a wobbly oval (for heads, blobs, bushes)
   oval(cx, cy, rx, ry, n, seed, lump) { const r = mulberry(seed || 3), a = []; n = n || 14; for (let i = 0; i < n; i++) { const t = i / n * TAU, k = 1 + (r() - .5) * (lump || .06); a.push(cx + Math.cos(t) * rx * k, cy + Math.sin(t) * ry * k); } return a; },
   arc(cx, cy, rx, ry, a0, a1, n) { const a = []; n = n || 10; for (let i = 0; i <= n; i++) { const t = lerp(a0, a1, i / n); a.push(cx + Math.cos(t) * rx, cy + Math.sin(t) * ry); } return a; },
-  dot(x, y, r, col, al) { const c = this.c; c.globalAlpha = al == null ? 1 : al; c.fillStyle = this.pat(col || COL.chalk, 'chalk'); c.beginPath(); c.ellipse(x, y, r, r * .92, 0, 0, TAU); c.fill(); c.globalAlpha = 1; },
+  dot(x, y, r, col, al) { const c = this.c; c.globalAlpha = (al == null ? 1 : al) * this.fade; c.fillStyle = this.pat(col || COL.chalk, 'chalk'); c.beginPath(); c.ellipse(x, y, r, r * .92, 0, 0, TAU); c.fill(); c.globalAlpha = 1; },
   heart(cx, cy, s) { const a = []; for (let i = 0; i < 18; i++) { const t = i / 18 * TAU, x = 16 * Math.pow(Math.sin(t), 3), y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); a.push(cx + x * s / 16, cy - y * s / 16); } return a; },
   // a soft smudge of light, as if rubbed in with a finger
-  glow(x, y, rx, ry, al, col) { const c = this.c; c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); col = col || '236,233,246'; g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(.5, `rgba(${col},${al * .42})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(-rx, -rx, rx * 2, rx * 2); c.restore(); }
+  glow(x, y, rx, ry, al, col) { const c = this.c; c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); col = col || '236,233,246'; al *= this.fade; g.addColorStop(0, `rgba(${col},${al})`); g.addColorStop(.5, `rgba(${col},${al * .42})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(-rx, -rx, rx * 2, rx * 2); c.restore(); }
 };
 
 // ---------- handwriting ----------

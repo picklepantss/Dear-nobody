@@ -69,7 +69,7 @@ const POSES = {
 
 function mkActor(id, x, o) {
   const a = Object.assign({ id, x, y: 0, f: 1, ph: 0, moving: false, vx: 0, face: 'flat', talkT: -9, talkDur: 0, blinkT: 1 + Math.random() * 3, lookX: 0, lookY: 0,
-    sq: 0, sqv: 0, p: 1, seed: strHash(id) % 997, hop: 0, hv: 0, born: false, tilt: 0, lags: {}, ropes: {} }, o || {});
+    z: 0, sq: 0, sqv: 0, p: 1, seed: strHash(id) % 997, hop: 0, hv: 0, born: false, tilt: 0, lags: {}, ropes: {} }, o || {});
   a.P = Object.assign({}, RIG[id]); a.PT = Object.assign({}, a.P); a.PV = {}; for (const k in a.P) a.PV[k] = 0; a.pk = 160; a.pz = .5;
   pose(a, (o && o.pose) || Object.keys(POSES[id])[0], { snap: true });
   return a;
@@ -95,7 +95,23 @@ function stepPose(a, dt) {
 function jump(a, v) { a.hv = v; kick(a, .1); }
 // slide to x1 (and y1, if given) over dur seconds. the feet do their own thing
 const EASE = { io: ease, out: t => 1 - (1 - t) * (1 - t), in: t => t * t, lin: t => t, back: t => { t -= 1; return 1 + t * t * (2.7 * t + 1.7); } };
-function glide(a, x1, dur, e, y1) { a.gl = { x0: a.x, x1, y0: a.y, y1: y1 == null ? a.y : y1, t0: RT, dur: Math.max(.01, dur), e: EASE[e || 'io'] }; }
+function glide(a, x1, dur, e, y1, z1) { a.gl = { x0: a.x, x1, y0: a.y, y1: y1 == null ? a.y : y1, z0: a.z, z1: z1 == null ? a.z : z1, t0: RT, dur: Math.max(.01, dur), e: EASE[e || 'io'] }; }
+
+// ---------- depth ----------
+// the street has depth: z 0 is the pavement she walks on, bigger z is further back (the houses stand at about 230), a little below 0 is the kerb.
+// a thing at depth z is drawn on its own flat plane, scaled by s and lifted toward the horizon (DEPTH.HZ). the middle of the screen is where things
+// converge, so back planes slide by slower than the pavement as the camera moves: that's the parallax
+const DEPTH = { F: 300, HZ: -280 };
+const dS = z => DEPTH.F / (DEPTH.F + z);
+const camC = () => (typeof G !== 'undefined' && G) ? G.cam + G.viewW / 2 : 0;
+// a point at depth z, on the pavement's own plane (where the screen maps 1:1)
+function proj(x, y, z) { if (!z) return { x, y, s: 1 }; const s = dS(z), c = camC(); return { x: c + (x - c) * s, y: DEPTH.HZ * (1 - s) + y * s, s }; }
+// where somebody's feet are, on the pavement's plane (main.js keeps a.pj up to date)
+const ax = a => a.pj ? a.pj.x : a.x;
+// somebody's eyes go to: a person ({ who }), a place on some plane ({ x, y, z }), or a place on the pavement's plane
+function gazePt(g) { if (g.who) return headAt(g.who); if (g.z) return proj(g.x, g.y, g.z); return g; }
+// a place on somebody's own plane, for them to look at
+const spot = (a, dx, dy) => ({ x: a.x + dx, y: a.y + dy, z: a.z });
 
 const talking = a => RT - a.talkT < a.talkDur;
 function kick(a, v) { a.sqv += v * 9; }
@@ -103,11 +119,11 @@ function stepActor(a, dt) {
   a.blinkT -= dt; if (a.blinkT < -.12) a.blinkT = Math.random() < .2 ? .18 : 2 + Math.random() * 3.5;
   a.sqv += (-a.sq * 170 - a.sqv * 12) * dt; a.sq = clamp(a.sq + a.sqv * dt, -.25, .3);
   if (a.hop > 0 || a.hv > 0) { a.hv -= 980 * dt; a.hop += a.hv * dt; if (a.hop <= 0) { const imp = -a.hv; a.hop = 0; a.hv = 0; if (imp > 40) { kick(a, -clamp(imp / 1100, .04, .3)); a.landT = RT; } } }
-  if (a.gl) { const g = a.gl, k = clamp((RT - g.t0) / g.dur, 0, 1), e = g.e(k); a.x = lerp(g.x0, g.x1, e); a.y = lerp(g.y0, g.y1, e); if (k >= 1) a.gl = null; }
+  if (a.gl) { const g = a.gl, k = clamp((RT - g.t0) / g.dur, 0, 1), e = g.e(k); a.x = lerp(g.x0, g.x1, e); a.y = lerp(g.y0, g.y1, e); a.z = lerp(g.z0, g.z1, e); if (k >= 1) a.gl = null; }
   if (a.moving) a.ph += dt * (7.2 * Math.abs(a.vx) / 62 + 1.5);
   else a.ph = approach(a.ph % TAU, a.ph % TAU > Math.PI ? TAU : Math.PI * Math.round((a.ph % TAU) / Math.PI), dt * 9);
   let lx = 0, ly = 0;
-  if (a.gaze) { const dx = (a.gaze.x - a.x) * a.f, dy = a.gaze.y - (a.y - 80); const d = Math.hypot(dx, dy) || 1; lx = clamp(dx / Math.max(40, d), -1, 1); ly = clamp(dy / Math.max(60, d), -1, 1); }
+  if (a.gaze) { const q = gazePt(a.gaze), m = a.pj || { x: a.x, y: a.y, s: 1 }, dx = (q.x - m.x) * a.f, dy = q.y - (m.y - 80 * m.s); const d = Math.hypot(dx, dy) || 1; lx = clamp(dx / Math.max(40, d), -1, 1); ly = clamp(dy / Math.max(60, d), -1, 1); }
   a.lookX = approach(a.lookX, lx, dt * 7); a.lookY = approach(a.lookY, ly, dt * 7);
   stepPose(a, dt);
 }
@@ -130,6 +146,8 @@ function tube(pts, ws) {
 // from "here" (whatever the pen's transform is now) to the street and back. main.js keeps Pen.base: the street's own transform
 const hereM = () => { const M = Pen.c.getTransform(); return Pen.baseInv ? Pen.baseInv.multiply(M) : M; };
 const here = (lx, ly) => hereM().transformPoint(new DOMPoint(lx, ly));
+// the pavement's plane (Pen.world): heads are kept there, so a hat, a speech line or a tap finds them wherever they stand
+const streetM = () => { const M = Pen.c.getTransform(); return Pen.worldInv ? Pen.worldInv.multiply(M) : hereM(); };
 const local = (wx, wy) => hereM().inverse().transformPoint(new DOMPoint(wx, wy));
 // a point that trails behind (lx,ly) as the body moves, then catches up with a swing. it rests (gx,gy) away from it on the street (gravity). gives back where it is, here
 function trail(a, key, lx, ly, gx, gy, k, z, max) {
@@ -243,7 +261,7 @@ function drawVi(a) {
   { const q = trail(a, 'strings', 3, -54, 0, 0, 150, .2, 4), dx = q.x - 3, dy = q.y + 54; Pen.line([1.5, -63 + sl, 1 + dx, -53 + dy], { w: 1.5, seed: sd + 27, j: .3, p }); Pen.line([5, -63 + sl, 5.8 + dx * 1.2, -54.5 + dy], { w: 1.5, seed: sd + 28, j: .3, p }); } // the drawstrings, chewed. they swing
   sleeve(a, 10, -60 + sl, P.hFx + sway * .4 + wag, P.hFy - Math.abs(wag) * .3, sd + 7); // front arm
   c.translate(3, -64); c.rotate(P.ht); c.translate(-3, 64); // her head turns on her neck
-  { c.save(); c.translate(3, -80); a.headM = hereM(); c.restore(); }
+  { c.save(); c.translate(3, -80); a.headM = streetM(); c.restore(); }
   // head
   const hx = 1.5 + (a.lookX * 1), hy = -80 + (a.face === 'sad' ? 2 : 0), tiltH = -.03 + (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05;
   c.save(); c.translate(hx, hy); c.rotate(tiltH);
@@ -331,7 +349,7 @@ function drawJess(a) {
   Pen.line([-5, -33, 0, -26, 5, -33], { w: 1.6, seed: sd + 11, p, j: .3, al: .8 });
   // her head, and all of her hair. it trails behind when she moves and keeps going when she stops
   c.translate(2 + P.hx + a.lookX, -49 + P.hy); c.rotate(P.ht + a.lookY * .05);
-  a.headM = hereM();
+  a.headM = streetM();
   const hq = trail(a, 'hair', -15, 15, 0, 0, 75, .22, 9), dx = hq.x + 15, dy = hq.y - 15, tq = trail(a, 'top', 0, -20, 0, 0, 110, .25, 6), tx = tq.x, ty = tq.y + 20;
   const mane = [8, -16, -4, -19.5, -15, -14, -20, -3, -21 + dx * .4, 8 + dy * .3, -25 + dx, 17 + dy, -19 + dx * .9, 21 + dy * .9, -15 + dx * .6, 16 + dy * .5, -11 + dx * .6, 23 + dy * .8, -6 + dx * .35, 16 + dy * .4, 5 + dx * .2, 14, 11 + dx * .4, 20 + dy * .5, 17 + dx * .3, 15 + dy * .3, 18, 4, 16, -8];
   Pen.fill(mane, COL.dark, Math.min(1, p * 1.6)); Pen.hatch(mane, { gap: 3, w: 1.3, seed: sd + 62, p, slant: .25, al: .5 }); Pen.line(mane, { close: true, w: 2.6, seed: sd + 60, p, j: .6 });
@@ -373,7 +391,7 @@ function drawDad(a) {
   Pen.line([6, -46, 12, -32, 15.5, -16, 14, 1], { w: 1.3, seed: sd + 7, p, al: .7 }); for (let i = 0; i < 3; i++) Pen.dot(8.5 + i * 3, -40 + i * 12, 1, COL.chalk, .8 * p); // buttons
   // his head
   c.translate(5 + P.hx + a.lookX, -64 + br * .3); c.rotate(P.ht + a.lookY * .04);
-  a.headM = hereM();
+  a.headM = streetM();
   Pen.shape(Pen.oval(0, 0, 17, 17.5, 15, sd + 9, .04), { w: 3, seed: sd + 10, p });
   const side = [-16, -9, -18.5, 1, -16, 11, -10, 13.5, -12, 4, -11, -6];
   Pen.fill(side, COL.dark, p); Pen.hatch(side, { gap: 2.4, w: 1.3, seed: sd + 11, p, al: .7 }); Pen.line(side, { close: true, w: 2, seed: sd + 12, p }); // what's left of the hair

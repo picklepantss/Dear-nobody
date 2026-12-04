@@ -5,11 +5,11 @@ let W = 0, H = 0, DPR = 1, KB = 1, K = 1, GY = 0, RT = 0, paper = null, state = 
 let G = null;
 const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
 const SAY_COL = { vi: COL.pink, jess: COL.blue, dad: COL.dad };
-// what the camera holds at jess's: the garage and cleo, then the whole house (top: how much above the ground has to fit, in units)
-const VIEW = { garage: { x0: X.garage - 80, x1: X.garage + 150, top: 175 }, house: { x0: X.house - 8, x1: X.house + X.hW + 12, top: 300 }, bye: { x0: X.garage + 20, x1: X.house + X.hW + 12, top: 300 } };
+// what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
+const VIEW = { garage: { x0: X.gStop - 70, x1: X.garage + X.gW, top: 300 }, house: { x0: 1150, x1: 1430, top: 380 }, bye: { x0: 950, x1: 1320, top: 330 } };
 
 function newGame() {
-  G = { vi: mkActor('vi', 0), jess: mkActor('jess', 1450, { f: -1 }), dad: mkActor('dad', X.garage + 42, { f: 1, born: true, tool: true }),
+  G = { vi: mkActor('vi', 0), jess: mkActor('jess', 1450, { f: -1 }), dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
     cam: 0, viewW: W / KB, zoom: 1, view: null, S: {}, said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0, dusk: 0,
     lamp: { t: 0 }, bike: { rot: 0, w: 0 }, peb: { x: X.peb, vx: 0, vy: 0, h: 0, r: 0 }, tw: [], fx: [], dust: [], sparks: [], hint: null, endT: 0, ptr: null };
   G.cam = -G.viewW * .4; G.triggers = mkTriggers(); buildWorld(); D.rows = []; D.y = 0; Q.length = 0; cur = null; SIDE.length = 0; voStopAll();
@@ -22,27 +22,27 @@ function skipTo(w) {
   const x = w === 'house' ? X.garage - 230 : X.yard; v.x = x; v.f = 1; G.target = null; G.stopX = null; G.lock = w !== 'house';
   for (const t of G.triggers) if (t.x <= x + 1) t.fired = true; for (const it of ITEMS) if (it.x0 < x + REACH) it.r = 1;
   G.lamp.t = RT - 5; G.dusk = clamp(x / 1100, 0, 1); S.hopped = true; G.peb.x = X.garage - 60;
-  if (w !== 'house') { S.house = true; G.view = w === 'bye' ? VIEW.bye : VIEW.house; act(G.dad, dadWork); }
+  if (w !== 'house') { S.house = true; G.view = w === 'bye' ? VIEW.bye : VIEW.house; Object.assign(G.dad, { x: X.garage + 112, z: Z.dad, f: 1, gl: null, moving: false }); act(G.dad, dadWork); }
   const after = { yell: [yellBeat, runBeat, doorBeat, byeBeat], run: [runBeat, doorBeat, byeBeat], door: [doorBeat, byeBeat], bye: [byeBeat] }[w] || [];
   if (w === 'run' || w === 'door') { S.bedLit = 1.2; S.sash = 1; }
-  if (w === 'door') { Object.assign(j, { inside: false, x: X.door + 14, y: 0, f: -1 }); j.shoes = { B: { st: 'hand' }, F: { st: 'hand' } }; }
-  if (w === 'bye') { Object.assign(j, { born: true, inside: false, x: v.x - 28, y: 0, f: 1, p: 1 }); j.shoes = { B: { st: 'foot', on: 1, crush: 1 }, F: { st: 'foot', on: 1 } }; v.f = -1; S.door = { a: 1.25 }; S.sash = 1; }
+  if (w === 'door') { Object.assign(j, { inside: false, x: X.door + 32, y: HOUSE.dn, z: Z.house - 2, f: -1 }); j.shoes = { B: { st: 'hand' }, F: { st: 'hand' } }; }
+  if (w === 'bye') { Object.assign(j, { born: true, inside: false, x: v.x - 34, y: 0, z: 0, f: 1, p: 1 }); j.shoes = { B: { st: 'foot', on: 1, crush: 1 }, F: { st: 'foot', on: 1 } }; v.f = -1; S.door = { a: 1.25 }; S.sash = 1; }
   for (const b of after) run(b);
   camNow();
 }
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2.5); W = innerWidth; H = innerHeight; cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
   const s = getComputedStyle(document.getElementById('safe')); SAFE = { t: parseFloat(s.paddingTop) || 0, b: parseFloat(s.paddingBottom) || 0, l: parseFloat(s.paddingLeft) || 0, r: parseFloat(s.paddingRight) || 0 };
-  const tall = H > W * 1.15; KB = clamp(Math.min(W / 250, H / 440), .7, 2.4); K = KB * (G ? G.zoom : 1); GY = Math.round(H * (tall ? .6 : .76));
+  const tall = H > W * 1.15; KB = clamp(Math.min(W / 250, H / 440), .7, 2.4); K = KB * (G ? G.zoom : 1); GY = Math.round(H * (tall ? .74 : .78));
   const sz = clamp(Math.round(Math.min(W * .078, H * .05)), 22, 36), m = Math.max(22, Math.round(W * (tall ? .07 : .08))) + SAFE.l;
   // on a tall phone her writing sits under the street, like a caption, and the whole sky stays free. on a wide screen it sits top left.
-  LAY = { tall, sz, m, textW: Math.min(W - m * 2, 620), top: tall ? GY + Math.round(34 * KB) : SAFE.t + Math.max(54, Math.round(H * .1)), rowH: Math.round(sz * 1.08), maxRows: 4 };
+  LAY = { tall, sz, m, textW: Math.min(W - m * 2, tall ? 620 : 480), top: tall ? GY + Math.round(46 * KB) : SAFE.t + Math.max(54, Math.round(H * .1)), rowH: Math.round(sz * 1.08), maxRows: 4 };
   paper = makePaper(W, H, DPR); Hand.wc.clear(); if (G) { G.viewW = W / K; camNow(); }
 }
 
 // ---------- input: one gesture, one meaning, decided by where the touch starts ----------
 const toWorld = (sx, sy) => [G.cam + sx / K, (sy - GY) / K];
-function personAt(wx, wy) { for (const a of [G.jess, G.vi, G.dad]) { if (!a.born || a.p < 1 || a.inside) continue; const h = headAt(a); if (Math.abs(wx - a.x) < 20 && wy < 6 && wy > h.y - 24) return a; } return null; }
+function personAt(wx, wy) { for (const a of [G.jess, G.vi, G.dad]) { if (!a.born || a.p < 1 || a.inside) continue; const h = headAt(a), f = a.pj || proj(a.x, a.y, a.z); if (Math.abs(wx - f.x) < 20 * f.s && wy < f.y + 6 && wy > h.y - 24 * f.s) return a; } return null; }
 function down(sx, sy, id) {
   Snd.wake();
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) { Snd.setOn(!Snd.on); if (!Snd.on) voStopAll(); return; }
@@ -96,7 +96,7 @@ function follow(a, gap, dt) { // jess, a step behind her
 // whoever is talking, the others look at them. otherwise jess and the dad keep an eye on cleo
 function autoGaze(a) {
   if (a.gaze && !a.gaze.auto) return; const s = G.said.filter(s => s.a !== a && RT - s.t0 < s.dur).pop();
-  if (s) { const h = s.at ? { x: s.at[0], y: s.at[1] } : headAt(s.a); a.gaze = { x: h.x, y: h.y, auto: true }; }
+  if (s) { const h = s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(s.a); a.gaze = { x: h.x, y: h.y, auto: true }; }
   else a.gaze = a === G.vi ? null : { x: G.vi.x, y: -80, auto: true };
 }
 function update(dt) {
@@ -119,6 +119,7 @@ function update(dt) {
   if (j.follow) follow(j, 40, dt);
   for (const a of [v, j, d]) {
     if (!a.born && !a.inside) continue;
+    a.pj = proj(a.x, a.y, a.inside ? Z.house : a.z);
     if (a.gaze && a.gaze.until && RT > a.gaze.until) a.gaze = null;
     autoGaze(a);
     if (a.gaze && a.gaze.sx != null) { const w = toWorld(a.gaze.sx, a.gaze.sy); a.gaze.x = w[0]; a.gaze.y = w[1]; }
@@ -147,23 +148,34 @@ function camNow() { const w = camWant(); G.zoom = w[0]; K = KB * G.zoom; G.viewW
 
 // ---------- drawing a frame ----------
 const sx = wx => (wx - G.cam) * K, sy = wy => GY + wy * K;
-function worldT() { ctx.setTransform(DPR * K, 0, 0, DPR * K, -G.cam * K * DPR, GY * DPR); Pen.k = DPR * K; }
-function screenT() { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Pen.k = DPR; }
+function worldT() { ctx.setTransform(DPR * K, 0, 0, DPR * K, -G.cam * K * DPR, GY * DPR); Pen.k = Pen.k0 = DPR * K; Pen.fade = 1; Pen.world = Pen.base = ctx.getTransform(); Pen.worldInv = Pen.baseInv = Pen.base.inverse(); }
+// the plane at depth z: smaller, higher, a little fainter. Pen.base follows, so things that trail (hair, laces) live on their owner's plane
+function planeT(z) {
+  if (!z) { worldT(); return; } const s = dS(z), cc = camC(), c = ctx; c.setTransform(Pen.world); c.translate(cc * (1 - s), DEPTH.HZ * (1 - s)); c.scale(s, s);
+  Pen.k = Pen.k0 * s; Pen.fade = clamp(1 - z / 700, .55, 1); Pen.base = c.getTransform(); Pen.baseInv = Pen.base.inverse();
+}
+function screenT() { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Pen.k = DPR; Pen.fade = 1; }
 function render() {
   const c = ctx; screenT(); c.drawImage(paper, 0, 0, W, H);
   if (state === 'title') return renderTitle();
   const v = G.vi, wa = G.worldAl;
   // evening: a warm low light from where the sun is going down, the rest of the sky going blue-grey
   Pen.glow(W * .5, GY - 30 * K, Math.max(W * .8, 420 * K), 200 * K, .09 * wa, '214,214,240');
-  c.fillStyle = `rgba(12,12,15,${.3 * wa})`; c.fillRect(0, GY + 3 * K, W, H - GY);
   Pen.boil = Math.floor(RT * 2.5); c.setTransform(DPR * K, 0, 0, DPR * K, 0, GY * DPR); Pen.k = DPR * K; drawSky(wa); drawFar(wa * .95);
-  worldT(); Pen.base = c.getTransform(); Pen.baseInv = Pen.base.inverse();
-  for (const it of ITEMS) if (it.r > 0 && it.x1 > G.cam - 60 && it.x0 < G.cam + G.viewW + 60) it.draw(it.r);
-  drawPebble();
-  for (const p of G.dust) { const t = (RT - p.t) / .7; Pen.line(Pen.arc(p.x + p.vx * t * .7, -3 - t * 5, p.r + t * 6, p.r * .7 + t * 3, 0, TAU, 8), { kind: 'pencil', close: true, w: 1, seed: p.s, al: (1 - t) * .8 }); } // a puff of dust
-  Pen.glow(v.x, 3, 74, 10, .12 * v.p); // a soft pool of light where she stands
+  { const ky = GY + proj(0, 0, Z.kerb).y * K; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = `rgba(12,12,15,${.45 * wa})`; c.fillRect(0, ky, W, H - ky); } // the road, darker
+  worldT();
+  // back to front: things lying on the ground first, then everything else by how far back it stands, people included
+  const L = []; for (const it of ITEMS) { if (it.r <= 0) continue; if (!it.flat) { const sp = itemSpan(it); if (sp[1] < G.cam - 60 || sp[0] > G.cam + G.viewW + 60) continue; } L.push({ z: it.flat ? 1e4 : it.z, it }); }
+  for (const a of [G.dad, G.vi, G.jess]) if (a.born && !a.inside) L.push({ z: a.z + .01, a });
+  L.sort((p, q) => q.z - p.z); Pen.boil = Math.floor(RT * 2.5);
+  for (const e of L) {
+    if (e.it) { if (e.it.flat) worldT(); else planeT(e.it.z); e.it.draw(e.it.r); continue; }
+    const a = e.a; planeT(a.z); Pen.boil = Math.floor(RT * 6);
+    if (a === v) { worldT(); drawPebble(); Pen.glow(v.x, 3, 74, 10, .12 * v.p); } // a soft pool of light where she stands
+    drawActor(a); Pen.boil = Math.floor(RT * 2.5);
+  }
+  worldT(); for (const p of G.dust) { const t = (RT - p.t) / .7, q = proj(p.x + p.vx * t * .7, (p.y || 0) - 3 - t * 5, p.z || 0); Pen.line(Pen.arc(q.x, q.y, (p.r + t * 6) * q.s, (p.r * .7 + t * 3) * q.s, 0, TAU, 8), { kind: 'pencil', close: true, w: q.s, seed: p.s, al: (1 - t) * .8 }); } // a puff of dust
   Pen.boil = Math.floor(RT * 6);
-  for (const a of [G.dad, G.vi, G.jess]) if (!a.inside) drawActor(a);
   // the edges of the page fall into the evening
   screenT(); { const g = c.createRadialGradient(W * .5, GY - 80 * K, Math.min(W, H) * .3, W * .5, GY - 80 * K, Math.hypot(W, H) * .7); g.addColorStop(0, 'rgba(16,16,19,0)'); g.addColorStop(1, `rgba(16,16,19,${.55 * wa})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
   worldT(); drawDoodles(); // your lines, in gold
@@ -190,7 +202,7 @@ function drawDiary() {
 function drawSaid() {
   const c = ctx, sz = Math.round(LAY.sz * .82), lh = sz * .95, placed = []; Pen.boil = Math.floor(RT * 3);
   for (const s of G.said.slice().sort((a, b) => b.t0 - a.t0)) {
-    const a = s.a, t = RT - s.t0, al = clamp(t / .15, 0, 1) * (1 - clamp((t - s.dur) / .4, 0, 1)), h = s.at ? { x: s.at[0], y: s.at[1] } : headAt(a), ax = h.x, ay = s.at ? h.y : h.y - 26, col = SAY_COL[a.id];
+    const a = s.a, t = RT - s.t0, al = clamp(t / .15, 0, 1) * (1 - clamp((t - s.dur) / .4, 0, 1)), h = s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(a), ax = h.x, ay = s.at ? h.y : h.y - 26, col = SAY_COL[a.id];
     const lines = Hand.wrap(c, s.text, sz, Math.min(230, W - 40)); let w = 0; for (const ln of lines) w = Math.max(w, Hand.width(c, ln, sz));
     const cx = clamp(sx(ax), w / 2 + 14, W - w / 2 - 14); let y0 = sy(ay) - 12 - (lines.length - 1) * lh;
     for (let n = 0; n < 6; n++) { const R = [cx - w / 2 - 6, y0 - sz, cx + w / 2 + 6, y0 + (lines.length - 1) * lh + 8], hit = placed.find(q => R[0] < q[2] && R[2] > q[0] && R[1] < q[3] && R[3] > q[1]); if (!hit) break; y0 -= R[3] - hit[1] + 2; }
@@ -204,7 +216,7 @@ function drawSaid() {
 // noises: thud, thump, bang. written where they happen, and gone
 function drawFx() {
   const c = ctx; Pen.boil = Math.floor(RT * 4);
-  for (const f of G.fx) { const t = RT - f.t0, al = clamp(t / .06, 0, 1) * clamp((1.3 - t) / .5, 0, 1), sz = Math.round(LAY.sz * .8 * (f.sz || 1) * Math.min(1.2, G.zoom + .2)); c.save(); c.translate(sx(f.x), sy(f.y) - t * 14); c.rotate(f.rot); c.shadowColor = 'rgba(20,20,24,1)'; c.shadowBlur = 8; Hand.write(c, f.text, 0, 0, sz * (1 + .25 * Math.max(0, .1 - t) * 10), null, { align: 'center', al }); c.restore(); }
+  for (const f of G.fx) { const t = RT - f.t0, al = clamp(t / .06, 0, 1) * clamp((1.3 - t) / .5, 0, 1), sz = Math.round(LAY.sz * .8 * (f.sz || 1) * Math.min(1.2, G.zoom + .2)); const q = proj(f.x, f.y, f.z); c.save(); c.translate(sx(q.x), sy(q.y) - t * 14); c.rotate(f.rot); c.shadowColor = 'rgba(20,20,24,1)'; c.shadowBlur = 8; Hand.write(c, f.text, 0, 0, sz * (1 + .25 * Math.max(0, .1 - t) * 10), null, { align: 'center', al }); c.restore(); }
 }
 function drawHint() {
   const h = G.hint; if (!h) return; if (h.done() || (h.until && RT > h.until)) { h.gone = h.gone || RT; if (RT - h.gone > .6) { G.hint = null; return; } }
