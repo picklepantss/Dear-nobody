@@ -2,7 +2,7 @@
 
 One evening, in chalk. Cleo walks to her best friend Jess's house, the way she does most evenings. Slice of life: nothing big happens, and that's the point.
 
-**Scene one (built).** Low sun, first stars, the lamps coming on. Cleo strolls and introduces herself, dry and short. You walk her. At Jess's house, Jess's dad, Mr. Pickett, is in the open garage fixing an old bike, and yells hello. Cleo yells for Jess. Jess pops up at her window, shouts "i'm coming!", and you hear her come down through the house, window by window. The door flies open and she comes out in socks with her sneakers in her hand, and puts them on hopping about, talking the whole time. They say bye to her dad and walk off. "(to be continued.)"
+**Scene one (built).** Low sun, first stars, the lamps coming on. Cleo strolls and introduces herself, dry and short. You walk her. At Jess's house, Jess's dad, Mr. Pickett, is in the open garage fixing an old bike, and yells hello. Cleo yells for Jess. Jess pops up at her window, shouts "i'm coming!", and you hear her come down through the house, window by window. The door flies open and she comes out in socks with her sneakers in her hand, and puts them on hopping about, talking the whole time. They say bye to her dad and walk off, and argue about whose story this is, until a passing car's wind does something about it. "(to be continued.)"
 
 **How it plays.** Touch the street and Cleo walks there (hold and she keeps walking). Arrow keys work too. Tap someone and they react.
 
@@ -24,7 +24,7 @@ Voice clips load with `fetch`, so serve the folder:
 python3 -m http.server
 ```
 
-Then open http://localhost:8000. Add `?speed=3` to play fast. `?manual` stops the clock for scripted tests (`adv(seconds)` steps it, `skipTo('house' | 'yell' | 'run' | 'door' | 'bye')` jumps).
+Then open http://localhost:8000. Add `?speed=3` to play fast. `?manual` stops the clock for scripted tests (`adv(seconds)` steps it, `skipTo('house' | 'yell' | 'run' | 'door' | 'bye' | 'story')` jumps).
 
 ## Where things are
 

@@ -5,7 +5,7 @@
 
 const X = { // where things are along the street. for things at the back, x is on their own plane
   home: -250, lamp1: 300, crack: 520, peb: 640, lamp2: 744, gStop: 870,
-  garage: 790, gW: 250, house: 1070, hW: 440, door: 1150, mail: 1226, yard: 1272, end: 1640, edge: 1950
+  garage: 790, gW: 250, house: 1070, hW: 440, door: 1150, mail: 1226, yard: 1272, story: 1440, plant: 1700, edge: 1950
 };
 const Z = { house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
 // jess's house, on its own plane: windows [x, y, w, h], her two floors, the front door
@@ -26,6 +26,63 @@ function stepWorld(dt) {
   // the first lamp has been waiting for her. it comes on as she gets there, after a think about it
   const L = G.lamp; if (!L.t && vx > X.lamp1 - 60) { L.t = RT; Snd.sfx('hum'); }
   const W = G.bike; W.rot += W.w * dt; W.w *= Math.pow(.55, dt); // the wheel, spun, slowing
+  const ls = G.lsw || (G.lsw = { a: 0, v: 0 }), wn = windX(); ls.v += (wn * .05 - ls.a * 70 - ls.v * (Math.abs(wn) > .1 ? 3 : 10)) * dt; ls.a += ls.v * dt; // the lamps lean in the wind, and spring back
+  stepLeaves(dt);
+}
+
+// ---------- the car, the wind, the leaves (the "our story" beat) ----------
+// a car on the road in front of us, going right to left, fast: a streak of chalk with lit windows. car: { t0, x0, x1, dur, z }
+const carX = k => { const c = G.car; return lerp(c.x0, c.x1, k); };
+function drawCar(car) {
+  const c = Pen.c, k = (RT - car.t0) / car.dur; if (k > 1.25) return; const x = carX(Math.min(k, 1.25)), s = k > 1 ? 1 - (k - 1) * 3 : 1, bob = Math.sin(RT * 40) * .5;
+  c.save(); c.translate(x, bob);
+  // its lights first, on the dark road ahead of it: two long cones
+  c.save(); c.globalCompositeOperation = 'lighter'; for (const [dy, w] of [[-2, 16], [4, 22]]) { const g = c.createLinearGradient(0, 0, -300, 0); g.addColorStop(0, `rgba(${COL.warm},${.3 * s})`); g.addColorStop(1, `rgba(${COL.warm},0)`); c.fillStyle = g; c.beginPath(); c.moveTo(2, -15 + dy * .3); c.lineTo(-300, dy - w); c.lineTo(-300, dy + w); c.lineTo(2, -11 + dy * .3); c.closePath(); c.fill(); } c.restore();
+  if (s < 1) { const r = 4 * Math.max(.2, s); Pen.glow(170, -22, 20 * s + 4, 12 * s + 3, .6, '255,70,50'); Pen.dot(170, -22, r, '#ff5a46', 1); c.restore(); return; } // gone: just its tail lights, shrinking
+  c.transform(1, 0, .22, 1, 0, 0); // leaning into its own speed
+  const body = [0, -10, 4, -22, 44, -27, 64, -45, 114, -46, 142, -29, 170, -26, 174, -10, 168, -1, 0, -2];
+  Pen.fill(body, '#121215', .95); Pen.hatch(body, { gap: 4, w: 1, col: COOL, seed: 1901, al: .3, still: true, slant: 0 });
+  Pen.line(body, { close: true, w: 2.4, col: WL, seed: 1902, j: .5 });
+  for (const wp of [[68, -42, 88, -42, 88, -30, 52, -30], [92, -42, 110, -42, 126, -30, 92, -30]]) { Pen.fill(wp, LIT, .75); Pen.line(wp, { close: true, w: 1.4, col: WL, seed: 1903 + wp[0], j: .3 }); } // lit windows: somebody in there, going somewhere
+  for (const wx of [34, 140]) { Pen.fill(Pen.oval(wx, -4, 11, 10, 10, 1905 + wx, .1), '#0c0c0e', 1); Pen.line([wx - 9, -6, wx + 9, -6], { w: 1.2, col: WL, seed: wx, al: .6 }); Pen.line([wx - 7, -1, wx + 10, -1], { w: 1.1, col: WL, seed: wx + 1, al: .5 }); } // wheels, a blur
+  Pen.glow(2, -14, 26, 14, .8, COL.warm); Pen.dot(3, -14, 3, '#fff2d6', 1); Pen.glow(170, -22, 16, 10, .55, '255,70,50'); Pen.dot(169, -22, 2.4, '#ff5a46', 1);
+  c.restore();
+  // speed lines, trailing behind it
+  for (let i = 0; i < 7; i++) { const y = -44 + i * 6.5, L = 70 + ((i * 53) % 110), x0 = x + 176 + (i % 3) * 8; Pen.line([x0, y, x0 + L, y + .5], { w: 1.4 - i * .06, col: WL, seed: 1910 + i, al: .7 - (i % 3) * .15, j: .4 }); }
+}
+// where the car's lights are falling on someone at x on the pavement (0..1)
+function carLight(x) { const car = G.car; if (!car) return 0; const k = (RT - car.t0) / car.dur; if (k > 1) return 0; const cx = proj(carX(k), 0, car.z).x, d = cx - x; return d < -30 || d > 320 ? 0 : clamp(1 - Math.abs(d - 90) / 230, 0, 1); }
+// leaves: chalk outlines, picked up off the lawn and the pavement, spun round and dropped
+const LEAFC = ['#d8c48a', '#a8c49a', '#d4a27c', '#c8b878'];
+function spawnLeaves(cx, n) {
+  G.leaves = G.leaves || []; const r = Math.random;
+  for (let i = 0; i < n; i++) { const z = i % 3 === 0 ? -14 + r() * 10 : 10 + r() * 60; G.leaves.push({ x: cx - 60 + r() * 150, y: 0, z, cx: 0, cy: 0, ph: r() * TAU, w: (5 + r() * 5) * (r() < .5 ? -1 : 1), rad: 10 + r() * 26, h: 0, hm: 20 + r() * 100, vx: 40 + r() * 50, rot: r() * TAU, rs: (8 + r() * 14) * (r() < .5 ? -1 : 1), fl: r() * TAU, fs: 6 + r() * 10, sz: 5 + r() * 3, col: LEAFC[i % 4], seed: 2000 + i, mode: 'swirl', t0: RT + r() * .25 }); }
+}
+function stepLeaves(dt) {
+  const Ls = G.leaves; if (!Ls) return; const wn = windX();
+  for (const l of Ls) {
+    if (RT < l.t0) continue;
+    if (l.mode === 'swirl') { // up, round, and along with the wind
+      if (!l.cx) { l.cx = l.x; l.cy = 0; }
+      l.cx += wn * l.vx * dt; l.h = approach(l.h, l.hm, dt * 150); l.ph += l.w * dt; l.x = l.cx + Math.cos(l.ph) * l.rad; l.y = -l.h + Math.sin(l.ph) * l.rad * .6; l.rot += l.rs * dt; l.fl += l.fs * dt;
+      if (Math.abs(G.wind.x) < .15) { l.mode = 'fall'; l.vx0 = -Math.sin(l.ph) * l.rad * l.w * .3; }
+    } else if (l.mode === 'fall' || l.mode === 'head') { // down, slowly, rocking. one of them has somewhere to be
+      l.vx0 = (l.vx0 || 0) * Math.pow(.05, dt); l.x += (l.vx0 + Math.sin(RT * 2.6 + l.seed) * 16) * dt; l.y += (22 + Math.sin(RT * 3.1 + l.seed) * 8) * dt; l.rot = l.rot * Math.pow(.3, dt) + Math.sin(RT * 3 + l.seed) * .5 * dt * 2; l.fl = approach(l.fl % TAU, 0, dt * 2);
+      if (l.mode === 'head') { const h = headAt(G.vi); l.x = approach(l.x, h.x - 2, dt * 30); if (l.y >= h.y - 19) { l.mode = 'hat'; l.dx = l.x - h.x; l.fl = 0; Snd.sfx('tick'); } }
+      else if (l.y >= 0) { l.y = 0; l.mode = 'rest'; l.fl = 1.25; }
+    } else if (l.mode === 'hat') { const h = headAt(G.vi); l.x = h.x + l.dx; l.y = h.y - 19; l.rot = approach(l.rot, -.75, dt * 3); }
+  }
+}
+function drawLeaf(l) {
+  const c = Pen.c, s = l.sz; c.save(); c.translate(l.x, l.y); c.rotate(l.rot); c.scale(Math.cos(l.fl) * .8 + (Math.cos(l.fl) < 0 ? -.2 : .2), l.mode === 'rest' ? .45 : 1);
+  Pen.line([-s, 0, -s * .3, -s * .5, s * .55, -s * .36, s * 1.1, 0, s * .5, s * .4, -s * .35, s * .45], { close: true, w: 1.9, col: l.col, seed: l.seed, j: .35, al: l.mode === 'rest' ? .7 : 1 }); Pen.line([-s * 1.5, .3, s * .8, 0], { w: 1.3, col: l.col, seed: l.seed + 1, j: .2, al: .8 });
+  c.restore();
+}
+// the flyer, on its way in: tumbling on what's left of the wind, to her face. fly: { t0, dur, x0, y0 }
+function drawFly(f) {
+  const v = G.vi, k = clamp((RT - f.t0) / f.dur, 0, 1), h = headAt(v), tx = h.x + 6 * v.f, ty = h.y + 3, e = k * k * (3 - 2 * k) * .4 + k * .6;
+  const x = lerp(f.x0, tx, e), y = lerp(f.y0, ty, e) - Math.sin(k * Math.PI) * 40 + Math.sin(k * 11) * 6 * (1 - k), c = Pen.c;
+  c.save(); c.translate(x, y); c.rotate((1 - k) * 7.5 + Math.sin(k * 9) * .3); c.scale(Math.cos((1 - k) * 9) * .9 + .1 * Math.sign(Math.cos((1 - k) * 9)), .7 + .3 * k); flyer(31, 35, { sd: 900 + (Math.floor(k * 8) % 2) }); c.restore();
 }
 // how lit the first lamp is: flick, flick, nothing, on
 function lampOn() { const L = G.lamp; if (!L.t) return 0; const t = RT - L.t; return t < .12 ? 1 : t < .25 ? 0 : t < .33 ? .7 : t < .7 ? .05 : clamp((t - .7) / .25, 0, 1) * (.92 + .08 * Math.sin(RT * 31)); }
@@ -125,7 +182,7 @@ function lawn(x0, x1, p, seed) {
 // grass: a few tufts, never a carpet. they stir. flat: drawn on the ground at their own depth
 function tufts(x0, x1, z0, z1, n, seed, p) {
   const r = mulberry(seed); for (let i = 0; i < n; i++) {
-    const x = lerp(x0, x1, r()), z = lerp(z0, z1, Math.pow(r(), 1.8)), q = proj(x, 0, z), s = q.s, sw = Math.sin(RT * 1.3 + x * .05 + z * .02) * 1.6 * s, h = (5 + r() * 5) * s, m = 2 + (r() * 3 | 0);
+    const x = lerp(x0, x1, r()), z = lerp(z0, z1, Math.pow(r(), 1.8)), q = proj(x, 0, z), s = q.s, wn = windX(), sw = (Math.sin(RT * 1.3 + x * .05 + z * .02) * 1.6 + wn * (7 + Math.sin(RT * 21 + x) * 2)) * s, h = (5 + r() * 5) * s * (1 - Math.abs(wn) * .5), m = 2 + (r() * 3 | 0); // the wind lays it flat
     const warm = poolAt(x) * clamp(1.3 - z / 200, 0, 1), B = TUFT[(warm > .25 ? 2 : 0) + (z < 90 ? 1 : 0)];
     for (let k = 0; k < m; k++) { const o = (k - (m - 1) / 2); B.push(q.x + o * 2.4 * s, q.y, q.x + o * 3.6 * s + sw * .8, q.y - h * (1 - Math.abs(o) * .2), 1.7 * s); }
   }
@@ -153,10 +210,11 @@ const LAMPS = () => [[X.lamp1, lampOn()], [X.lamp2, 1], [1770, 1]];
 function lampNear(x) { let w = 0; for (const [lx, on] of LAMPS()) w = Math.max(w, on * clamp(1 - Math.abs(x - lx - 24) / 110, 0, 1)); return w; }
 // a street lamp, on the kerb. on: 0 (off) .. 1
 function lamp(x, p, on) {
-  const c = Pen.c; PL([x, 0, x, -160, x + 6, -172, x + 24, -175], p, { w: 2.2, seed: x | 0 });
+  const c = Pen.c; c.save(); c.translate(x, 0); c.rotate(G.lsw ? G.lsw.a : 0); c.translate(-x, 0); PL([x, 0, x, -160, x + 6, -172, x + 24, -175], p, { w: 2.2, seed: x | 0 });
   const a = on * clamp((p - .8) * 5, 0, 1);
   if (a > 0) { c.save(); const g = c.createLinearGradient(0, -170, 0, 6); g.addColorStop(0, `rgba(${COL.warm},${.2 * a})`); g.addColorStop(1, `rgba(${COL.warm},0)`); c.fillStyle = g; c.beginPath(); c.moveTo(x + 18, -172); c.lineTo(x + 30, -172); c.lineTo(x + 86, 4); c.lineTo(x - 36, 4); c.closePath(); c.fill(); c.restore(); Pen.glow(x + 24, -170, 32, 32, .45 * a, COL.warm); Pen.glow(x + 24, 3, 90, 16, .34 * a, COL.warm); }
   Pen.shape([x + 16, -177, x + 33, -177, x + 31, -170, x + 18, -170], { kind: 'pencil', w: 1.5, seed: (x | 0) + 2, p, fill: '#f3d9a8', fal: a * .9 });
+  c.restore();
 }
 // silly things in yards
 function flamingo(x, p) { const b = Math.sin(RT * .9) * .04; PL([x, 0, x + 1, -24], p, { w: 1.2, seed: 41 }); PL([x + 1, -24, x - 2, -30], p, { w: 1.2, seed: 42 }); const bd = Pen.oval(x + 2, -34, 9, 5, 9, 43, .1); Pen.shape(bd, { kind: 'pencil', w: 1.3, seed: 44, p, fill: '#d98a9a', fal: .5 * p }); PL([x + 9, -36, x + 12 + b * 40, -48, x + 10, -56, x + 15, -57], p, { w: 1.4, col: '#d98a9a', seed: 45 }); }
@@ -234,7 +292,7 @@ function drawSky(al) {
   // stars, all over: most small, a few bigger, some twinkling slowly. they hardly move
   for (let i = 0; i < 46; i++) {
     const sx0 = ((r() * (vw + 200) - G.cam * .02) % (vw + 200) + vw + 200) % (vw + 200) - 100, y = top + 10 + Math.pow(r(), 1.4) * (-200 - top - 10), big = r() < .15, s = big ? 2 + r() : .9 + r() * .8, tw = r() < .3 ? .55 + .45 * Math.sin(RT * (.6 + r() * .8) + i * 2) : 1;
-    const a = al * tw * (big ? .9 : .55 + r() * .3);
+    const a = Math.min(1, al * tw * (big ? .9 : .55 + r() * .3) * (1 + (G.starB || 0))); // a car goes by and for a second the stars are brighter. it's that kind of second
     if (big) { Pen.line([sx0 - s, y, sx0 + s, y + .2], { w: 1.1, seed: 300 + i, j: .1, al: a, col: '#f4ecd8', still: true }); Pen.line([sx0, y - s, sx0 + .2, y + s], { w: 1.1, seed: 360 + i, j: .1, al: a, col: '#f4ecd8', still: true }); }
     else Pen.dot(sx0, y, s * .7, '#ece6d6', a);
   }

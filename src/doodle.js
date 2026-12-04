@@ -26,7 +26,7 @@ const FIT = { crit: 46, worn: 44, rain: 130 }; // the most a drawing can be once
 const dd = () => G.dd || (G.dd = { all: [], pen: null, made: 0, named: 0, said: -9 });
 const cast = () => [G.vi, G.jess, G.dad].filter(a => a.born && a.p >= 1 && !a.inside); // who's out on the street
 // the page is busy: her writing still going, somebody talking, or the scene closing
-const hush = () => state !== 'play' || !!G.endT || !!VOICE.cur || G.said.some(s => RT - s.t0 < s.dur) || D.rows.some(r => r.fade == null && RT - r.t0 < r.dur + .3);
+const hush = () => state !== 'play' || !!G.endT || !!G.S.quiet || !!VOICE.cur || G.said.some(s => RT - s.t0 < s.dur) || D.rows.some(r => r.fade == null && RT - r.t0 < r.dur + .3);
 function note(text) { const S = dd(); if (hush() || RT - S.said < 3) return; S.said = RT; pencil(text); } // one quiet line, never queued
 // one quiet line once the page is quiet: never in the middle of somebody talking, given up on after a while
 function later(text, wait, ok) { const S = dd(), g0 = G; side(function* () { const t0 = RT; yield until(() => G !== g0 || (!hush() && RT - S.said > 1.5) || RT - t0 > (wait || 12)); if (G !== g0 || hush() || (ok && !ok())) return; S.said = RT; pencil(text); }); }
@@ -118,6 +118,8 @@ function stepCritter(c, i, dt) {
   // its resting height: on the ground, or a little below where it was drawn if it was drawn high
   if (c.floaty) c.y = approach(c.y, c.restY, dt * 45);
   else { const gy = -box(c)[1]; c.vy += 700 * dt; c.y += c.vy * dt; if (c.y >= gy) { c.y = gy; if (c.vy > 160) { c.vy = -c.vy * .28; Snd.sfx('tick'); } else c.vy = 0; } }
+  const wn = windX(); if (Math.abs(wn) > .3 && !c.floaty) { c.x += wn * 190 * dt; c.moving = false; c.jump = Math.max(c.jump, 3 + Math.abs(Math.sin(RT * 26)) * 6); c.blown = true; return; } // the wind takes it. after, it scrambles back
+  if (c.blown) { c.blown = false; c.jump = 10; squeak(c); }
   // close to her, where you can see it: the first trots just ahead like a dog, the next just behind, the third further ahead
   const o = [30, -28, 56][i % 3], want = v.x + v.f * (o + Math.sign(o) * Math.max(0, box(c)[0] - 12)) * (c.floaty ? .8 : 1), dx = want - c.x; // a wide one stands a little further off, so it's beside her, not on her
   if (Math.abs(dx) > (c.moving ? 3 : 16)) { c.moving = true; c.x += Math.sign(dx) * clamp(Math.abs(dx) * 1.6, 40, 135) * dt; c.ph += dt * 11; } else { c.moving = false; c.ph = 0; }
