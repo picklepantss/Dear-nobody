@@ -110,8 +110,8 @@ function* dadHello() {
   d.gaze = { x: v.x, y: -80 }; nudge(d, { cr: 10, lean: .62 }, { k: 220, z: .5 }); yield secs(.2); // the dip before
   d.f = -1; kick(d, .12); pose(d, 'back', { k: 120, z: .45 }); d.face = 'phew'; Snd.sfx('creak'); yield secs(.5);
   pose(d, 'wave', { k: 200, z: .35 }); d.face = 'grin'; kick(d, .15); yield say(d, 'cleopatra');
-  pose(d, 'stand', { k: 100 }); yield* walkTo(d, X.garage + 150, 112, 1.3);
-  pose(d, 'point', { k: 120, z: .5 }); d.face = 'soft';
+  yield until(() => !talking(d)); pose(d, 'stand', { k: 100 }); d.face = 'soft'; yield until(() => talking(d)); // he stays at the bike. the drive is for yelling down
+  pose(d, 'point', { k: 120, z: .5 }); yield until(() => !talking(d)); pose(d, 'stand', { k: 90 });
 }
 
 // ---------- the beats ----------
@@ -143,7 +143,7 @@ function* garageBeat() {
   G.lock = true; G.target = null; v.gaze = { who: d }; act(d, dadHello); yield secs(1.1);
   yield until(() => !talking(d)); v.face = 'smile'; pose(v, 'small', { k: 110 }); v.blush = true; yield say(v, 'hiMr'); v.blush = false; v.face = 'flat';
   yield say(d, 'upstairs'); v.face = 'grin'; pose(v, 'pocket', { k: 100 }); yield say(v, 'classic');
-  act(d, function* () { yield secs(.4); d.f = 1; d.face = 'flat'; yield* walkTo(d, X.garage + 112, Z.dad, 1.2); yield* dadWork(); }); // back up the drive, back to it
+  act(d, function* () { yield secs(.5); d.gaze = null; d.f = 1; d.face = 'flat'; yield* dadWork(); }); // and straight back to it
   // to the front of the house
   v.gaze = null; G.stopX = null; G.view = VIEW.house; G.target = X.yard; const t0 = RT; yield until(() => Math.abs(v.x - X.yard) < 3 || RT - t0 > 20); v.x = X.yard;
 }
