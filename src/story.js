@@ -222,13 +222,13 @@ function* doorBeat() {
   j.face = 'smug'; j.gaze = { x: v.x, y: -80 }; nudge(j, { ht: -.06 }, { k: 90 }); say(j, 'stretch'); yield secs(1.1);
   // shoe two. hop, hop, and lean on cleo
   pose(j, 'hop', { k: 220, z: .45 }); j.face = 'effort'; jump(j, 140); glide(j, v.x - 50, .3, 'out', 0, 8); yield secs(.33);
-  Snd.sfx('step'); jump(j, 110); glide(j, v.x - 36, .26, 'out', 0, 0); pose(v, 'brace', { k: 170, z: .45 }); v.face = 'wide'; yield secs(.28);
-  Snd.sfx('step'); const sx = v.x - 9 - j.x; pose(j, 'shoulder', { k: 220, z: .42 }); nudge(j, { hFx: sx, hFy: -62 }, { k: 260 }); kick(v, -.12); jump(v, 40); j.face = 'grin'; say(j, 'dontmove'); yield secs(.7);
-  j.shoes.B = { st: 'foot', on: .2, crush: 0 }; Snd.sfx('squeak'); pose(j, 'cram', { k: 200, z: .5 }); nudge(j, { hFx: sx, hFy: -62 }); j.face = 'effort'; j.gaze = { x: j.x - 20, y: -20 }; v.face = 'flat';
-  say(v, 'notmoving'); yield secs(.45); tween(j.shoes.B, 'on', .55, .5); nudge(j, { lean: .44 }, { k: 120, z: .35 }); yield secs(.6);
-  nudge(j, { lean: .22 }, { k: 150, z: .4 }); j.face = 'strain'; j.gaze = { x: v.x, y: -80 }; say(j, 'abit'); v.face = 'smile'; pose(v, 'laugh', { k: 150, z: .45 }); yield secs(1.1);
+  Snd.sfx('step'); jump(j, 110); glide(j, v.x - 52, .26, 'out', 0, 0); pose(v, 'brace', { k: 170, z: .45 }); v.face = 'wide'; glide(v, v.x + 8, .3, 'out'); yield secs(.28); // a straight arm's length: board between their heads
+  Snd.sfx('step'); const sx = v.x - 14 - j.x; pose(j, 'shoulder', { k: 220, z: .42 }); nudge(j, { hFx: sx, hFy: -62 }, { k: 260 }); kick(v, -.12); jump(v, 40); j.face = 'grin'; say(j, 'dontmove'); yield secs(.7);
+  j.shoes.B = { st: 'foot', on: .2, crush: 0 }; Snd.sfx('squeak'); pose(j, 'cram', { k: 200, z: .5 }); nudge(j, { hFx: sx, hFy: -62, lean: .14, ht: .14 }); // reaching back for the shoe, head kept clear of cleo's j.face = 'effort'; j.gaze = { x: j.x - 20, y: -20 }; v.face = 'flat';
+  say(v, 'notmoving'); yield secs(.45); tween(j.shoes.B, 'on', .55, .5); nudge(j, { lean: .1 }, { k: 120, z: .35 }); yield secs(.6);
+  nudge(j, { lean: .1 }, { k: 150, z: .4 }); j.face = 'strain'; j.gaze = { x: v.x, y: -80 }; say(j, 'abit'); v.face = 'grin'; jump(v, 50); yield secs(1.1); // a giggle, on the spot: leaning in, their heads would merge
   // it won't go. she stands on the back of it instead
-  pose(j, 'poke', { k: 260, z: .45 }); nudge(j, { hFx: sx, hFy: -62 }); Snd.sfx('squeak'); tween(j.shoes.B, 'crush', 1, .3); tween(j.shoes.B, 'on', .85, .3); yield secs(.45);
+  pose(j, 'poke', { k: 260, z: .45 }); nudge(j, { hFx: sx, hFy: -62, lean: .2, ht: .2 }); Snd.sfx('squeak'); tween(j.shoes.B, 'crush', 1, .3); tween(j.shoes.B, 'on', .85, .3); yield secs(.45);
   pose(j, 'done', { k: 220, z: .38 }); j.shoes.B.on = 1; kick(j, -.18); Snd.sfx('stamp'); puff(j.x - 4, 3, j.z); pose(v, 'pocket', { k: 100 }); v.face = 'flat'; yield secs(.12);
   j.face = 'happy'; jump(j, 70); say(j, 'done'); yield secs(1.2);
   v.gaze = Object.assign(spot(j, -6, 0), { until: RT + 1 }); v.face = 'smile'; say(v, 'heel'); yield secs(1.0);
@@ -237,6 +237,7 @@ function* doorBeat() {
 // bye to the dad. he doesn't look up
 function* byeBeat() {
   const v = G.vi, j = G.jess, d = G.dad, S = G.S; G.view = VIEW.bye;
+  if (Math.abs(j.x - v.x) < 44) glide(j, v.x - 44, .3, 'io'); // room between them, so both read
   v.f = -1; j.f = -1; v.gaze = { who: d }; j.gaze = { who: d }; pose(v, 'wave', { k: 140, z: .45 }); v.face = 'smile'; say(v, 'byeMr'); yield secs(.35);
   pose(j, 'wave', { k: 160, z: .4 }); j.face = 'grin'; say(j, 'byeDad'); yield secs(1.1);
   pose(v, 'pocket', { k: 100 }); pose(j, 'stand', { k: 100 }); yield until(() => d.pose === 'turn' || d.pose === 'bend'); // he waits for a good moment in his work, which is any moment

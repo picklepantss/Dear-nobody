@@ -8,7 +8,7 @@ One evening, in chalk. Cleo walks to her best friend Jess's house, the way she d
 
 **The ink.** You can draw, in gold, and only you and Cleo see it. On somebody's head, they wear it (they have no idea). In the sky over somebody, it rains ink (nobody gets wet). Anywhere else it wakes up and follows her, and she names it, badly. At most three. Scrub back and forth over one of your drawings to rub it out. Space draws a little one beside her.
 
-**How it looks.** Chalk on dark paper, and warm light from windows and lamps. The street is seen from the pavement: front yards, paths and porches, the houses set back behind them, a dusk sky low behind the roofs. Further back is smaller, higher and fainter, and slides by slower as you walk. One colour per person: Cleo sage green, Jess blue, Mr. Pickett red. Gold is yours.
+**How it looks.** A chalkboard, just after dark: the street drawn in chalk lines on the dark board, never coloured in, with stars and a chalk moon overhead. The only warm colour is the light from windows, porches, the garage and the street lamps. The street is seen from the pavement: front yards, paths and porches, the houses set back behind them. Further back is smaller, higher and fainter, and slides by slower as you walk. One colour per person: Cleo sage green, Jess blue, Mr. Pickett red. Gold is yours.
 
 Lines nobody has recorded yet are written out at reading speed; nothing waits on a sound.
 
