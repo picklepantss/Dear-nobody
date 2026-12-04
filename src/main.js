@@ -166,7 +166,7 @@ function render() {
   { const ky = GY + proj(0, 0, Z.kerb).y * K; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = `rgba(12,12,15,${.45 * wa})`; c.fillRect(0, ky, W, H - ky); } // the road, darker
   worldT();
   // back to front: things lying on the ground first, then everything else by how far back it stands, people included
-  const L = []; for (const it of ITEMS) { if (it.r <= 0) continue; if (!it.flat) { const sp = itemSpan(it); if (sp[1] < G.cam - 60 || sp[0] > G.cam + G.viewW + 60) continue; } L.push({ z: it.flat ? 1e4 : it.z, it }); }
+  const L = []; for (const it of ITEMS) { if (it.r <= 0) continue; { const sp = it.flat ? flatSpan(it) : itemSpan(it); if (sp[1] < G.cam - 60 || sp[0] > G.cam + G.viewW + 60) continue; } L.push({ z: it.flat ? 1e4 : it.z, it }); } // ground too: a yard way off to the side isn't drawn
   for (const a of [G.dad, G.vi, G.jess]) if (a.born && !a.inside) L.push({ z: a.z + .01, a });
   L.sort((p, q) => q.z - p.z); Pen.boil = Math.floor(RT * 2.5);
   for (const e of L) {
