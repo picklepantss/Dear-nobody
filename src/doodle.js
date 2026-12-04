@@ -54,9 +54,11 @@ function penEnd() {
   if (P.len < 25) { S.all.push({ kind: 'fade', pts, seed: P.seed, t1: RT }); return; } // too small to be anything
   const B = bounds(pts), cx = (B[0] + B[2]) / 2, cy = (B[1] + B[3]) / 2;
   // 1. worn: it's on somebody's head
-  for (const a of cast()) { const h = headAt(a); if (Math.abs(cx - h.x) < 24 && cy > h.y - 34 && cy < h.y + 14) return wear(a, pts, P.seed); }
+  let best = null, bd = 1e9; // the nearest head it's on. further back, a smaller head
+  for (const a of cast()) { const h = headAt(a), k = a.pj ? a.pj.s : 1, d = Math.abs(cx - h.x); if (d < 24 * k + 4 && cy > h.y - 34 * k - 4 && cy < h.y + 14 * k && d < bd) { best = a; bd = d; } }
+  if (best) return wear(best, pts, P.seed);
   // 2. weather: up in the sky, over somebody
-  if (cy < -150) { const under = cast().filter(a => a.x > B[0] - 4 && a.x < B[2] + 4); if (under.length) return weather(pts, P.seed); }
+  if (cy < -240) { const under = cast().filter(a => ax(a) > B[0] - 4 && ax(a) < B[2] + 4); if (under.length) return weather(pts, P.seed); }
   // 3. anything else wakes up
   creature(pts, P.seed, B);
 }
@@ -83,7 +85,7 @@ function weather(raw, seed) {
 }
 function rainSeen(a) { // ink rain wets nobody. she sees it, and that's all
   if (hush()) return; if (a.id === 'vi') { const v = a; side(function* () { v.face = 'annoyed'; yield secs(2.6); if (v.face === 'annoyed') v.face = 'flat'; }); note(DOODLE.rain.vi); return; } // not amused
-  G.vi.gaze = { x: a.x, y: -150, until: RT + 1.6 }; note(DOODLE.rain[a.id]);
+  G.vi.gaze = { x: ax(a), y: -250, until: RT + 1.6 }; note(DOODLE.rain[a.id]);
 }
 
 // ---------- creatures ----------
@@ -176,7 +178,7 @@ function stepDoodles(dt) {
     if (d.kind === 'crit') stepCritter(d, d.t1 ? 0 : n++, dt);
     else if (d.kind === 'rain' && RT - d.t0 < 6) { // rains for a while, over whoever is under it. ink rain: nobody gets wet
       if (RT - d.snd > 2) { d.snd = RT; Snd.sfx('rain'); }
-      for (const a of cast()) if (a.x > d.x0 - 6 && a.x < d.x1 + 6 && !d.hit.has(a.id)) { d.hit.add(a.id); rainSeen(a); }
+      for (const a of cast()) if (ax(a) > d.x0 - 6 && ax(a) < d.x1 + 6 && !d.hit.has(a.id)) { d.hit.add(a.id); rainSeen(a); }
     }
   }
   S.all = S.all.filter(d => !(d.t1 && RT - d.t1 > (d.kind === 'fade' ? .7 : d.rubbed ? .4 : 1.2)));
