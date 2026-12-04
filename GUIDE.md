@@ -10,6 +10,7 @@ One canvas, plain JavaScript, no build step, no libraries. The scripts are class
 | `src/cast.js` | how Vi, Jess, Leo and Brad are drawn, their faces (`FACES`) and walk | a character's look or expression |
 | `src/world.js` | where things are on the street (`X`), houses, trees, lamps, Mrs. Kowalski, birds, and the drawings of each wish | the street, or a prop |
 | `src/story.js` | every line (`T`, `TC`, `PENCIL`), the wishes (`mkGhosts`, `GRANT`), and each beat of the morning in order | the story, the lines, the pacing |
+| `src/doodle.js` | your own gold line: drawing in the air, and what a drawing becomes (traced, worn, weather, creature) | anything you draw that isn't rubbing |
 | `src/main.js` | the frame loop, camera, touch and keys, drawing a frame, title and end pages | controls, layout, screens |
 
 ## How the pieces work
@@ -37,5 +38,18 @@ One canvas, plain JavaScript, no build step, no libraries. The scripts are class
 - **What she rubbed out** (`ERASED`, `rubErased`, `drawErased`). At the bus stop she writes `ERASED.bus`, erases it (`eraseT`), then writes the Brad wish. The dent stays. Rubbing over it (pointer mode `erase`) lays down slanted lead strokes on a small canvas (`G.erased.cv`), with the letters cut out so they show dark. Enough rubbing sets `G.S.read` and runs `foundIt` in the side lane (`side`, for reactions that must not wait behind a beat). It pays back twice: "(don't tell jess.)" after "is this you?", and a line on the end page.
 - **Brad has two answers** (`BRADWAYS`): the cloud (rub it) or the can (a toy: roll it under his foot). `settleBrad` closes the other once one is chosen. The fly, the headphones and the dragged word were cut in Dec 2026 to keep one verb; they're in git history. The headphones (being kind) may come back at lunch.
 - **Toys** (`stepToys`): the can starts at Jess's corner, Vi kicks it along, you can roll it (only a roll by you counts against Brad). Birds on the wire can be dragged and flown once they have their sunglasses.
+- **Brad has a third answer** (Dec 2026): scribble over his mouth (`scrib` in `BRADWAYS` / `GRANT`, granted from `doodle.js`). "mmf.", she calls it a moustache, the bus comes.
 - **Replay**: on the end page, "(or just the bus stop.)" calls `toBusStop()`.
 - New lines are handwriting only; they have no voice clips yet.
+
+## Your line stays (doodle.js, Dec 2026)
+
+- **Where a touch starts decides it** (`down` in `main.js`). Special touches first, as before: the rubbed-out line, a pencil wish (rubbing, mode `ink`, unchanged), the can, a bird, a creature (tap: it hops and squeaks). Then: on the ground strip or below (world y > -20) it walks her, and a tap on a person there pokes. Above that is the air: a tap still walks her (or pokes the person you tapped, on release); once it moves more than 12px it is a drawing (mode `draw`: `penStart` / `penMove` / `penEnd`). On a tall phone the diary sits under the street, so drawing can't start there.
+- **While you draw**: the line is gold chalk (`COL.gold`, only ever you), with a few gold sparks and a soft `Snd.noise` scratch every few pixels, higher when faster. Everyone's `gaze` follows the tip.
+- **On release** `penEnd` decides what it was, by where it is, never by its shape. First match wins. Shorter than 25 units: it just fades.
+  1. **Traced**: 55% or more of it lies over an offered pencil wish. It's fed through `rubWish` a segment at a time, so it inks the wish exactly like rubbing, then fades.
+  2. **Worn**: its middle is on somebody's head (`HEADC`, `HEADTOP`). Stored in their facing space and drawn inside the same transform as `begin` in `cast.js`, so it turns, hops and squashes with them. On Brad, over his mouth, while his wish is offered: grants `scrib`. Anyone else reacts (a hop, a line they already have, her pencil guess).
+  3. **Weather**: its middle is high in the sky (y < -150) and somebody stands under it. It rains blue from its lowest points for 6 seconds, then stays as a quiet doodle. Whoever is under it gets `wet`. Over Brad while his wish is offered it grants `cloud` (with `S.cloudGone` set, so her chalk cloud isn't drawn: yours is the cloud).
+  4. **Creature**: anything else. After .8s it gets two dot eyes, lands (or floats, if drawn high) and follows her: one just ahead, one just behind, one further ahead. At most three; a fourth makes the oldest hop and fade. The first time each wakes she names it in pencil (`DOODLE.names`) and it goes on the end page (`G.did`, the first three only).
+- **Her lines about it** are in `DOODLE` (handwriting only, no voice). They are written with `note` (never queued, at most one every 3s) or, for names, from the `side` lane once the page is quiet. `hush` is what quiet means: no beat running, no voice, not the rubbed-out line being written, rubbed or found, not the ending.
+- **State** lives in `G.dd` (made on first use, gone with `newGame`). The player's points are kept as drawn (thinned to 2.5 units apart); `Pen.line` gives them the usual wobble.

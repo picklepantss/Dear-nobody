@@ -38,6 +38,7 @@ const HELLO = { // the opening: she finds out someone is reading. handwriting on
 for (const k in T) VOICE.want.add(voKey(T[k]));
 for (const k in TC) VOICE.want.add(voKey(TC[k][0] + ':' + TC[k][1]));
 T.hey = FOUND.hey; // said, not written. no clip yet
+TC.mmf = ['brad', 'mmf.']; T.scrib = "gave brad a moustache. he's never been quieter."; // the scribble way. no clips yet
 
 // ---------- the conductor: one thing at a time, in order ----------
 const Q = []; let cur = null;
@@ -93,6 +94,7 @@ function mkGhosts() {
     curtains: { state: 'off', r: 52, need: 300, pos: () => [X.kowWin + 31, -121], draw: (kind, p) => drawCurtains(kind, p), did: 'got mrs. kowalski curtains.' },
     bridge: { state: 'off', r: 40, need: 260, pos: () => [X.puddle, -10], draw: (kind, p) => drawBridge(kind, p), did: 'built leo a bridge. he did not notice.' },
     cloud: { state: 'off', r: 58, need: 380, pos: () => [S.cloudX == null ? X.brad : S.cloudX, -178], draw: (kind, p, P) => drawCloud(kind, p, P[0], P[1], false), did: 'made it rain. only on brad.' },
+    scrib: { state: 'off', r: 0, pos: () => [G.brad.x, -93], draw: null, did: 'gave brad a moustache. it worked.' }, // not rubbed: your own scribble over his mouth (doodle.js)
     can: { state: 'off', r: 0, pos: () => [G.can.x, -6], draw: null, did: 'rolled a can under brad. gravity did the rest.' } // not rubbed: the can is a toy. roll it under him and that counts too
   };
 }
@@ -102,7 +104,7 @@ function offer(id, text) {
   if (text) g.row = pencil(text, { wish: id });
 }
 function retract(id) { const g = G.ghosts[id]; if (g.state !== 'offer') return false; g.state = 'off'; g.gone = RT; if (id === 'shades') G.S.shadesOffer = false; if (g.row && g.row.fade == null) g.row.fade = RT; return true; }
-const BRADWAYS = ['cloud', 'can'];
+const BRADWAYS = ['cloud', 'can', 'scrib'];
 function settleBrad(id) { for (const w of BRADWAYS) { const g = G.ghosts[w]; if (w !== id && g.state === 'offer') { g.state = 'off'; g.gone = RT; } } } // one wish, one answer: the other way quietly goes
 // the one verb. rub over a pencil wish and it inks in, a little with every stroke. a plain touch does a little too, so it never looks dead
 function rubWish(id, ev, w, d, scr) {
@@ -119,6 +121,13 @@ const GRANT = {
   *cloud() {
     const S = G.S, b = G.brad; settleBrad('cloud'); yield secs(.9); S.raining = true; Snd.sfx('rain'); b.wet = 1; b.face = 'worry'; b.pose = 'idle'; kick(b, -.2); G.vi.face = 'smile';
     yield secs(1.1); Snd.sfx('rain'); yield say(b, 'hair'); yield narr(T.soaked); G.vi.face = 'flat';
+    if (G.jess.follow) { G.jess.face = 'smile'; yield say(G.jess, 'humble'); G.jess.face = 'soft'; }
+    S.bradDone = true; yield* busScene();
+  },
+  *scrib() { // you scribbled over his mouth. it stays there
+    const S = G.S, b = G.brad, v = G.vi; settleBrad('scrib'); Snd.sfx('scratch'); b.pose = 'idle'; b.face = 'tight'; kick(b, -.2); b.hop = 5; yield secs(1.1);
+    const w = say(b, 'mmf'); b.talkDur = 0; yield w; yield secs(.7); b.face = 'worry'; yield secs(.6); // muffled: his mouth doesn't move
+    fresh(); v.face = 'smug'; yield narr(T.scrib); v.face = 'flat';
     if (G.jess.follow) { G.jess.face = 'smile'; yield say(G.jess, 'humble'); G.jess.face = 'soft'; }
     S.bradDone = true; yield* busScene();
   },
@@ -161,7 +170,7 @@ function rubErased(x0, y0, x1, y1) {
   for (let i = 0; i < n; i++) { const t = i / n, px = lerp(x0, x1, t) + (Math.random() - .5) * 5, py = clamp(lerp(y0, y1, t), mid - h * .35, mid + h * .35) + (Math.random() - .5) * h * .5, l = h * (.4 + Math.random() * .6);
     c.strokeStyle = `rgba(200,198,216,${.16 + Math.random() * .2})`; c.lineWidth = .8 + Math.random() * 1.4; c.beginPath(); c.moveTo(px - l * .35, py + l * .5); c.lineTo(px + l * .35, py - l * .5); c.stroke(); }
   if (y1 > R[1] && y1 < R[1] + R[3]) E.rub += Math.min(d, 40); if (Math.random() < .35) Snd.sfx('rub');
-  if (!E.found && E.rub > R[2] * 2.4) { E.found = true; G.S.read = true; side(foundIt); }
+  if (!E.found && E.rub > R[2] * 2.4) { E.found = true; E.foundAt = RT; G.S.read = true; side(foundIt); }
 }
 // she notices
 function* foundIt() {
@@ -230,7 +239,7 @@ function* bradBeat() {
   const e = pencil(ERASED.bus, { erased: true, lines: [ERASED.bus] }); // one line, even on a small phone, so it stays one thing to rub yield secs(e.dur + 1.1);
   e.eraseT = RT; Snd.sfx('erase'); kick(v, -.1); v.gaze = { x: v.x + 8 * v.f, y: 40, until: RT + 1 }; yield secs(1);
   G.erased = { row: e, rub: 0, found: false, cv: null };
-  offer('cloud', PENCIL.cloud); offer('can'); G.offered -= 1; G.stopX = null;
+  offer('cloud', PENCIL.cloud); offer('can'); offer('scrib'); G.offered -= 2; G.stopX = null;
 }
 function* bradSkip() {
   if (G.S.bradDone || BRADWAYS.some(w => G.ghosts[w].state === 'done')) return; BRADWAYS.forEach(retract); const b = G.brad; b.f = G.vi.x > b.x ? 1 : -1; yield say(b, 'died'); fresh(); yield narr(T.keeps); G.vi.face = 'flat'; G.S.bradDone = true; yield* busScene();
