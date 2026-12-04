@@ -200,7 +200,7 @@ function drawDiary() {
     let done = 0;
     r.lines.forEach((ln, i) => {
       const y = L.top + (r.y + i) * L.rowH * (r.big || 1) + sz * .8, nn = clamp(n - done, 0, 1e9);
-      c.save(); c.shadowColor = 'rgba(24,24,28,.95)'; c.shadowBlur = 10; Hand.write(c, ln, L.m + bx, y, sz, nn, { kind: r.kind, al: fade * (r.kind === 'pencil' ? .95 : 1) }); c.restore();
+      c.save(); c.shadowColor = 'rgba(24,24,28,.95)'; c.shadowBlur = 10; c.translate(L.m + bx, y); if (r.rot) c.rotate(r.rot); Hand.write(c, ln, 0, 0, sz, nn, { kind: r.kind, al: fade * (r.kind === 'pencil' ? .95 : 1) }); c.restore(); // rot: a movie title, on a slant
       done += Hand.len(ln) + 1;
     });
     if (!r.voiced && n < r.len && Math.floor(n) !== r.lastN) { r.lastN = Math.floor(n); if (r.lastN % 2 === 0) Snd.sfx('scratch'); }

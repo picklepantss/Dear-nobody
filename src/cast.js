@@ -12,7 +12,7 @@ let FDT = 1 / 60; // how much time this frame covers (main.js sets it). hair and
 // ---------- the rig: the rest pose of each person, and their key poses ----------
 // vi (cleo): hands are where the sleeve cuffs go, in her own units. jess: feet (fB back, fF front) and hands, from her feet. dad: hands, wrench angle
 const RIG = {
-  vi: { lean: 0, ht: 0, cr: 0, hFx: 5, hFy: -42, hBx: -3, hBy: -42, wag: 0, tq: 0, st: 0 }, // tq: her face turned three-quarters to you. st: feet planted wide
+  vi: { lean: 0, ht: 0, cr: 0, hFx: 5, hFy: -42, hBx: -3, hBy: -42, wag: 0, tq: 0, st: 0, ff: 0, fb: 0, arch: 0, ak: 0 }, // tq: her face turned three-quarters to you. st: feet planted wide. ff/fb: front foot forward, back foot back. arch: chest out. ak: back hand on her hip, elbow out
   jess: { lean: -.05, ht: -.04, cr: 0, hip: 0, fBx: -6, fBy: 0, fBa: 0, fFx: 7, fFy: 0, fFa: 0, hFx: 13, hFy: -44, hBx: -13, hBy: -44, hx: 0, hy: 0 },
   dad: { lean: 0, ht: 0, cr: 0, hFx: 16, hFy: -48, hBx: -15, hBy: -48, wr: 0, hx: 0 }
 };
@@ -31,10 +31,10 @@ const POSES = {
     offer: { lean: .05, hFx: 25, hFy: -54 },                                  // an arm out to grab
     brace: { lean: -.04, cr: 3, hFx: 12, hFy: -52, hBx: -8, hBy: -46 },        // jess is leaning on her
     roll: { ht: -.14 },                                                       // the eye roll is in the face and the gaze
-    plant: { lean: .05, ht: .08, cr: 3, st: 2, hFx: 9, hFy: -40, hBx: -7, hBy: -40 },   // the wind-up: down a little, feet apart
-    hero: { lean: -.12, ht: -.13, st: 5, tq: 1, hFx: 15, hFy: -38, hBx: -6, hBy: -40 },  // a fist on her hip, chest out, chin up, turned a bit to you. a film poster
+    crouch: { lean: .34, ht: .42, cr: 9, st: 2, ff: 3, fb: 2, hFx: 7, hFy: -50, hBx: 3, hBy: -52 },          // the wind-up: down, head down, arms in. hold it
+    hero: { lean: -.16, ht: -.3, cr: 2, st: 3, ff: 13, fb: 9, arch: 1, ak: 1, tq: 1, hFx: 50, hFy: -94, hBx: -15, hBy: -38 }, // a film poster: lunge, chest out, a fist at the sky, the other on her hip, chin up, turned to you
     shoved: { lean: .24, ht: .16, hFx: 12, hFy: -48, hBx: 2, hBy: -50 },
-    peel: { lean: .02, ht: -.04, st: 3, tq: .5, hFx: 15, hFy: -76, hBx: -12, hBy: -36 },  // a hand up to her face. slowly
+    peel: { lean: -.04, ht: -.06, st: 3, ff: 9, fb: 6, arch: .5, ak: 1, tq: .5, hFx: 15, hFy: -76, hBx: -12, hBy: -36 },  // a hand up to her face. slowly
     peeled: { lean: .04, ht: .06, tq: .4, hFx: 17, hFy: -50, hBx: -3, hBy: -42 }          // it's off. she's holding it, a bit away from her
   },
   jess: {
@@ -227,7 +227,7 @@ function drawMouth(a, x, y, w, kind) {
 const FACES = { // lid, brow tilt, mouth, (the second eye's lid, if it differs)
   flat: [.42, .05, 'flat'], annoyed: [.5, .38, 'flat'], wide: [0, -.25, 'o'], smile: [.2, -.12, 'smile'], sad: [.35, -.4, 'frown'], smug: [.45, .3, 'smirk'], grin: [.15, -.1, 'grin'], soft: [.3, -.2, 'smile'], worry: [.1, -.42, 'wavy'], shut: [1, 0, 'flat'], tight: [.05, -.38, 'flat'],
   yell: [0, -.3, 'yell'], effort: [.5, .42, 'tongue', .85], strain: [.35, .5, 'teeth', .9], laugh: ['h', -.18, 'big'], happy: ['h', -.12, 'grin'], phew: [.6, -.3, 'o'], roll: [.5, .1, 'flat'], panic: [0, -.45, 'yell'],
-  dead: [.95, .02, 'flat'], hero: [.25, .34, 'smirk'], hold: [.3, -.26, 'wavy']
+  dead: [.95, .02, 'flat'], hero: [.1, .4, 'grin'], heroShut: ['h', .45, 'smirk'], skept: [.45, .36, 'wavy', .75], hold: [.3, -.26, 'wavy']
 };
 
 // how far a foot swings so the planted one keeps still on the ground: it slides back under the body exactly as fast as the body goes forward
@@ -238,8 +238,8 @@ function legs(a, hipW, hipY, len, o) {
   o = o || {}; const mv = a.moving && !o.still, sw = mv ? Math.sin(a.ph) : 0, cw = mv ? Math.cos(a.ph) : 0, stride = mv ? strideFor(a, 6, len * .5) : 0;
   const out = [];
   for (let i = 0; i < 2; i++) {
-    const s = i ? 1 : -1, fx = s * (hipW + (o.st || 0)) + sw * stride * -s, lift = Math.max(0, cw * -s) * (len * .16), kx = (s * hipW + fx) / 2 + (mv ? 2.2 : 0) + (lift > 0 ? 2 : 0) + (o.bend || 0);
-    out.push({ hx: s * hipW, fx, fy: -lift, kx, ky: hipY + (len - lift) * .52 });
+    const s = i ? 1 : -1, fx = s * (hipW + (o.st || 0)) + (i ? o.ff || 0 : -(o.fb || 0)) + sw * stride * -s, lift = Math.max(0, cw * -s) * (len * .16), kx = (s * hipW + fx) / 2 + (mv ? 2.2 : 0) + (lift > 0 ? 2 : 0) + (o.bend || 0);
+    out.push({ hx: s * hipW, fx, fy: -lift, kx: kx + (i ? (o.ff || 0) * .45 : 0), ky: hipY + (len - lift) * .52 - (i ? (o.ff || 0) * .25 : 0) }); // a lunge: the front knee bends forward
   }
   for (const L of out) Pen.line([L.hx, hipY, L.kx, L.ky, L.fx, L.fy - (o.shoeH || 5)], { w: o.w || 3.2, seed: a.seed + 11 + (L.hx > 0 ? 3 : 0), j: .5, p: a.p });
   return out;
@@ -270,37 +270,37 @@ function flyer(w, h, o) {
 
 // ---------- CLEO (vi in the code): an ordinary kid, a bit of a tomboy. a sage green hoodie a size too big, sleeves over her hands ----------
 // a sleeve: shoulder, elbow, cuff. the cuff hides in the pocket when that's where the hand is
-function sleeve(a, sx, sy, tx, ty, seed) {
-  const j = ik(sx, sy, tx, ty, 12.5, 12.5, 2); Pen.line([sx, sy, j[0], j[1], j[2], j[3]], { w: 3.4, seed, p: a.p });
-  if (!(j[2] > -9 && j[2] < 10 && j[3] > -47 && j[3] < -37)) Pen.shape(Pen.oval(j[2], j[3] + .6, 3.2, 2.7, 7, seed + 20, .1), { w: 2, seed: seed + 21, p: a.p });
+function sleeve(a, sx, sy, tx, ty, seed, side, reach) {
+  const l = 12.5 * (reach || 1), j = ik(sx, sy, tx, ty, l, l, side || 2); Pen.line([sx, sy, j[0], j[1], j[2], j[3]], { w: 3.4 * (reach || 1), seed, p: a.p });
+  if (!(j[2] > -9 && j[2] < 10 && j[3] > -47 && j[3] < -37)) { const f = reach > 1 ? 1.3 : 1; Pen.shape(Pen.oval(j[2], j[3] + .6, 3.2 * f, 2.7 * f, 7, seed + 20, .1), { w: 2, seed: seed + 21, p: a.p }); } // a cuff. thrown out at full stretch it's a fist in there
 }
 function drawVi(a) {
   const F = FACES[a.face] || FACES.flat, P = a.P, mv = a.moving, bob = mv ? Math.abs(Math.sin(a.ph)) * 2.6 : Math.sin(RT * 1.7) * .5, sd = a.seed, p = a.p, cr = P.cr;
   begin(a);
   // straight jeans, a bit long at the ankle, and plain sneakers with green laces
-  const L = legs(a, 5.5, -30 + cr, 30 - cr, { w: 2.6, bend: cr * .9, st: P.st });
+  const L = legs(a, 5.5, -30 + cr, 30 - cr, { w: 2.6, bend: cr * .9, st: P.st, ff: P.ff, fb: P.fb });
   for (const l of L) { const s = l.hx > 0 ? 1 : -1; Pen.shape([l.hx - 4.2, -31 + cr, l.hx + 4.2, -31 + cr, l.kx + 4, l.ky, l.fx + 4.4, l.fy - 5.5, l.fx - 4.4, l.fy - 5.5, l.kx - 4, l.ky], { w: 2.5, seed: sd + 40 + s, p, j: .45 }); Pen.line([l.fx - 4, l.fy - 8.5, l.fx + 4, l.fy - 8.2], { w: 1.2, seed: sd + 42 + s, p, al: .55 }); } // the rolled hem
   shoe(a, L[0], 14, 6, { lace: COL.pink }); shoe(a, L[1], 14, 6, { lace: COL.pink });
   const c = Pen.c; c.translate(0, -bob + cr);
-  c.translate(0, -30); c.rotate(P.lean + (mv ? 0 : Math.sin(RT * .9 + 1) * .018)); c.translate(0, 30); // she leans from the hips, and shifts her weight when she stands
+  const wn = windX(), wl = wn * a.f; c.translate(0, -30); c.rotate(P.lean + (mv ? 0 : Math.sin(RT * .9 + 1) * .018) - wl * .06 + Math.sin(RT * 47) * .012 * Math.abs(wn)); c.translate(0, 30); // she leans from the hips, and shifts her weight when she stands. into the wind, holding it, a tremble
   const sway = mv ? Math.sin(a.ph) * 1.2 : 0, sl = a.face === 'sad' ? 2 : 0, wag = Math.sin(RT * 15) * P.wag * 3.5;
   // the hood, bunched up behind her neck
   Pen.shape([-14, -58 + sl, -17, -66 + sl, -10, -71 + sl, -2, -68 + sl, -4, -61 + sl], { w: 2.6, seed: sd + 22, p, j: .4 });
-  sleeve(a, -10, -60 + sl, P.hBx - sway * .6, P.hBy, sd + 3); // back arm
+  sleeve(a, -10, -60 + sl, P.hBx - sway * .6, P.hBy, sd + 3, P.ak > .5 ? -1 : 2); // back arm. on her hip, the elbow sticks out behind
   // the hoodie: boxy, sage green (her colour), a front pocket, a ribbed hem
-  const body = [-13, -64 + sl, 12, -64 + sl, 15, -27, -15.5, -27];
+  const ar = P.arch || 0, fl = Math.abs(wn), body = [-13 - ar * 2, -64 + sl, 12 + ar * 2, -64 + sl, 15 + ar * 6, -47, 15 + ar * 1.5, -27, 5, -27 + Math.sin(RT * 29) * 1.6 * fl, -5, -27 + Math.sin(RT * 33 + 1) * 2.2 * fl, -15.5 + wl * 4 + Math.sin(RT * 37) * 1.2 * fl, -27 - fl * 2.5, -14.5 + ar * 3, -46]; // chest out when she arches. the hem flaps in the wind
   Pen.shape(body, { w: 3.1, seed: sd + 4, p });
   Pen.hatch(body, { gap: 3.2, w: 1.4, col: COL.pink, seed: sd + 5, p, al: .8 });
   Pen.line([-15, -30.5, 14.6, -30.8], { w: 1.4, seed: sd + 25, p, al: .7 }); Pen.line([-8, -38, -6, -46, 7, -46, 9, -38], { w: 1.6, seed: sd + 26, p, j: .3 });
-  { const q = trail(a, 'strings', 3, -54, 0, 0, 150, .2, 4, 12), dx = q.x - 3, dy = q.y + 54; Pen.line([1.5, -63 + sl, 1 + dx, -53 + dy], { w: 1.5, seed: sd + 27, j: .3, p }); Pen.line([5, -63 + sl, 5.8 + dx * 1.2, -54.5 + dy], { w: 1.5, seed: sd + 28, j: .3, p }); } // the drawstrings, chewed. they swing
-  sleeve(a, 10, -60 + sl, P.hFx + sway * .4 + wag, P.hFy - Math.abs(wag) * .3, sd + 7); // front arm
+  { const q = trail(a, 'strings', 3, -54, 0, 0, 150, .2, 4, 22), dx = q.x - 3, dy = q.y + 54; Pen.line([1.5, -63 + sl, 1 + dx, -53 + dy], { w: 1.5, seed: sd + 27, j: .3, p }); Pen.line([5, -63 + sl, 5.8 + dx * 1.2, -54.5 + dy], { w: 1.5, seed: sd + 28, j: .3, p }); } // the drawstrings, chewed. they swing
+  sleeve(a, 10, -60 + sl, P.hFx + sway * .4 + wag, P.hFy - Math.abs(wag) * .3, sd + 7, 2, 1 + (P.arch || 0) * .3); // front arm. thrown out, it stretches all the way
   if (a.flyer) { c.save(); c.translate(P.hFx + 6, P.hFy - 9); c.rotate(.3); flyer(24, 27, { wet: 1, sd: sd + 80, p }); c.restore(); } // the flyer, held away from her a bit, by a corner
   c.translate(3, -64); c.rotate(P.ht); c.translate(-3, 64); // her head turns on her neck
   { c.save(); c.translate(3, -80); a.headM = streetM(); c.restore(); }
   // head
   const hx = 1.5 + (a.lookX * 1), hy = -80 + (a.face === 'sad' ? 2 : 0), tiltH = -.03 + (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05;
   c.save(); c.translate(hx, hy); c.rotate(tiltH);
-  const hw = trail(a, 'hw', -14, 6, 0, 0, 85, .2, 2, 18), wdx = clamp(hw.x + 14, -20, 20), wdy = clamp(hw.y - 6, -12, 6); // the wind in her hair. when it drops, the hair swings back past where it was, and settles
+  const hw = trail(a, 'hw', -14, 6, 0, 0, 85, .2, 2, 24), wdx = clamp(hw.x + 14, -27, 20), wdy = clamp(hw.y - 6, -12, 6); // the wind in her hair. when it drops, the hair swings back past where it was, and settles
   const lag = (mv ? -1.5 + Math.sin(a.ph * 2) * 2 : Math.sin(RT * 1.3) * .6) + wdx, up = (mv ? Math.abs(Math.cos(a.ph)) * 2.2 : 0) - wdy * 1.4, tq = P.tq || 0, fx = -2.2 * tq;
   // her hair is down: it falls behind her neck to her shoulders and flicks out at the ends. brown, never brushed
   const HC = '#b98a5e', hp = Math.min(1, p * 1.6);
@@ -314,7 +314,7 @@ function drawVi(a) {
   Pen.fill(hair, COL.dark, hp); Pen.fill(hair, HC, .34 * hp); Pen.hatch(hair, { gap: 2.6, w: 1.4, col: HC, seed: sd + 14, p, slant: -.6, al: .8 }); Pen.line(hair, { close: true, w: 2.3, seed: sd + 15, p });
   Pen.line([-3.5, -19, -1.5 + sw * 1.5, -24.5 - up * .4, 2.5 + sw * 2, -22], { w: 2.3, seed: sd + 36, p, j: .35 }); // the tuft
   // her eyes sit low and big, a little apart; thin short brows; a small mouth; cheeks that are always a bit pink
-  const rest = a.face === 'flat' || !a.face, ly = F[0] >= 1 ? 1 : a.face === 'dead' ? .78 : rest || F[0] < .3 ? 0 : F[0] * .45, bt = F[1] == null ? null : rest ? -.14 : F[1] * .8; // at rest her eyes are open and her brows sit easy. a little lid is just a line across her eye, and that reads sleepy: so none
+  const rest = a.face === 'flat' || !a.face, ly = F[0] === 'h' ? 'h' : F[0] >= 1 ? 1 : a.face === 'dead' ? .78 : rest || F[0] < .3 ? 0 : F[0] * .45, bt = F[1] == null ? null : rest ? -.14 : F[1] * .8; // at rest her eyes are open and her brows sit easy. a little lid is just a line across her eye, and that reads sleepy: so none
   // turned three-quarters to you (tq): the face slides toward the middle of her head and both eyes come to the same size
   drawEye(a, 2.6 + fx * .9, 4.2, 4.7, ly, bt, { sd: 1, pupil: .62, shine: 1, browW: .8, browT: 1.7, browY: -2.2 }); drawEye(a, 12.6 + fx * 1.1, 4.4, 4.3 + tq * .4, ly, bt == null ? null : -bt, { sd: 5, pupil: .62, shine: 1, browW: .8, browT: 1.7, browY: -2.2 });
   if (rest) drawMouth(a, 8.4 + fx, 12, 3.4, 'smile'); else drawMouth(a, 8.2 + fx, 12.2, 3, F[2]); // her resting face is a small almost-smile

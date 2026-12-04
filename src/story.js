@@ -283,26 +283,32 @@ function* storyBeat() {
   pose(v, 'pocket', { k: 110 }); v.face = 'flat'; j.face = 'smug'; j.gap = 40; yield secs(.5); pose(j, 'stand', { k: 120 }); yield secs(.6);
   // they get where they're going (or you stop): she stops walking
   { const t0 = RT; yield until(() => v.x >= G.stopX - 4 || (!v.moving && RT - t0 > .6) || RT - t0 > 8); }
-  G.lock = true; G.target = null; yield until(() => !v.moving); j.follow = false; j.moving = false; j.vx = 0; j.f = 1; glide(j, v.x - 60, .3, 'io');
-  G.view = { x0: v.x - 100, x1: v.x + 46, top: 180, zin: 1.7 }; v.f = 1; yield secs(.3);
-  // the wind-up: down, feet apart. then up into it: turned to you, chin up, fists on hips
-  fresh(); pose(v, 'plant', { k: 220, z: .55 }); v.face = 'flat'; v.gaze = null; yield secs(.32);
-  pose(v, 'hero', { k: 260, z: .36 }); kick(v, .14); v.face = 'hero'; j.gaze = { who: v }; j.face = 'flat'; Snd.sfx('stamp');
-  narr(T.my, { big: 1.35, dur: .3 }); yield secs(.75);
-  narr(T.story, { big: 1.35, dur: .45 }); yield secs(.22);
+  G.lock = true; G.target = null; yield until(() => !v.moving); j.follow = false; j.moving = false; j.vx = 0; j.f = 1;
+  for (const q of G.said) if (q.a === j) q.dur = Math.min(q.dur, RT - q.t0); // jess's line clears before the big moment
+  // one decisive step away from her. she stops
+  G.view = { x0: v.x - 90, x1: v.x + 66, top: 180, zin: 1.7 }; v.f = 1; v.gaze = null; yield secs(.2);
+  v.moving = true; v.vx = 60; glide(v, v.x + 18, .4, 'io'); yield secs(.4); v.moving = false; v.vx = 0; kick(v, -.08); Snd.sfx('step'); j.gaze = { who: v }; yield secs(.25);
+  // the wind-up: down, head down, arms in. and hold it
+  fresh(); pose(v, 'crouch', { k: 150, z: .65 }); v.face = 'shut'; yield secs(.3);
+  j.face = 'skept'; nudge(j, { lean: -.08, ht: .12 }, { k: 90 }); yield secs(.6); // ...what are you doing
+  // SNAP: up into it. turned to you, a fist at the sky, eyes shut, so sure
+  pose(v, 'hero', { k: 480, z: .3 }); kick(v, .28); jump(v, 70); v.face = 'heroShut'; Snd.sfx('swish'); yield secs(.22); Snd.sfx('stamp');
+  narr(T.my, { big: 1.7, rot: -.09, dur: .3 }); yield secs(.7);
+  narr(T.story, { big: 1.7, rot: -.09, dur: .45 }); yield secs(.22);
   // right on the word: a car
   { const cw = G.cam + G.viewW, z = -40, s = dS(z); G.car = { t0: RT, z, dur: .8, x0: camC() + (cw + 150 - camC()) / s, x1: camC() + (G.cam - 260 - camC()) / s }; } Snd.sfx('whoosh');
   yield secs(.34); fresh(true);
-  // its wind, a beat later
-  yield secs(.08); tween(G.wind, 'x', -1, .22, 'out'); tween(G, 'push', .14, 1, 'io'); tween(G, 'starB', .9, .5); spawnLeaves(v.x, 12); Snd.sfx('rustle');
+  // its wind, a beat later. she holds the pose against it. this second is the poster
+  yield secs(.08); tween(G.wind, 'x', -1, .22, 'out'); tween(G, 'push', .3, .9, 'io'); tween(G, 'starB', 1.6, .4); tween(G.view, 'x0', v.x - 62, .9, 'io'); tween(G.view, 'x1', v.x + 72, .9, 'io'); spawnLeaves(v.x, 13); Snd.sfx('rustle');
   j.face = 'wide'; pose(j, 'wow', { k: 150, z: .4 }); kick(j, .1);
-  yield secs(.5); G.car = null; j.face = 'grin'; nudge(j, { ht: -.16 }, { k: 80 }); // okay. that's cool
+  yield secs(.9); G.car = null; j.face = 'grin'; nudge(j, { ht: -.16 }, { k: 80 }); // okay. that's cool
   // and on the tail of it, a sheet of paper
   { const h = headAt(v); G.fly = { t0: RT, dur: .62, x0: G.cam + G.viewW + 30, y0: h.y - 60 }; } yield secs(.62);
   // splat
-  G.fly = null; v.paper = { peel: 0, off: 0 }; Snd.sfx('splat'); { const h = headAt(v); noise(FX.splat, h.x + 26, h.y - 30, { sz: 1.2 }); } kick(v, -.1); nudge(v, { ht: -.3 }, { k: 320, z: .3 });
+  G.fly = null; v.paper = { peel: 0, off: 0 }; Snd.sfx('splat'); { const h = headAt(v); noise(FX.splat, h.x + 26, h.y - 30, { sz: 1.2 }); } kick(v, -.1); nudge(v, { ht: -.44 }, { k: 320, z: .3 });
   tween(G.wind, 'x', 0, .1, 'out'); tween(G, 'starB', 0, .4); Music.duck = .1; j.face = 'wide';
-  yield secs(.18); nudge(v, { ht: -.2 }, { k: 160, z: .5 });
+  yield secs(.18); nudge(v, { ht: -.3 }, { k: 160, z: .5 }); v.face = 'shut'; // frozen in it
+  tween(G, 'push', .12, 1.6, 'io'); tween(G.view, 'x0', v.x - 96, 1.6, 'io'); tween(G.view, 'x1', v.x + 60, 1.6, 'io'); // and the camera eases back, slowly, so you can see jess
   // nothing. nobody says anything. a last leaf comes down
   { const l = G.leaves.find(l => l.mode === 'fall' || l.mode === 'swirl'); if (l) { const h = headAt(v); Object.assign(l, { mode: 'head', x: h.x + 10, y: h.y - 120, z: 0, vx0: 0 }); } }
   yield secs(.55); j.face = 'hold'; pose(j, 'lip', { k: 120, z: .5 });
