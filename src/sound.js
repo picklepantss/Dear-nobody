@@ -56,6 +56,8 @@ const Snd = {
       case 'swish': this.noise(.35, .07, 1800, .9); break;
       case 'chirp': this.tone(2400, .08, 'sine', .03, 3300); this.tone(2900, .07, 'sine', .025, 2300, t + .1); break;
       case 'clank': this.noise(.07, .06, 3000 + Math.random() * 2000, 4); this.tone(1200 + Math.random() * 700, .05, 'square', .014); break; // the can
+      case 'erase': for (let i = 0; i < 6; i++) this.noise(.08, .05, 700 + Math.random() * 500, 1.1, t + i * .085); break; // a rubber eraser, quick and cross
+      case 'rub': this.noise(.07, .02, 1500 + Math.random() * 700, 1.3); break; // pencil lead on its side
       case 'roll': this.noise(1.6, .05, 420, 1.2); break;
     }
   }
