@@ -7,7 +7,7 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
 | file | what lives there | open it to change... |
 |---|---|---|
 | `data/voice-durations.js` | `VO_DUR`: how long every recorded clip is | add a line when you add a clip |
-| `src/chalk.js` | colours (`COL`), the paper, the pen (`Pen.line`, `shape`, `hatch`, `fill`, `glow`), handwriting (`Hand`) | how chalk, pencil and paper look |
+| `src/chalk.js` | colours (`COL`), the paper, the pen (`Pen.line`, `shape`, `hatch`, `fill`, `tone`, `glow`), handwriting (`Hand`) | how chalk, pencil and paper look |
 | `src/sound.js` | small synth sounds (`Snd.sfx`), the guitar loop, voice clips | sounds, music, voice |
 | `src/cast.js` | the three people: poses (`RIG`, `POSES`), how they move, faces (`FACES`), how each is drawn | a pose, a face, a character's look |
 | `src/world.js` | where things are (`X`, `Z`, `HOUSE`), the dusk sky and clouds, the pavement, yards, houses with porches, Jess's house and windows, the garage and the bike, the mailbox | the street, or a prop |
@@ -18,7 +18,7 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
 ## How the pieces work
 
 - **Units.** The street is drawn in units: Cleo is about 100 tall, feet at y 0, up is negative. `K` turns units into screen pixels; `KB` is the base, the camera's `G.zoom` multiplies it.
-- **Depth.** Everything also has a depth `z` (`DEPTH`, `proj`, `dS` in `cast.js`): 0 is the pavement Cleo walks on, about 230 is the house walls (`Z.house`), a little below 0 is the kerb and the lamps (`Z.kerb`, `Z.lamp`). A thing at depth z is drawn on its own flat plane, scaled by `dS(z)` (230 is about .57) and lifted toward the horizon `DEPTH.HZ`, so further back is smaller, higher, thinner-lined and a little fainter (`Pen.fade`). The middle of the screen (`camC`) is where everything converges, so back planes slide by slower than the pavement: parallax, for free.
+- **Depth.** Everything also has a depth `z` (`DEPTH`, `proj`, `dS` in `cast.js`): 0 is the pavement Cleo walks on, about 230 is the house walls (`Z.house`), a little below 0 is the kerb and the lamps (`Z.kerb`, `Z.lamp`). A thing at depth z is drawn on its own flat plane, scaled by `dS(z)` (230 is about .57) and lifted toward the horizon `DEPTH.HZ`, so further back is smaller, higher, thinner-lined and a little fainter (`Pen.fade`: lines, glows and tones fade with depth, `Pen.fill` doesn't, so a far wall is still solid). The middle of the screen (`camC`) is where everything converges, so back planes slide by slower than the pavement: parallax, for free.
   - `proj(x, y, z)` puts a point from any plane onto the pavement's plane (where the screen maps 1:1); `P3`, `L3`, `F3` (world.js) draw lines and fills through it, for things that run back into the page: side walls, porches, paths, driveways, grass.
   - `item(x0, x1, draw, dur, name, z, flat)`: a street thing on plane `z`. `flat` ones lie on the ground across depths (lawns, paths) and are drawn first, on the pavement's plane, with `proj`.
   - `render` (main.js) draws back to front: sky, far hills, flat things, then items and people sorted by `z`. `planeT(z)` sets the plane; `Pen.base` follows it, so hair and laces trail on their owner's plane. `Pen.world` is always the pavement's plane.
@@ -32,8 +32,9 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
 - **Triggers.** `mkTriggers` says where each beat starts. A trigger's `stop` is where Cleo stops by herself until the beat lets go (`G.stopX = null`).
 - **Every wait ends.** A line without a recorded clip is written out at reading speed. A clip that never reports its end is stopped by a timer (`voPlay`). Nothing waits on sound.
 - **Voice.** Cleo's lines are keyed by `voKey(words)`, everyone else's by `voKey('who:words')`. None of the evening's lines are recorded yet.
-- **Camera.** `G.view` is `null` (follow Cleo), `VIEW.garage`, `VIEW.house` or `VIEW.bye`: a part of the pavement's plane (and how much above it) to fit on screen. On a phone the house view makes sure the bedroom window is in shot.
-- **Sky.** `drawSky`: a dusk band rubbed in low behind the roofs (wide, faint chalk strokes, grey-violet, a thin ember line at the bottom), three slow flat-bottomed clouds, stars only high up. `drawFar`: hills and far roofs; the ground runs forward from them to the pavement.
+- **Camera.** `G.view` is `null` (follow Cleo), `VIEW.garage`, `VIEW.house`, `VIEW.bye` or `VIEW.byeDad`: a part of the pavement's plane (and how much above it) to fit on screen. Views only zoom out to fit, unless they set `zin` (how far they may lean in): the bye cuts across to the dad for his line with `byeDad`. On a phone the house view makes sure the bedroom window is in shot.
+- **Tone.** `Pen.tone(pts, col, al, kind)` rubs chalk into a shape: a cached tile of short scumbled strokes (`scumbleTile`; `kind: 'hatch'` for roofs), pinned to the plane so it doesn't swim. It's one pattern fill, so it's cheap. Walls are a dark `fill` plus a tone in the house's own colour (`house(..., { tone, beds, doorCol })`); `lawn` is a green tone in bands, denser toward the pavement, with a chalk front edge; `bed` is a bush with a few flowers. Lit windows are `LIT` and throw a pool on the ground below them, as do porch lights.
+- **Sky.** `drawSky`: the whole sky is twilight, grey-violet high to peach and ember low behind the roofs (`SKY` stops, `skyCol`). It's rubbed once into an offscreen canvas (`skyCanvas`) and stretched over the screen each frame, then a low sun glow, three slow flat-bottomed clouds lit warm underneath, and a few stars only at the very top. `drawFar`: hills and far roofs; the ground runs forward from them to the pavement.
 - **Layout.** On a tall phone the pavement is low on the screen (`GY`), the yards and houses above it, and Cleo's writing sits on the dark road under the kerb. On a wide screen it sits top left.
 
 ## The evening, in order
