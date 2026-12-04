@@ -113,11 +113,12 @@ function drawCurtains(kind, p) { // the wish: curtains. lavender, slightly crook
 function drawBirds(p) {
   const S = G.S;
   for (let i = 0; i < 3; i++) {
-    const x = X.birds + i * 27, y = wireY(x), bob = S.shades > i * .33 + .33 ? Math.abs(Math.sin(RT * 4 + i)) * 2.2 : 0, turn = G.vi.x > x ? 1 : -1;
+    const B = S.bird && S.bird.i === i ? S.bird : null, x = B ? B.x : X.birds + i * 27, y = B ? B.y : wireY(x), bob = S.shades > i * .33 + .33 ? Math.abs(Math.sin(RT * 4 + i)) * 2.2 : 0, turn = G.vi.x > x ? 1 : -1;
     const c = Pen.c; c.save(); c.translate(x, y - bob); c.scale(turn, 1);
     Pen.shape(Pen.oval(0, -8, 8.5, 8, 10, 200 + i, .08), { w: 2.2, seed: 210 + i, p });
     Pen.line([7, -9, 12.5, -7.5, 7, -6], { w: 1.8, seed: 220 + i, j: .2, p }); Pen.line([-7, -5, -14, -2], { w: 2, seed: 230 + i, j: .3, p });
-    const sh = clamp(S.shades * 3 - i, 0, 1);
+    if (B) { const fl = Math.sin(RT * 22) * 7; Pen.line([-3, -11, -8, -18 - fl, -12, -14 - fl * .6], { w: 1.8, seed: 260 + i, j: .2 }); Pen.line([2, -11, -2, -19 - fl, -5, -15 - fl * .6], { w: 1.6, seed: 263 + i, j: .2, al: .8 }); } // flapping: you're the bird
+    const sh = clamp((S.shades || (S.shadesOffer ? Math.min(.92, G.ghosts.shades.ink || 0) : 0)) * 3 - i, 0, 1); // inked in bird by bird as you rub
     if (sh <= 0) Pen.dot(3.2, -10, 1.5, COL.chalk, p);
     if (S.shadesOffer || sh > 0) drawShades(sh > 0 ? 'chalk' : 'pencil', sh > 0 ? sh : 1, i);
     c.restore();
@@ -161,6 +162,7 @@ function drawCloud(kind, p, x, y, raining) {
   if (!pen) Pen.fill(pts, '#1a1a1e', Math.min(1, p * 1.5));
   Pen.line(pts, { kind, close: true, w: pen ? 1.3 : 3, seed: 500, j: pen ? .5 : .8, p });
   if (!pen) Pen.hatch(pts, { gap: 5, w: 1.3, seed: 510, al: .45, p });
+  const ink = pen && G.ghosts.cloud.ink; if (ink) { Pen.fill(pts, '#1a1a1e', ink * .85); Pen.hatch(pts, { gap: 4, w: 1.6, seed: 511, al: .7, p: ink }); } // your shading, so far
   if (raining) for (let i = 0; i < 9; i++) { const k = (RT * 1.7 + i * .29) % 1, rx = x - 32 + i * 8 + (i % 2) * 3, ry = y + 12 + k * 70; Pen.line([rx, ry, rx - 2.5, ry + 9], { w: 1.8, col: COL.blue, seed: 520 + i, j: .2, al: (1 - k) * .95 }); }
 }
 
@@ -173,4 +175,12 @@ function drawBus(x) {
   Pen.line([x + 4, y - 44, x + w - 4, y - 46], { w: 2.4, col: COL.gold, seed: 620, j: .5 });
   Pen.line([x + w - 30, y - h + 18, x + w - 30, y - 14], { w: 1.8, seed: 621 });
   for (const wx of [x + 48, x + w - 52]) { const wh = Pen.oval(wx, y - 8, 15, 15, 12, 630 + (wx | 0) % 7, .05); Pen.shape(wh, { w: 3, seed: 631, fill: '#0c0c0e' }); Pen.line(Pen.arc(wx, y - 8, 5, 5, RT * 9, RT * 9 + 4.5, 6), { w: 1.6, seed: 640, j: .2 }); }
+}
+
+// the can. a soda can, dented. chalk, because it's real and you can be it
+function drawCan(c) {
+  const k = Pen.c; k.save(); k.translate(c.x, -6 - c.h); k.rotate(c.rot);
+  Pen.shape([-4.5, -7, 4.5, -7, 4.8, 7, -4.8, 7], { w: 2, seed: 760, j: .3 }); Pen.line(Pen.arc(0, -7, 4.5, 1.6, 0, TAU, 8), { w: 1.4, seed: 761, j: .2 });
+  Pen.line([-4.5, -1.5, 1, -2.4, 4.5, -1], { w: 1.2, seed: 762, j: .3, al: .7 }); Pen.line([-3, 3, -1, 2], { w: 1.1, seed: 763, j: .3, al: .6 }); // a stripe, a dent
+  k.restore();
 }

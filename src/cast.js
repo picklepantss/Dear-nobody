@@ -48,7 +48,7 @@ function drawMouth(a, x, y, w, kind) {
   else Pen.line([x - w * .7, y, x + w * .7, y - .5], { w: 2.2, seed: sd, j: .25, p: a.p });
 }
 const FACES = { // lid, brow tilt, mouth
-  flat: [.42, .05, 'flat'], annoyed: [.5, .38, 'flat'], wide: [0, -.25, 'o'], smile: [.2, -.12, 'smile'], sad: [.35, -.4, 'frown'], smug: [.45, .3, 'smirk'], grin: [.15, -.1, 'grin'], soft: [.3, -.2, 'smile'], worry: [.1, -.42, 'wavy'], shut: [1, 0, 'flat']
+  flat: [.42, .05, 'flat'], annoyed: [.5, .38, 'flat'], wide: [0, -.25, 'o'], smile: [.2, -.12, 'smile'], sad: [.35, -.4, 'frown'], smug: [.45, .3, 'smirk'], grin: [.15, -.1, 'grin'], soft: [.3, -.2, 'smile'], worry: [.1, -.42, 'wavy'], shut: [1, 0, 'flat'], tight: [.05, -.38, 'flat']
 };
 
 // ----- legs and shoes, shared -----
@@ -113,41 +113,59 @@ function drawVi(a) {
   c.restore();
 }
 
-// ---------- JESS: drawn with care. a cloud of curls, a cardigan, a phone she isn't looking at ----------
+// ---------- JESS: drawn with care. a backwards cap, a big jacket, hands in her pockets. leans back like the whole street is her living room ----------
 function drawJess(a) {
   const F = FACES[a.face] || FACES.soft, mv = a.moving, bob = mv ? Math.abs(Math.sin(a.ph)) * 1.5 : Math.sin(RT * 1.5 + 2) * .5, sd = a.seed, p = a.p;
+  const ph = a.pose === 'phone', sad = a.face === 'sad' || a.face === 'worry';
   begin(a);
-  const L = legs(a, 4.5, -36, 36, { stride: 10, w: 3 });
-  shoe(a, L[0], 12, 5, {}); shoe(a, L[1], 12, 5, {});
-  const c = Pen.c; c.translate(0, -bob); const sway = mv ? Math.sin(a.ph) * 2 : 0;
-  Pen.line([-9, -64, -13 - sway, -52, -11 - sway, -42], { w: 3, seed: sd + 3, p });
-  const skirt = [-11, -46, 11, -46, 15, -32, -15, -32];
-  Pen.shape(skirt, { w: 2.8, seed: sd + 4, p });
-  const body = [-10, -68, 10, -68, 12, -44, -12, -44];
+  // baggy jeans: each leg a wide tube that flares at the cuff, over a loose stance
+  const L = legs(a, mv ? 5 : 7, -38, 38, { stride: 11, w: 3 });
+  for (const l of L) {
+    const s = l.hx > 0 ? 1 : -1, top = [l.hx - 5, -40, l.hx + 5, -40], kn = [l.kx + 5.5, l.ky, l.fx + 7, l.fy - 6, l.fx - 6, l.fy - 6, l.kx - 5.5, l.ky];
+    Pen.shape([top[0], top[1], top[2], top[3]].concat(kn), { w: 2.6, seed: sd + 40 + s, p, j: .5 });
+    Pen.line([l.kx - 3 * s, l.ky - 4, l.kx + 2 * s, l.ky + 3], { w: 1.2, seed: sd + 42 + s, p, al: .55 }); // a crease
+  }
+  shoe(a, L[0], 14, 6, { toe: true }); shoe(a, L[1], 14, 6, { toe: true });
+  const c = Pen.c; c.translate(0, -bob - 38);
+  // she leans back from the hips, easy. when she's sad she stops leaning
+  const lean = mv ? -.03 : (sad ? .03 : -.11 + Math.sin(RT * 1.1) * .015); c.rotate(lean); c.translate(mv || sad ? 0 : 2, 38);
+  const sway = mv ? Math.sin(a.ph) * 2.5 : 0;
+  // a big jacket, open over a tee. dropped shoulders, sleeves too long
+  const body = [-14, -72, 14, -72, 16, -36, -16, -36];
   Pen.shape(body, { w: 2.8, seed: sd + 5, p });
-  Pen.hatch([-10, -68, -3, -68, -4, -44, -12, -44], { gap: 2.6, w: 1.5, col: COL.blue, seed: sd + 6, p }); Pen.hatch([4, -68, 10, -68, 12, -44, 5, -44], { gap: 2.6, w: 1.5, col: COL.blue, seed: sd + 7, p });
-  // front arm, and the phone
-  const ph = a.pose === 'phone';
-  if (ph) { Pen.line([9, -64, 15, -55, 13, -60], { w: 3, seed: sd + 8, p }); }
-  else Pen.line([9, -64, 14 + sway, -52, 12 + sway, -42], { w: 3, seed: sd + 8, p });
-  const px = ph ? 13 : 12 + sway, py = ph ? -64 : -41, bz = a.buzz && RT < a.buzz ? Math.sin(RT * 70) * .8 : 0;
-  Pen.shape([px - 2.5 + bz, py - 5, px + 2.5 + bz, py - 5, px + 2.5 + bz, py + 3, px - 2.5 + bz, py + 3], { w: 1.6, seed: sd + 9, j: .2, p, still: true });
-  if (bz) { Pen.line([px + 6, py - 6, px + 9, py - 3, px + 6, py, px + 9, py + 3], { w: 1.5, col: COL.blue, seed: sd + 50 + Pen.boil, j: .3 }); Pen.line([px - 6, py - 6, px - 9, py - 3, px - 6, py, px - 9, py + 3], { w: 1.5, col: COL.blue, seed: sd + 51 + Pen.boil, j: .3 }); }
-  // head and curls
-  const hy = -84 + (a.face === 'sad' ? 2 : 0);
-  c.save(); c.translate(1 + a.lookX, hy); c.rotate((a.face === 'sad' ? .12 : 0) + a.lookY * .05);
-  // the curls: one lumpy cloud, then loops scribbled inside it
-  const cloud = []; for (let i = 0; i < 30; i++) { const g = Math.PI * (.6 + i / 30 * 1.82), lump = 1 + .16 * Math.abs(Math.sin(i * 1.05 + sd)), rr = 23.5 * lump; cloud.push(Math.cos(g) * rr * 1.04 - 2.5, Math.sin(g) * rr * .98 - 2 + Math.sin(RT * 2 + i) * (mv ? .5 : .15)); }
-  cloud.push(9, 15, -9, 17);
-  Pen.shape(cloud, { w: 2.9, seed: sd + 60, p, j: .9 });
-  for (let i = 0; i < 9; i++) { const g = Math.PI * (.7 + i * .2), cx = Math.cos(g) * 19 - 2.5, cy = Math.sin(g) * 18.5 - 2; Pen.line(Pen.arc(cx, cy, 3.6, 3.4, i * 1.3, i * 1.3 + 4.6, 7), { w: 1.6, seed: sd + 70 + i, p, j: .4, al: .85 }); }
+  Pen.hatch([-14, -72, -3, -72, -4, -36, -16, -36], { gap: 3.4, w: 1.5, col: COL.blue, seed: sd + 6, p, al: .8 }); Pen.hatch([4, -72, 14, -72, 16, -36, 5, -36], { gap: 3.4, w: 1.5, col: COL.blue, seed: sd + 7, p, al: .8 });
+  Pen.line([-5, -71, 0, -64, 5, -71], { w: 1.6, seed: sd + 11, p, j: .3, al: .8 }); // the tee's collar
+  // back arm: hand in her pocket
+  Pen.line(mv ? [-12, -68, -17 - sway, -56, -15 - sway, -45] : [-14, -70, -23, -57, -16, -44], { w: 3.2, seed: sd + 3, p });
+  // front arm: in the other pocket, or holding the phone she isn't looking at
+  if (ph) Pen.line([12, -68, 18, -58, 15, -63], { w: 3.2, seed: sd + 8, p });
+  else Pen.line(mv ? [12, -68, 16 + sway, -56, 14 + sway, -45] : [14, -70, 23, -57, 16, -44], { w: 3.2, seed: sd + 8, p });
+  if (ph) {
+    const px = 15, py = -66, bz = a.buzz && RT < a.buzz ? Math.sin(RT * 70) * .8 : 0;
+    Pen.shape([px - 2.5 + bz, py - 5, px + 2.5 + bz, py - 5, px + 2.5 + bz, py + 3, px - 2.5 + bz, py + 3], { w: 1.6, seed: sd + 9, j: .2, p, still: true });
+  }
+  if (a.buzz && RT < a.buzz) { const px = ph ? 15 : 13, py = ph ? -66 : -44, bz = Math.sin(RT * 70) * .8; Pen.line([px + 6 + bz, py - 6, px + 9, py - 3, px + 6, py, px + 9, py + 3], { w: 1.5, col: COL.blue, seed: sd + 50 + Pen.boil, j: .3 }); Pen.line([px - 6, py - 6, px - 9, py - 3, px - 6, py, px - 9, py + 3], { w: 1.5, col: COL.blue, seed: sd + 51 + Pen.boil, j: .3 }); }
+  // head: tipped a little, chin up, like she's about to say hi to someone across the street
+  const hy = -88 + (a.face === 'sad' ? 2 : 0);
+  c.save(); c.translate(2 + a.lookX, hy); c.rotate((a.face === 'sad' ? .12 : sad ? 0 : -.06) + a.lookY * .05);
+  // hair: loose to her shoulders, flicking out at the ends
+  const hs = mv ? Math.sin(a.ph) * 1.2 : Math.sin(RT * 1.3) * .3;
+  const hair = [-15, -10, -19, 0, -19 + hs, 12, -23 + hs, 19, -16 + hs, 18, -9, 15, 6, 16, 14, 17, 20 + hs, 20, 17, 10, 17, -4, 12, -12];
+  Pen.shape(hair, { w: 2.6, seed: sd + 60, p, j: .6 });
+  for (let i = 0; i < 2; i++) Pen.line([-14 + i * 3, 2, -17 + i * 3 + hs, 15], { w: 1.3, seed: sd + 61 + i, p, j: .5, al: .6 });
   Pen.shape(Pen.oval(0, 0, 16, 15.5, 14, sd + 9, .04), { w: 2.8, seed: sd + 10, p });
+  // the cap, on backwards: a dome, the peak sticking out the back, and the strap gap at the front with hair poking through
+  const dome = [-15, -6, -15, -15, -9, -21.5, 1, -23.5, 10, -21, 16, -14, 17, -6, 13, -5.5, 12, -9, 7, -10, 6, -5.6, -3, -5, -10, -5.4];
+  Pen.shape(dome, { w: 2.8, seed: sd + 65, p, j: .5 });
+  Pen.hatch(dome, { gap: 2.6, w: 1.4, col: COL.blue, seed: sd + 67, p, al: .85 });
+  Pen.line([1, -23, 0, -26], { w: 2.6, seed: sd + 69, p, j: .2 }); // the button on top
+  const peak = [-13, -8.5, -27, -9.5, -32, -7, -29, -4.5, -13, -3.5];
+  Pen.shape(peak, { w: 2.8, seed: sd + 68, p, j: .5 });
+  Pen.line([7.5, -9, 9, -7, 10.5, -9.5, 12, -7], { w: 1.6, seed: sd + 66, p, j: .4 }); // hair through the gap
   drawEye(a, 2.5, 1, 3.9, F[0], F[1], { sd: 1 }); drawEye(a, 11.5, 1.2, 3.6, F[0], F[1] == null ? null : -F[1], { sd: 5 });
   drawMouth(a, 7.5, 9.5, 3.8, F[2]);
-  // a blue clip in the curls
-  Pen.line([-9, -14, -3, -15], { w: 2.4, col: COL.blue, seed: sd + 12, j: .2, p });
   c.restore();
-  wetDrips(a, -12, 12, -30);
+  wetDrips(a, -14, 14, -32);
   c.restore();
 }
 
@@ -199,8 +217,9 @@ function drawBrad(a) {
   c.save(); c.scale(a.f, 1); Pen.line([-3, -70, -3, -50], { w: 2.6, seed: sd + 7, j: .3, p }); Pen.line([-3, -70, 3, -68, 4, -62, -2, -60, 5, -58, 5, -52, -3, -50], { w: 2.4, seed: sd + 8, j: .3, p }); c.restore(); // the B always reads the right way round
   if (a.pose === 'comb') { const k = Math.sin(RT * 6) * 3; Pen.line([21, -78, 30, -92, 16 + k, -122], { w: 4.2, seed: sd + 9, p }); Pen.line([13 + k, -124, 21 + k, -122], { w: 2, col: COL.gold, seed: sd + 16, j: .2, p }); }
   else if (a.pose === 'point') Pen.line([21, -78, 32, -74, 44, -78], { w: 4.2, seed: sd + 9, p });
+  else if (a.pose === 'swat') { const k = Math.sin(RT * 11) * 8; Pen.line([21, -78, 33, -98, 20 + k, -120], { w: 4.2, seed: sd + 9, p }); }
   else Pen.line([21, -78, 27, -58, 24, -40], { w: 4.2, seed: sd + 9, p });
-  c.save(); c.translate(2 + a.lookX, -102); c.rotate(a.lookY * .04 + (droop ? .08 : 0));
+  c.save(); c.translate(2 + a.lookX, -102); c.rotate(a.lookY * .04 + (droop ? .08 : 0) + (a.nod ? Math.sin(RT * 4.2) * .06 : 0));
   const head = [-15, 16, -17, 0, -15, -13, -6, -19, 8, -19, 16, -12, 18, 2, 15, 16, 2, 20];
   Pen.shape(head, { w: 3.3, seed: sd + 10, p });
   // the hair. his whole personality

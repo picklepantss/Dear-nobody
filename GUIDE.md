@@ -29,3 +29,13 @@ One canvas, plain JavaScript, no build step, no libraries. The scripts are class
 2. Add its lines to `T` / `TC` / `PENCIL` (`story.js`).
 3. If it has a wish: add it to `mkGhosts` (where it is, how it is drawn, what the end page says) and its answer to `GRANT`.
 4. Write the beat as a generator and add it to `mkTriggers`.
+
+## The bus stop, done by hand (Dec 2026)
+
+- **Opening** (`opening` in `story.js`): after "dear nobody." the game waits for one touch (`G.helloAsk` / `G.hello`), then Vi explains pencil wishes (`HELLO`).
+- **One verb: rubbing.** Every pencil wish is inked in by rubbing over it (`rubWish` in `story.js`, pointer mode `ink` in `main.js`). Each wish has `need`, how much rubbing it takes. The ink shows as you go: the chalk drawing is drawn over the pencil up to `g.ink`. A plain tap marks it a little and shows the hint "rub it in." once. Space still grants instantly.
+- **What she rubbed out** (`ERASED`, `rubErased`, `drawErased`). At the bus stop she writes `ERASED.bus`, erases it (`eraseT`), then writes the Brad wish. The dent stays. Rubbing over it (pointer mode `erase`) lays down slanted lead strokes on a small canvas (`G.erased.cv`), with the letters cut out so they show dark. Enough rubbing sets `G.S.read` and runs `foundIt` in the side lane (`side`, for reactions that must not wait behind a beat). It pays back twice: "(don't tell jess.)" after "is this you?", and a line on the end page.
+- **Brad has two answers** (`BRADWAYS`): the cloud (rub it) or the can (a toy: roll it under his foot). `settleBrad` closes the other once one is chosen. The fly, the headphones and the dragged word were cut in Dec 2026 to keep one verb; they're in git history. The headphones (being kind) may come back at lunch.
+- **Toys** (`stepToys`): the can starts at Jess's corner, Vi kicks it along, you can roll it (only a roll by you counts against Brad). Birds on the wire can be dragged and flown once they have their sunglasses.
+- **Replay**: on the end page, "(or just the bus stop.)" calls `toBusStop()`.
+- New lines are handwriting only; they have no voice clips yet.

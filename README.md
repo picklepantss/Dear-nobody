@@ -2,7 +2,9 @@
 
 One Tuesday morning in a diary. Vi (Violet), dry and a little emo, writes to "nobody". You are Nobody.
 
-**How it plays.** Touch the street and Vi walks there. As she walks she notices things and says them out loud. Now and then a wish shows up in pencil: a sun, curtains, a bridge, a rain cloud that isn't really there yet, twinkling. Touch it and it becomes real, the street answers, and Vi takes the credit. You never have to; walk on and she shrugs. Drag a finger across the sky and you leave glitter.
+**How it plays.** Touch the street and Vi walks there. As she walks she notices things and says them out loud. Now and then a wish shows up in pencil: a sun, curtains, a bridge, a rain cloud that isn't really there yet, twinkling. Rub over it with your finger and your ink goes over her pencil until it's real. The street answers, and Vi takes the credit. You never have to; walk on and she shrugs.
+
+Rubbing is the only verb. It also brings back what she wrote and rubbed out: at the bus stop, before her wish about Brad, she writes one about Jess and erases it. Rub over the dent it left and the words come back, like a pencil rubbing. She notices.
 
 **How it looks.** Three materials and nothing else:
 
@@ -22,7 +24,7 @@ Voice clips load with `fetch`, so serve the folder:
 python3 -m http.server
 ```
 
-Then open http://localhost:8000. Arrow keys walk, space grants the newest wish. Add `?speed=3` to play fast for testing.
+Then open http://localhost:8000. Arrow keys walk, space grants the newest wish (no rubbing needed). Add `?speed=3` to play fast for testing.
 
 ## Where things are
 
