@@ -139,7 +139,7 @@ function update(dt) {
 // the camera. one steady scale for the whole evening (DZ): it only pans, gently, with her, a little ahead of where she's walking.
 // the scale changes only where you'd miss something otherwise (jess's window, on a phone) or where the move is the joke (her big moment).
 // every scale change goes through the same slow ease (ZOOM_T), and none starts while your finger is walking her
-const DZ = () => LAY.tall ? 1.3 : 1.45, ZOOM_T = 2.4;
+const DZ = () => 1, ZOOM_T = 2.4;
 // G.view: null (follow her), { at } (hold this x, default scale), or { x0, x1, top, zin } (fit that much of the street, never closer than zin, default DZ)
 function camZ() { const V = G.view; if (!V || V.at != null) return DZ(); const avail = LAY.tall ? (GY - SAFE.t - 20) / KB : (GY - 24) / KB; const z = Math.min(V.zin || DZ(), (W / KB) / (V.x1 - V.x0), avail / V.top); return V.zin ? Math.max(DZ(), z) : z; } // a view that leans in never ends up pulling back
 function camX(z) {
