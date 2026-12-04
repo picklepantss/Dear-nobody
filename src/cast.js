@@ -260,9 +260,9 @@ function drawVi(a) {
   Pen.fill(hair, COL.dark, hp); Pen.fill(hair, HC, .34 * hp); Pen.hatch(hair, { gap: 2.6, w: 1.4, col: HC, seed: sd + 14, p, slant: -.6, al: .8 }); Pen.line(hair, { close: true, w: 2.3, seed: sd + 15, p });
   Pen.line([-3.5, -19, -1.5 + sw * 1.5, -24.5 - up * .4, 2.5 + sw * 2, -22], { w: 2.3, seed: sd + 36, p, j: .35 }); // the tuft
   // her eyes sit low and big, a little apart; thin short brows; a small mouth; cheeks that are always a bit pink
-  const ly = F[0] >= 1 ? 1 : F[0] * .5, bt = F[1] == null ? null : F[1] * .8;
+  const rest = a.face === 'flat' || !a.face, ly = F[0] >= 1 ? 1 : rest ? .06 : F[0] * .45, bt = F[1] == null ? null : rest ? -.14 : F[1] * .8; // at rest her eyes are open and her brows sit easy
   drawEye(a, 2.6, 4.2, 4.7, ly, bt, { sd: 1, pupil: .7, shine: 1, browW: .8, browT: 1.7, browY: -1.3 }); drawEye(a, 12.6, 4.4, 4.3, ly, bt == null ? null : -bt, { sd: 5, pupil: .7, shine: 1, browW: .8, browT: 1.7, browY: -1.3 });
-  if (a.face === 'flat' || !a.face) drawMouth(a, 8.4, 12.4, 2.3, 'smile'); else drawMouth(a, 8.2, 12.2, 3, F[2]); // her resting face is a small almost-smile
+  if (rest) drawMouth(a, 8.4, 12, 3.4, 'smile'); else drawMouth(a, 8.2, 12.2, 3, F[2]); // her resting face is a small almost-smile
   { const ba = a.blush ? .95 : .5, bc = '#e79a94'; for (let i = 0; i < 3; i++) { Pen.line([-3.6 + i * 1.9, 10.6, -2.4 + i * 1.9, 8.6], { w: 1.2, col: bc, seed: sd + 60 + i, j: .2, al: ba, p }); if (i < 2) Pen.line([15 + i * 1.7, 10.4, 16 + i * 1.7, 8.6], { w: 1.2, col: bc, seed: sd + 64 + i, j: .2, al: ba, p }); } }
   c.restore();
   c.restore();
