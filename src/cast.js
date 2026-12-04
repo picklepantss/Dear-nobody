@@ -96,23 +96,23 @@ function drawVi(a) {
   else if (a.pose === 'up') { Pen.line([10, -59, 18, -66, 21, -78], { w: 3.4, seed: sd + 7, p }); Pen.shape(Pen.oval(21.5, -80.5, 3, 3.2, 7, sd + 30, .1), { w: 2, seed: sd + 31, p }); }
   else Pen.line([10, -60 + sl, 14.5 + sway * .4, -50, 6, -42], { w: 3.4, seed: sd + 7, p });
   // head
-  const hx = 3 + (a.lookX * 1), hy = -79 + (a.face === 'sad' ? 2 : 0), tiltH = .02 + (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05;
+  const hx = 1.5 + (a.lookX * 1), hy = -80 + (a.face === 'sad' ? 2 : 0), tiltH = -.03 + (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05;
   c.save(); c.translate(hx, hy); c.rotate(tiltH);
   const lag = mv ? -1.5 + Math.sin(a.ph * 2) * 2 : Math.sin(RT * 1.3) * .6, up = mv ? Math.abs(Math.cos(a.ph)) * 2.2 : 0;
-  // a short, stubby ponytail that sticks out the back and bounces. it was done in four seconds
-  const pony = [-15, -7, -21 + lag * .5, -11 - up, -27 + lag, -9 - up, -29.5 + lag * 1.3, -2 - up * .5, -26 + lag * 1.4, 6 - up * .3, -24.5 + lag * 1.2, 2, -22 + lag, 5, -20 + lag * .6, -1, -15, 1];
-  Pen.fill(pony, COL.dark, Math.min(1, p * 1.6)); Pen.fill(pony, COL.chalk, .2 * Math.min(1, p * 1.6)); Pen.hatch(pony, { gap: 3, w: 1.4, seed: sd + 32, p, slant: .8, al: .55 }); Pen.line(pony, { close: true, w: 2.5, seed: sd + 33, p });
-  Pen.line([-17.6, -8, -17.2, 1.5], { w: 2.8, col: COL.pink, seed: sd + 34, j: .2, p });
+  // her hair is down: it falls behind her neck to her shoulders and flicks out at the ends. brown, never brushed
+  const HC = '#b98a5e', hp = Math.min(1, p * 1.6);
+  const back = [-8, -18, -18, -12, -21.5, 0, -21 + lag * .3, 11, -24 + lag, 19.5 - up * .4, -19 + lag * .8, 22.5, -12 + lag * .4, 21, -7, 17, -5, 6];
+  Pen.fill(back, COL.dark, hp); Pen.fill(back, HC, .34 * hp); Pen.hatch(back, { gap: 2.8, w: 1.4, col: HC, seed: sd + 32, p, slant: .18, al: .75 }); Pen.line(back, { close: true, w: 2.4, seed: sd + 33, p });
   const head = Pen.oval(0, .5, 18.5, 17.5, 16, sd + 9, .04);
   Pen.shape(head, { w: 3, seed: sd + 10, p });
   // her hair: parted at the back, the fringe swept across her forehead to one side, ending in a point. a tuft that never lies flat
   const sw = mv ? Math.sin(a.ph * 2 + .6) * .7 : Math.sin(RT * 1.1) * .25;
   const hair = [-12.5, 11.5, -18.5, 4, -19.6, -4, -17, -12.5, -9, -18.6, 2, -19.6, 11, -17, 17, -11.5, 20 + sw * .4, -7, 19.8 + sw, -.4, 15, -6, 10.6, -8.2, 9.2 + sw * .5, -4.8, 5.5, -8.4, 0, -9.8, -6, -8.6, -7.8, 1, -8.8, 8];
-  Pen.fill(hair, COL.dark, Math.min(1, p * 1.6)); Pen.fill(hair, COL.chalk, .2 * Math.min(1, p * 1.6)); Pen.hatch(hair, { gap: 2.6, w: 1.4, seed: sd + 14, p, slant: -.6, al: .6 }); Pen.line(hair, { close: true, w: 2.3, seed: sd + 15, p });
+  Pen.fill(hair, COL.dark, hp); Pen.fill(hair, HC, .34 * hp); Pen.hatch(hair, { gap: 2.6, w: 1.4, col: HC, seed: sd + 14, p, slant: -.6, al: .8 }); Pen.line(hair, { close: true, w: 2.3, seed: sd + 15, p });
   Pen.line([-3.5, -19, -1.5 + sw * 1.5, -24.5 - up * .4, 2.5 + sw * 2, -22], { w: 2.3, seed: sd + 36, p, j: .35 }); // the tuft
   // her eyes sit low and big, a little apart; thin short brows; a small mouth; cheeks that are always a bit pink
   const ly = F[0] >= 1 ? 1 : F[0] * .5, bt = F[1] == null ? null : F[1] * .8;
-  drawEye(a, 2.6, 4.2, 4.7, ly, bt, { sd: 1, pupil: .7, shine: 1, browW: 1.05, browT: 1.9, browY: .4 }); drawEye(a, 12.6, 4.4, 4.3, ly, bt == null ? null : -bt, { sd: 5, pupil: .7, shine: 1, browW: 1.05, browT: 1.9, browY: .4 });
+  drawEye(a, 2.6, 4.2, 4.7, ly, bt, { sd: 1, pupil: .7, shine: 1, browW: .8, browT: 1.7, browY: -1.3 }); drawEye(a, 12.6, 4.4, 4.3, ly, bt == null ? null : -bt, { sd: 5, pupil: .7, shine: 1, browW: .8, browT: 1.7, browY: -1.3 });
   if (a.face === 'flat' || !a.face) drawMouth(a, 8.4, 12.4, 2.3, 'smile'); else drawMouth(a, 8.2, 12.2, 3, F[2]); // her resting face is a small almost-smile
   { const ba = a.blush ? .95 : .5, bc = '#e79a94'; for (let i = 0; i < 3; i++) { Pen.line([-3.6 + i * 1.9, 10.6, -2.4 + i * 1.9, 8.6], { w: 1.2, col: bc, seed: sd + 60 + i, j: .2, al: ba, p }); if (i < 2) Pen.line([15 + i * 1.7, 10.4, 16 + i * 1.7, 8.6], { w: 1.2, col: bc, seed: sd + 64 + i, j: .2, al: ba, p }); } }
   c.restore();
