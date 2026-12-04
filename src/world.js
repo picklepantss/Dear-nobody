@@ -39,12 +39,17 @@ function drawCar(car) {
   // its lights first, on the dark road ahead of it: two long cones
   c.save(); c.globalCompositeOperation = 'lighter'; for (const [dy, w] of [[-2, 16], [4, 22]]) { const g = c.createLinearGradient(0, 0, -300, 0); g.addColorStop(0, `rgba(${COL.warm},${.3 * s})`); g.addColorStop(1, `rgba(${COL.warm},0)`); c.fillStyle = g; c.beginPath(); c.moveTo(2, -15 + dy * .3); c.lineTo(-300, dy - w); c.lineTo(-300, dy + w); c.lineTo(2, -11 + dy * .3); c.closePath(); c.fill(); } c.restore();
   if (s < 1) { const r = 4 * Math.max(.2, s); Pen.glow(170, -22, 20 * s + 4, 12 * s + 3, .6, '255,70,50'); Pen.dot(170, -22, r, '#ff5a46', 1); c.restore(); return; } // gone: just its tail lights, shrinking
-  c.transform(1, 0, .22, 1, 0, 0); // leaning into its own speed
+  c.transform(1.12, 0, .24, 1, 0, 0); // stretched, and leaning into its own speed
+  // chalk, like everything else: an outline on the board, sketched in, smeared where it's been
   const body = [0, -10, 4, -22, 44, -27, 64, -45, 114, -46, 142, -29, 170, -26, 174, -10, 168, -1, 0, -2];
-  Pen.fill(body, '#121215', .95); Pen.hatch(body, { gap: 4, w: 1, col: COOL, seed: 1901, al: .3, still: true, slant: 0 });
-  Pen.line(body, { close: true, w: 2.4, col: WL, seed: 1902, j: .5 });
-  for (const wp of [[68, -42, 88, -42, 88, -30, 52, -30], [92, -42, 110, -42, 126, -30, 92, -30]]) { Pen.fill(wp, LIT, .75); Pen.line(wp, { close: true, w: 1.4, col: WL, seed: 1903 + wp[0], j: .3 }); } // lit windows: somebody in there, going somewhere
-  for (const wx of [34, 140]) { Pen.fill(Pen.oval(wx, -4, 11, 10, 10, 1905 + wx, .1), '#0c0c0e', 1); Pen.line([wx - 9, -6, wx + 9, -6], { w: 1.2, col: WL, seed: wx, al: .6 }); Pen.line([wx - 7, -1, wx + 10, -1], { w: 1.1, col: WL, seed: wx + 1, al: .5 }); } // wheels, a blur
+  Pen.fill(body, COL.paper, .94); Pen.hatch(body, { gap: 5, w: 1.2, col: WL, seed: 1901, al: .3, slant: .45 });
+  for (const o of [9, 20]) Pen.line(body.map((v, i) => i % 2 ? v : v + o), { close: true, w: 1.3, col: WL, seed: 1920 + o, j: 1.2, al: .3 - o * .009 });
+  Pen.line(body, { close: true, w: 2.4, col: WL, seed: 1902, j: .9 }); Pen.line([46, -26, 140, -28], { w: 1.2, col: WL, seed: 1904, j: .6, al: .6 }); Pen.line([92, -26, 93, -4], { w: 1.1, col: WL, seed: 1906, j: .5, al: .5 });
+  for (const wp of [[68, -42, 88, -42, 88, -30, 52, -30], [92, -42, 110, -42, 126, -30, 92, -30]]) { Pen.fill(wp, LIT, .6); Pen.line(wp, { close: true, w: 1.5, col: WL, seed: 1903 + wp[0], j: .5 }); } // lit windows: somebody in there, going somewhere
+  for (const wx of [34, 140]) { // wheels: scribbled round and round, too fast to see
+    const pts = []; for (let k = 0; k <= 30; k++) { const t = k / 30 * TAU * 2.3, r = 9 + (k % 4) * .7; pts.push(wx + Math.cos(t) * r * 1.15, -4 + Math.sin(t) * r * .9); }
+    Pen.fill(Pen.oval(wx, -4, 10.5, 9.5, 10, 1905 + wx, .1), '#141417', .9); Pen.line(pts, { w: 1.4, col: WL, seed: 1930 + wx, j: .8, al: .85 }); Pen.line([wx - 3, -7, wx + 16, -7], { w: 1, col: WL, seed: wx, al: .5 }); Pen.line([wx - 1, -1, wx + 18, -1], { w: 1, col: WL, seed: wx + 1, al: .45 });
+  }
   Pen.glow(2, -14, 26, 14, .8, COL.warm); Pen.dot(3, -14, 3, '#fff2d6', 1); Pen.glow(170, -22, 16, 10, .55, '255,70,50'); Pen.dot(169, -22, 2.4, '#ff5a46', 1);
   c.restore();
   // speed lines, trailing behind it
@@ -54,9 +59,9 @@ function drawCar(car) {
 function carLight(x) { const car = G.car; if (!car) return 0; const k = (RT - car.t0) / car.dur; if (k > 1) return 0; const cx = proj(carX(k), 0, car.z).x, d = cx - x; return d < -30 || d > 320 ? 0 : clamp(1 - Math.abs(d - 90) / 230, 0, 1); }
 // leaves: chalk outlines, picked up off the lawn and the pavement, spun round and dropped
 const LEAFC = ['#d8c48a', '#a8c49a', '#d4a27c', '#c8b878'];
-function spawnLeaves(cx, n) {
+function spawnLeaves(cx, n) { // round her: half in front, half behind, slowly carried along
   G.leaves = G.leaves || []; const r = Math.random;
-  for (let i = 0; i < n; i++) { const z = i % 3 === 0 ? -14 + r() * 10 : 10 + r() * 60; G.leaves.push({ x: cx - 60 + r() * 150, y: 0, z, cx: 0, cy: 0, ph: r() * TAU, w: (5 + r() * 5) * (r() < .5 ? -1 : 1), rad: 10 + r() * 26, h: 0, hm: 20 + r() * 100, vx: 40 + r() * 50, rot: r() * TAU, rs: (8 + r() * 14) * (r() < .5 ? -1 : 1), fl: r() * TAU, fs: 6 + r() * 10, sz: 5 + r() * 3, col: LEAFC[i % 4], seed: 2000 + i, mode: 'swirl', t0: RT + r() * .25 }); }
+  for (let i = 0; i < n; i++) { const z = i % 2 ? -12 + r() * 8 : 8 + r() * 34; G.leaves.push({ x: cx - 34 + r() * 76, y: 0, z, cx: 0, cy: 0, ph: r() * TAU, w: (4.5 + r() * 4) * (r() < .5 ? -1 : 1), rad: 22 + r() * 30, h: 0, hm: 15 + r() * 105, vx: 6 + r() * 16, rot: r() * TAU, rs: (8 + r() * 14) * (r() < .5 ? -1 : 1), fl: r() * TAU, fs: 6 + r() * 10, sz: 5 + r() * 3, col: LEAFC[i % 4], seed: 2000 + i, mode: 'swirl', t0: RT + r() * .25 }); }
 }
 function stepLeaves(dt) {
   const Ls = G.leaves; if (!Ls) return; const wn = windX();
