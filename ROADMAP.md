@@ -47,10 +47,10 @@ The opening crosses out "dear diary" for "dear nobody". The ending starts a page
 
 ## The people (one line each)
 
-- **Vi.** Dry. Says the opposite of what she feels and takes credit for what you did.
+- **Vi.** An ordinary, quiet kid: gray hoodie a size too big, sleeves over her hands, backpack on one strap, low ponytail. Small out loud ("...thanks."), dry and funny on the page. Says the opposite of what she feels and takes credit for what you did.
 - **Jess.** Loud, warm, teases everyone. Today she's quiet, and that's the clue.
 - **Leo.** Confident about everything, right about nothing. "i meant to do that."
-- **Brad.** Loud because nobody listens. By night he gets one real thing: the song about his dog.
+- **Brad.** Loud because nobody listens. Calls her "vicky". It has never been vicky. His one real moment, at night, is getting her name right.
 - **Mrs. Kowalski.** Sees everything. Tells no one.
 - **You.** Whatever you draw. Vi's name for you changes through the day.
 
