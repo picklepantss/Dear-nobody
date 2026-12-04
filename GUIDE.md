@@ -1,64 +1,52 @@
 # Dear Nobody: code guide
 
-The girl is called Nell. In the code she is still `vi` (`G.vi`, `drawVi`, `T.vi`) from before her name changed; her colour is still `COL.pink`, now sage green.
+The girl is Cleo. In the code she is `vi` (`G.vi`, `drawVi`) from an older name; her colour is `COL.pink`, which is sage green. Jess is `jess` (`COL.blue`). Jess's dad, Mr. Pickett, is `dad` (`COL.dad`, red).
 
-One canvas, plain JavaScript, no build step, no libraries. The scripts are classic `<script>` tags sharing one global scope, loaded in this order by `index.html`.
+One canvas, plain JavaScript, no build step, no libraries, no image files. The scripts are classic `<script>` tags sharing one global scope, loaded in this order by `index.html`.
 
 | file | what lives there | open it to change... |
 |---|---|---|
 | `data/voice-durations.js` | `VO_DUR`: how long every recorded clip is | add a line when you add a clip |
-| `src/chalk.js` | colours, the paper, the pen (`Pen.line`, `Pen.shape`, `Pen.hatch`, `Pen.glow`), handwriting (`Hand`) | how chalk, pencil and paper look |
-| `src/sound.js` | small synth sounds, the guitar loop, voice clip loading and playing | sounds, music, voice |
-| `src/cast.js` | how Vi, Jess, Leo and Brad are drawn, their faces (`FACES`) and walk | a character's look or expression |
-| `src/world.js` | where things are on the street (`X`), houses, trees, lamps, Mrs. Kowalski, birds, and the drawings of each wish | the street, or a prop |
-| `src/story.js` | every line (`T`, `TC`, `PENCIL`), the wishes (`mkGhosts`, `GRANT`), and each beat of the morning in order | the story, the lines, the pacing |
-| `src/doodle.js` | your own gold line: drawing in the air, and what a drawing becomes (traced, worn, weather, creature) | anything you draw that isn't rubbing |
-| `src/main.js` | the frame loop, camera, touch and keys, drawing a frame, title and end pages | controls, layout, screens |
+| `src/chalk.js` | colours (`COL`), the paper, the pen (`Pen.line`, `shape`, `hatch`, `fill`, `glow`), handwriting (`Hand`) | how chalk, pencil and paper look |
+| `src/sound.js` | small synth sounds (`Snd.sfx`), the guitar loop, voice clips | sounds, music, voice |
+| `src/cast.js` | the three people: poses (`RIG`, `POSES`), how they move, faces (`FACES`), how each is drawn | a pose, a face, a character's look |
+| `src/world.js` | where things are (`X`, `HOUSE`), the evening sky, lamps, Jess's house and windows, the garage and the bike, the mailbox | the street, or a prop |
+| `src/story.js` | every line (`T`, `TC`, `FX`) and each beat of the evening in order | the story, the lines, the timing |
+| `src/doodle.js` | your gold line and what a drawing becomes (worn, rain, creature), and rubbing it out | anything you draw |
+| `src/main.js` | the frame loop, camera (`VIEW`), touch and keys, drawing a frame, title and end pages | controls, layout, screens |
 
 ## How the pieces work
 
-- **Units.** Everything on the street is drawn in "units": Vi is about 100 tall, her feet at y 0, up is negative. `K` converts units to screen pixels.
-- **The pen.** `Pen.line(points, { w, col, kind: 'chalk' | 'pencil', seed, p })`. `p` (0 to 1) is how much of the line is drawn so far; that is how the world and the wishes draw themselves in. Lines are rebuilt a few times a second with new wobble (`Pen.boil`).
-- **The world draws itself.** Each street item in `buildWorld` has a reveal value that rises once Vi is within `REACH`. The dark around her is one gradient in `render`; granting the sun pushes it back.
-- **Beats.** A beat is a generator function in `story.js`. It runs top to bottom and `yield`s whenever it waits: `yield narr(T.kow)` (Vi says a line), `yield say(jess, 'inside')`, `yield secs(1)`, `yield until(() => ...)`. One beat runs at a time, in order.
-- **Triggers.** `mkTriggers` lists where each beat starts. A trigger's `stop` is where Vi stops by herself until the beat lets go (`G.stopX = null`). Stops are short and nothing waits on a hidden timer.
-- **Wishes.** `offer('sun', text)` shows a pencil wish. Touching it calls `grant`, which draws it in and runs `GRANT.sun`. A wish you walk away from retracts once it scrolls off the page.
-- **Voice.** Vi's lines are keyed by `voKey(words)`, everyone else by `voKey('who:words')`, same as the first build. Change the words and the clip no longer matches, so the line goes silent until it is recorded again. All lines used today have clips.
-- **Layout.** On a tall phone Vi's writing sits under the street and the sky stays free. On a wide screen it sits top left.
+- **Units.** The street is drawn in units: Cleo is about 100 tall, feet at y 0, up is negative. `K` turns units into screen pixels; `KB` is the base, the camera's `G.zoom` multiplies it.
+- **Poses, not drawings.** A body is a few numbers (`RIG`: lean, head tilt, crouch, where the hands and feet are). `pose(a, 'name', { k, z })` sets where they're going and a spring per number takes them there, so they overshoot and settle. `k` is stiffness (bigger is snappier), `z` damping (smaller is bouncier). `nudge(a, {...})` changes a few numbers and keeps the rest. Heads are slower than hands (`QUICK`), so a move leads with the hands.
+- **Squash and hops.** `jump(a, v)` is a real hop with gravity; landing squashes (`kick`). `glide(a, x, dur, ease)` moves someone along the street with an ease from `EASE`.
+- **Things that trail.** `trail(a, key, ...)` is a spring in screen space for hair, drawstrings, the rag and a shoe held by the heel. `rope(...)` is a dangling lace that drags on the ground. Both remember where they were, so they lag behind when someone moves.
+- **Never still.** Everyone breathes, blinks and shifts weight. `autoGaze` (main.js) makes people look at whoever is talking. Mr. Pickett's work loop (`dadWork`) has its own rhythm: tighten, tighten, pause, wipe his brow.
+- **Beats.** A beat is a generator in `story.js`. It runs top to bottom and `yield`s whenever it waits: `yield narr(T.job)` (Cleo writes a line), `yield say(G.jess, 'here')` (out loud, over their head), `yield secs(1)`, `yield until(() => ...)`. One beat runs at a time. `side(gen)` runs something alongside; `act(a, gen)` gives one person their own loop.
+- **Triggers.** `mkTriggers` says where each beat starts. A trigger's `stop` is where Cleo stops by herself until the beat lets go (`G.stopX = null`).
+- **Every wait ends.** A line without a recorded clip is written out at reading speed. A clip that never reports its end is stopped by a timer (`voPlay`). Nothing waits on sound.
+- **Voice.** Cleo's lines are keyed by `voKey(words)`, everyone else's by `voKey('who:words')`. None of the evening's lines are recorded yet.
+- **Camera.** `G.view` is `null` (follow Cleo), `VIEW.garage`, `VIEW.house` or `VIEW.bye`: a part of the street to fit on screen. On a phone the house view makes sure the bedroom window is in shot.
+- **Layout.** On a tall phone Cleo's writing sits under the street. On a wide screen it sits top left.
 
-## Adding a stop to the walk
+## The evening, in order
 
-1. Put a place in `X` (`world.js`) and draw what stands there with `item(...)` in `buildWorld`.
-2. Add its lines to `T` / `TC` / `PENCIL` (`story.js`).
-3. If it has a wish: add it to `mkGhosts` (where it is, how it is drawn, what the end page says) and its answer to `GRANT`.
-4. Write the beat as a generator and add it to `mkTriggers`.
+1. `opening`: title, then the street at dusk. `strollLooks` has her look around as she walks.
+2. `jobBeat`, `lampBeat` (the lamp turns on as she passes, `stepWorld`), `crackBeat` (she hops the crack, `stepStreet`; a pebble gets kicked), `houseBeat`.
+3. `garageBeat`: Mr. Pickett straightens up, waves the wrench, "CLEOPATRA!".
+4. `yellBeat`: she cups her hands. Jess pops up at the bedroom window, "i'm coming!", gone.
+5. `runBeat`: Jess passes the landing and downstairs windows (`j.inside`, drawn inside `drawJessHouse`), thumps written where they happen (`noise`), then a quiet beat.
+6. `doorBeat`: the door, socks, two sneakers, the mailbox, the shoulder. The shoes are `j.shoes.B` / `j.shoes.F`: `st` is `'hand'` or `'foot'`, `on` how far on (0 to 1), `crush` the trodden heel.
+7. `byeBeat`: bye to the dad, who answers without looking and drops the wrench. Then you walk them off; `jessHeel` has her stop to fix her heel. `ending` writes "anyway. that's jess." and "(to be continued.)", then the end page asks "again?".
 
-## The bus stop, done by hand (Dec 2026)
+## Your line (doodle.js)
 
-- **Opening** (`opening` in `story.js`): after "dear nobody." the game asks you to draw (`G.helloAsk`, hint "you are nobody. draw something."). The first real stroke, anywhere, is the hello: `penEnd` makes it a creature whatever it lies on and stores it in `G.hello`. A plain tap only sparkles (`helloTap`), Vi glances, and the hint becomes "drag your finger. draw anything.". Space/Enter draws a small wobbly loop next to her for you (`autoLoop`). When it wakes she jumps, writes `HELLO.weird`, `HELLO.drew`, then its name (the opening writes it, `c.line`), then the pencil-wish lines (`HELLO`). The street draws in and walking unlocks as she starts "i'm vi..." (about 14s from your drawing at normal speed). From the hello on you can draw; `G.lock` only stops walking. Before the street is drawn, everything above her feet is air.
-- **One verb: rubbing.** Every pencil wish is inked in by rubbing over it (`rubWish` in `story.js`, pointer mode `ink` in `main.js`). Each wish has `need`, how much rubbing it takes. The ink shows as you go: the chalk drawing is drawn over the pencil up to `g.ink`. A plain tap marks it a little and shows the hint "rub it in." once. Space still grants instantly.
-- **What she rubbed out** (`ERASED`, `rubErased`, `drawErased`). At the bus stop she writes `ERASED.bus`, erases it (`eraseT`), then writes the Brad wish. The dent stays. Rubbing over it (pointer mode `erase`) lays down slanted lead strokes on a small canvas (`G.erased.cv`), with the letters cut out so they show dark. Enough rubbing sets `G.S.read` and runs `foundIt` in the side lane (`side`, for reactions that must not wait behind a beat). It pays back twice: "(don't tell jess.)" after "is this you?", and a line on the end page.
-- **Brad has two answers** (`BRADWAYS`): the cloud (rub it) or the can (a toy: roll it under his foot). `settleBrad` closes the other once one is chosen. The fly, the headphones and the dragged word were cut in Dec 2026 to keep one verb; they're in git history. The headphones (being kind) may come back at lunch.
-- **Toys** (`stepToys`): the can starts at Jess's corner, Vi kicks it along, you can roll it (only a roll by you counts against Brad). Birds on the wire can be dragged and flown once they have their sunglasses.
-- **Brad has a third answer** (Dec 2026): scribble over his mouth (`scrib` in `BRADWAYS` / `GRANT`, granted from `doodle.js`). "mmf.", she calls it a moustache, the bus comes.
-- **Replay**: on the end page, "(or just the bus stop.)" calls `toBusStop()`.
-- New lines are handwriting only; they have no voice clips yet.
+- **Where a touch starts decides it** (`down` in `main.js`). One of your drawings: you're handling it. On the ground strip or below (world y > -20): it walks her, a tap on a person pokes them. Above that is air: a tap still walks her, a drag draws.
+- **On release** `penEnd` decides what it was by where it is. Shorter than 25 units, it fades. On somebody's head (`headAt`), they wear it: it's kept in their head space (`a.headM`) and moves with them. High in the sky (y < -150) over somebody, it rains. Anything else wakes up as a creature and follows her; she names it (`DOODLE.names`). At most three; a fourth makes the oldest go.
+- **Shrink to fit** (`FIT`): creatures 46 across at most, hats 44, rain 130 wide.
+- **Rubbing out**: scrub back and forth over one of yours. A named creature gets a goodbye line.
+- Her lines about it are in `DOODLE`, written only when the page is quiet (`hush`).
 
-## Your line stays (doodle.js, Dec 2026)
+## Testing
 
-- **Where a touch starts decides it** (`down` in `main.js`). Special touches first, as before: the rubbed-out line, a pencil wish (rubbing, mode `ink`, unchanged), the can, a bird, one of your own drawings (mode `own`, below). Then: on the ground strip or below (world y > -20) it walks her, and a tap on a person there pokes. Holding a finger there keeps her walking toward it: `update` re-derives `G.target` from the finger every frame (still stopped by `G.stopX` and `G.lock`); letting go after a hold stops her, a tap walks her to the spot. Above that is the air: a tap still walks her (or pokes the person you tapped, on release); once it moves more than 12px it is a drawing (mode `draw`: `penStart` / `penMove` / `penEnd`). On a tall phone the diary sits under the street, so drawing can't start there.
-- **While you draw**: the line is gold chalk (`COL.gold`, only ever you), with a few gold sparks and a soft `Snd.noise` scratch every few pixels, higher when faster. Everyone's `gaze` follows the tip.
-- **On release** `penEnd` decides what it was, by where it is, never by its shape. First match wins. Shorter than 25 units: it just fades.
-  1. **Traced**: 55% or more of it lies over an offered pencil wish. It's fed through `rubWish` a segment at a time, so it inks the wish exactly like rubbing, then fades.
-  2. **Worn**: its middle is on somebody's head (`HEADC`, `HEADTOP`). Stored in their facing space and drawn inside the same transform as `begin` in `cast.js`, so it turns, hops and squashes with them. On Brad, over his mouth, while his wish is offered: grants `scrib`. Anyone else reacts (a hop, a line they already have, her pencil guess).
-  3. **Weather**: its middle is high in the sky (y < -150) and somebody stands under it. It rains blue from its lowest points for 6 seconds, then stays as a quiet doodle. Whoever is under it gets `wet`. Over Brad while his wish is offered it grants `cloud` (with `S.cloudGone` set, so her chalk cloud isn't drawn: yours is the cloud).
-  4. **Creature**: anything else. After .8s it wakes, shrinks to pet size if it's big, gets two dot eyes, lands (or floats, if drawn high) and follows her: one just ahead, one just behind, one further ahead (a wide one a little further off). At most three; a fourth makes the oldest hop and fade. The first time each wakes she names it in pencil (`DOODLE.names`) and it goes on the end page (`G.did`, the first three only).
-- **Shrink to fit** (`FIT`, `fitted`, `fitPts`). Your points are kept exactly in `d.src`; what's drawn is scaled about the drawing's own middle, over .4s with a little pop. A creature ends up at most 46 units across, a worn drawing 44, weather 130 wide. Small drawings stay their own size. A creature lives around its middle (`x`, `y`); ask `box(c)` and `eyes(c)` for its size now.
-- **Rubbing your own drawing out** (`ownAt`, `ownStart`, `ownMove`, `ownUp`, `rubOut`). A drag that starts on a creature, worn drawing or weather is watched: if it leaves (less than 75% of its path inside the drawing's box plus 12 units) it is replayed as a new drawing; if it stays and its path passes 2.5x the box's diagonal, the drawing is rubbed out. It smudges and fades as you rub (`d.rub`, `smudge`), the `erase` sound plays, and a named creature gets her goodbye line (`DOODLE.bye`, via `later`). Let go halfway after scrubbing back and forth and it comes back; a small drag that stayed on it without scrubbing is a drawing on top. A tap is what it always was: a creature squeaks, a worn drawing pokes whoever wears it, weather walks her.
-- **Her lines about it** are in `DOODLE` (handwriting only, no voice). They are written with `note` (never queued, at most one every 3s) or, for names and goodbyes, with `later` (the `side` lane, once the page is quiet, given up after a while). `hush` is what quiet means: no beat running, no voice, not the rubbed-out line being written, rubbed or found, not the ending.
-- **State** lives in `G.dd` (made on first use, gone with `newGame`). The player's points are kept as drawn (thinned to 2.5 units apart); `Pen.line` gives them the usual wobble.
-
-## The first minute (Dec 2026)
-
-- **Jess's phone buzzes three times** (`buzzAgain` in `story.js`, plus `buzzBeat`). Right after she joins at the corner: the buzz and her face only, Vi doesn't notice yet. At `X.buzz`: the voiced line, as before. After Leo joins: Vi writes `PENCIL.again`. The two new ones run in the `side` lane, wait for a quiet page, and are skipped rather than talk over a beat; `buzzBeat` waits for a buzz still showing. None of them stop her walking.
-- **New lines** (handwriting only, no voice): `HELLO.drew`, `PENCIL.again`, and the two hints in `opening` / `helloTap`.
+`?manual` stops the clock: `adv(seconds)` steps and draws, `skipTo('house' | 'yell' | 'run' | 'door' | 'bye')` jumps to a moment. `?speed=3` plays fast. `cast-sheet.html` shows everyone in a few poses.

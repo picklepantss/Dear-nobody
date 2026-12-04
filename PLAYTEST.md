@@ -1,3 +1,5 @@
+> **History.** Written for an earlier version of the game (Nell/Vi, a Tuesday morning, the diary and wishes). None of it describes the game now. The current game is Cleo and Jess, one evening: see `README.md` and `ROADMAP.md`.
+
 # Playtest notes, Dec 4 2026
 
 Played the build on `main` (rubbing + drawing) cold at iPhone 13 size, in a scripted browser. Not a real thumb, and no ears: sound is unjudged.

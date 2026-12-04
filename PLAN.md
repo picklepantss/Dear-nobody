@@ -1,3 +1,5 @@
+> **History.** Written for an earlier version of the game (Nell/Vi, a Tuesday morning, the diary and wishes). None of it describes the game now. The current game is Cleo and Jess, one evening: see `README.md` and `ROADMAP.md`.
+
 # Dear Nobody: The Finish Plan
 
 **This is the one official guide to the game.** It is musab's Finish Plan (Nov 17, 2026), copied here word for word from the PDF, with its Opening tab at the end. It replaces every older plan and outline.
