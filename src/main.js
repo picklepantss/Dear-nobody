@@ -6,12 +6,12 @@ let G = null;
 const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
 const SAY_COL = { vi: COL.pink, jess: COL.blue, dad: COL.dad };
 // what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
-const VIEW = { garage: { x0: X.gStop - 60, x1: X.garage + X.gW - 10, top: 260, zin: 1.3 }, house: { x0: 1150, x1: 1430, top: 380 }, bye: { x0: 985, x1: 1300, top: 320 },
+const VIEW = { garage: { x0: X.gStop - 60, x1: X.garage + X.gW - 10, top: 260, zin: 1.3 }, house: { x0: 1150, x1: 1430, top: 380 }, bye: { x0: 985, x1: 1310, top: 320 },
   byeDad: { x0: X.garage + 50, x1: X.garage + X.gW - 70, top: 200, zin: 1.5 } }; // the bye cuts across to him for his line, then back
 
 function newGame() {
   G = { vi: mkActor('vi', 0), jess: mkActor('jess', 1450, { f: -1 }), dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
-    cam: 0, viewW: W / KB, zoom: 1, view: null, S: {}, said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0, dusk: 0,
+    cam: 0, viewW: W / KB, zoom: 1, view: null, S: {}, said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0,
     lamp: { t: 0 }, bike: { rot: 0, w: 0 }, peb: { x: X.peb, vx: 0, vy: 0, h: 0, r: 0 }, tw: [], fx: [], dust: [], sparks: [], hint: null, endT: 0, ptr: null };
   G.cam = -G.viewW * .4; G.triggers = mkTriggers(); buildWorld(); D.rows = []; D.y = 0; Q.length = 0; cur = null; SIDE.length = 0; voStopAll();
   act(G.dad, dadWork); run(opening);
@@ -22,7 +22,7 @@ function skipTo(w) {
   const v = G.vi, j = G.jess, S = G.S; Q.length = 0; cur = null; SIDE.length = 0; G.worldOn = true; G.worldAl = 1; v.born = true; v.p = 1; G.drawVi = 0; G.hint = null; fresh();
   const x = w === 'house' ? X.garage - 230 : X.yard; v.x = x; v.f = 1; G.target = null; G.stopX = null; G.lock = w !== 'house';
   for (const t of G.triggers) if (t.x <= x + 1) t.fired = true; for (const it of ITEMS) if (it.x0 < x + REACH) it.r = 1;
-  G.lamp.t = RT - 5; G.dusk = clamp(x / 1100, 0, 1); S.hopped = true; G.peb.x = X.garage - 60;
+  G.lamp.t = RT - 5; S.hopped = true; G.peb.x = X.garage - 60;
   if (w !== 'house') { S.house = true; G.view = w === 'bye' ? VIEW.bye : VIEW.house; Object.assign(G.dad, { x: X.garage + 112, z: Z.dad, f: 1, gl: null, moving: false }); act(G.dad, dadWork); }
   const after = { yell: [yellBeat, runBeat, doorBeat, byeBeat], run: [runBeat, doorBeat, byeBeat], door: [doorBeat, byeBeat], bye: [byeBeat] }[w] || [];
   if (w === 'run' || w === 'door') { S.bedLit = 1.2; S.sash = 1; }
@@ -128,7 +128,6 @@ function update(dt) {
   }
   stepTriggers(); stepStory(); stepTweens(); stepStreet(dt); stepDoodles(dt);
   if (G.worldOn) { G.worldAl = Math.min(1, G.worldAl + dt / 2.5); stepWorld(dt); }
-  G.dusk = approach(G.dusk, clamp(v.x / 1100, 0, 1), dt * .08); // it gets later as she walks
   stepCam(dt);
   // bits
   G.sparks = G.sparks.filter(s => RT - s.t < s.life); G.fx = G.fx.filter(f => RT - f.t0 < 1.3); G.dust = G.dust.filter(p => RT - p.t < .7);
@@ -172,7 +171,7 @@ function render() {
   for (const e of L) {
     if (e.it) { if (e.it.flat) worldT(); else planeT(e.it.z); e.it.draw(e.it.r); continue; }
     const a = e.a; planeT(a.z); Pen.boil = Math.floor(RT * 6);
-    if (a === v) { worldT(); drawPebble(); Pen.glow(v.x, 3, 74, 10, .12 * v.p); } // a soft pool of light where she stands
+    if (a === v) { worldT(); drawPebble(); Pen.glow(v.x, 3, 74, 10, .12 * v.p); const lw = lampNear(v.x); if (lw > 0) { Pen.glow(v.x, -50, 60, 84, .2 * lw, COL.warm); Pen.glow(v.x, 3, 80, 12, .2 * lw, COL.warm); } } // a soft pool of light where she stands. under a street lamp, a warm one
     drawActor(a); Pen.boil = Math.floor(RT * 2.5);
   }
   worldT(); for (const p of G.dust) { const t = (RT - p.t) / .7, q = proj(p.x + p.vx * t * .7, (p.y || 0) - 3 - t * 5, p.z || 0); Pen.line(Pen.arc(q.x, q.y, (p.r + t * 6) * q.s, (p.r * .7 + t * 3) * q.s, 0, TAU, 8), { kind: 'pencil', close: true, w: q.s, seed: p.s, al: (1 - t) * .8 }); } // a puff of dust
