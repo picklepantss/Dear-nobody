@@ -6,15 +6,15 @@ let G = null;
 const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
 const SAY_COL = { vi: COL.pink, jess: COL.blue, dad: COL.dad };
 // what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
-const VIEW = { garage: { x0: X.gStop - 60, x1: X.garage + X.gW - 10, top: 260, zin: 1.3 }, house: { x0: 1150, x1: 1430, top: 380 }, bye: { x0: 985, x1: 1310, top: 320 },
-  byeDad: { x0: X.garage + 50, x1: X.garage + X.gW - 70, top: 200, zin: 1.5 } }; // the bye cuts across to him for his line, then back
+const VIEW = { garage: { at: X.gStop + 40 }, house: { x0: 1205, x1: 1428, top: 300 }, bye: { at: 1240 }, // at the garage it just holds still; at jess's it eases back only as far as her window needs
+  byeDad: { x0: X.garage + 40, x1: X.garage + 200, top: 240, zin: 1.55 } }; // the bye pans across to him for his line and leans in a little, he's small way up the drive, then back
 
 function newGame() {
   G = { vi: mkActor('vi', 0), jess: mkActor('jess', 1450, { f: -1 }), dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
     cam: 0, viewW: W / KB, zoom: 1, view: null, S: {}, said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0,
-    lamp: { t: 0 }, bike: { rot: 0, w: 0 }, peb: { x: X.peb, vx: 0, vy: 0, h: 0, r: 0 }, tw: [], fx: [], dust: [], sparks: [], hint: null, endT: 0, ptr: null, wind: { x: 0 }, leaves: [], car: null, fly: null, push: 0, starB: 0, fz: 1 };
+    lamp: { t: 0 }, bike: { rot: 0, w: 0 }, peb: { x: X.peb, vx: 0, vy: 0, h: 0, r: 0 }, tw: [], fx: [], dust: [], sparks: [], hint: null, endT: 0, ptr: null, wind: { x: 0 }, leaves: [], car: null, fly: null, push: 0, starB: 0, zb: 1, zt: { from: 1, to: 1, t0: -9, dur: 2.4 }, lead: .36, camV: 0 };
   G.cam = -G.viewW * .4; G.triggers = mkTriggers(); buildWorld(); D.rows = []; D.y = 0; Q.length = 0; cur = null; SIDE.length = 0; voStopAll();
-  act(G.dad, dadWork); run(opening);
+  act(G.dad, dadWork); run(opening); camNow();
 }
 
 // for testing, and for going straight back to a moment: 'house' (just before the garage), 'yell', 'run', 'door', 'bye', 'story' (walking off, just before "our story")
@@ -107,7 +107,8 @@ function update(dt) {
   // keys walk her too
   const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0); if (kd && !G.lock) G.target = v.x + kd * 80;
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
-  if (G.ptr && G.ptr.mode === 'walk' && !G.lock) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
+  // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
+  if (G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
   // cleo, at an easy pace
   let moving = false;
   if (G.target != null) {
@@ -135,19 +136,28 @@ function update(dt) {
   D.rows = D.rows.filter(r => r.fade == null || RT - r.fade < .7); G.said = G.said.filter(s => RT - s.t0 < s.dur + .4);
   if (G.endT && RT - G.endT > .2 && state === 'play') { state = 'end'; G.endShown = RT; }
 }
-// the camera: she sits a little left of the middle, so you see where she's going. at jess's it holds the house, and zooms out on a phone so it all fits
-function camWant() {
-  const V = G.view, v = G.vi; let z = 1;
-  if (!V) z = G.fz || 1; // walking off at the end, it comes in closer
-  if (V) { const avail = LAY.tall ? (GY - SAFE.t - 20) / KB : (GY - 24) / KB; z = Math.min(V.zin || 1, (W / KB) / (V.x1 - V.x0), avail / V.top); } // zin: a view that may lean in past normal size
-  z *= 1 + (G.push || 0); // the camera leans in for a moment
-  const vw = W / (KB * z); let cam;
-  if (V) cam = LAY.tall ? (V.x0 + V.x1) / 2 - vw / 2 : Math.max(V.x1 + 20 - vw, V.x0 - 20 - vw * .45); // on a wide screen, the house sits right of her writing
-  else { const lead = LAY.tall ? .36 : .4; cam = v.x - vw * (v.f > 0 ? lead : 1 - lead - .08); }
-  return [z, cam];
+// the camera. one steady scale for the whole evening (DZ): it only pans, gently, with her, a little ahead of where she's walking.
+// the scale changes only where you'd miss something otherwise (jess's window, on a phone) or where the move is the joke (her big moment).
+// every scale change goes through the same slow ease (ZOOM_T), and none starts while your finger is walking her
+const DZ = () => LAY.tall ? 1.3 : 1.45, ZOOM_T = 2.4;
+// G.view: null (follow her), { at } (hold this x, default scale), or { x0, x1, top, zin } (fit that much of the street, never closer than zin, default DZ)
+function camZ() { const V = G.view; if (!V || V.at != null) return DZ(); const avail = LAY.tall ? (GY - SAFE.t - 20) / KB : (GY - 24) / KB; const z = Math.min(V.zin || DZ(), (W / KB) / (V.x1 - V.x0), avail / V.top); return V.zin ? Math.max(DZ(), z) : z; } // a view that leans in never ends up pulling back
+function camX(z) {
+  const V = G.view, v = G.vi, vw = W / (KB * z);
+  if (V && V.at != null) return V.at - vw / 2;
+  // on a wide screen, the house sits right of her writing. either way cleo is never left behind on her way into the shot
+  if (V) { const c = LAY.tall ? (V.x0 + V.x1) / 2 - vw / 2 : Math.max(V.x1 + 20 - vw, V.x0 - 20 - vw * .45); return v.moving ? clamp(c, v.x - vw * .85, v.x - vw * .15) : c; }
+  return v.x - vw * G.lead; // she sits a little behind the middle, so you see where she's going
 }
-function stepCam(dt) { const w = camWant(); G.zoom += (w[0] - G.zoom) * Math.min(1, dt * 1.6); K = KB * G.zoom; G.viewW = W / K; const want = camWant()[1]; G.cam += (want - G.cam) * Math.min(1, dt * (G.worldOn ? 2 : 6)); }
-function camNow() { const w = camWant(); G.zoom = w[0]; K = KB * G.zoom; G.viewW = W / K; G.cam = camWant()[1]; }
+function stepCam(dt) {
+  const Zt = G.zt, want = camZ(), held = G.ptr && G.ptr.mode === 'walk' && !G.lock; // never change scale under a walking finger
+  if (Math.abs(want - Zt.to) > .002 && !held) { if (RT - Zt.t0 >= Zt.dur || Math.abs(want - Zt.to) > .05) { Zt.from = G.zb; Zt.t0 = RT; Zt.dur = ZOOM_T; } Zt.to = want; } // a new target starts a fresh ease from where it is; a view that drifts just carries the ease along
+  G.zb = lerp(Zt.from, Zt.to, ease(clamp((RT - Zt.t0) / Zt.dur, 0, 1)));
+  G.zoom = G.zb * (1 + (G.push || 0)); K = KB * G.zoom; G.viewW = W / K; // push: her big moment, the one showy move
+  const lw = LAY.tall ? (G.vi.f > 0 ? .36 : .56) : (G.vi.f > 0 ? .4 : .52); G.lead = approach(G.lead, lw, dt * .35); // turning round, the camera takes its time to swap sides
+  const k = 5, cv = G.camV || 0, a = k * (camX(G.zoom) - G.cam) - 2 * Math.sqrt(k) * cv; G.camV = cv + a * dt; G.cam += G.camV * dt; // a soft spring: it starts gently and settles without a bump
+}
+function camNow() { const z = camZ(); G.zb = z; G.zt = { from: z, to: z, t0: -9, dur: ZOOM_T }; G.zoom = z * (1 + (G.push || 0)); K = KB * G.zoom; G.viewW = W / K; G.lead = LAY.tall ? .36 : .4; G.cam = camX(G.zoom); G.camV = 0; }
 
 // ---------- drawing a frame ----------
 const sx = wx => (wx - G.cam) * K, sy = wy => GY + wy * K;
