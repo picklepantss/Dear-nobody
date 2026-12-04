@@ -41,7 +41,12 @@ function down(sx, sy, id) {
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) { Snd.setOn(!Snd.on); if (!Snd.on) voStopAll(); return; }
   if (state === 'title') { state = 'play'; Music.start(); Snd.sfx('page'); newGame(); return; }
   if (state === 'end') { if (RT - G.endShown > 1.2) { const bus = G.busY && sy > G.busY; state = 'play'; Snd.sfx('page'); newGame(); if (bus) toBusStop(); } return; }
+  if (G.helloAsk && !G.hello) { G.hello = true; Snd.sfx('glit'); Snd.sfx('draw'); burst(sx, sy, 30); G.vi.gaze = { sx, sy, until: RT + 4 }; return; } // the ink says hi
   const [wx, wy] = toWorld(sx, sy), gid = ghostAt(wx, wy);
+  const lo = G.loose; if (lo && lo.rect && G.ghosts.word.state === 'offer' && sx > lo.rect[0] - 14 && sx < lo.rect[0] + lo.rect[2] + 14 && sy > lo.rect[1] - 16 && sy < lo.rect[1] + lo.rect[3] + 12) { lo.held = true; lo.hx = sx; lo.hy = sy; Snd.sfx('scratch'); G.ptr = { id, sx, sy, mode: 'word', moved: 0 }; return; } // pull the word out of her sentence
+  if (canAt(wx, wy)) { const c = G.can; c.held = true; c.vx = 0; Snd.sfx('clank'); G.ptr = { id, sx, sy, mode: 'can', moved: 0, lx: wx, lt: RT }; return; } // you're the can
+  const bi = birdAt(wx, wy); if (bi >= 0 && !(G.S.bird && G.S.bird.i !== bi)) { const hx = X.birds + bi * 27; G.S.bird = { i: bi, x: hx, y: wireY(hx), held: true }; Snd.sfx('chirp'); G.ptr = { id, sx, sy, mode: 'bird', moved: 0 }; return; } // you're a bird
+  if (gid && INK[gid]) { G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: 'ink', gid, t0: RT, moved: 0 }; inkStep(gid, 'start', [wx, wy], 0, [sx, sy]); return; }
   if (gid) { grant(gid, [sx, sy]); return; }
   if (G.ask && !G.answered) { G.answered = true; Snd.sfx('glit'); burst(sx, sy, 26); G.vi.gaze = { sx, sy, until: RT + 6 }; return; }
   const a = personAt(wx, wy); if (a) { poke(a); return; }
@@ -51,11 +56,18 @@ function down(sx, sy, id) {
 }
 function move(sx, sy, id) {
   const p = G && G.ptr; if (!p || p.id !== id) return; const d = Math.hypot(sx - p.sx, sy - p.sy); p.moved += d;
+  if (p.mode === 'word') { G.loose.hx = sx; G.loose.hy = sy; p.sx = sx; p.sy = sy; return; }
+  if (p.mode === 'can') { const w = toWorld(sx, sy), c = G.can, dt = Math.max(.016, RT - p.lt); c.vx = lerp(c.vx, (w[0] - c.x) / dt, .5); c.x = w[0]; c.h = clamp(-w[1] - 6, 0, 30); p.lt = RT; c.rot += (w[0] - p.lx) / 5; p.lx = w[0]; p.sx = sx; p.sy = sy; if (Math.random() < .08) Snd.sfx('clank'); return; }
+  if (p.mode === 'bird') { const w = toWorld(sx, sy), B = G.S.bird; B.x = w[0]; B.y = Math.min(-14, w[1] + 8); G.vi.gaze = { x: B.x, y: B.y, until: RT + 1.5 }; p.sx = sx; p.sy = sy; if (Math.random() < .03) Snd.sfx('chirp'); return; }
+  if (p.mode === 'ink') { const n = Math.ceil(d / 7); for (let i = 1; i <= n; i++) G.trail.push({ x: lerp(p.sx, sx, i / n), y: lerp(p.sy, sy, i / n), t: RT, c: G.trail.length % GLIT.length }); inkStep(p.gid, 'move', toWorld(sx, sy), d / K, [sx, sy]); p.sx = sx; p.sy = sy; return; }
   if (p.mode === 'sky') { if (p.moved > 10 && d > 1.5) { const n = Math.ceil(d / 7); for (let i = 1; i <= n; i++) G.trail.push({ x: lerp(p.sx, sx, i / n), y: lerp(p.sy, sy, i / n), t: RT, c: (G.trail.length) % GLIT.length }); if (G.trail.length % 9 === 0) Snd.sfx('tick'); G.vi.gaze = { sx, sy, until: RT + 2.5 }; } }
   else if (!G.lock) G.target = toWorld(sx, sy)[0];
   p.sx = sx; p.sy = sy;
 }
-function up(id) { const p = G && G.ptr; if (!p || p.id !== id) return; if (p.mode === 'sky' && p.moved <= 10 && !G.lock) G.target = toWorld(p.sx, p.sy)[0]; G.ptr = null; }
+function up(id) { const p = G && G.ptr; if (!p || p.id !== id) return;
+  if (p.mode === 'word') { const lo = G.loose, w = toWorld(lo.hx, lo.hy), b = G.brad; G.ptr = null; lo.held = false; if (b.born && Math.abs(w[0] - b.x) < 30 && w[1] > -140 && w[1] < -60) grant('word', [lo.hx, lo.hy]); else Snd.sfx('tick'); return; } // on his face, or back in the line
+  if (p.mode === 'can') { const c = G.can; c.held = false; c.vx = clamp(c.vx, -320, 320); c.vy = 0; G.ptr = null; return; }
+  if (p.mode === 'bird') { const B = G.S.bird; G.ptr = null; if (p.moved <= 10 && G.ghosts.shades.state === 'offer') { G.S.bird = null; grant('shades', [p.sx, p.sy]); return; } B.held = false; B.back = RT; B.fx = B.x; B.fy = B.y; return; } if (p.mode === 'ink') { inkStep(p.gid, 'end', toWorld(p.sx, p.sy), 0, [p.sx, p.sy]); G.ptr = null; return; } if (p.mode === 'sky' && p.moved <= 10 && !G.lock) G.target = toWorld(p.sx, p.sy)[0]; G.ptr = null; }
 cvs.addEventListener('pointerdown', e => { e.preventDefault(); cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); down(e.clientX, e.clientY, e.pointerId); });
 cvs.addEventListener('pointermove', e => move(e.clientX, e.clientY, e.pointerId));
 cvs.addEventListener('pointerup', e => up(e.pointerId)); cvs.addEventListener('pointercancel', e => up(e.pointerId));
@@ -66,7 +78,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (state !== 'play') { down(W / 2, H / 2, -1); return; }
-    if (G.ask && !G.answered) { down(W / 2, H * .4, -1); return; }
+    if ((G.ask && !G.answered) || (G.helloAsk && !G.hello)) { down(W / 2, H * .4, -1); return; }
     let best = null, bd = -1; for (const id in G.ghosts) { const g = G.ghosts[id]; if (g.state === 'offer' && g.t0 > bd) { bd = g.t0; best = id; } } // the newest wish
     if (best) { const P = G.ghosts[best].pos(); grant(best, [(P[0] - G.cam) * K, GY + P[1] * K]); }
   }
@@ -122,7 +134,7 @@ function update(dt) {
     stepActor(a, dt);
   }
   if (v.front) { v.lookX = approach(v.lookX, 0, dt * 6); }
-  stepTriggers(); stepStory(); stepGhosts(dt);
+  stepTriggers(); stepStory(); stepGhosts(dt); stepToys(dt);
   if (G.worldOn) { G.worldAl = Math.min(1, G.worldAl + dt / 2.5); stepWorld(dt); }
   G.light = approach(G.light, S.sun, dt * .5);
   // camera: she sits a little left of the middle, so you see where she's going
@@ -152,6 +164,7 @@ function render() {
   const kr = NAMED.kow.r; if (kr > 0) { drawKow(kr); if (S.curtain > 0) drawCurtains('chalk', S.curtain); }
   if (NAMED.wire.r > 0) drawBirds(NAMED.wire.r);
   if (NAMED.puddle.r > 0) { drawPuddle(NAMED.puddle.r); if (S.bridge > 0) drawBridge('chalk', S.bridge); }
+  if (G.can && G.can.x > G.cam - 30 && G.can.x < G.cam + G.viewW + 30 && G.worldAl > .5) drawCan(G.can);
   // a soft pool of light where she stands
   Pen.glow(v.x, 3, 74, 10, .12 * v.p);
   // people
@@ -168,7 +181,7 @@ function render() {
   // wishes: pencil, and twinkling
   worldT(); Pen.boil = Math.floor(RT * 4);
   for (const id in G.ghosts) {
-    const g = G.ghosts[id]; if (g.state !== 'offer') continue; const P = g.pos(), a = clamp((RT - g.t0) / .8, 0, 1);
+    const g = G.ghosts[id]; if (g.state !== 'offer' || !g.r) continue; const P = g.pos(), a = clamp((RT - g.t0) / .8, 0, 1);
     if (g.draw) g.draw('pencil', a, P);
     screenT(); const px = sx(P[0]), py = sy(P[1]), R = g.r * K * .8;
     for (let i = 0; i < 6; i++) { const ph = Math.floor(RT * 1.6 + i * .37), r = mulberry(hashN(ph * 31 + i * 7 + strHash(id))), tw = (RT * 1.6 + i * .37) % 1; spark(px + (r() - .5) * 2 * R, py + (r() - .5) * 1.6 * R, (3 + r() * 5) * Math.sin(tw * Math.PI), GLIT[(ph + i) % GLIT.length], a * Math.sin(tw * Math.PI)); }
@@ -179,6 +192,8 @@ function render() {
   for (const t of G.trail) { const k = (RT - t.t) / 3.4, tw = .6 + .4 * Math.sin(RT * 9 + t.x * .3); spark(t.x, t.y, (3.4 + (t.c % 3) * 1.8) * (1 - k * .5), GLIT[t.c], (1 - k) * tw); }
   for (const s of G.sparks) { const t = RT - s.t, k = t / s.life; spark(s.x + s.vx * t, s.y + s.vy * t + 90 * t * t, s.s * (1 - k * .6), GLIT[s.c], 1 - k); }
   drawSaid(); drawDiary(); drawHint();
+  { const lo = G.loose; if (lo && lo.held) { c.save(); c.shadowColor = 'rgba(24,24,28,.95)'; c.shadowBlur = 10; Hand.write(c, lo.word, lo.hx, lo.hy - 18, LAY.sz * .84, null, { kind: 'pencil', align: 'center' }); c.restore(); }
+    if (lo && lo.stuck && G.brad.born) { const b = G.brad; Hand.write(c, lo.word, sx(b.x + 10 * b.f), sy(-90), Math.round(LAY.sz * .5), null, { kind: 'pencil', align: 'center', al: clamp((RT - lo.stuck) / .4, 0, 1) }); } } // the word, held, or stuck over brad's mouth
   c.globalAlpha = .5; Hand.write(c, Snd.on ? '♪' : '×', 20 + SAFE.l, 34 + SAFE.t, 24, null, { kind: 'pencil' }); c.globalAlpha = 1;
   if (state === 'end') renderEnd();
 }
@@ -190,7 +205,14 @@ function drawDiary() {
     r.lines.forEach((ln, i) => {
       const y = L.top + (r.y + i) * L.rowH + sz * .8, nn = clamp(n - done, 0, 1e9);
       c.save(); c.shadowColor = 'rgba(24,24,28,.95)'; c.shadowBlur = 10;
-      Hand.write(c, ln, L.m, y, sz, nn, { kind: r.kind, al: fade * (r.kind === 'pencil' ? .95 : 1), strike: r.strikeT ? clamp((RT - r.strikeT) / .5, 0, 1) : (r.strike === 0 ? 0 : 1) });
+      const lo = G.loose, o = { kind: r.kind, al: fade * (r.kind === 'pencil' ? .95 : 1), strike: r.strikeT ? clamp((RT - r.strikeT) / .5, 0, 1) : (r.strike === 0 ? 0 : 1) };
+      if (lo && lo.row === r && lo.li === i && !lo.stuck) { // her wish, with one loose word in it. it wobbles. you can pull it out
+        const pre = ln.slice(0, lo.ci), suf = ln.slice(lo.ci + lo.word.length), np = Hand.len(pre), xw = L.m + Hand.width(c, pre, sz), ww = Hand.width(c, lo.word, sz), live = G.ghosts.word.state === 'offer';
+        Hand.write(c, pre, L.m, y, sz, nn, o);
+        if (!lo.held) { const wob = live ? Math.sin(RT * 5) * 1.6 : 0; Hand.write(c, lo.word, xw + wob * .5, y + wob, sz, nn - np, Object.assign({}, o, { seed: 99 + Math.floor(RT * 3) })); }
+        Hand.write(c, suf, xw + ww, y, sz, nn - np - Hand.len(lo.word), o);
+        lo.rect = [xw, y - sz * .8, ww, sz];
+      } else Hand.write(c, ln, L.m, y, sz, nn, o);
       c.restore();
       if (r.granted && i === r.lines.length - 1) { const w = Hand.width(c, ln, sz), k = clamp((RT - r.granted) / .5, 0, 1); for (let q = 0; q < 7; q++) spark(L.m + w * k * (q + .5) / 7, y + 7 + Math.sin(q * 2.1) * 2, 3.2, GLIT[q % GLIT.length], fade * (.6 + .4 * Math.sin(RT * 7 + q))); }
       done += Hand.len(ln) + 1;

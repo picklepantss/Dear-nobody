@@ -55,6 +55,7 @@ const Snd = {
       case 'rain': for (let i = 0; i < 22; i++) this.noise(.05, .03, 3000 + Math.random() * 3000, 3, t + i * .09 + Math.random() * .04); break;
       case 'swish': this.noise(.35, .07, 1800, .9); break;
       case 'chirp': this.tone(2400, .08, 'sine', .03, 3300); this.tone(2900, .07, 'sine', .025, 2300, t + .1); break;
+      case 'clank': this.noise(.07, .06, 3000 + Math.random() * 2000, 4); this.tone(1200 + Math.random() * 700, .05, 'square', .014); break; // the can
       case 'roll': this.noise(1.6, .05, 420, 1.2); break;
     }
   }

@@ -15,6 +15,7 @@ const T = {
   jess: "and there's jess. waiting at the corner. like always.", thanks: '...thanks.', buzz: "her phone buzzed. she didn't look. jess always looks.",
   puddle: "a puddle. and here comes leo. leo never looks where he's going.", bridge: 'i could build him a bridge. or... let it happen.', built: "i built a bridge. leo didn't even notice. typical.", found: 'leo found the puddle. the puddle found all of us.',
   brad: 'brad. at the bus stop. the guy who calls me "morticia." every. single. day.', soaked: "brad got soaked. he's quiet now. damp and quiet.", keeps: 'fine. he can keep talking. he will.', bus: 'the bus came. brad got on. technically, that counts.',
+  word: "i took the talking out of brad. it's on his face now.", can: 'a can took brad down. i will be taking credit for that.',
   fly: 'a fly found brad. brad stopped talking. the fly did not.', buds: "brad's quiet now. he looks happy. i didn't ask for that.",
   miss: "miss what? it's tuesday.", going: 'okay. something is going on.', okay: '...okay.', no: 'no.', yes: 'yes?'
 };
@@ -22,10 +23,14 @@ const TC = { // everyone else: [who, words]
   eyeliner: ['jess', "your eyeliner is uneven. it's working."], hmph: ['kow', 'HMPH.'], meant: ['leo', 'i meant to do that.'], bat: ['jess', 'you look like a drowned bat.'], sup: ['leo', 'sup.'],
   ayy: ['brad', 'ayy. MORTICIA.'], writes: ['brad', 'you still writing in that little diary? does it write back?'], hair: ['brad', 'my HAIR.'], humble: ['jess', 'he looks HUMBLE.'], died: ['brad', 'hey morticia... who died?'],
   gonna: ['jess', "i'm gonna miss this."], jwhat: ['jess', 'what.'], jwho: ['jess', 'who—'], lyes: ['leo', 'yes?'], lfriend: ['leo', 'hello, friend.'], bwhat: ['brad', 'what.'], bhey: ['brad', 'hey!'], clean: ['leo', 'clean.'], wait: ['jess', 'wait up.'],
-  mm: ['brad', 'mm.'], mmhm: ['brad', 'mmhm.'], dog: ['brad', '...this song is about my dog.'], blink: ['brad', "morticia. blink twice if you're alive."], jok: ['jess', '...is he okay?']
+  mm: ['brad', 'mm.'], mmhm: ['brad', 'mmhm.'], dog: ['brad', '...this song is about my dog.'], blink: ['brad', "morticia. blink twice if you're alive."], jok: ['jess', '...is he okay?'], mmf: ['brad', 'mmf.'], ow: ['brad', '...ow.'], litter: ['jess', 'who litters.']
 };
 const PENCIL = { // thoughts. never voiced
   sun: '(i wish it would at least try.)', curtains: "(i wish she'd stop staring.)", cloud: "(i wish he'd just. stop. talking.)", you: '(is this you?)', quiet: "(you're quiet today.)"
+};
+const HELLO = { // the opening: she finds out someone is reading. handwriting only for now, no voice yet
+  nobody: '(nobody reads this. obviously.)', weird: '...okay. that was weird.',
+  how: "(if you're there: my wishes go in pencil.)", make: '(make them real. if you feel like it.)'
 };
 for (const k in T) VOICE.want.add(voKey(T[k]));
 for (const k in TC) VOICE.want.add(voKey(TC[k][0] + ':' + TC[k][1]));
@@ -81,6 +86,8 @@ function mkGhosts() {
     cloud: { state: 'off', r: 58, pos: () => [S.cloudX == null ? X.brad : S.cloudX, -178], draw: (kind, p, P) => drawCloud(kind, p, P[0], P[1], false), did: 'made it rain. only on brad.' },
     // the bus stop has three ways to grant one wish. become a thing that's there, bring something new, or be kind
     fly: { state: 'off', r: 40, pos: flyPos, draw: (kind, p, P) => drawFly(kind, p, P[0], P[1]), did: 'was a fly. brad kept his mouth shut.' },
+    word: { state: 'off', r: 0, pos: () => [G.brad.x, -95], draw: null, did: 'took a word out of my diary and put it on brad.' }, // you drag it out of her sentence
+    can: { state: 'off', r: 0, pos: () => [G.can.x, -6], draw: null, did: 'rolled a can under brad. gravity did the rest.' }, // only if you brought the can
     buds: { state: 'off', r: 30, pos: () => budsAt(-18, -16), draw: (kind, p) => drawBuds(kind, p), did: "untangled brad's headphones. he got nice. gross." }
   };
 }
@@ -92,16 +99,37 @@ function offer(id, text) {
 function retract(id) { const g = G.ghosts[id]; if (g.state !== 'offer') return false; g.state = 'off'; g.gone = RT; if (id === 'shades') G.S.shadesOffer = false; if (g.row && g.row.fade == null) g.row.fade = RT; return true; }
 // the fly. before you touch it, it bothers the bus stop sign. after, it bothers brad
 function flyPos() {
-  const S = G.S, b = G.brad, idle = [X.stop - 30 + Math.cos(RT * 1.3) * 22, -140 + Math.sin(RT * 2.3) * 12];
-  if (!S.flyT) return idle;
+  const S = G.S, b = G.brad, idle = [X.stop - 12 + Math.cos(RT * 1.3) * 18, -140 + Math.sin(RT * 2.3) * 12];
+  if (!S.flyT) { if (S.flyHeld) return [S.flyHeld[0] + Math.cos(RT * 9) * 2, S.flyHeld[1] + Math.sin(RT * 13) * 2]; if (S.flyHome) return [S.flyHome[0] + Math.cos(RT * 1.3) * 10, S.flyHome[1] + Math.sin(RT * 2.3) * 7]; return idle; }
   const t = RT - S.flyT, hx = b.x - 2 * b.f, loop = [hx + Math.cos(t * 4.6) * 26, -108 + Math.sin(t * 7.1) * 14];
   if (S.flyLand) { const k = ease(clamp((RT - S.flyLand) / .7, 0, 1)); return [lerp(S.flyLX, hx - 3 * b.f, k), lerp(S.flyLY, -133, k)]; }
   if (t < 1.2) { const k = ease(t / 1.2); return [lerp(S.flyX0, loop[0], k), lerp(S.flyY0, loop[1], k)]; }
   return loop;
 }
 const budsAt = (lx, ly) => [G.brad.x + lx * G.brad.f, ly]; // a point on brad, in his own left-right
-const BRADWAYS = ['cloud', 'fly', 'buds'];
+const BRADWAYS = ['cloud', 'fly', 'buds', 'word', 'can'];
 function settleBrad(id) { for (const w of BRADWAYS) { const g = G.ghosts[w]; if (w !== id && g.state === 'offer') { g.state = 'off'; g.gone = RT; } } } // one wish, one answer: the other ways quietly go
+// at the bus stop you don't tap a wish, you do it with your finger, on the page:
+//   the fly: hold it and you ARE the fly. steer it round brad's head
+//   the knot: rub it loose
+//   the cloud: shade it in until it's heavy enough to rain
+// a touch alone always does a little, so it never looks dead
+const INK = {
+  fly: {
+    start(g, w) { G.S.flyHeld = w; Snd.sfx('buzz'); },
+    move(g, w) { G.S.flyHeld = w; G.vi.gaze = { x: w[0], y: w[1], until: RT + 1 }; },
+    end(g, w) { const S = G.S, b = G.brad; S.flyHome = w; S.flyHeld = null; if (b.pose === 'swat') { b.pose = 'idle'; b.face = 'smug'; } }
+  },
+  buds: {
+    start(g) { g.ink += .05; Snd.sfx('tick'); kick(G.brad, .04); },
+    move(g, w, d) { const k = budsAt(-18, -16); if (Math.hypot(w[0] - k[0], w[1] - k[1]) < 32) { g.ink += d / 260; if (Math.random() < .25) Snd.sfx('tick'); } }
+  },
+  cloud: {
+    start(g) { g.ink += .05; Snd.sfx('scratch'); },
+    move(g, w, d) { const P = g.pos(); if (Math.abs(w[0] - P[0]) < 52 && Math.abs(w[1] - P[1]) < 34) { g.ink += d / 420; if (Math.random() < .3) Snd.sfx('scratch'); } }
+  }
+};
+function inkStep(id, ev, w, d, scr) { const g = G.ghosts[id]; if (g.state !== 'offer') return; g.ink = g.ink || 0; const f = INK[id][ev]; if (f) f(g, w, d); if (g.ink >= 1) grant(id, scr); }
 const GRANT = {
   *sun() { yield secs(1.5); G.vi.face = 'annoyed'; G.vi.gaze = { x: G.ghosts.sun.pos()[0], y: -260, until: RT + 4 }; yield narr(T.happy); G.vi.face = 'flat'; },
   *shades() { Snd.sfx('chirp'); yield secs(1.3); Snd.sfx('chirp'); yield narr(T.cool); },
@@ -114,7 +142,7 @@ const GRANT = {
     S.bradDone = true; yield* busScene();
   },
   *fly() { // become: you're the fly. he will not open his mouth
-    const S = G.S, b = G.brad, v = G.vi; settleBrad('fly'); const P = flyPos(); S.flyX0 = P[0]; S.flyY0 = P[1]; S.flyT = RT; Snd.sfx('buzz');
+    const S = G.S, b = G.brad, v = G.vi; settleBrad('fly'); const P = flyPos(); S.flyHeld = null; S.flyX0 = P[0]; S.flyY0 = P[1]; S.flyT = RT; Snd.sfx('buzz');
     yield secs(1.3); b.face = 'tight'; b.pose = 'swat'; kick(b, -.15);
     yield secs(1.8); Snd.sfx('buzz'); let w = say(b, 'mm'); b.talkDur = 0; yield w; // lips shut. he's not risking it
     yield secs(.7); w = say(b, 'mmhm'); b.talkDur = 0; yield w;
@@ -122,6 +150,22 @@ const GRANT = {
     b.gaze = { x: b.x, y: -500, until: RT + 9 }; yield secs(1.2);
     fresh(); v.face = 'smug'; yield narr(T.fly); v.face = 'flat';
     S.bradDone = true; yield* busScene();
+  },
+  *word() { // you pulled "talking." out of her wish and stuck it on him
+    const S = G.S, b = G.brad, v = G.vi, lo = G.loose; settleBrad('word'); lo.stuck = RT; lo.held = false;
+    const r = lo.row, ln = r.lines[lo.li]; r.lines[lo.li] = ln.slice(0, lo.ci).replace(/\s+$/, '') + ln.slice(lo.ci + lo.word.length); r.len = Hand.len(r.lines.join(' ')) + 9; // her sentence, one word short
+    Snd.sfx('scratch'); b.face = 'tight'; kick(b, -.15); yield secs(1.2);
+    let w = say(b, 'mmf'); b.talkDur = 0; yield w; yield secs(1);
+    fresh(); v.face = 'smug'; yield narr(T.word); v.face = 'flat';
+    S.bradDone = true; yield* busScene();
+  },
+  *can() { // you rolled the can under his foot
+    const S = G.S, b = G.brad, v = G.vi, c = G.can; settleBrad('can'); Snd.sfx('clank'); c.vx = -c.vx * .3; c.vy = 90;
+    b.pose = 'idle'; b.face = 'wide'; kick(b, -.3); b.hop = 14; b.tilt = -.18; yield secs(.35); b.tilt = -.32; Snd.sfx('boing'); yield secs(1.2);
+    b.face = 'shut'; yield secs(.8); yield say(b, 'ow'); yield secs(.6);
+    fresh(); v.face = 'smug'; yield narr(T.can); v.face = 'flat';
+    if (G.jess.follow) { yield say(G.jess, 'litter'); }
+    b.tilt = 0; S.bradDone = true; yield* busScene();
   },
   *buds() { // be kind: his headphones, untangled. he goes quiet, the nice way
     const S = G.S, b = G.brad, v = G.vi; settleBrad('buds'); yield secs(1.4);
@@ -143,6 +187,13 @@ function stepGhosts(dt) {
   // a wish you walk away from quietly goes, once it has scrolled off the page behind her
   for (const id of ['shades', 'curtains']) if (gh[id].state === 'offer' && gh[id].pos()[0] < G.cam - 36 && retract(id) && SKIP[id]) run(SKIP[id]);
   S.sun = k('sun'); S.shades = k('shades'); S.curtain = k('curtains'); S.bridge = k('bridge'); S.cloud = k('cloud'); S.fly = k('fly'); S.buds = k('buds');
+  // the fly, while you are it: near his head, he swats and clamps his mouth shut. stay there long enough and that's that
+  const fg = gh.fly; if (fg.state === 'offer' && S.flyHeld) {
+    const b = G.brad, near = Math.hypot(S.flyHeld[0] - (b.x - 2 * b.f), S.flyHeld[1] + 108) < 42;
+    if (near) { fg.ink = (fg.ink || 0) + dt / 1.8; if (b.pose !== 'swat') { b.pose = 'swat'; b.face = 'tight'; kick(b, -.12); Snd.sfx('buzz'); } }
+    else if (b.pose === 'swat') { b.pose = 'idle'; b.face = 'smug'; }
+    if (fg.ink >= 1) grant('fly', [sx(S.flyHeld[0]), sy(S.flyHeld[1])]);
+  }
   // brad doesn't wait quietly while you think. one more, then he runs out
   if (gh.cloud.state === 'offer' && !S.jab && RT - gh.cloud.t0 > 11 && !storyBusy() && !VOICE.cur && !G.said.length) { S.jab = true; const b = G.brad; b.pose = 'point'; kick(b, .12); say(b, 'blink'); setTimeout(() => { if (b.pose === 'point') b.pose = 'idle'; }, 2200); }
 }
@@ -155,12 +206,19 @@ function* opening() {
   yield secs(1.5); r.strikeT = RT; Snd.sfx('scratch'); Snd.sfx('draw'); yield secs(.8);
   v.born = true; v.p = 0; G.drawVi = RT; Snd.sfx('draw');
   yield narr(T.nobody); yield secs(.2);
-  yield narr(T.vi); yield secs(.5);
+  // who she's writing to: you. the ink answers her once, so you know you're here
+  pencil(HELLO.nobody); yield secs(2.2);
+  G.helloAsk = RT; G.hint = { text: 'you are nobody. touch the page.', after: RT + 1.5, done: () => G.hello };
+  yield until(() => G.hello);
+  v.face = 'wide'; kick(v, .25); v.hop = 6; yield secs(1.1); v.face = 'flat';
+  fresh(); yield narr(HELLO.weird); yield secs(.8);
+  fresh(); pencil(HELLO.how); yield secs(3.4); pencil(HELLO.make); yield secs(3.8);
+  fresh(); yield narr(T.vi); yield secs(.5);
   fresh(); G.worldOn = true; Snd.sfx('draw');
   yield narr(T.street);
   G.lock = false; G.hint = { text: 'touch the street. she walks there.', done: () => G.vi.x > 70 };
 }
-function* skyBeat() { fresh(); G.vi.gaze = { x: G.vi.x + 80, y: -300, until: RT + 4 }; yield narr(T.sock); offer('sun', PENCIL.sun); G.hint = { text: 'you are nobody. touch what is drawn in pencil.', after: RT + 5, done: () => G.granted > 0 || G.ghosts.sun.state !== 'offer' }; }
+function* skyBeat() { fresh(); G.vi.gaze = { x: G.vi.x + 80, y: -300, until: RT + 4 }; yield narr(T.sock); offer('sun', PENCIL.sun); G.hint = { text: 'touch what is drawn in pencil.', after: RT + 5, done: () => G.granted > 0 || G.ghosts.sun.state !== 'offer' }; }
 function* birdBeat() { fresh(); G.vi.gaze = { x: X.birds + 27, y: -180, until: RT + 5 }; yield narr(T.birds); offer('shades'); G.stopX = null; }
 function* kowBeat() { fresh(); G.vi.gaze = { x: X.kowWin + 30, y: -121, until: RT + 6 }; yield narr(T.kow); offer('curtains', PENCIL.curtains); G.stopX = null; }
 const SKIP = { *curtains() { fresh(); yield narr(T.stare); } }; // a wish she walked away from
@@ -191,7 +249,9 @@ function* leoBeat() {
 function* bradFar() { fresh(); yield narr(T.brad); }
 function* bradBeat() {
   const b = G.brad, v = G.vi; b.pose = 'idle'; b.f = -1; b.face = 'smug'; kick(b, .12); yield say(b, 'ayy'); v.face = 'annoyed'; b.pose = 'point'; yield say(b, 'writes'); b.pose = 'idle';
-  fresh(); offer('cloud', PENCIL.cloud); offer('fly'); offer('buds'); G.ghosts.fly.row = G.ghosts.buds.row = G.ghosts.cloud.row; G.offered -= 2; G.stopX = null;
+  fresh(); offer('cloud', PENCIL.cloud); offer('fly'); offer('buds'); G.ghosts.fly.row = G.ghosts.buds.row = G.ghosts.cloud.row; offer('word'); offer('can'); G.offered -= 4; G.stopX = null;
+  // one word in her wish is loose. you can pull it right out of the sentence
+  const r = G.ghosts.cloud.row; r.lines.forEach((ln, i) => { const ci = ln.indexOf('talking.'); if (ci >= 0) G.loose = { row: r, li: i, ci, word: 'talking.' }; });
 }
 function* bradSkip() {
   if (G.S.bradDone || BRADWAYS.some(w => G.ghosts[w].state === 'done')) return; BRADWAYS.forEach(retract); const b = G.brad; b.f = G.vi.x > b.x ? 1 : -1; yield say(b, 'died'); fresh(); yield narr(T.keeps); G.vi.face = 'flat'; G.S.bradDone = true; yield* busScene();
@@ -239,3 +299,27 @@ function poke(a) {
   if (VOICE.cur || VOICE.cast || G.said.some(s => RT - s.t0 < s.dur) || storyBusy()) return;
   a.pk = (a.pk || 0) + 1; say(a, POKE[a.id][(a.pk - 1) % 2]);
 }
+
+// ---------- toys: things on the street you can be, wish or no wish. every one of them answers ----------
+// the can: touch it and you're the can. drag to roll it, let go to send it. vi kicks it if it's in her way.
+function stepToys(dt) {
+  if (!G.can) G.can = { x: X.corner + 150, vx: 0, vy: 0, h: 0, rot: 0, held: false, kicks: 0 };
+  const c = G.can, v = G.vi;
+  if (!c.held) {
+    if (v.moving && v.vx > 0 && c.x - v.x > 0 && c.x - v.x < 10 && Math.abs(c.vx) < 40 && c.h <= 0) { // she kicks it
+      c.vx = 150 + Math.random() * 40; c.vy = 70; Snd.sfx('clank'); c.kicks++;
+      if (c.kicks === 1 && !storyBusy()) { fresh(); pencil('(kicked a can. very cinematic.)'); }
+      else if (c.kicks === 3 && G.jess.follow && !storyBusy() && !G.said.length) say(G.jess, 'litter');
+    }
+    c.x += c.vx * dt; c.vx *= Math.pow(.4, dt); if (Math.abs(c.vx) < 4) c.vx = 0;
+    c.vy -= 420 * dt; c.h += c.vy * dt; if (c.h < 0) { c.h = 0; if (c.vy < -60) { c.vy = -c.vy * .35; Snd.sfx('clank'); } else c.vy = 0; }
+  }
+  if (c.x < -150 || c.x > X.edge - 40) { c.x = clamp(c.x, -150, X.edge - 40); c.vx = -c.vx * .4; Snd.sfx('clank'); }
+  c.rot += c.vx * dt / 5; if (!c.vx && c.h <= 0) { const q = Math.round(c.rot / (Math.PI / 2)) * Math.PI / 2; c.rot = lerp(c.rot, q, Math.min(1, dt * 8)); }
+  // under brad's foot, while vi is wishing he'd stop: that's an answer too
+  const b = G.brad; if (G.ghosts.can.state === 'offer' && b.born && Math.abs(c.x - b.x) < 16 && Math.abs(c.vx) > 25) grant('can', [sx(c.x), sy(-6)]);
+  // the bird you're being, or the one flying home
+  const B = G.S.bird; if (B && !B.held) { const k = clamp((RT - B.back) / 1, 0, 1), hx = X.birds + B.i * 27, hy = wireY(hx); B.x = lerp(B.fx, hx, ease(k)); B.y = lerp(B.fy, hy, ease(k)) - Math.sin(k * Math.PI) * 30; if (k >= 1) G.S.bird = null; }
+}
+const canAt = (wx, wy) => G.can && Math.abs(wx - G.can.x) < 16 && wy > -26 && wy < 8;
+function birdAt(wx, wy) { if (!NAMED.wire || NAMED.wire.r < 1) return -1; for (let i = 0; i < 3; i++) { const x = X.birds + i * 27; if (Math.hypot(wx - x, wy - (wireY(x) - 8)) < 15) return i; } return -1; }
