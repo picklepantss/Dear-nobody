@@ -84,88 +84,47 @@ function drawFar(al) {
   c.lineTo(x1 - G.cam * par, 4); c.closePath(); c.fill(); c.globalAlpha = 1;
 }
 
-// mrs. kowalski. you only ever see her from the neck up.
+// mrs. kowalski. you only ever see her from the neck up. unless somebody waves: then a hand, startled, waving back
 function drawKow(p) {
-  const S = G.S, x = X.kowWin, y = -148, w = 62, h = 54, c = Pen.c, shut = S.curtain;
-  Pen.glow(x + w / 2, y + h / 2, 95, 80, .16 * p * (1 - shut * .6), '244,236,214');
+  const S = G.S, x = X.kowWin, y = -148, w = 62, h = 54, c = Pen.c, wv = S.kowWave ? RT - S.kowWave : -1, waving = wv >= 0 && wv < 4.2;
+  Pen.glow(x + w / 2, y + h / 2, 95, 80, .16 * p, '244,236,214');
   c.globalAlpha = .55 * p; c.fillStyle = '#d9d2c0'; c.fillRect(x, y, w, h); c.globalAlpha = 1;
-  if (shut < 1 && p > .6) { // her
+  if (p > .6) { // her
     const a = (p - .6) * 2.5, hx = x + w / 2 + clamp((G.vi.x - x - 30) * .03, -9, 9), hy = y + h - 17, look = clamp((G.vi.x - hx) / 90, -1, 1);
     c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
     Pen.fill([hx - 22, y + h + 2, hx - 17, hy + 13, hx + 17, hy + 13, hx + 22, y + h + 2], COL.dark, a);
     Pen.shape(Pen.oval(hx, hy, 13.5, 14.5, 12, 71, .05), { w: 2.4, seed: 72, al: a });
     for (let i = 0; i < 5; i++) Pen.line(Pen.arc(hx - 12 + i * 6, hy - 15 - (i % 2) * 1.5, 3.3, 3, 0, TAU, 7), { w: 1.8, col: COL.lav, seed: 80 + i, j: .25, al: a });
-    for (const s of [-1, 1]) { const ex = hx + s * 5.6 + look * 1.5; Pen.line(Pen.arc(ex, hy, 4.4, 4.2, 0, TAU, 9), { w: 1.6, seed: 90 + s, j: .2, al: a }); Pen.dot(ex + look * 1.8, hy + .5, 1.6, COL.chalk, a); }
-    Pen.line([hx - 3 + look, hy + 8.5, hx + 3 + look, hy + 8], { w: 1.7, seed: 95, j: .2, al: a });
+    const st = waving && wv < 1.2 ? 1.3 : 1; // startled: eyes go round for a second
+    for (const s of [-1, 1]) { const ex = hx + s * 5.6 + look * 1.5; Pen.line(Pen.arc(ex, hy, 4.4 * st, 4.2 * st, 0, TAU, 9), { w: 1.6, seed: 90 + s, j: .2, al: a }); Pen.dot(ex + look * 1.8, hy + .5, 1.6, COL.chalk, a); }
+    if (waving && wv > .5) { Pen.line(Pen.arc(hx + look, hy + 7.5, 3.4, 2.4, .2, Math.PI - .2, 6), { w: 1.7, seed: 96, j: .2, al: a }); // a small smile, and a hand. it wags
+      const g = Math.sin(wv * 9) * .35, k = clamp((wv - .5) / .25, 0, 1) * clamp((4.2 - wv) / .4, 0, 1), hdx = hx + 22 + Math.sin(g) * 9, hdy = hy - 6 + (1 - k) * 20;
+      Pen.line([hx + 15, y + h + 2, hx + 21, hy + 10, hdx, hdy + 4], { w: 2.4, col: COL.lav, seed: 97, j: .3, al: a }); Pen.shape(Pen.oval(hdx, hdy, 3.4, 4, 8, 98, .12), { w: 1.8, seed: 99, al: a });
+      for (let f = 0; f < 3; f++) Pen.line([hdx - 2 + f * 2, hdy - 3, hdx - 2.5 + f * 2.6 + Math.sin(g) * 1.5, hdy - 7], { w: 1.2, seed: 100 + f, j: .2, al: a }); }
+    else Pen.line([hx - 3 + look, hy + 8.5, hx + 3 + look, hy + 8], { w: 1.7, seed: 95, j: .2, al: a });
     c.restore();
   }
   PL([x, y, x + w, y, x + w, y + h, x, y + h], p, { close: true, w: 1.5, seed: 60 }); PL([x - 5, y + h + 3, x + w + 5, y + h + 3], p, { w: 1.6, seed: 61 });
 }
-function drawCurtains(kind, p) { // the wish: curtains. lavender, slightly crooked
-  const x = X.kowWin, y = -148, w = 62, h = 54, pen = kind === 'pencil', o = { kind, col: pen ? null : COL.lav, p };
-  if (!pen) { const c = Pen.c; c.globalAlpha = Math.min(1, p * 1.3); c.fillStyle = '#3a3646'; c.fillRect(x, y, w * p, h); c.globalAlpha = 1; }
-  Pen.line([x - 6, y - 4, x + w + 6, y - 5], Object.assign({ w: pen ? 1.3 : 2.6, seed: 100 }, o));
-  const n = 7; for (let i = 0; i < n; i++) { const xx = x + 3 + i * (w - 6) / (n - 1); Pen.line([xx, y - 3, xx + (i % 2 ? 1.5 : -1.5), y + h * .5, xx, y + h + 1], Object.assign({ w: pen ? 1 : 2.2, seed: 101 + i, j: .9 }, o, { p: clamp(p * n - i * .8, 0, 1) })); }
-  if (!pen) Pen.hatch([x, y, x + w * p, y, x + w * p, y + h, x, y + h], { gap: 4.5, w: 1.2, col: COL.lav, seed: 120, al: .5, p });
-}
-
 // three birds on the wire
 function drawBirds(p) {
   const S = G.S;
   for (let i = 0; i < 3; i++) {
-    const B = S.bird && S.bird.i === i ? S.bird : null, x = B ? B.x : X.birds + i * 27, y = B ? B.y : wireY(x), bob = S.shades > i * .33 + .33 ? Math.abs(Math.sin(RT * 4 + i)) * 2.2 : 0, turn = G.vi.x > x ? 1 : -1;
-    const c = Pen.c; c.save(); c.translate(x, y - bob); c.scale(turn, 1);
+    const B = S.bird && S.bird.i === i ? S.bird : null, x = B ? B.x : X.birds + i * 27, y = B ? B.y : wireY(x), turn = G.vi.x > x ? 1 : -1;
+    const c = Pen.c; c.save(); c.translate(x, y); c.scale(turn, 1);
     Pen.shape(Pen.oval(0, -8, 8.5, 8, 10, 200 + i, .08), { w: 2.2, seed: 210 + i, p });
     Pen.line([7, -9, 12.5, -7.5, 7, -6], { w: 1.8, seed: 220 + i, j: .2, p }); Pen.line([-7, -5, -14, -2], { w: 2, seed: 230 + i, j: .3, p });
     if (B) { const fl = Math.sin(RT * 22) * 7; Pen.line([-3, -11, -8, -18 - fl, -12, -14 - fl * .6], { w: 1.8, seed: 260 + i, j: .2 }); Pen.line([2, -11, -2, -19 - fl, -5, -15 - fl * .6], { w: 1.6, seed: 263 + i, j: .2, al: .8 }); } // flapping: you're the bird
-    const sh = clamp((S.shades || (S.shadesOffer ? Math.min(.92, G.ghosts.shades.ink || 0) : 0)) * 3 - i, 0, 1); // inked in bird by bird as you rub
-    if (sh <= 0) Pen.dot(3.2, -10, 1.5, COL.chalk, p);
-    if (S.shadesOffer || sh > 0) drawShades(sh > 0 ? 'chalk' : 'pencil', sh > 0 ? sh : 1, i);
+    Pen.dot(3.2, -10, 1.5, COL.chalk, p);
     c.restore();
   }
 }
-function drawShades(kind, p, i) {
-  const pen = kind === 'pencil';
-  if (!pen) { Pen.fill([-2.5, -13, 9, -13.4, 8.4, -8, -1.8, -7.6], '#0b0b0d', p); }
-  Pen.line([-3, -13.2, 9.6, -13.6, 8.6, -7.8, 3.6, -8.4, 3.2, -11, 2.6, -8.2, -2, -7.6], { kind, close: true, w: pen ? 1.1 : 1.9, seed: 240 + i, j: .25, p });
-  Pen.line([-3, -12.6, -8, -11], { kind, w: pen ? 1 : 1.6, seed: 250 + i, j: .2, p });
-}
-
-// the sun. a doodle of one: round, rays, and a smile vi did not ask for.
-function drawSun(kind, p, x, y) {
-  const pen = kind === 'pencil', o = { kind, col: pen ? null : COL.gold };
-  if (!pen) Pen.glow(x, y, 130, 130, .2 * p, '246,238,214');
-  Pen.line(Pen.arc(x, y, 21, 21, -.4, TAU - .2, 20), Object.assign({ w: pen ? 1.3 : 3, seed: 300, p: clamp(p * 2.2, 0, 1) }, o));
-  for (let i = 0; i < 9; i++) { const g = i / 9 * TAU + (pen ? 0 : Math.sin(RT * .7) * .08), r0 = 28, r1 = 39 + (i % 2) * 6; Pen.line([x + Math.cos(g) * r0, y + Math.sin(g) * r0, x + Math.cos(g) * r1, y + Math.sin(g) * r1], Object.assign({ w: pen ? 1.1 : 2.6, seed: 310 + i, j: .4, p: clamp(p * 3.2 - 1 - i * .12, 0, 1) }, o)); }
-  if (!pen) { const q = clamp(p * 4 - 3, 0, 1); Pen.dot(x - 7, y - 4, 2.1 * q, COL.gold); Pen.dot(x + 7, y - 4, 2.1 * q, COL.gold); Pen.line(Pen.arc(x, y + 1, 10, 9, .35, Math.PI - .35, 7), { w: 2.2, col: COL.gold, seed: 330, j: .25, p: q }); }
-}
-
-// the puddle, and the bridge
+// the puddle
 function drawPuddle(p) {
   const x = X.puddle, pts = Pen.oval(x, 3, 46, 6, 16, 400, .1);
   Pen.fill(pts, '#1b1e26', p); Pen.line(pts, { close: true, w: 2, seed: 401, j: .5, p });
   Pen.line([x - 24, 3, x - 6, 2.4], { w: 1.4, col: COL.blue, seed: 402, j: .3, p, al: .8 }); Pen.line([x + 6, 5, x + 26, 4.5], { w: 1.4, col: COL.blue, seed: 403, j: .3, p, al: .8 });
 }
-function drawBridge(kind, p) {
-  const x = X.puddle, pen = kind === 'pencil', a = Pen.arc(x, 6, 58, 20, Math.PI * 1.04, Math.PI * 1.96, 12), b = Pen.arc(x, 0, 58, 20, Math.PI * 1.04, Math.PI * 1.96, 12).map((v, i) => i % 2 ? v + 5 : v);
-  if (!pen) { const poly = a.concat(); for (let i = b.length - 2; i >= 0; i -= 2) poly.push(b[i], b[i + 1]); Pen.fill(poly, COL.dark, Math.min(1, p * 1.5)); }
-  Pen.line(a, { kind, w: pen ? 1.3 : 3, seed: 410, p }); Pen.line(b, { kind, w: pen ? 1.1 : 2.4, seed: 411, p });
-  for (let i = 0; i < 7; i++) { const t = (i + .5) / 7, k = Math.floor(t * 12) * 2; Pen.line([a[k], a[k + 1], b[k], b[k + 1]], { kind, w: pen ? 1 : 2, seed: 420 + i, j: .2, p: clamp(p * 8 - i, 0, 1) }); }
-}
-
-// the rain cloud
-function drawCloud(kind, p, x, y, raining) {
-  const pen = kind === 'pencil', pts = [];
-  const L = [[-26, 0, 13], [-9, -11, 17], [12, -8, 15], [28, 1, 11]];
-  for (let i = 0; i <= 26; i++) { const t = Math.PI + i / 26 * Math.PI, bx = lerp(-40, 40, i / 26); let top = 0; for (const l of L) { const d = (bx - l[0]) / l[2]; if (Math.abs(d) < 1) top = Math.min(top, l[1] - Math.sqrt(1 - d * d) * l[2]); } pts.push(x + bx, y + top + 6); }
-  pts.push(x + 40, y + 8, x - 40, y + 8);
-  if (!pen) Pen.fill(pts, '#1a1a1e', Math.min(1, p * 1.5));
-  Pen.line(pts, { kind, close: true, w: pen ? 1.3 : 3, seed: 500, j: pen ? .5 : .8, p });
-  if (!pen) Pen.hatch(pts, { gap: 5, w: 1.3, seed: 510, al: .45, p });
-  const ink = pen && G.ghosts.cloud.ink; if (ink) { Pen.fill(pts, '#1a1a1e', ink * .85); Pen.hatch(pts, { gap: 4, w: 1.6, seed: 511, al: .7, p: ink }); } // your shading, so far
-  if (raining) for (let i = 0; i < 9; i++) { const k = (RT * 1.7 + i * .29) % 1, rx = x - 32 + i * 8 + (i % 2) * 3, ry = y + 12 + k * 70; Pen.line([rx, ry, rx - 2.5, ry + 9], { w: 1.8, col: COL.blue, seed: 520 + i, j: .2, al: (1 - k) * .95 }); }
-}
-
 // the bus. big, and in front of everything.
 function drawBus(x) {
   const c = Pen.c, w = 250, h = 104, y = 8;

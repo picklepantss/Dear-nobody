@@ -2,19 +2,21 @@
 
 One Tuesday morning in a diary. Nell (Eleanor), an ordinary, quiet kid in a green hoodie a size too big, writes to "nobody". She's small out loud and funny on the page. You are Nobody.
 
-**How it plays.** You are the ink, and you say hello by drawing: drag your finger anywhere and your gold line stays. Your first drawing wakes up, gets two eyes, and Nell jumps, then decides she drew it and names it. From then on, touch the street and Nell walks there (hold it and she keeps walking). Drag in the air and the page decides what your line is by where you drew it: over her pencil sketch it's her wish, on someone's head they wear it, in the sky over someone it rains, anywhere else it wakes up and follows her. Big drawings shrink to fit. Scrub back and forth over one of your drawings to rub it out.
+**How it plays.** One rule: only Nell can see the ink. Everyone else is having an ordinary Tuesday, the day her best friend is leaving. You are the ink, and you say hello by drawing: drag your finger anywhere and your gold line stays. Your first drawing wakes up, gets two eyes, and Nell jumps, then decides she drew it and names it. From then on, touch the street and Nell walks there (hold it and she keeps walking).
 
-Now and then a wish shows up in pencil: a sun, curtains, a bridge, a rain cloud that isn't really there yet, twinkling. Rub over it (or trace it) and your ink goes over her pencil until it's real. The street answers, and Nell takes the credit. You never have to; walk on and she shrugs.
+Along the street she notices things out loud and thinks about them in pencil: the sky, the birds, Mrs. Kowalski staring, Leo rolling at a puddle, Brad talking. Draw anything near what she's thinking about. Nothing magic happens to the street. It happens to her: she notices, and does one small real thing she wouldn't have. She waves at the neighbour, says two words to Leo, laughs at Brad. The street answers her, and the page gets a little lighter: the light is her mood. You never have to; walk on and the day stays as it was.
 
-Rubbing also brings back what she wrote and rubbed out: at the bus stop, before her wish about Brad, she writes one about Jess and erases it. Rub over the dent it left and the words come back, like a pencil rubbing. She notices.
+Your drawings stay, in gold, for you and her only. On somebody's head they wear it (they have no idea), in the sky over somebody it rains ink (nobody gets wet), anywhere else it wakes up and follows her. Big drawings shrink to fit. Scrub back and forth over one of your drawings to rub it out.
+
+Rubbing also brings back what she wrote and rubbed out: at the bus stop, before her thought about Brad, she writes one about Jess and erases it. Rub over the dent it left and the words come back, like a pencil rubbing. She notices.
 
 **How it looks.** Three materials and nothing else:
 
 - **Chalk**: thick, dry, bright. People, and anything real.
-- **Pencil**: thin, gray, quiet. The world, Nell's thoughts, and wishes that haven't happened yet.
+- **Pencil**: thin, gray, quiet. The world and Nell's thoughts.
 - **Light**: soft smudges on gray paper. The page only exists near Nell and draws itself as she walks.
 
-One colour per person (Nell sage green, Jess blue, Leo yellow, Brad red, Mrs. Kowalski lavender). Glitter is yours.
+One colour per person (Nell sage green, Jess blue, Leo yellow, Brad red, Mrs. Kowalski lavender). Gold is yours.
 
 Chalk lines are voiced (clips in `vo3/`). Pencil lines are thoughts and stay silent.
 
@@ -30,7 +32,7 @@ Voice clips load with `fetch`, so serve the folder:
 python3 -m http.server
 ```
 
-Then open http://localhost:8000. Arrow keys walk. Space draws the hello for you at the start, and grants the newest wish later (no rubbing needed). Add `?speed=3` to play fast for testing.
+Then open http://localhost:8000. Arrow keys walk. Space draws the hello for you at the start, and later draws a little loop near whatever she's thinking about. Add `?speed=3` to play fast for testing.
 
 ## Where things are
 

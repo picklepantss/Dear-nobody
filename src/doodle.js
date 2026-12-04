@@ -1,9 +1,8 @@
 'use strict';
-// your line. drag in the air and it stays, in gold: only you are gold.
-// what it becomes is decided by where you drew it, never by its shape. first match wins:
-//   over a pencil wish: you traced it, so it rubs the wish in
-//   on somebody's head: they wear it. over brad's mouth while vi wants him quiet, that's the wish
-//   in the sky over somebody: weather. it rains from whatever you drew
+// your line. drag in the air and it stays, in gold: only you are gold, and only vi can see you. nobody else ever reacts to it.
+// if it's near what she's thinking about, she notices (heard, in story.js). then what it becomes is decided by where you drew it, never by its shape. first match wins:
+//   on somebody's head: they wear it. they don't know. she does
+//   in the sky over somebody: weather. it rains from whatever you drew. nobody gets wet
 //   anywhere else: it gets two eyes, wakes up and follows vi. she names it. badly
 // your points are kept as you drew them, only thinned a little. Pen.line gives them the same wobble as everything else.
 // once it's something, a big one shrinks to fit (your points stay; it just gets smaller). scrub back and forth over one of yours and it rubs out.
@@ -18,14 +17,11 @@ const DOODLE = {
   ],
   did: [n => `adopted ${n}. did not ask to.`, n => `adopted ${n}. it followed me. i let it.`, n => `adopted ${n}. that's three. i'm not a zoo.`], // the end page
   bye: n => `(bye, ${n}.)`,
-  worn: { vi: "(something's on my face. it's a look. i chose it.)", jess: '(i gave jess a hat. with my mind. it suits her.)', leo: "(leo has a halo now. he didn't earn it.)", brad: "(brad's wearing a crown. i did that. ironically.)" },
-  wet: { vi: '(personal rain. love that for me.)', jess: "(it's raining on jess. only jess. that wasn't me.)", leo: '(a duck is raining on leo. i allowed it.)', brad: '(a sock is raining on brad. good.)' }
+  worn: { vi: "(something's on my face. it's a look. i chose it.)", jess: "(jess is wearing a hat. she doesn't know. i won't tell her.)", leo: "(leo has a halo now. he didn't earn it.)", brad: "(brad's wearing a crown. i did that. ironically.)" },
+  rain: { vi: '(personal rain. love that for me.)', jess: '(i drew jess a raincloud. she has no idea. it suits her.)', leo: '(a duck is raining on leo. i allowed it.)', brad: '(a sock is raining on brad. good.)' }
 };
-const WORN_SAY = { jess: 'jwhat', leo: 'meant', brad: 'bhey' }; // what they say about wearing it (lines they already have)
-const WET_SAY = { jess: 'jwho', leo: 'meant', brad: 'hair' };
 const PENTA = [76, 79, 81, 83, 86, 88]; // e g a b d e: the guitar's key, so a squeak never clashes
 const HEADC = { vi: -80, jess: -88, leo: -97, brad: -102 }; // the middle of each head, from cast.js
-const BRADMOUTH = [11, -93]; // his mouth, in his own facing space, from drawBrad
 const INK = { col: COL.gold, w: 2.6, j: .7 };
 const FIT = { crit: 46, worn: 44, rain: 130 }; // the most a drawing can be once it's something: pets are pet-sized, hats hat-sized. rain is only capped across
 
@@ -33,7 +29,6 @@ const dd = () => G.dd || (G.dd = { all: [], pen: null, made: 0, named: 0, adopte
 const cast = () => [G.vi, G.jess, G.leo, G.brad];
 // a story moment that should stay quiet: a beat running, her voice, the rubbed-out line, the ending
 const hush = () => state !== 'play' || storyBusy() || !!VOICE.cur || !!G.endT || !!G.ask || (G.ptr && G.ptr.mode === 'erase') || (G.erased && G.erased.foundAt && RT - G.erased.foundAt < 7) || G.triggers.some(t => t.run === ending && t.fired);
-const talkOk = () => !(VOICE.cur || VOICE.cast || G.said.some(s => RT - s.t0 < s.dur) || storyBusy()); // same rule as a poke
 function note(text) { const S = dd(); if (hush() || RT - S.said < 3) return; S.said = RT; pencil(text); } // one quiet line, never queued
 // one quiet line once the page is quiet: never in the middle of a beat, given up on after a while
 function later(text, wait, ok) { const S = dd(), g0 = G; side(function* () { const t0 = RT; yield until(() => G !== g0 || (!hush() && RT - S.said > 1.5) || RT - t0 > (wait || 12)); if (G !== g0 || hush() || (ok && !ok())) return; S.said = RT; pencil(text); }); }
@@ -52,7 +47,7 @@ function penMove(px, py) {
   const ds = Math.hypot(px - P.ssx, py - P.ssy), sp = ds / Math.max(.008, RT - P.lt); P.acc += ds; P.ssx = px; P.ssy = py; P.lt = RT;
   if (P.acc > 15) { P.acc = 0; if (Snd.a && Snd.on) Snd.noise(.045, .02, clamp(2200 + sp * 2.4, 2200, 6600), 2.4);
     if (Math.random() < .55) { const g = Math.random() * TAU, v = 20 + Math.random() * 50; G.sparks.push({ x: px, y: py, vx: Math.cos(g) * v, vy: Math.sin(g) * v - 20, t: RT, life: .35 + Math.random() * .3, c: 4, s: 1.6 + Math.random() * 2.2 }); } } // GLIT[4] is gold
-  for (const a of cast()) if (a.born) a.gaze = { sx: px, sy: py, until: RT + .7 }; // everybody watches the tip
+  G.vi.gaze = { sx: px, sy: py, until: RT + .7 }; // she watches the tip. nobody else can see it
 }
 
 // ---------- when you let go: what did you draw? ----------
@@ -62,22 +57,15 @@ function penEnd() {
   if (P.len < 25) { S.all.push({ kind: 'fade', pts, seed: P.seed, t1: RT }); if (hello) helloTap(scr[0], scr[1]); return; } // too small to be anything
   const B = bounds(pts), cx = (B[0] + B[2]) / 2, cy = (B[1] + B[3]) / 2;
   if (hello) { G.hello = creature(pts, P.seed, B, true); return; }
-  // 1. traced: most of it lies over a pencil wish. that's rubbing it in, as much as you drew
-  for (const id in G.ghosts) {
-    const g = G.ghosts[id]; if (g.state !== 'offer' || !g.r) continue; const Q = g.pos(); let inside = 0;
-    for (let i = 2; i < pts.length; i += 2) { const mx = (pts[i] + pts[i - 2]) / 2, my = (pts[i + 1] + pts[i - 1]) / 2; if (Math.hypot(mx - Q[0], (my - Q[1]) * 1.3) < g.r * 1.1) inside += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]); }
-    if (inside / P.len < .55) continue;
-    for (let i = 2; i < pts.length && g.state === 'offer'; i += 2) rubWish(id, 'move', [pts[i], pts[i + 1]], Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]), [sx(pts[i]), sy(pts[i + 1])]);
-    Snd.sfx('scratch'); S.all.push({ kind: 'fade', pts, seed: P.seed, t1: RT + .3 }); return;
-  }
-  // 2. worn: it's on somebody's head
+  heard(B, cx, cy, pts); // near what's on her mind? she notices (story.js). it's still a drawing, below
+  // 1. worn: it's on somebody's head
   for (const a of cast()) {
     if (!a.born || a.p < 1) continue; const lift = a.id === 'leo' && a.onBoard ? 7 : 0;
     if (Math.abs(cx - a.x) < 22 && cy > a.y - HEADTOP[a.id] - lift - 8 && cy < a.y + HEADC[a.id] - lift + 18) return wear(a, pts, P.seed, scr);
   }
-  // 3. weather: up in the sky, over somebody
-  if (cy < -150) { const under = cast().filter(a => a.born && a.p >= 1 && a.x > B[0] - 4 && a.x < B[2] + 4); if (under.length) return weather(pts, P.seed, B, under); }
-  // 4. anything else wakes up
+  // 2. weather: up in the sky, over somebody
+  if (cy < -150) { const under = cast().filter(a => a.born && a.p >= 1 && a.x > B[0] - 4 && a.x < B[2] + 4); if (under.length) return weather(pts, P.seed); }
+  // 3. anything else wakes up
   creature(pts, P.seed, B);
 }
 
@@ -92,29 +80,22 @@ function wear(a, pts, seed, scr) {
   for (let i = 0; i < pts.length; i += 2) loc.push((pts[i] - a.x) * a.f - o[0], pts[i + 1] - a.y + a.hop - o[1]); // in their own facing space, so it turns when they turn
   const mine = S.all.filter(d => d.kind === 'worn' && d.a === a && !d.t1); if (mine.length >= 3) mine[0].t1 = RT; // three hats is plenty
   S.all.push(fitted({ kind: 'worn', a, seed, t0: RT }, loc, FIT.worn));
-  // over brad's mouth while she's wishing he'd stop: that's the wish
-  if (a.id === 'brad' && G.ghosts.scrib && G.ghosts.scrib.state === 'offer') { for (let i = 0; i < loc.length; i += 2) if (Math.hypot(loc[i] - BRADMOUTH[0], loc[i + 1] - BRADMOUTH[1]) < 10) { grant('scrib', [sx(a.x + BRADMOUTH[0] * a.f), sy(BRADMOUTH[1])]); return; } }
-  kick(a, .25); a.hop = 8; Snd.sfx('boing');
-  if (a.id === 'vi') { note(DOODLE.worn.vi); return; }
-  if (talkOk()) say(a, WORN_SAY[a.id]); note(DOODLE.worn[a.id]);
+  Snd.sfx('tick'); if (a.id === 'vi') { kick(a, .15); a.hop = 3; note(DOODLE.worn.vi); return; } // she can see it on herself
+  if (!hush()) G.vi.gaze = { x: a.x, y: a.y - HEADTOP[a.id], until: RT + 1.6 }; note(DOODLE.worn[a.id]); // they have no idea. she glances
 }
 
 // ---------- weather ----------
-function weather(raw, seed, B0, under) {
+function weather(raw, seed) {
   const w = fitted({ kind: 'rain', seed, t0: RT, hit: new Set(), snd: RT }, raw, FIT.rain, true), pts = []; // where it rains: from where it ends up, once it's small enough
   for (let i = 0; i < raw.length; i += 2) pts.push(w.ox + (raw[i] - w.ox) * w.ks, w.oy + (raw[i + 1] - w.oy) * w.ks); const B = bounds(pts);
   const cols = {}; for (let i = 0; i < pts.length; i += 2) { const k = Math.round(pts[i] / 7); if (!cols[k] || pts[i + 1] > cols[k][1]) cols[k] = [pts[i], pts[i + 1]]; } // it drips from its lowest points
   Object.assign(w, { drops: Object.keys(cols).sort((a, b) => a - b).map(k => cols[k]), x0: B[0], x1: B[2] });
   const S = dd(), old = S.all.filter(d => d.kind === 'rain'); if (old.length >= 6) S.all.splice(S.all.indexOf(old[0]), 1);
   S.all.push(w); Snd.sfx('rain');
-  // over brad while she wishes he'd stop: it's the rain cloud wish, with your cloud instead of hers
-  const b = G.brad; if (under.includes(b) && G.ghosts.cloud.state === 'offer') { w.hit.add('brad'); G.S.cloudGone = true; grant('cloud', [sx(b.x), sy(B0[3])]); }
 }
-function wetReact(a) {
-  a.wet = 1; kick(a, -.2); a.hop = 4;
-  if (a.id === 'vi') { const v = a; side(function* () { v.face = 'annoyed'; yield secs(2.6); if (v.face === 'annoyed') v.face = 'flat'; }); note(DOODLE.wet.vi); return; } // not amused
-  if (a.id === 'brad' && (G.S.bradDone || storyBusy())) return;
-  if (talkOk()) say(a, WET_SAY[a.id]); note(DOODLE.wet[a.id]);
+function rainSeen(a) { // ink rain wets nobody. she sees it, and that's all
+  if (hush()) return; if (a.id === 'vi') { const v = a; side(function* () { v.face = 'annoyed'; yield secs(2.6); if (v.face === 'annoyed') v.face = 'flat'; }); note(DOODLE.rain.vi); return; } // not amused
+  G.vi.gaze = { x: a.x, y: -150, until: RT + 1.6 }; note(DOODLE.rain[a.id]);
 }
 
 // ---------- creatures ----------
@@ -136,7 +117,7 @@ function squeak(c) {
 }
 function nameIt(c) { // the first time it wakes, she names it. in pencil, when the page is quiet. the hello's name is written by the opening, in its place
   const S = dd(), n = DOODLE.names[S.named++ % DOODLE.names.length]; c.name = n[0];
-  if (S.adopted < DOODLE.did.length) G.did.push(DOODLE.did[S.adopted](n[0])); S.adopted++;
+  if (S.adopted < DOODLE.did.length) G.did.push(DOODLE.did[S.adopted](n[0])); S.adopted++; mood(.04); // a new friend, sort of
   if (c.hello) c.line = n[1]; else later(n[1], 12, () => !c.t1);
 }
 function stepCritter(c, i, dt) {
@@ -146,7 +127,7 @@ function stepCritter(c, i, dt) {
   if (c.t1 || c.rubbing) return; // waving goodbye, or being rubbed out
   // its resting height: on the ground, or a little below where it was drawn if it was drawn high
   if (c.floaty) c.y = approach(c.y, c.restY, dt * 45);
-  else { const gy = groundAt(c.x) - box(c)[1]; c.vy += 700 * dt; c.y += c.vy * dt; if (c.y >= gy) { c.y = gy; if (c.vy > 160) { c.vy = -c.vy * .28; Snd.sfx('tick'); } else c.vy = 0; } }
+  else { const gy = -box(c)[1]; c.vy += 700 * dt; c.y += c.vy * dt; if (c.y >= gy) { c.y = gy; if (c.vy > 160) { c.vy = -c.vy * .28; Snd.sfx('tick'); } else c.vy = 0; } }
   // close to her, where you can see it: the first trots just ahead like a dog, the next just behind, the third further ahead
   const o = [30, -28, 56][i % 3], want = v.x + v.f * (o + Math.sign(o) * Math.max(0, box(c)[0] - 12)) * (c.floaty ? .8 : 1), dx = want - c.x; // a wide one stands a little further off, so it's beside her, not on her
   if (Math.abs(dx) > (c.moving ? 3 : 16)) { c.moving = true; c.x += Math.sign(dx) * clamp(Math.abs(dx) * 1.6, 40, 135) * dt; c.ph += dt * 11; } else { c.moving = false; c.ph = 0; }
@@ -159,9 +140,9 @@ function helloTap(px, py) {
   burst(px, py, 9); Snd.sfx('glit'); G.vi.gaze = { sx: px, sy: py, until: RT + 2.2 }; kick(G.vi, .1);
   if (!G.helloTold) { G.helloTold = true; G.hint = { text: 'drag your finger. draw anything.', done: () => G.hello }; }
 }
-// space or enter at the hello: the ink draws a small wobbly loop next to her, for you. never a neat circle
-function autoLoop() {
-  const S = dd(); if (S.pen || G.hello || G.ptr) return; const v = G.vi, cx = v.x + 44 * (v.f || 1), cy = -30, ph = Math.random() * TAU, n = 24, pts = [];
+// space or enter: the ink draws a small wobbly loop for you. at the hello, next to her; later, near what she's thinking about. never a neat circle
+function autoLoop(at) {
+  const S = dd(); if (S.pen || G.ptr) return; const v = G.vi, cx = at ? at[0] : v.x + 44 * (v.f || 1), cy = at ? at[1] : -30, ph = Math.random() * TAU, n = 24, pts = [];
   for (let i = 0; i <= n; i++) { const t = ph + i / n * TAU * 1.15, r = 13 * (1 + .2 * Math.sin(t * 2.3 + ph) + (Math.random() - .5) * .14); pts.push([sx(cx + Math.cos(t) * r * 1.15), sy(cy + Math.sin(t) * r * .85 + i * .3)]); }
   G.ptr = { id: -2, mode: 'auto' }; penStart(pts[0][0], pts[0][1]);
   side(function* () { for (const q of pts.slice(1)) { penMove(q[0], q[1]); yield secs(.022); } if (G.ptr && G.ptr.mode === 'auto') G.ptr = null; penEnd(); });
@@ -211,9 +192,9 @@ function stepDoodles(dt) {
   for (const d of S.all) {
     if (d.rub && !d.rubbing && !d.t1) d.rub = Math.max(0, d.rub - dt * 1.5); // let go halfway: it comes back
     if (d.kind === 'crit') stepCritter(d, d.t1 ? 0 : n++, dt);
-    else if (d.kind === 'rain' && RT - d.t0 < 6) { // rains for a while, on whoever is under it
+    else if (d.kind === 'rain' && RT - d.t0 < 6) { // rains for a while, over whoever is under it. ink rain: nobody gets wet
       if (RT - d.snd > 2) { d.snd = RT; Snd.sfx('rain'); }
-      for (const a of cast()) if (a.born && a.p >= 1 && a.x > d.x0 - 6 && a.x < d.x1 + 6) { if (!d.hit.has(a.id)) { d.hit.add(a.id); wetReact(a); } else a.wet = 1; }
+      for (const a of cast()) if (a.born && a.p >= 1 && a.x > d.x0 - 6 && a.x < d.x1 + 6 && !d.hit.has(a.id)) { d.hit.add(a.id); rainSeen(a); }
     }
   }
   S.all = S.all.filter(d => !(d.t1 && RT - d.t1 > (d.kind === 'fade' ? .7 : d.rubbed ? .4 : 1.2)));
