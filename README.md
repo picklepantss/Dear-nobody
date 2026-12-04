@@ -18,6 +18,10 @@ One colour per person (Nell sage green, Jess blue, Leo yellow, Brad red, Mrs. Ko
 
 Chalk lines are voiced (clips in `vo3/`). Pencil lines are thoughts and stay silent.
 
+## Before merging to main
+
+Bump the `?v=` stamp on every script in `index.html` (the short commit id is fine). Phones keep old scripts otherwise.
+
 ## Run it
 
 Voice clips load with `fetch`, so serve the folder:
