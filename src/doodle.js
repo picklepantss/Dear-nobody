@@ -57,7 +57,8 @@ function penEnd() {
   if (P.len < 25) { S.all.push({ kind: 'fade', pts, seed: P.seed, t1: RT }); if (hello) helloTap(scr[0], scr[1]); return; } // too small to be anything
   const B = bounds(pts), cx = (B[0] + B[2]) / 2, cy = (B[1] + B[3]) / 2;
   if (hello) { G.hello = creature(pts, P.seed, B, true); return; }
-  heard(B, cx, cy, pts); // near what's on her mind? she notices (story.js). it's still a drawing, below
+  const ans = heard(B, cx, cy, pts); // near what's on her mind? she notices (story.js)
+  if (ans === 'sky' || ans === 'birds' || ans === 'kow') return still(pts, P.seed); // a drawing for a place stays in that place: her sun stays up, the birds' look stays on them
   // 1. worn: it's on somebody's head
   for (const a of cast()) {
     if (!a.born || a.p < 1) continue; const lift = a.id === 'leo' && a.onBoard ? 7 : 0;
@@ -91,8 +92,10 @@ function weather(raw, seed) {
   const cols = {}; for (let i = 0; i < pts.length; i += 2) { const k = Math.round(pts[i] / 7); if (!cols[k] || pts[i + 1] > cols[k][1]) cols[k] = [pts[i], pts[i + 1]]; } // it drips from its lowest points
   Object.assign(w, { drops: Object.keys(cols).sort((a, b) => a - b).map(k => cols[k]), x0: B[0], x1: B[2] });
   const S = dd(), old = S.all.filter(d => d.kind === 'rain'); if (old.length >= 6) S.all.splice(S.all.indexOf(old[0]), 1);
-  S.all.push(w); Snd.sfx('rain');
+  S.all.push(w); if (!still.now) Snd.sfx('rain');
 }
+// a drawing that stays exactly where you put it, and doesn't rain. same as weather, dry
+function still(raw, seed) { still.now = true; weather(raw, seed); still.now = false; const d = dd().all[dd().all.length - 1]; d.drops = []; d.t0 = RT - 6; d.hit = new Set(cast().map(a => a.id)); }
 function rainSeen(a) { // ink rain wets nobody. she sees it, and that's all
   if (hush()) return; if (a.id === 'vi') { const v = a; side(function* () { v.face = 'annoyed'; yield secs(2.6); if (v.face === 'annoyed') v.face = 'flat'; }); note(DOODLE.rain.vi); return; } // not amused
   G.vi.gaze = { x: a.x, y: -150, until: RT + 1.6 }; note(DOODLE.rain[a.id]);

@@ -136,7 +136,7 @@ const REACT = {
   }
 };
 // a drawing just landed. was it near what she's thinking about?
-function heard(B, cx, cy, pts) { const th = G.th; if (th && THINK[th.id].near(B, cx, cy, pts)) answer(th.id, [cx, cy]); }
+function heard(B, cx, cy, pts) { const th = G.th; if (th && THINK[th.id].near(B, cx, cy, pts)) { answer(th.id, [cx, cy]); return th.id; } return null; }
 function stepThoughts(dt) {
   const S = G.S, th = G.th;
   // walk past mrs. kowalski without anything and the window goes on staring. (said before jess's corner, so it isn't late)

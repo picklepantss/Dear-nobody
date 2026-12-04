@@ -177,7 +177,7 @@ function render() {
   if (S.bus) drawBus(S.bus.x);
   // the dark: the page only really exists near her. her mood (G.light) pushes it back
   screenT();
-  { const r0 = lerp(120, 230, G.light) * K, r1 = lerp(470, 900, G.light) * K, a = lerp(.7, .4, G.light), g = c.createRadialGradient(vsx + 30 * K, GY - 60 * K, r0, vsx + 30 * K, GY - 60 * K, r1); g.addColorStop(0, 'rgba(16,16,19,0)'); g.addColorStop(1, `rgba(16,16,19,${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  { const r0 = lerp(80, 260, G.light) * K, r1 = lerp(380, 950, G.light) * K, a = lerp(.86, .3, G.light), g = c.createRadialGradient(vsx + 30 * K, GY - 60 * K, r0, vsx + 30 * K, GY - 60 * K, r1); g.addColorStop(0, 'rgba(16,16,19,0)'); g.addColorStop(1, `rgba(16,16,19,${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
   worldT();
   drawDoodles(); // your lines, in gold
   screenT(); Pen.boil = Math.floor(RT * 6);
