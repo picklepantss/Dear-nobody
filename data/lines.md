@@ -1,3 +1,5 @@
+> **History.** Written for an earlier version of the game (Nell/Vi, a Tuesday morning, the diary and wishes). None of it describes the game now. The current game is Cleo and Jess, one evening: see `README.md` and `ROADMAP.md`.
+
 # Every scripted line
 
 Generated from the code (lines built at runtime from variables are not listed). The audio file is `vo3/<file>.mp3`; its name is a hash of the line, so **changing a line's words means recording it again** (or it falls back to babble).

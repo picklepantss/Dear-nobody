@@ -1,34 +1,173 @@
 'use strict';
 // the people. each one is a dark solid shape with a thick chalk edge, so they read from across the room.
-// faces are big and simple: a round chalk eye with a pupil that looks at things, one heavy brow, one mouth.
-// drawn in "units": vi is about 100 tall. feet at (0,0), up is negative.
+// faces are big and simple: round chalk eyes with pupils that look at things, short brows, one mouth.
+// drawn in "units": cleo is about 100 tall. feet at (0,0), up is negative, and facing right (+x) is forward.
+// bodies are posed, not placed by hand: a pose is a few numbers (lean, where the hands and feet are, head tilt).
+// pose() says where the body is going; a spring per number gets it there, overshoots a little and settles.
+// the head is a beat slower than the body and the hands a beat quicker, so nothing moves all in one piece.
+// hair, laces, drawstrings and held shoes trail behind in street space (trail, rope), so they keep going when the body stops.
+
+let FDT = 1 / 60; // how much time this frame covers (main.js sets it). hair and laces move by it
+
+// ---------- the rig: the rest pose of each person, and their key poses ----------
+// vi (cleo): hands are where the sleeve cuffs go, in her own units. jess: feet (fB back, fF front) and hands, from her feet. dad: hands, wrench angle
+const RIG = {
+  vi: { lean: 0, ht: 0, cr: 0, hFx: 5, hFy: -42, hBx: -3, hBy: -42, wag: 0 },
+  jess: { lean: -.05, ht: -.04, cr: 0, hip: 0, fBx: -6, fBy: 0, fBa: 0, fFx: 7, fFy: 0, fFa: 0, hFx: 13, hFy: -44, hBx: -13, hBy: -44, hx: 0, hy: 0 },
+  dad: { lean: 0, ht: 0, cr: 0, hFx: 16, hFy: -48, hBx: -15, hBy: -48, wr: 0, hx: 0 }
+};
+const QUICK = { ht: .55, hx: .55, hy: .55, hFx: 1.5, hFy: 1.5, hBx: 1.3, hBy: 1.3, wr: 2.2, wag: 2 }; // heads follow, hands lead
+const POSES = {
+  vi: {
+    pocket: {},                                                               // both hands in the hoodie pocket. how she walks
+    hang: { hFx: 12, hFy: -37, hBx: -12, hBy: -37 },
+    small: { lean: .04, ht: .1, hFx: 6, hFy: -43 },                           // polite, with a grown-up
+    wave: { hFx: 21, hFy: -84, ht: -.05, wag: 1 },
+    inhale: { lean: .07, ht: .12, cr: 2.5, hFx: 13, hFy: -61 },                // the breath before the yell
+    cup: { lean: -.15, ht: -.24, hFx: 17, hFy: -70, hBx: -4, hBy: -44 },       // a hand at her mouth, leaning back, yelling up
+    look: { lean: -.06, ht: -.16 },                                           // looking up at the windows
+    back: { lean: -.14, ht: -.05, hFx: 10, hFy: -55, hBx: -9, hBy: -52 },     // whoa: a step back, hands up a little
+    laugh: { lean: -.08, ht: -.12, hFx: 13, hFy: -66 },                       // half a laugh behind her sleeve
+    offer: { lean: .05, hFx: 25, hFy: -54 },                                  // an arm out to grab
+    brace: { lean: -.04, cr: 3, hFx: 12, hFy: -52, hBx: -8, hBy: -46 },        // jess is leaning on her
+    roll: { ht: -.14 }                                                        // the eye roll is in the face and the gaze
+  },
+  jess: {
+    stand: {},
+    burst: { lean: .32, ht: .1, cr: 3, fBx: -16, fBy: -9, fBa: .5, fFx: 12, fFy: -6, fFa: -.2, hFx: 24, hFy: -88, hBx: -6, hBy: -92 },   // out of the door, both shoes up
+    skid: { lean: -.22, ht: -.16, cr: 7, fBx: -12, fBy: 0, fFx: 15, fFy: 0, fFa: -.3, hFx: 26, hFy: -70, hBx: -25, hBy: -62 },              // brakes, arms out
+    talk: { lean: -.08, ht: -.06, fBx: -7, fFx: 8, hFx: 18, hFy: -58, hBx: -16, hBy: -50 },
+    reach: { lean: .42, ht: .2, cr: 6, fBx: -3, fFx: 17, fFy: -24, fFa: .15, hFx: 21, hFy: -32, hBx: 15, hBy: -30 },                        // front foot up, both hands bring the shoe to it
+    wobF: { lean: .62, ht: .3, cr: 7, fBx: -2, fFx: 13, fFy: -16, fFa: -.2, hFx: 32, hFy: -46, hBx: -18, hBy: -78 },                       // tipping forward, one arm windmills
+    wobB: { lean: -.3, ht: -.25, cr: 4, fBx: -1, fFx: 22, fFy: -19, fFa: .4, hFx: 10, hFy: -84, hBx: -26, hBy: -66 },                     // tipping back
+    lean: { lean: .2, ht: -.05, cr: 5, fBx: -4, fFx: 14, fFy: -22, fFa: .1, hFx: 30, hFy: -50, hBx: 13, hBy: -30 },                       // a hand on the mailbox, the other on the shoe
+    tug: { lean: .3, ht: .25, cr: 8, fBx: -4, fFx: 13, fFy: -15, fFa: .05, hFx: 30, hFy: -50, hBx: 9, hBy: -22 },                         // pulling the heel up
+    tug2: { lean: .22, ht: .12, cr: 5, fBx: -4, fFx: 13, fFy: -20, fFa: .1, hFx: 30, hFy: -52, hBx: 10, hBy: -36 },
+    stampUp: { lean: -.1, ht: -.12, cr: 0, fBx: -4, fFx: 12, fFy: -26, fFa: -.1, hFx: 30, hFy: -55, hBx: -14, hBy: -64 },                 // knee up high...
+    stamp: { lean: .1, ht: .14, cr: 9, fBx: -5, fFx: 13, fFy: 0, fFa: 0, hFx: 28, hFy: -52, hBx: -18, hBy: -50 },                         // ...and down
+    proud: { lean: -.14, ht: -.12, fBx: -7, fFx: 9, hFx: 20, hFy: -84, hBx: -14, hBy: -46 },                                              // a fist up
+    hop: { lean: .1, ht: .05, cr: 2, fBx: -14, fBy: -14, fBa: .4, fFx: 4, hFx: 18, hFy: -60, hBx: -20, hBy: -66 },                        // on the front foot, the back one up behind
+    shoulder: { lean: .16, ht: .1, cr: 4, fBx: -16, fBy: -20, fBa: .7, fFx: 3, hFx: 30, hFy: -70, hBx: -12, hBy: -32 },                    // a hand on cleo's shoulder, the back foot up behind her
+    cram: { lean: .3, ht: .22, cr: 8, fBx: -14, fBy: -26, fBa: 1.1, fFx: 4, hFx: 30, hFy: -70, hBx: -10, hBy: -36 },                        // reaching back to cram it on
+    poke: { lean: .36, ht: .3, cr: 9, fBx: -12, fBy: -18, fBa: 1, fFx: 4, hFx: 30, hFy: -68, hBx: -12, hBy: -25 },
+    done: { lean: -.1, ht: -.08, fBx: -8, fFx: 8, hFx: 22, hFy: -62, hBx: -13, hBy: -50 },                                                // dusts her hands. done. perfect
+    yell: { lean: .18, ht: -.12, hFx: 14, hFy: -66, hBx: -12, hBy: -52 },
+    wave: { lean: -.05, ht: -.08, hFx: 22, hFy: -96, hBx: -13, hBy: -44 }
+  },
+  dad: {
+    stand: {},
+    bend: { lean: .55, ht: -.25, cr: 6, hFx: 40, hFy: -66, hBx: 38, hBy: -84, wr: 0 },          // over the bike, wrench on the nut
+    turn: { lean: .5, ht: -.25, cr: 6, hFx: 41, hFy: -60, hBx: 38, hBy: -84, wr: 1.1 },        // one turn of the wrench
+    look: { lean: .36, ht: -.05, cr: 4, hFx: 34, hFy: -62, hBx: 36, hBy: -82, wr: .4 },        // squints at it
+    spin: { lean: .45, ht: -.2, cr: 5, hFx: 30, hFy: -60, hBx: 46, hBy: -104, wr: .2 },        // gives the wheel a go
+    wipe: { lean: -.02, ht: -.12, cr: 0, hFx: 20, hFy: -56, hBx: 18, hBy: -112, wr: .3 },       // wipes his brow with his wrist
+    back: { lean: -.14, ht: -.1, cr: 0, hFx: 18, hFy: -54, hBx: -20, hBy: -40, wr: .3 },        // straightens up, a hand on his back
+    wave: { lean: -.08, ht: -.12, hFx: 22, hFy: -122, hBx: -18, hBy: -44, wr: -.6 },           // the wrench in the air
+    point: { lean: -.04, ht: -.04, hFx: 30, hFy: -96, hBx: -18, hBy: -46, wr: -.3 }            // points up with it: she's upstairs
+  }
+};
 
 function mkActor(id, x, o) {
-  return Object.assign({ id, x, y: 0, f: 1, ph: 0, moving: false, vx: 0, face: 'flat', talkT: -9, talkDur: 0, blinkT: 1 + Math.random() * 3, lookX: 0, lookY: 0, tx: null,
-    sq: 0, sqv: 0, p: 1, seed: strHash(id) % 997, hop: 0, pose: 'idle', wet: 0, born: false, speed: 62, tilt: 0 }, o || {});
+  const a = Object.assign({ id, x, y: 0, f: 1, ph: 0, moving: false, vx: 0, face: 'flat', talkT: -9, talkDur: 0, blinkT: 1 + Math.random() * 3, lookX: 0, lookY: 0,
+    sq: 0, sqv: 0, p: 1, seed: strHash(id) % 997, hop: 0, hv: 0, born: false, tilt: 0, lags: {}, ropes: {} }, o || {});
+  a.P = Object.assign({}, RIG[id]); a.PT = Object.assign({}, a.P); a.PV = {}; for (const k in a.P) a.PV[k] = 0; a.pk = 160; a.pz = .5;
+  pose(a, (o && o.pose) || Object.keys(POSES[id])[0], { snap: true });
+  return a;
 }
+// where the body is going. a named pose starts from rest; keep: only move what's given. k: how quick (stiffness), z: how bouncy (lower overshoots more)
+function pose(a, name, o) {
+  o = o || {}; const P = typeof name === 'string' ? POSES[a.id][name] : name;
+  if (!o.keep) Object.assign(a.PT, RIG[a.id]); Object.assign(a.PT, P || {});
+  a.pk = o.k || 160; a.pz = o.z == null ? .5 : o.z; if (typeof name === 'string') a.pose = name;
+  if (o.snap) { Object.assign(a.P, a.PT); for (const k in a.PV) a.PV[k] = 0; }
+  if (o.face) a.face = o.face;
+}
+const nudge = (a, P, o) => pose(a, P, Object.assign({ keep: true }, o || {}));
+function stepPose(a, dt) {
+  const n = Math.max(1, Math.ceil(dt / .005)), h = dt / n;
+  for (const key in a.PT) {
+    const k = a.pk * (QUICK[key] || 1), c = 2 * a.pz * Math.sqrt(k), t = a.PT[key]; let x = a.P[key], v = a.PV[key] || 0;
+    for (let i = 0; i < n; i++) { v += (k * (t - x) - c * v) * h; x += v * h; }
+    a.P[key] = x; a.PV[key] = v;
+  }
+}
+// up in the air: a real arc, and a squash when they land
+function jump(a, v) { a.hv = v; kick(a, .1); }
+// slide to x1 (and y1, if given) over dur seconds. the feet do their own thing
+const EASE = { io: ease, out: t => 1 - (1 - t) * (1 - t), in: t => t * t, lin: t => t, back: t => { t -= 1; return 1 + t * t * (2.7 * t + 1.7); } };
+function glide(a, x1, dur, e, y1) { a.gl = { x0: a.x, x1, y0: a.y, y1: y1 == null ? a.y : y1, t0: RT, dur: Math.max(.01, dur), e: EASE[e || 'io'] }; }
+
 const talking = a => RT - a.talkT < a.talkDur;
 function kick(a, v) { a.sqv += v * 9; }
 function stepActor(a, dt) {
   a.blinkT -= dt; if (a.blinkT < -.12) a.blinkT = Math.random() < .2 ? .18 : 2 + Math.random() * 3.5;
   a.sqv += (-a.sq * 170 - a.sqv * 12) * dt; a.sq = clamp(a.sq + a.sqv * dt, -.25, .3);
-  if (a.moving) a.ph += dt * (a.id === 'leo' ? 0 : 7.2 * Math.abs(a.vx) / 62 + 1.5);
+  if (a.hop > 0 || a.hv > 0) { a.hv -= 980 * dt; a.hop += a.hv * dt; if (a.hop <= 0) { const imp = -a.hv; a.hop = 0; a.hv = 0; if (imp > 40) { kick(a, -clamp(imp / 1100, .04, .3)); a.landT = RT; } } }
+  if (a.gl) { const g = a.gl, k = clamp((RT - g.t0) / g.dur, 0, 1), e = g.e(k); a.x = lerp(g.x0, g.x1, e); a.y = lerp(g.y0, g.y1, e); if (k >= 1) a.gl = null; }
+  if (a.moving) a.ph += dt * (7.2 * Math.abs(a.vx) / 62 + 1.5);
   else a.ph = approach(a.ph % TAU, a.ph % TAU > Math.PI ? TAU : Math.PI * Math.round((a.ph % TAU) / Math.PI), dt * 9);
   let lx = 0, ly = 0;
   if (a.gaze) { const dx = (a.gaze.x - a.x) * a.f, dy = a.gaze.y - (a.y - 80); const d = Math.hypot(dx, dy) || 1; lx = clamp(dx / Math.max(40, d), -1, 1); ly = clamp(dy / Math.max(60, d), -1, 1); }
   a.lookX = approach(a.lookX, lx, dt * 7); a.lookY = approach(a.lookY, ly, dt * 7);
-  if (a.wet > 0) a.wet = Math.max(0, a.wet - dt * .04);
+  stepPose(a, dt);
+}
+
+// ---------- bones, tubes, and things that trail ----------
+// two bones from (ax,ay) toward (tx,ty): where the joint goes. side 1: joint toward +x (knees), 2: the lower of the two (elbows)
+function ik(ax, ay, tx, ty, l1, l2, side) {
+  let dx = tx - ax, dy = ty - ay; const d0 = Math.hypot(dx, dy) || .001, d = clamp(d0, Math.abs(l1 - l2) + .01, l1 + l2 - .01); dx /= d0; dy /= d0;
+  const m = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - m * m)), mx = ax + dx * m, my = ay + dy * m;
+  let jx = mx - dy * h, jy = my + dx * h; const kx = mx + dy * h, ky = my - dx * h;
+  if ((side === 1 && kx > jx) || (side === 2 && ky > jy) || (side === -1 && kx < jx)) { jx = kx; jy = ky; }
+  return [jx, jy, ax + dx * d, ay + dy * d];
+}
+// an outline around a line, ws wide at each point: jeans, sleeves
+function tube(pts, ws) {
+  const n = pts.length / 2, Lt = [], Rt = [];
+  for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let nx = -(pts[b * 2 + 1] - pts[a * 2 + 1]), ny = pts[b * 2] - pts[a * 2]; const l = Math.hypot(nx, ny) || 1, w = ws[i] / 2; nx /= l; ny /= l; Lt.push(pts[i * 2] + nx * w, pts[i * 2 + 1] + ny * w); Rt.unshift(pts[i * 2] - nx * w, pts[i * 2 + 1] - ny * w); }
+  return Lt.concat(Rt);
+}
+// from "here" (whatever the pen's transform is now) to the street and back. main.js keeps Pen.base: the street's own transform
+const hereM = () => { const M = Pen.c.getTransform(); return Pen.baseInv ? Pen.baseInv.multiply(M) : M; };
+const here = (lx, ly) => hereM().transformPoint(new DOMPoint(lx, ly));
+const local = (wx, wy) => hereM().inverse().transformPoint(new DOMPoint(wx, wy));
+// a point that trails behind (lx,ly) as the body moves, then catches up with a swing. it rests (gx,gy) away from it on the street (gravity). gives back where it is, here
+function trail(a, key, lx, ly, gx, gy, k, z, max) {
+  const p = here(lx, ly), tx = p.x + (gx || 0), ty = p.y + (gy || 0); let L = a.lags[key];
+  if (!L || RT - L.t > .3 || RT < L.t) L = a.lags[key] = { x: tx, y: ty, vx: 0, vy: 0, t: RT };
+  k = k || 120; const c = 2 * (z || .3) * Math.sqrt(k), n = Math.ceil(FDT / .006), h = FDT / Math.max(1, n);
+  for (let i = 0; i < n; i++) { L.vx += (k * (tx - L.x) - c * L.vx) * h; L.vy += (k * (ty - L.y) - c * L.vy) * h; L.x += L.vx * h; L.y += L.vy * h; }
+  L.t = RT; max = max || 14; const d = Math.hypot(L.x - tx, L.y - ty); if (d > max) { L.x = tx + (L.x - tx) / d * max; L.y = ty + (L.y - ty) / d * max; }
+  return local(L.x, L.y);
+}
+// a loose lace: a few links hanging from (lx,ly) that swing, and drag along the floor they stand on (a.y)
+function rope(a, key, lx, ly, n, seg, o) {
+  o = o || {}; const p = here(lx, ly); let R = a.ropes[key];
+  if (!R || RT - R.t > .3 || RT < R.t) { R = a.ropes[key] = { x: [], y: [], ox: [], oy: [] }; for (let i = 0; i <= n; i++) { R.x.push(p.x + i * .6); R.y.push(p.y + i * seg); R.ox.push(p.x + i * .6); R.oy.push(p.y + i * seg); } }
+  const fl = a.y - .8, steps = Math.min(5, Math.max(1, Math.ceil(FDT / .012))), h = FDT / steps;
+  for (let s = 0; s < steps; s++) {
+    for (let i = 1; i <= n; i++) { const vx = (R.x[i] - R.ox[i]) * .94, vy = (R.y[i] - R.oy[i]) * .94; R.ox[i] = R.x[i]; R.oy[i] = R.y[i]; R.x[i] += vx; R.y[i] += vy + 520 * h * h; }
+    R.x[0] = p.x; R.y[0] = p.y;
+    for (let it = 0; it < 4; it++) for (let i = 1; i <= n; i++) {
+      const dx = R.x[i] - R.x[i - 1], dy = R.y[i] - R.y[i - 1], d = Math.hypot(dx, dy) || .001, k = (d - seg) / d;
+      if (i > 1) { R.x[i - 1] += dx * k * .5; R.y[i - 1] += dy * k * .5; R.x[i] -= dx * k * .5; R.y[i] -= dy * k * .5; } else { R.x[i] -= dx * k; R.y[i] -= dy * k; }
+      if (R.y[i] > fl) { R.y[i] = fl; R.ox[i] = lerp(R.ox[i], R.x[i], .4); }
+    }
+  }
+  R.t = RT; const c = Pen.c, pts = []; for (let i = 0; i <= n; i++) pts.push(R.x[i], R.y[i]);
+  c.save(); if (Pen.base) c.setTransform(Pen.base); else c.resetTransform(); Pen.line(pts, { w: o.w || 1.4, col: o.col, seed: o.seed || 3, j: .25, p: a.p }); c.restore();
 }
 
 // ----- face parts -----
-// a round chalk eye. lid 0 (wide open) .. 1 (shut). brow: tilt in radians (+ = angry toward the nose), null = none
+// a round chalk eye. lid 0 (wide open) .. 1 (shut), or 'h': shut and happy. brow: tilt in radians (+ = angry toward the nose), null = none
 function drawEye(a, x, y, r, lid, brow, o) {
-  o = o || {}; const blink = a.blinkT < 0 || lid >= 1, sd = a.seed + (o.sd || 0), ep = clamp(a.p * 4 - 3, 0, 1); if (ep <= 0) return; // the eyes go in last
-  if (blink) Pen.line([x - r, y + .5, x + r, y + .8], { w: 2, seed: sd + 1, j: .3, p: a.p });
+  o = o || {}; const sd = a.seed + (o.sd || 0), ep = clamp(a.p * 4 - 3, 0, 1); if (ep <= 0) return; // the eyes go in last
+  if (lid === 'h') Pen.line(Pen.arc(x, y + r * .5, r * .95, r * .8, Math.PI + .35, TAU - .35, 6), { w: 2.1, seed: sd + 1, j: .25, p: a.p });
+  else if (a.blinkT < 0 || lid >= 1) Pen.line([x - r, y + .5, x + r, y + .8], { w: 2, seed: sd + 1, j: .3, p: a.p });
   else {
     Pen.dot(x, y, r, COL.chalk, ep);
     const c = Pen.c; c.fillStyle = COL.dark; c.globalAlpha = ep;
-    c.beginPath(); const pr = r * (o.pupil || .46), px = x + a.lookX * (r - pr) * .8, py = y + a.lookY * (r - pr) * .7 + lid * r * .3;
+    const pr = r * (o.pupil || .46), px = x + a.lookX * (r - pr) * .8, py = y + a.lookY * (r - pr) * .7 + lid * r * .3;
     c.beginPath(); c.arc(px, py, pr, 0, TAU); c.fill();
     if (o.shine) { c.fillStyle = COL.chalk; c.beginPath(); c.arc(px + pr * .4, py - pr * .25, pr * .26, 0, TAU); c.fill(); c.fillStyle = COL.dark; }
     if (lid > 0) { c.beginPath(); c.rect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 * lid * .62 + 1); c.fill(); Pen.line([x - r - .6, y - r + r * 2 * lid * .62, x + r + .8, y - r + r * 2 * lid * .62 + (o.droop || 0)], { w: 2.1, seed: sd + 2, j: .25, p: a.p }); }
@@ -36,19 +175,26 @@ function drawEye(a, x, y, r, lid, brow, o) {
   }
   if (brow != null) { const bw = r * (o.browW || 1.5), by = y - r - 3.2 + (o.browY || 0), s = Math.sin(brow) * bw; Pen.line([x - bw, by + s * -1, x + bw, by + s], { w: o.browT || 2.6, seed: sd + 3, j: .3, p: a.p }); }
 }
-// mouths: flat, smile, frown, o, grin, smirk, wavy. opens and shuts while talking
+// mouths: flat, smile, frown, o, grin, smirk, wavy, yell, big, tongue, teeth. opens and shuts while talking
 function drawMouth(a, x, y, w, kind) {
   const t = talking(a), open = t && Math.floor((RT - a.talkT) * 9 + a.seed) % 3 !== 0, sd = a.seed + 40, c = Pen.c;
+  if (kind === 'yell' || kind === 'big') { // wide open: a shout, or a laugh
+    const rr = w * (kind === 'yell' ? .75 : .95), ry = w * (kind === 'yell' ? 1 + .15 * Math.sin(RT * 30) : .7), pts = kind === 'big' ? [x - rr, y - 1, x + rr, y - 1.5, x + rr * .6, y + ry, x - rr * .5, y + ry * .95] : Pen.oval(x, y + ry * .6, rr, ry, 10, sd, .1);
+    Pen.fill(pts, '#0c0c0e', a.p); Pen.line(pts, { close: true, w: 1.9, seed: sd, j: .25, p: a.p }); return;
+  }
   if (open || kind === 'o') { const rr = kind === 'o' ? w * .42 : w * .5, ry = kind === 'o' ? w * .5 : w * (.28 + .16 * Math.abs(Math.sin(RT * 13))); const pts = Pen.oval(x, y + 1, rr, ry, 9, sd, .1); Pen.fill(pts, '#0c0c0e', a.p); Pen.line(pts, { close: true, w: 1.9, seed: sd, j: .25, p: a.p }); return; }
   if (kind === 'smile') Pen.line(Pen.arc(x, y - w * .3, w * .7, w * .6, .25, Math.PI - .25, 6), { w: 2.2, seed: sd, j: .25, p: a.p });
   else if (kind === 'frown') Pen.line(Pen.arc(x, y + w * .55, w * .7, w * .55, Math.PI + .3, TAU - .3, 6), { w: 2.2, seed: sd, j: .25, p: a.p });
   else if (kind === 'grin') { const pts = [x - w, y - 1.5, x + w, y - 2.5, x + w * .7, y + w * .55, x - w * .6, y + w * .6]; Pen.fill(pts, COL.chalk, a.p * .9); Pen.line(pts, { close: true, w: 1.6, seed: sd, j: .3, p: a.p }); }
   else if (kind === 'smirk') Pen.line([x - w * .7, y + .6, x + w * .2, y + .4, x + w * .9, y - w * .5], { w: 2.2, seed: sd, j: .25, p: a.p });
   else if (kind === 'wavy') Pen.line([x - w * .8, y, x - w * .3, y - 1.6, x + w * .2, y + 1.2, x + w * .8, y - .6], { w: 2, seed: sd, j: .3, p: a.p });
+  else if (kind === 'tongue') { Pen.line([x - w * .7, y, x + w * .7, y - .4], { w: 2.1, seed: sd, j: .25, p: a.p }); const tp = Pen.oval(x + w * .55, y + 1.6, 1.7, 1.9, 7, sd + 1, .1); Pen.fill(tp, '#d98a8a', a.p); Pen.line(tp, { close: true, w: 1.3, seed: sd + 1, j: .2, p: a.p }); } // concentrating
+  else if (kind === 'teeth') { const pts = [x - w, y - 1.6, x + w, y - 2, x + w * .9, y + 1.8, x - w * .9, y + 2]; Pen.fill(pts, COL.chalk, a.p * .9); Pen.line(pts, { close: true, w: 1.6, seed: sd, j: .3, p: a.p }); Pen.line([x - w * .9, y, x + w * .9, y - .2], { w: 1, col: COL.dark, seed: sd + 2, j: .2, p: a.p }); } // gritted
   else Pen.line([x - w * .7, y, x + w * .7, y - .5], { w: 2.2, seed: sd, j: .25, p: a.p });
 }
-const FACES = { // lid, brow tilt, mouth
-  flat: [.42, .05, 'flat'], annoyed: [.5, .38, 'flat'], wide: [0, -.25, 'o'], smile: [.2, -.12, 'smile'], sad: [.35, -.4, 'frown'], smug: [.45, .3, 'smirk'], grin: [.15, -.1, 'grin'], soft: [.3, -.2, 'smile'], worry: [.1, -.42, 'wavy'], shut: [1, 0, 'flat'], tight: [.05, -.38, 'flat']
+const FACES = { // lid, brow tilt, mouth, (the second eye's lid, if it differs)
+  flat: [.42, .05, 'flat'], annoyed: [.5, .38, 'flat'], wide: [0, -.25, 'o'], smile: [.2, -.12, 'smile'], sad: [.35, -.4, 'frown'], smug: [.45, .3, 'smirk'], grin: [.15, -.1, 'grin'], soft: [.3, -.2, 'smile'], worry: [.1, -.42, 'wavy'], shut: [1, 0, 'flat'], tight: [.05, -.38, 'flat'],
+  yell: [0, -.3, 'yell'], effort: [.5, .42, 'tongue', .85], strain: [.35, .5, 'teeth', .9], laugh: ['h', -.18, 'big'], happy: ['h', -.12, 'grin'], phew: [.6, -.3, 'o'], roll: [.5, .1, 'flat'], panic: [0, -.45, 'yell']
 };
 
 // ----- legs and shoes, shared -----
@@ -56,7 +202,7 @@ function legs(a, hipW, hipY, len, o) {
   o = o || {}; const mv = a.moving && !o.still, sw = mv ? Math.sin(a.ph) : 0, cw = mv ? Math.cos(a.ph) : 0, stride = o.stride || len * .32;
   const out = [];
   for (let i = 0; i < 2; i++) {
-    const s = i ? 1 : -1, fx = s * hipW + sw * stride * -s, lift = Math.max(0, cw * -s) * (len * .16), kx = (s * hipW + fx) / 2 + (mv ? 2.2 : 0) + (lift > 0 ? 2 : 0);
+    const s = i ? 1 : -1, fx = s * hipW + sw * stride * -s, lift = Math.max(0, cw * -s) * (len * .16), kx = (s * hipW + fx) / 2 + (mv ? 2.2 : 0) + (lift > 0 ? 2 : 0) + (o.bend || 0);
     out.push({ hx: s * hipW, fx, fy: -lift, kx, ky: hipY + (len - lift) * .52 });
   }
   for (const L of out) Pen.line([L.hx, hipY, L.kx, L.ky, L.fx, L.fy - (o.shoeH || 5)], { w: o.w || 3.2, seed: a.seed + 11 + (L.hx > 0 ? 3 : 0), j: .5, p: a.p });
@@ -69,32 +215,35 @@ function shoe(a, L, w, h, o) {
   if (o.lace) { Pen.line([x + 1.5, y - h - 1.6, x + w * .55, y - h - 2.2], { w: 1.7, col: o.lace, seed: a.seed + 31, j: .3, p: a.p }); Pen.line([x + 1.5, y - h - 4.6, x + w * .5, y - h - 5.2], { w: 1.7, col: o.lace, seed: a.seed + 32, j: .3, p: a.p }); }
 }
 function begin(a) { const c = Pen.c; c.save(); c.translate(a.x, a.y - a.hop); c.scale(a.f * (1 - a.sq * .5), 1 + a.sq); if (a.tilt) c.rotate(a.tilt); }
-function wetDrips(a, x0, x1, y) { if (a.wet <= 0) return; for (let i = 0; i < 4; i++) { const x = lerp(x0, x1, (i + .5) / 4), k = (RT * .9 + i * .37) % 1; Pen.line([x, y + k * 14, x, y + k * 14 + 4], { w: 1.6, col: COL.blue, seed: 900 + i, j: .2, al: a.wet * (1 - k) }); } }
 
-// ---------- VI: an ordinary kid. a green hoodie a size too big, sleeves over her hands, a backpack on one strap, a low ponytail. both eyes, a bit tired ----------
+// ---------- CLEO (vi in the code): an ordinary kid, a bit of a tomboy. a sage green hoodie a size too big, sleeves over her hands ----------
+// a sleeve: shoulder, elbow, cuff. the cuff hides in the pocket when that's where the hand is
+function sleeve(a, sx, sy, tx, ty, seed) {
+  const j = ik(sx, sy, tx, ty, 12.5, 12.5, 2); Pen.line([sx, sy, j[0], j[1], j[2], j[3]], { w: 3.4, seed, p: a.p });
+  if (!(j[2] > -9 && j[2] < 10 && j[3] > -47 && j[3] < -37)) Pen.shape(Pen.oval(j[2], j[3] + .6, 3.2, 2.7, 7, seed + 20, .1), { w: 2, seed: seed + 21, p: a.p });
+}
 function drawVi(a) {
-  const F = FACES[a.face] || FACES.flat, mv = a.moving, bob = mv ? Math.abs(Math.sin(a.ph)) * 1.6 : Math.sin(RT * 1.7) * .5, sd = a.seed, p = a.p;
+  const F = FACES[a.face] || FACES.flat, P = a.P, mv = a.moving, bob = mv ? Math.abs(Math.sin(a.ph)) * 2.6 : Math.sin(RT * 1.7) * .5, sd = a.seed, p = a.p, cr = P.cr;
   begin(a);
-  // straight jeans, a bit long at the ankle, and plain sneakers with pink laces
-  const L = legs(a, 5.5, -30, 30, { stride: 9, w: 2.6 });
-  for (const l of L) { const s = l.hx > 0 ? 1 : -1; Pen.shape([l.hx - 4.2, -31, l.hx + 4.2, -31, l.kx + 4, l.ky, l.fx + 4.4, l.fy - 5.5, l.fx - 4.4, l.fy - 5.5, l.kx - 4, l.ky], { w: 2.5, seed: sd + 40 + s, p, j: .45 }); Pen.line([l.fx - 4, l.fy - 8.5, l.fx + 4, l.fy - 8.2], { w: 1.2, seed: sd + 42 + s, p, al: .55 }); } // the rolled hem
+  // straight jeans, a bit long at the ankle, and plain sneakers with green laces
+  const L = legs(a, 5.5, -30 + cr, 30 - cr, { stride: 9, w: 2.6, bend: cr * .9 });
+  for (const l of L) { const s = l.hx > 0 ? 1 : -1; Pen.shape([l.hx - 4.2, -31 + cr, l.hx + 4.2, -31 + cr, l.kx + 4, l.ky, l.fx + 4.4, l.fy - 5.5, l.fx - 4.4, l.fy - 5.5, l.kx - 4, l.ky], { w: 2.5, seed: sd + 40 + s, p, j: .45 }); Pen.line([l.fx - 4, l.fy - 8.5, l.fx + 4, l.fy - 8.2], { w: 1.2, seed: sd + 42 + s, p, al: .55 }); } // the rolled hem
   shoe(a, L[0], 14, 6, { lace: COL.pink }); shoe(a, L[1], 14, 6, { lace: COL.pink });
-  const c = Pen.c; c.translate(0, -bob);
-  const sway = mv ? Math.sin(a.ph) * 1.2 : 0, sl = a.face === 'sad' ? 2 : 0;
+  const c = Pen.c; c.translate(0, -bob + cr);
+  c.translate(0, -30); c.rotate(P.lean + (mv ? 0 : Math.sin(RT * .9 + 1) * .018)); c.translate(0, 30); // she leans from the hips, and shifts her weight when she stands
+  const sway = mv ? Math.sin(a.ph) * 1.2 : 0, sl = a.face === 'sad' ? 2 : 0, wag = Math.sin(RT * 15) * P.wag * 3.5;
   // the hood, bunched up behind her neck
   Pen.shape([-14, -58 + sl, -17, -66 + sl, -10, -71 + sl, -2, -68 + sl, -4, -61 + sl], { w: 2.6, seed: sd + 22, p, j: .4 });
-  // back arm: hangs, sleeve over the hand
-  Pen.line([-10, -60 + sl, -15 - sway, -48, -12 - sway, -37], { w: 3.4, seed: sd + 3, p }); Pen.shape(Pen.oval(-12 - sway, -35.5, 3.2, 2.6, 7, sd + 23, .1), { w: 2, seed: sd + 24, p });
+  sleeve(a, -10, -60 + sl, P.hBx - sway * .6, P.hBy, sd + 3); // back arm
   // the hoodie: boxy, sage green (her colour), a front pocket, a ribbed hem
   const body = [-13, -64 + sl, 12, -64 + sl, 15, -27, -15.5, -27];
   Pen.shape(body, { w: 3.1, seed: sd + 4, p });
   Pen.hatch(body, { gap: 3.2, w: 1.4, col: COL.pink, seed: sd + 5, p, al: .8 });
   Pen.line([-15, -30.5, 14.6, -30.8], { w: 1.4, seed: sd + 25, p, al: .7 }); Pen.line([-8, -38, -6, -46, 7, -46, 9, -38], { w: 1.6, seed: sd + 26, p, j: .3 });
-  Pen.line([1.5, -63 + sl, 1, -53], { w: 1.5, seed: sd + 27, j: .3, p }); Pen.line([5, -63 + sl, 5.8, -54.5], { w: 1.5, seed: sd + 28, j: .3, p }); // the drawstrings, chewed
-  // front arm: hand in the pocket, unless she's doing something
-  if (a.pose === 'cross') { Pen.line([10, -59, 15, -48, 2, -44], { w: 3.4, seed: sd + 7, p }); Pen.line([-10, -59, -14, -46, 0, -41], { w: 3.4, seed: sd + 8, p }); }
-  else if (a.pose === 'up') { Pen.line([10, -59, 18, -66, 21, -78], { w: 3.4, seed: sd + 7, p }); Pen.shape(Pen.oval(21.5, -80.5, 3, 3.2, 7, sd + 30, .1), { w: 2, seed: sd + 31, p }); }
-  else Pen.line([10, -60 + sl, 14.5 + sway * .4, -50, 6, -42], { w: 3.4, seed: sd + 7, p });
+  { const q = trail(a, 'strings', 3, -54, 0, 0, 150, .2, 4), dx = q.x - 3, dy = q.y + 54; Pen.line([1.5, -63 + sl, 1 + dx, -53 + dy], { w: 1.5, seed: sd + 27, j: .3, p }); Pen.line([5, -63 + sl, 5.8 + dx * 1.2, -54.5 + dy], { w: 1.5, seed: sd + 28, j: .3, p }); } // the drawstrings, chewed. they swing
+  sleeve(a, 10, -60 + sl, P.hFx + sway * .4 + wag, P.hFy - Math.abs(wag) * .3, sd + 7); // front arm
+  c.translate(3, -64); c.rotate(P.ht); c.translate(-3, 64); // her head turns on her neck
+  { c.save(); c.translate(3, -80); a.headM = hereM(); c.restore(); }
   // head
   const hx = 1.5 + (a.lookX * 1), hy = -80 + (a.face === 'sad' ? 2 : 0), tiltH = -.03 + (a.face === 'sad' ? .1 : 0) + (mv ? Math.sin(a.ph) * .025 : 0) + a.lookY * .05;
   c.save(); c.translate(hx, hy); c.rotate(tiltH);
@@ -116,130 +265,133 @@ function drawVi(a) {
   if (a.face === 'flat' || !a.face) drawMouth(a, 8.4, 12.4, 2.3, 'smile'); else drawMouth(a, 8.2, 12.2, 3, F[2]); // her resting face is a small almost-smile
   { const ba = a.blush ? .95 : .5, bc = '#e79a94'; for (let i = 0; i < 3; i++) { Pen.line([-3.6 + i * 1.9, 10.6, -2.4 + i * 1.9, 8.6], { w: 1.2, col: bc, seed: sd + 60 + i, j: .2, al: ba, p }); if (i < 2) Pen.line([15 + i * 1.7, 10.4, 16 + i * 1.7, 8.6], { w: 1.2, col: bc, seed: sd + 64 + i, j: .2, al: ba, p }); } }
   c.restore();
-  wetDrips(a, -12, 12, -28);
   c.restore();
 }
 
-// ---------- JESS: drawn with care. a backwards cap, a big jacket, hands in her pockets. leans back like the whole street is her living room ----------
+// ---------- JESS: loud, warm, a tease. a big blue jacket, baggy jeans, a lot of hair. tonight: socks, and her sneakers in her hands ----------
+// her shoes: S.B / S.F (back foot, front foot). st 'hand' (held by that hand), 'foot' (on it: on 0..1 how far, crush 0..1 the heel trodden flat)
+const shoeShape = (cr) => { const hb = lerp(-6, 1.5, cr), cb = lerp(-7.5, 0, cr); return [-7, 5, -7.5, hb, -4, cb, 2, -5, 6, -8, 9, -5, 13.5, -1.5, 16, 2, 16, 5]; };
+function sneaker(a, key, cr, sd) { // drawn with its sole on y = 5, heel at x -7, toe at 16. laces loose, of course
+  const p = a.p, pts = shoeShape(cr);
+  Pen.shape(pts, { w: 2.4, seed: sd, j: .35, p }); Pen.fill(pts, COL.dark, p); Pen.fill(pts, COL.chalk, .42 * p); // old white canvas sneakers, not very white any more
+  Pen.hatch([10, 5, 10, -3.6, 16, 2, 16, 5], { gap: 2, w: 1.2, seed: sd + 1, p, al: .85 }); // the toe cap
+  Pen.line([-7.6, 5.4, 16.6, 5.2], { w: 3, seed: sd + 2, j: .3, p }); // the sole
+  if (cr > .3) Pen.line([-7, lerp(-6, 1.5, cr) + .5, -2, lerp(-7.5, 0, cr) + 1.5], { w: 1.2, seed: sd + 3, p, al: .7 }); // the trodden heel, folded
+  rope(a, key + 'l1', 4, -6.5, 4, 3.2, { seed: sd + 4, col: COL.chalk }); rope(a, key + 'l2', 6.5, -7, 3, 3.2, { seed: sd + 5, col: COL.chalk });
+}
+function sock(a, striped, sd) { // a sock, in the foot's own space (ankle at 0,0, sole at y 5)
+  const p = a.p, pts = [-4.5, -7, -6.5, -1, -5.5, 4, 10, 4.6, 13.5, 3, 12.5, -.5, 6, -1.5, 2.5, -3.5, 2, -8];
+  Pen.fill(pts, COL.dark, Math.min(1, p * 1.6)); Pen.fill(pts, COL.chalk, .28 * p); Pen.line(pts, { close: true, w: 2.2, seed: sd, j: .35, p });
+  if (striped) { Pen.line([-5.4, -4.5, 2.3, -5.4], { w: 1.6, col: COL.blue, seed: sd + 1, j: .3, p }); Pen.line([-5.9, -2, 2.6, -2.8], { w: 1.6, col: COL.blue, seed: sd + 2, j: .3, p }); }
+  else { const c = Pen.c; c.globalAlpha = p; c.fillStyle = COL.dark; c.beginPath(); c.ellipse(11.2, 2, 1.5, 1.2, 0, 0, TAU); c.fill(); c.globalAlpha = 1; } // a hole at the big toe
+}
+function jessFoot(a, k, ax, ay, ang, sd) {
+  const c = Pen.c, S = a.shoes[k]; c.save(); c.translate(ax, ay); c.rotate(-ang);
+  sock(a, k === 'B', sd);
+  if (S.st === 'foot') { const off = 1 - S.on; c.save(); c.translate(-off * 3, off * 3.5); c.rotate(-off * .3); sneaker(a, 's' + k, S.crush || 0, sd + 10); c.restore(); if (S.crush > .3 || off > .15) Pen.line([-6, -6.5, -5.8, -1.5, -3.5, 1.5], { w: 2.1, seed: sd + 20, j: .3, p: a.p }); } // the heel of her sock, sticking out
+  c.restore();
+}
+function heldShoe(a, k, hx, hy, sd) { // it hangs from her fingers by the heel, and swings
+  const S = a.shoes[k]; if (!S || S.st !== 'hand') return; const c = Pen.c, q = trail(a, 'held' + k, hx, hy, 0, 15, 55, .16, 16), vx = q.x - hx, vy = q.y - hy;
+  c.save(); c.translate(hx, hy); c.rotate(Math.atan2(vy, vx) - Math.atan2(7, 8)); c.translate(4, 7); sneaker(a, 'h' + k, 0, sd); c.restore();
+}
+const TALKY = { stand: 1, talk: 1, proud: 1, done: 1, skid: 1 };
 function drawJess(a) {
-  const F = FACES[a.face] || FACES.soft, mv = a.moving, bob = mv ? Math.abs(Math.sin(a.ph)) * 1.5 : Math.sin(RT * 1.5 + 2) * .5, sd = a.seed, p = a.p;
-  const ph = a.pose === 'phone', sad = a.face === 'sad' || a.face === 'worry';
+  const P = a.P, F = FACES[a.face] || FACES.grin, sd = a.seed, p = a.p, c = Pen.c;
+  if (!a.shoes) a.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1 } };
   begin(a);
-  // baggy jeans: each leg a wide tube that flares at the cuff, over a loose stance
-  const L = legs(a, mv ? 5 : 7, -38, 38, { stride: 11, w: 3 });
-  for (const l of L) {
-    const s = l.hx > 0 ? 1 : -1, top = [l.hx - 5, -40, l.hx + 5, -40], kn = [l.kx + 5.5, l.ky, l.fx + 7, l.fy - 6, l.fx - 6, l.fy - 6, l.kx - 5.5, l.ky];
-    Pen.shape([top[0], top[1], top[2], top[3]].concat(kn), { w: 2.6, seed: sd + 40 + s, p, j: .5 });
-    Pen.line([l.kx - 3 * s, l.ky - 4, l.kx + 2 * s, l.ky + 3], { w: 1.2, seed: sd + 42 + s, p, al: .55 }); // a crease
-  }
-  shoe(a, L[0], 14, 6, { toe: true }); shoe(a, L[1], 14, 6, { toe: true });
-  const c = Pen.c; c.translate(0, -bob - 38);
-  // she leans back from the hips, easy. when she's sad she stops leaning
-  const lean = mv ? -.03 : (sad ? .03 : -.11 + Math.sin(RT * 1.1) * .015); c.rotate(lean); c.translate(mv || sad ? 0 : 2, 38);
-  const sway = mv ? Math.sin(a.ph) * 2.5 : 0;
-  // a big jacket, open over a tee. dropped shoulders, sleeves too long
-  const body = [-14, -72, 14, -72, 16, -36, -16, -36];
+  // walking or running: feet and arms cycle on top of the pose
+  const sp = a.moving ? Math.abs(a.vx) : 0, rk = clamp((sp - 60) / 120, 0, 1), s = Math.sin(a.ph), q = Math.cos(a.ph);
+  let fB = [P.fBx, P.fBy], fF = [P.fFx, P.fFy], hB = [P.hBx, P.hBy], hF = [P.hFx, P.hFy], bob = Math.sin(RT * 1.6 + 2) * .5, lean = P.lean;
+  if (!a.moving) { lean += Math.sin(RT * 1.1 + 2) * .025; // never quite still
+    if (talking(a) && TALKY[a.pose]) { const g = RT - a.talkT; hF = [hF[0] + Math.sin(g * 6) * 4, hF[1] - Math.abs(Math.sin(g * 4.5)) * 6]; hB = [hB[0], hB[1] - Math.abs(Math.sin(g * 3.7 + 1)) * 3]; } } // she talks with her hands
+  if (a.moving) { const st = lerp(8, 14, rk), li = lerp(3.5, 9, rk), ar = lerp(5, 12, rk);
+    fB = [-s * st, -Math.max(0, q) * li]; fF = [s * st, -Math.max(0, -q) * li]; hB[0] += s * ar; hF[0] -= s * ar; hB[1] -= Math.max(0, s) * ar * .6; hF[1] -= Math.max(0, -s) * ar * .6; bob = -Math.abs(q) * lerp(1.5, 3.5, rk); lean += rk * .2; }
+  const H = [P.hip, -40 + P.cr + bob], cs = Math.cos(lean), sn = Math.sin(lean), T = (x, y) => [H[0] + x * cs - y * sn, H[1] + x * sn + y * cs];
+  const arm = (k, sh, hd, sdd) => { // a big jacket sleeve, a hand, and maybe a shoe in it
+    const j = ik(sh[0], sh[1], hd[0], hd[1], 15, 15, 2), t = tube([sh[0], sh[1], j[0], j[1], j[2], j[3]], [8.5, 7.5, 7]);
+    Pen.shape(t, { w: 2.4, seed: sdd, p, j: .4 }); Pen.hatch(t, { gap: 3.4, w: 1.3, col: COL.blue, seed: sdd + 1, p, al: .6 });
+    heldShoe(a, k, j[2], j[3] + 2, sdd + 5);
+    Pen.shape(Pen.oval(j[2], j[3] + 3, 3.3, 3, 7, sdd + 2, .12), { w: 2, seed: sdd + 3, p });
+    if (k === 'F') Pen.line(Pen.arc(j[0] + (j[2] - j[0]) * .78, j[1] + (j[3] - j[1]) * .78, 3.6, 2, 0, TAU, 7), { w: 1.6, col: COL.blue, seed: sdd + 4, j: .3, p, close: true }); // a scrunchie on her wrist. her hair is not in it
+  };
+  const leg = (k, fp, ang, sdd) => {
+    const hx = H[0] + (k === 'F' ? 3 : -3), ax = fp[0], ay = fp[1] - 4, kn = ik(hx, H[1], ax, ay, 21, 20, 1);
+    Pen.shape(tube([hx, H[1] - 2, kn[0], kn[1], kn[2], kn[3]], [11.5, 10, 12]), { w: 2.6, seed: sdd, p, j: .5 });
+    Pen.line([kn[0] - 2, kn[1] - 3, kn[0] + 2, kn[1] + 3], { w: 1.2, seed: sdd + 1, p, al: .5 }); // a crease
+    jessFoot(a, k, kn[2], kn[3], ang, sdd + 2);
+  };
+  arm('B', T(-7, -31), hB, sd + 70);
+  leg('B', fB, P.fBa, sd + 40); leg('F', fF, P.fFa, sd + 50);
+  // the jacket, open over a tee
+  c.save(); c.translate(H[0], H[1]); c.rotate(lean);
+  const body = [-13, -34, 13, -34, 15.5, 3, -15.5, 3];
   Pen.shape(body, { w: 2.8, seed: sd + 5, p });
-  Pen.hatch([-14, -72, -3, -72, -4, -36, -16, -36], { gap: 3.4, w: 1.5, col: COL.blue, seed: sd + 6, p, al: .8 }); Pen.hatch([4, -72, 14, -72, 16, -36, 5, -36], { gap: 3.4, w: 1.5, col: COL.blue, seed: sd + 7, p, al: .8 });
-  Pen.line([-5, -71, 0, -64, 5, -71], { w: 1.6, seed: sd + 11, p, j: .3, al: .8 }); // the tee's collar
-  // back arm: hand in her pocket
-  Pen.line(mv ? [-12, -68, -17 - sway, -56, -15 - sway, -45] : [-14, -70, -23, -57, -16, -44], { w: 3.2, seed: sd + 3, p });
-  // front arm: in the other pocket, or holding the phone she isn't looking at
-  if (ph) Pen.line([12, -68, 18, -58, 15, -63], { w: 3.2, seed: sd + 8, p });
-  else Pen.line(mv ? [12, -68, 16 + sway, -56, 14 + sway, -45] : [14, -70, 23, -57, 16, -44], { w: 3.2, seed: sd + 8, p });
-  if (ph) {
-    const px = 15, py = -66, bz = a.buzz && RT < a.buzz ? Math.sin(RT * 70) * .8 : 0;
-    Pen.shape([px - 2.5 + bz, py - 5, px + 2.5 + bz, py - 5, px + 2.5 + bz, py + 3, px - 2.5 + bz, py + 3], { w: 1.6, seed: sd + 9, j: .2, p, still: true });
-  }
-  if (a.buzz && RT < a.buzz) { const px = ph ? 15 : 13, py = ph ? -66 : -44, bz = Math.sin(RT * 70) * .8; Pen.line([px + 6 + bz, py - 6, px + 9, py - 3, px + 6, py, px + 9, py + 3], { w: 1.5, col: COL.blue, seed: sd + 50 + Pen.boil, j: .3 }); Pen.line([px - 6, py - 6, px - 9, py - 3, px - 6, py, px - 9, py + 3], { w: 1.5, col: COL.blue, seed: sd + 51 + Pen.boil, j: .3 }); }
-  // head: tipped a little, chin up, like she's about to say hi to someone across the street
-  const hy = -88 + (a.face === 'sad' ? 2 : 0);
-  c.save(); c.translate(2 + a.lookX, hy); c.rotate((a.face === 'sad' ? .12 : sad ? 0 : -.06) + a.lookY * .05);
-  // hair: loose to her shoulders, flicking out at the ends
-  const hs = mv ? Math.sin(a.ph) * 1.2 : Math.sin(RT * 1.3) * .3;
-  const hair = [-15, -10, -19, 0, -19 + hs, 12, -23 + hs, 19, -16 + hs, 18, -9, 15, 6, 16, 14, 17, 20 + hs, 20, 17, 10, 17, -4, 12, -12];
-  Pen.shape(hair, { w: 2.6, seed: sd + 60, p, j: .6 });
-  for (let i = 0; i < 2; i++) Pen.line([-14 + i * 3, 2, -17 + i * 3 + hs, 15], { w: 1.3, seed: sd + 61 + i, p, j: .5, al: .6 });
+  Pen.hatch([-13, -34, -3, -34, -4, 3, -15.5, 3], { gap: 3.4, w: 1.5, col: COL.blue, seed: sd + 6, p, al: .8 }); Pen.hatch([4, -34, 13, -34, 15.5, 3, 5, 3], { gap: 3.4, w: 1.5, col: COL.blue, seed: sd + 7, p, al: .8 });
+  Pen.line([-5, -33, 0, -26, 5, -33], { w: 1.6, seed: sd + 11, p, j: .3, al: .8 });
+  // her head, and all of her hair. it trails behind when she moves and keeps going when she stops
+  c.translate(2 + P.hx + a.lookX, -49 + P.hy); c.rotate(P.ht + a.lookY * .05);
+  a.headM = hereM();
+  const hq = trail(a, 'hair', -15, 15, 0, 0, 75, .22, 9), dx = hq.x + 15, dy = hq.y - 15, tq = trail(a, 'top', 0, -20, 0, 0, 110, .25, 6), tx = tq.x, ty = tq.y + 20;
+  const mane = [8, -16, -4, -19.5, -15, -14, -20, -3, -21 + dx * .4, 8 + dy * .3, -25 + dx, 17 + dy, -19 + dx * .9, 21 + dy * .9, -15 + dx * .6, 16 + dy * .5, -11 + dx * .6, 23 + dy * .8, -6 + dx * .35, 16 + dy * .4, 5 + dx * .2, 14, 11 + dx * .4, 20 + dy * .5, 17 + dx * .3, 15 + dy * .3, 18, 4, 16, -8];
+  Pen.fill(mane, COL.dark, Math.min(1, p * 1.6)); Pen.hatch(mane, { gap: 3, w: 1.3, seed: sd + 62, p, slant: .25, al: .5 }); Pen.line(mane, { close: true, w: 2.6, seed: sd + 60, p, j: .6 });
   Pen.shape(Pen.oval(0, 0, 16, 15.5, 14, sd + 9, .04), { w: 2.8, seed: sd + 10, p });
-  // the cap, on backwards: a dome, the peak sticking out the back, and the strap gap at the front with hair poking through
-  const dome = [-15, -6, -15, -15, -9, -21.5, 1, -23.5, 10, -21, 16, -14, 17, -6, 13, -5.5, 12, -9, 7, -10, 6, -5.6, -3, -5, -10, -5.4];
-  Pen.shape(dome, { w: 2.8, seed: sd + 65, p, j: .5 });
-  Pen.hatch(dome, { gap: 2.6, w: 1.4, col: COL.blue, seed: sd + 67, p, al: .85 });
-  Pen.line([1, -23, 0, -26], { w: 2.6, seed: sd + 69, p, j: .2 }); // the button on top
-  const peak = [-13, -8.5, -27, -9.5, -32, -7, -29, -4.5, -13, -3.5];
-  Pen.shape(peak, { w: 2.8, seed: sd + 68, p, j: .5 });
-  Pen.line([7.5, -9, 9, -7, 10.5, -9.5, 12, -7], { w: 1.6, seed: sd + 66, p, j: .4 }); // hair through the gap
-  drawEye(a, 2.5, 1, 3.9, F[0], F[1], { sd: 1 }); drawEye(a, 11.5, 1.2, 3.6, F[0], F[1] == null ? null : -F[1], { sd: 5 });
-  drawMouth(a, 7.5, 9.5, 3.8, F[2]);
+  const fringe = [-15, -5, -16.5, -12, -10, -18, 0, -19.5, 9, -17.5, 15.5, -11.5, 17.5, -3.5, 13, -7, 11, -2.5, 7, -8, 3.5, -3.5, -.5, -9, -5, -5, -9, -10, -12, -3];
+  Pen.fill(fringe, COL.dark, Math.min(1, p * 1.6)); Pen.hatch(fringe, { gap: 2.6, w: 1.3, seed: sd + 63, p, slant: -.5, al: .55 }); Pen.line(fringe, { close: true, w: 2.4, seed: sd + 64, p, j: .45 });
+  Pen.line([-3, -18.5, -6 + tx * .6, -25 + ty * .5, -2 + tx, -28.5 + ty], { w: 1.8, seed: sd + 65, p, j: .3 }); Pen.line([5, -18.5, 8 + tx * .5, -24 + ty * .4, 12 + tx * .8, -25 + ty * .8], { w: 1.6, seed: sd + 66, p, j: .3 }); // the bits that never stay down
+  drawEye(a, 3, 1.5, 3.9, F[0], F[1], { sd: 1 }); drawEye(a, 12, 1.7, 3.6, F[3] == null ? F[0] : F[3], F[1] == null ? null : -F[1], { sd: 5 });
+  for (let i = 0; i < 3; i++) Pen.dot(10.5 + i * 2.2, 7.6 - (i % 2) * 1.1, .55, COL.chalk, .7 * p); // freckles
+  drawMouth(a, 7.5, 10, 3.8, F[2]);
   c.restore();
-  wetDrips(a, -14, 14, -32);
+  arm('F', T(8, -31), hF, sd + 80);
   c.restore();
 }
 
-// ---------- LEO: all legs, a beanie, a skateboard he can't stop ----------
-function drawLeo(a) {
-  const F = FACES[a.face] || FACES.grin, sd = a.seed, p = a.p, roll = a.onBoard, wob = roll ? Math.sin(RT * 5) * .05 * (a.moving ? 1 : .3) : 0;
-  begin(a); const c = Pen.c;
-  if (roll) { // the board
-    Pen.line([-17, -5, 17, -5, 21, -8], { w: 3, seed: sd + 1, j: .3, p });
-    Pen.shape(Pen.oval(-11, -2, 2.6, 2.6, 7, sd + 2), { w: 1.8, seed: sd + 2, j: .2, p }); Pen.shape(Pen.oval(11, -2, 2.6, 2.6, 7, sd + 3), { w: 1.8, seed: sd + 3, j: .2, p });
-    c.translate(0, -7); c.rotate(wob);
-  }
-  const L = legs(a, 6, -46, 46, { stride: 13, still: roll, w: 3.1 });
-  if (roll) { L[0].fx = -8; L[1].fx = 8; }
-  shoe(a, L[0], 14, 5.5, { toe: 1 }); shoe(a, L[1], 14, 5.5, { toe: 1 });
-  const bob = !roll && a.moving ? Math.abs(Math.sin(a.ph)) * 2 : Math.sin(RT * 1.4 + 1) * .5; c.translate(0, -bob);
-  const fl = a.pose === 'flail' ? Math.sin(RT * 16) * 8 : roll ? Math.sin(RT * 2.4) * 3 : 0;
-  Pen.line([-10, -78, roll ? -22 : -14, roll ? -74 + fl : -64, roll ? -30 : -12, roll ? -80 - fl : -50], { w: 3.1, seed: sd + 4, p });
-  const body = [-11, -82, 11, -82, 12.5, -44, -12.5, -44];
-  Pen.shape(body, { w: 3, seed: sd + 5, p });
-  Pen.hatch([-12, -62, 12, -62, 12.3, -54, -12.3, -54], { gap: 2.4, w: 1.6, col: COL.leo, seed: sd + 6, p });
-  Pen.line([-4, -80, 0, -74, 4, -80], { w: 1.8, seed: sd + 7, j: .3, p });
-  Pen.line([10, -78, roll ? 22 : 14, roll ? -76 - fl : -64, roll ? 31 : 13, roll ? -72 + fl : -50], { w: 3.1, seed: sd + 8, p });
-  c.save(); c.translate(1 + a.lookX, -97); c.rotate(-wob * 2 + a.lookY * .05);
-  Pen.shape(Pen.oval(0, 0, 14.5, 15, 14, sd + 9, .05), { w: 2.9, seed: sd + 10, p });
-  drawEye(a, .5, 0, 3.6, F[0], null, { sd: 1 }); drawEye(a, 10.5, .3, 3.6, F[0], null, { sd: 5 });
-  drawMouth(a, 6, 8.5, 5, F[2]);
-  const bean = [-15.5, -3, -14.5, -12, -8, -18.5, 1, -20.5, 9, -18, 14.5, -11, 15.5, -4];
-  Pen.fill(bean, COL.dark, Math.min(1, p * 1.6)); Pen.hatch(bean, { gap: 3, w: 1.5, seed: sd + 11, p, al: .8 }); Pen.line(bean, { close: true, w: 2.8, seed: sd + 12, p });
-  Pen.line([-15.5, -6, 0, -7.5, 15.5, -6.5], { w: 3, col: COL.leo, seed: sd + 13, j: .3, p });
-  Pen.line([-14, -1, -16, 6], { w: 2, seed: sd + 14, j: .3, p }); Pen.line([-11, -1, -12.5, 7], { w: 2, seed: sd + 15, j: .3, p });
+// ---------- MR. PICKETT, jess's dad: big and soft, a red flannel shirt, a bald head, a moustache, reading glasses up on his forehead where they live ----------
+function drawDad(a) {
+  const P = a.P, F = FACES[a.face] || FACES.soft, sd = a.seed, p = a.p, c = Pen.c, br = Math.sin(RT * 1.3 + 1) * .7;
+  begin(a);
+  const H = [0, -44 + P.cr], cs = Math.cos(P.lean), sn = Math.sin(P.lean), T = (x, y) => [H[0] + x * cs - y * sn, H[1] + x * sn + y * cs];
+  // jeans, work boots
+  for (const i of [0, 1]) { const hx = i ? 6 : -6, fx = i ? 10 : -9, k = ik(hx, H[1], fx, -7, 23, 22, 1); Pen.shape(tube([hx, H[1] - 2, k[0], k[1], k[2], k[3]], [14, 12, 13]), { w: 2.8, seed: sd + 40 + i, p, j: .5 }); shoe(a, { fx: fx + 2, fy: 0, hx: i ? 1 : -1 }, 19, 8, { toe: 1 }); }
+  const arm = (sh, hd, sdd, tool) => { // a rolled-up flannel sleeve, a bare forearm, a big hand. maybe a wrench
+    const j = ik(sh[0], sh[1], hd[0], hd[1], 17, 16, 2), up = tube([sh[0], sh[1], j[0], j[1]], [11, 10]), fa = tube([j[0], j[1], j[2], j[3]], [7.5, 6.5]);
+    Pen.shape(fa, { w: 2.4, seed: sdd, p, j: .4 });
+    Pen.shape(up, { w: 2.6, seed: sdd + 1, p, j: .4 }); Pen.hatch(up, { gap: 3.6, w: 1.4, col: COL.dad, seed: sdd + 2, p, al: .85 }); Pen.hatch(up, { gap: 5, w: 1.2, col: COL.dad, seed: sdd + 3, p, slant: -.9, al: .5 });
+    Pen.line([j[0] - 4, j[1] - 2, j[0] + 4, j[1] + 2.5], { w: 2.2, seed: sdd + 4, p }); // the roll
+    if (tool) { const an = Math.atan2(j[3] - j[1], j[2] - j[0]) + P.wr; c.save(); c.translate(j[2], j[3]); c.rotate(an); Pen.line([-3, 0, 20, 0], { w: 3.2, col: COL.pencil, seed: sdd + 5, j: .25, p }); Pen.line(Pen.arc(23, 0, 3.8, 3.8, .7, TAU - .7, 7), { w: 2.6, col: COL.pencil, seed: sdd + 6, j: .2, p }); c.restore(); }
+    Pen.shape(Pen.oval(j[2], j[3], 4.4, 4, 8, sdd + 7, .12), { w: 2.2, seed: sdd + 8, p });
+  };
+  arm(T(-11, -44), [P.hBx, P.hBy], sd + 70, false);
+  c.save(); c.translate(H[0], H[1]); c.rotate(P.lean);
+  // the rag in his back pocket. it swings
+  { const q = trail(a, 'rag', -18, 6, 0, 0, 90, .2, 7), dx = q.x + 18, dy = q.y - 6, rag = [-15, -2, -20, -3, -21 + dx * .7, 7 + dy * .7, -19 + dx, 11 + dy, -15 + dx * .8, 9 + dy * .8, -14, 0]; Pen.shape(rag, { w: 1.8, seed: sd + 20, p, j: .4 }); Pen.hatch(rag, { gap: 2.6, w: 1.2, col: COL.blue, seed: sd + 21, p, al: .7 }); }
+  // the shirt: red flannel, untucked at the back, a belly it has given up arguing with
+  const shirt = [-16, -47, 14, -48, 20, -35 - br * .3, 23.5 + br * .4, -17, 20, 1, -17, 2, -19, -22];
+  Pen.shape(shirt, { w: 3.1, seed: sd + 4, p });
+  Pen.hatch(shirt, { gap: 4, w: 1.6, col: COL.dad, seed: sd + 5, p, al: .85 }); Pen.hatch(shirt, { gap: 6, w: 1.4, col: COL.dad, seed: sd + 6, p, slant: -.9, al: .55 });
+  Pen.line([6, -46, 12, -32, 15.5, -16, 14, 1], { w: 1.3, seed: sd + 7, p, al: .7 }); for (let i = 0; i < 3; i++) Pen.dot(8.5 + i * 3, -40 + i * 12, 1, COL.chalk, .8 * p); // buttons
+  // his head
+  c.translate(5 + P.hx + a.lookX, -64 + br * .3); c.rotate(P.ht + a.lookY * .04);
+  a.headM = hereM();
+  Pen.shape(Pen.oval(0, 0, 17, 17.5, 15, sd + 9, .04), { w: 3, seed: sd + 10, p });
+  const side = [-16, -9, -18.5, 1, -16, 11, -10, 13.5, -12, 4, -11, -6];
+  Pen.fill(side, COL.dark, p); Pen.hatch(side, { gap: 2.4, w: 1.3, seed: sd + 11, p, al: .7 }); Pen.line(side, { close: true, w: 2, seed: sd + 12, p }); // what's left of the hair
+  { const q = trail(a, 'combover', -1, -18, 0, 0, 120, .2, 5), dx = q.x + 1, dy = q.y + 18; Pen.line([-3, -17, -4 + dx * .6, -21.5 + dy * .5, 1 + dx, -23 + dy], { w: 1.6, seed: sd + 13, p, j: .3 }); Pen.line([1, -17.5, 3 + dx * .7, -22 + dy * .5, 6 + dx, -21 + dy], { w: 1.5, seed: sd + 14, p, j: .3 }); } // two brave hairs
+  Pen.line(Pen.arc(-1, -8, 9, 7, Math.PI * 1.15, Math.PI * 1.45, 4), { w: 1.6, seed: sd + 15, p, al: .45 }); // the shine
+  // reading glasses, pushed up, forgotten
+  Pen.line(Pen.oval(5, -12.5, 3.4, 2.2, 8, sd + 16, .05), { close: true, w: 1.3, col: COL.pencil, seed: sd + 16, p, j: .2 }); Pen.line(Pen.oval(13, -12.2, 3.2, 2.2, 8, sd + 17, .05), { close: true, w: 1.3, col: COL.pencil, seed: sd + 17, p, j: .2 }); Pen.line([8.4, -12.6, 9.8, -12.7], { w: 1.1, col: COL.pencil, seed: sd + 18, p });
+  drawEye(a, 4.5, 1, 2.9, F[0], F[1], { sd: 1, browW: 1.6, browT: 3.2, browY: -.5 }); drawEye(a, 13.5, 1.3, 2.8, F[3] == null ? F[0] : F[3], F[1] == null ? null : -F[1], { sd: 5, browW: 1.6, browT: 3.2, browY: -.5 });
+  Pen.shape(Pen.oval(17.5, 5, 4.4, 3.8, 9, sd + 19, .1), { w: 2.2, seed: sd + 19, p }); // the nose
+  drawMouth(a, 12, 15.5, 3.4, F[2]);
+  const tw = talking(a) ? Math.sin(RT * 22) * .9 : 0, mo = [3.5, 12.5 + tw * .5, 7, 9 + tw, 12, 9.4, 16, 9 + tw, 20.5, 11.5 + tw * .5, 19, 13.5, 16, 12.6, 12, 14, 8, 12.8, 5, 14.5];
+  Pen.fill(mo, COL.dark, p); Pen.hatch(mo, { gap: 1.8, w: 1.2, seed: sd + 21, p, slant: .3, al: .7 }); Pen.line(mo, { close: true, w: 2.2, seed: sd + 22, p, j: .3 }); // the moustache. it does most of the talking
   c.restore();
-  wetDrips(a, -12, 12, -40);
-  c.restore();
-}
-
-// ---------- BRAD: a fridge in a letter jacket. small eyes, big opinion of his hair ----------
-function drawBrad(a) {
-  const F = FACES[a.face] || FACES.smug, sd = a.seed, p = a.p, mv = a.moving, bob = mv ? Math.abs(Math.sin(a.ph)) * 1.5 : Math.sin(RT * 1.2 + 4) * .6;
-  begin(a); const c = Pen.c;
-  const L = legs(a, 9, -30, 30, { stride: 8, w: 4 });
-  shoe(a, L[0], 17, 7, {}); shoe(a, L[1], 17, 7, {});
-  c.translate(0, -bob);
-  const droop = a.wet > .2 ? 1 : 0;
-  Pen.line([-21, -78, -27, -58, -24, -40], { w: 4.2, seed: sd + 3, p });
-  const body = [-22, -84, 22, -84, 24, -28, -24, -28];
-  Pen.shape(body, { w: 3.4, seed: sd + 4, p });
-  Pen.hatch([-22, -84, -8, -84, -9, -28, -24, -28], { gap: 3.4, w: 2, col: COL.brad, seed: sd + 5, p }); Pen.hatch([9, -84, 22, -84, 24, -28, 10, -28], { gap: 3.4, w: 2, col: COL.brad, seed: sd + 6, p });
-  c.save(); c.scale(a.f, 1); Pen.line([-3, -70, -3, -50], { w: 2.6, seed: sd + 7, j: .3, p }); Pen.line([-3, -70, 3, -68, 4, -62, -2, -60, 5, -58, 5, -52, -3, -50], { w: 2.4, seed: sd + 8, j: .3, p }); c.restore(); // the B always reads the right way round
-  if (a.pose === 'comb') { const k = Math.sin(RT * 6) * 3; Pen.line([21, -78, 30, -92, 16 + k, -122], { w: 4.2, seed: sd + 9, p }); Pen.line([13 + k, -124, 21 + k, -122], { w: 2, col: COL.gold, seed: sd + 16, j: .2, p }); }
-  else if (a.pose === 'point') Pen.line([21, -78, 32, -74, 44, -78], { w: 4.2, seed: sd + 9, p });
-  else if (a.pose === 'swat') { const k = Math.sin(RT * 11) * 8; Pen.line([21, -78, 33, -98, 20 + k, -120], { w: 4.2, seed: sd + 9, p }); }
-  else Pen.line([21, -78, 27, -58, 24, -40], { w: 4.2, seed: sd + 9, p });
-  c.save(); c.translate(2 + a.lookX, -102); c.rotate(a.lookY * .04 + (droop ? .08 : 0) + (a.nod ? Math.sin(RT * 4.2) * .06 : 0));
-  const head = [-15, 16, -17, 0, -15, -13, -6, -19, 8, -19, 16, -12, 18, 2, 15, 16, 2, 20];
-  Pen.shape(head, { w: 3.3, seed: sd + 10, p });
-  // the hair. his whole personality
-  if (droop) for (let i = 0; i < 5; i++) Pen.line([-11 + i * 6, -18, -12 + i * 6, -9 + (i % 2) * 3], { w: 2.4, seed: sd + 20 + i, j: .4 });
-  else for (let i = 0; i < 6; i++) Pen.line([-11 + i * 5, -18, -10 + i * 5 + 2, -30 - (i % 2) * 3 - (i === 3 ? 3 : 0)], { w: 2.4, seed: sd + 20 + i, j: .4, p });
-  drawEye(a, 5, -2, 2.9, F[0], null, { sd: 1 }); drawEye(a, 12.5, -1.8, 2.9, F[0], null, { sd: 5 });
-  const bt = F[1] || 0; Pen.line([0, -8.5 - bt * 3, 16.5, -7.5 + bt * 2.5], { w: 3.2, seed: sd + 11, j: .3, p });
-  drawMouth(a, 9, 9, 5, F[2]);
-  c.restore();
-  wetDrips(a, -22, 22, -26);
+  arm(T(11, -45), [P.hFx, P.hFy], sd + 80, a.tool);
   c.restore();
 }
 
-const DRAW = { vi: drawVi, jess: drawJess, leo: drawLeo, brad: drawBrad };
-const HEADTOP = { vi: 106, jess: 116, leo: 126, brad: 136 };
+const DRAW = { vi: drawVi, jess: drawJess, dad: drawDad };
 function drawActor(a) { if (a.born && a.p > 0) DRAW[a.id](a); }
+// the middle of somebody's head on the street, from the last time they were drawn
+function headAt(a) { if (!a.headM) return { x: a.x, y: a.y - 85 }; const q = a.headM.transformPoint(new DOMPoint(0, 0)); return { x: q.x, y: q.y }; }

@@ -1,3 +1,5 @@
+> **History.** Written for an earlier version of the game (Nell/Vi, a Tuesday morning, the diary and wishes). None of it describes the game now. The current game is Cleo and Jess, one evening: see `README.md` and `ROADMAP.md`.
+
 # Ideas for a lighter game
 
 Not for Dear Nobody, which stays dark (see [`PLAN.md`](PLAN.md)). musab is keeping the loud, bright doodle-comedy idea for a separate future game. These notes wait here for it.

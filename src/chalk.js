@@ -1,8 +1,8 @@
 'use strict';
-// Dear Nobody, take two. the drawing tools.
+// Dear Nobody. the drawing tools.
 // three materials only:
 //   CHALK  thick, dry, bright. people and anything you can touch.
-//   PENCIL thin, gray, quiet. the world, and vi's thoughts.
+//   PENCIL thin, gray, quiet. the world, and cleo's asides.
 //   LIGHT  soft smudges. depth and mood come from where the light is, not from more lines.
 // every line is rebuilt a few times a second with a slightly different wobble, so nothing ever sits dead still.
 
@@ -21,9 +21,10 @@ const COL = {
   shade: '#1f1f23',   // houses and trees: quiet dark shapes
   chalk: '#efeadf',
   pencil: '#b4b2c2',
-  pink: '#a3cf8e', blue: '#8fc4dc', gold: '#ecd27c', red: '#d9606a', lav: '#f08fb0'
+  pink: '#a3cf8e', blue: '#8fc4dc', gold: '#ecd27c', dad: '#d9606a',
+  warm: '255,204,140' // evening light: lamps, lit windows, the garage. used with Pen.glow
 };
-COL.leo = COL.gold; COL.brad = COL.red; // COL.pink is nell's colour: sage green (the key is still called pink from the first build). COL.lav is mrs. kowalski's, rose
+// one colour per person: COL.pink is cleo's, sage green (the key is still called pink from the first build). jess blue, her dad red flannel. gold is only ever you
 const HAND = '"Nanum Pen Script","Bradley Hand","Segoe Print","Comic Sans MS",cursive';
 
 // ---------- textures ----------

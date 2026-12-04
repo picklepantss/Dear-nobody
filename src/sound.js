@@ -1,5 +1,5 @@
 'use strict';
-// sound: tiny synths (nothing loaded), a plucked guitar loop, and the recorded voices from vo3/.
+// sound: tiny synths (nothing loaded), a plucked guitar loop, and recorded voices from vo3/ (if a line has one).
 const Snd = {
   a: null, m: null, on: true, nb: null, ks: new Map(), unlocked: false,
   init() {
@@ -44,21 +44,25 @@ const Snd = {
     switch (n) {
       case 'scratch': this.noise(.035, .022, 3600 + Math.random() * 1500, 2.2); break;                  // chalk on paper, one letter
       case 'draw': for (let i = 0; i < 9; i++) this.noise(.07, .05, 2400 + Math.random() * 2200, 1.6, t + i * .075); break; // something being drawn in
-      case 'glit': [1175, 1568, 1976, 2349].forEach((f, i) => this.tone(f, .5, 'sine', .035, 0, t + i * .07)); break;      // nobody did something
       case 'tick': this.tone(1568, .12, 'sine', .03); break;
       case 'page': this.noise(.6, .1, 2600, .4, 0, 'highpass'); break;
-      case 'splash': this.noise(.5, .2, 1400, .5); this.noise(.3, .12, 3800, .8, t + .06); break;
-      case 'buzz': for (let i = 0; i < 2; i++) this.tone(150, .22, 'square', .022, 150, t + i * .34); break;
       case 'boing': this.tone(180, .22, 'triangle', .07, 420); break;
-      case 'bus': this.noise(2.6, .16, 180, .6, t, 'lowpass'); this.tone(70, 2.4, 'sawtooth', .03, 55); break;
-      case 'psst': this.noise(.7, .1, 5200, .7, t, 'highpass'); break;
       case 'rain': for (let i = 0; i < 22; i++) this.noise(.05, .03, 3000 + Math.random() * 3000, 3, t + i * .09 + Math.random() * .04); break;
       case 'swish': this.noise(.35, .07, 1800, .9); break;
-      case 'chirp': this.tone(2400, .08, 'sine', .03, 3300); this.tone(2900, .07, 'sine', .025, 2300, t + .1); break;
-      case 'clank': this.noise(.07, .06, 3000 + Math.random() * 2000, 4); this.tone(1200 + Math.random() * 700, .05, 'square', .014); break; // the can
       case 'erase': for (let i = 0; i < 6; i++) this.noise(.08, .05, 700 + Math.random() * 500, 1.1, t + i * .085); break; // a rubber eraser, quick and cross
       case 'rub': this.noise(.07, .02, 1500 + Math.random() * 700, 1.3); break; // pencil lead on its side
-      case 'roll': this.noise(1.6, .05, 420, 1.2); break;
+      case 'hum': this.tone(100, .9, 'sawtooth', .012, 120); this.tone(1900, .05, 'square', .01, 0, t + .1); this.tone(1900, .05, 'square', .01, 0, t + .3); break; // a street lamp thinking about it
+      case 'flick': this.noise(.03, .08, 3200, 3); break; // a light switch
+      case 'thump': this.tone(70 + Math.random() * 20, .16, 'sine', .14, 45); this.noise(.08, .08, 240, 1); break; // a foot on a stair, inside a house
+      case 'thud': this.tone(55, .35, 'sine', .18, 35); this.noise(.2, .12, 180, .8); break; // something upstairs, falling over
+      case 'door': this.noise(.35, .25, 300, .7); this.tone(80, .3, 'sine', .18, 50); this.noise(.15, .12, 2200, 1.5, t + .02); break; // a front door hitting the wall
+      case 'stamp': this.tone(90, .12, 'sine', .12, 60); this.noise(.07, .07, 500, 1.2); break;
+      case 'step': this.noise(.05, .05, 420, 1.3); break;
+      case 'squeak': this.tone(900 + Math.random() * 300, .1, 'triangle', .02, 1300); break; // a sneaker that doesn't want a foot in it
+      case 'clunk': this.noise(.12, .12, 700, 2); this.tone(220, .14, 'square', .015, 160); break; // the mailbox
+      case 'ratchet': for (let i = 0; i < 4; i++) this.noise(.02, .05, 4200, 5, t + i * .035); break; // the wrench
+      case 'clank': this.noise(.07, .08, 3000 + Math.random() * 2000, 4); this.tone(1200 + Math.random() * 700, .08, 'square', .016); break;
+      case 'creak': this.tone(260, .3, 'sawtooth', .012, 200); break; // a dad's back
     }
   }
 };
@@ -82,7 +86,7 @@ const Music = {
 };
 
 // ---------- recorded voice ----------
-// clips are named by a hash of the words (vi's diary lines) or of "who:words" (everyone else), same as the first build.
+// clips are named by a hash of the words (cleo's handwriting lines) or of "who:words" (anything said out loud). a line with no clip is just written.
 const VOICE = { buf: {}, want: new Set(), cur: null, cast: null, loading: false };
 function voKey(s) { return 'v' + (strHash(s.toLowerCase().replace(/[^a-z0-9]/g, '')) >>> 0).toString(36); }
 const voDur = k => (typeof VO_DUR !== 'undefined' && VO_DUR[k]) || 0;
@@ -94,6 +98,7 @@ function voPlay(k, ch) {
   const buf = VOICE.buf[k]; if (!buf || !Snd.on || !Snd.a) return;
   if (VOICE[ch]) { try { VOICE[ch].stop(); } catch (e) { } }
   const src = Snd.a.createBufferSource(), g = Snd.a.createGain(); src.buffer = buf; g.gain.value = 1; src.connect(g); g.connect(Snd.m); src.start();
-  VOICE[ch] = src; Music.duck = .3; src.onended = () => { if (VOICE[ch] === src) { VOICE[ch] = null; if (!VOICE.cur && !VOICE.cast) Music.duck = 1; } };
+  VOICE[ch] = src; Music.duck = .3; const end = () => { if (VOICE[ch] === src) { VOICE[ch] = null; if (!VOICE.cur && !VOICE.cast) Music.duck = 1; } };
+  src.onended = end; setTimeout(end, (buf.duration + .5) * 1000); // onended never comes if the page is asleep: never let a voice hold the story up
 }
 function voStopAll() { for (const ch of ['cur', 'cast']) if (VOICE[ch]) { try { VOICE[ch].stop(); } catch (e) { } VOICE[ch] = null; } Music.duck = 1; }
