@@ -5,7 +5,6 @@ let W = 0, H = 0, DPR = 1, K = 1, GY = 0, RT = 0, paper = null, state = 'title',
 let G = null;
 const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.lav];
 
-// TEMPORARY, while musab picks vi's colour: the little heart top right cycles through the options. #violet, #teal... start on one
 function newGame() {
   G = { vi: mkActor('vi', 0), jess: mkActor('jess', X.corner, { f: -1, pose: 'phone', face: 'soft' }), leo: mkActor('leo', X.leoStart, { f: -1, face: 'grin', onBoard: true }), brad: mkActor('brad', X.brad, { f: 1, pose: 'comb', face: 'smug' }),
     cam: 0, viewW: W / K, S: { sun: 0, shades: 0, curtain: 0, bridge: 0, cloud: 0 }, did: [], said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0, light: 0,
@@ -41,16 +40,17 @@ function down(sx, sy, id) {
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) { Snd.setOn(!Snd.on); if (!Snd.on) voStopAll(); return; }
   if (state === 'title') { state = 'play'; Music.start(); Snd.sfx('page'); newGame(); return; }
   if (state === 'end') { if (RT - G.endShown > 1.2) { const bus = G.busY && sy > G.busY; state = 'play'; Snd.sfx('page'); newGame(); if (bus) toBusStop(); } return; }
-  if (G.helloAsk && !G.hello) { G.hello = true; Snd.sfx('glit'); Snd.sfx('draw'); burst(sx, sy, 30); G.vi.gaze = { sx, sy, until: RT + 4 }; return; } // the ink says hi
+  if (G.ptr && G.ptr.mode === 'auto') return; // the ink is drawing the hello for you (space)
+  if (G.helloAsk && !G.hello) { G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: 'air', t0: RT, moved: 0 }; return; } // the ink says hi: anywhere on the page, a drag draws and a tap sparkles
   const [wx, wy] = toWorld(sx, sy), gid = ghostAt(wx, wy);
   const er = erasedRect(); if (er && sx > er[0] - 10 && sx < er[0] + er[2] + 10 && sy > er[1] - 14 && sy < er[1] + er[3] + 14) { G.ptr = { id, sx, sy, mode: 'erase', moved: 0 }; rubErased(sx - 2, sy, sx + 2, sy); return; } // rub back what she rubbed out
   if (gid) { G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: 'ink', gid, t0: RT, moved: 0 }; rubWish(gid, 'start', [wx, wy], 0, [sx, sy]); return; } // a pencil wish: rub it in
   if (canAt(wx, wy)) { const c = G.can; c.held = true; c.vx = 0; Snd.sfx('clank'); G.ptr = { id, sx, sy, mode: 'can', moved: 0, lx: wx, lt: RT }; return; } // you're the can
   const bi = birdAt(wx, wy); if (bi >= 0 && !(G.S.bird && G.S.bird.i !== bi)) { const hx = X.birds + bi * 27; G.S.bird = { i: bi, x: hx, y: wireY(hx), held: true }; Snd.sfx('chirp'); G.ptr = { id, sx, sy, mode: 'bird', moved: 0 }; return; } // you're a bird
   if (G.ask && !G.answered) { G.answered = true; Snd.sfx('glit'); burst(sx, sy, 26); G.vi.gaze = { sx, sy, until: RT + 6 }; return; }
-  const cr = critterAt(wx, wy); if (cr) { squeak(cr); G.ptr = { id, sx, sy, mode: 'crit', moved: 0 }; return; } // one of the things you drew: it squeaks
-  // the ground walks her. the air is yours: a drag there draws (doodle.js), a tap there still walks her, or pokes whoever you tapped
-  const a = personAt(wx, wy), air = wy < -20 && G.worldOn; if (a && !air) { poke(a); return; }
+  const od = ownAt(wx, wy); if (od) { G.ptr = { id, sx, sy, x0: sx, y0: sy, moved: 0 }; ownStart(od, G.ptr); return; } // one of the things you drew: a tap squeaks, scrubbing rubs it out (doodle.js)
+  // the ground walks her. the air is yours: a drag there draws (doodle.js), a tap there still walks her, or pokes whoever you tapped. before the street is drawn, everything above her feet is air
+  const a = personAt(wx, wy), air = G.worldOn ? wy < -20 : !!G.helloAsk && wy < 0; if (a && !air) { poke(a); return; }
   G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: air ? 'air' : 'walk', who: a, t0: RT, moved: 0 };
   if (!air && !G.lock) G.target = wx;
 }
@@ -60,7 +60,7 @@ function move(sx, sy, id) {
   if (p.mode === 'can') { const w = toWorld(sx, sy), c = G.can, dt = Math.max(.016, RT - p.lt); c.vx = lerp(c.vx, (w[0] - c.x) / dt, .5); c.x = w[0]; c.h = clamp(-w[1] - 6, 0, 30); p.lt = RT; c.rot += (w[0] - p.lx) / 5; p.lx = w[0]; p.sx = sx; p.sy = sy; if (Math.random() < .08) Snd.sfx('clank'); return; }
   if (p.mode === 'bird') { const w = toWorld(sx, sy), B = G.S.bird; B.x = w[0]; B.y = Math.min(-14, w[1] + 8); G.vi.gaze = { x: B.x, y: B.y, until: RT + 1.5 }; p.sx = sx; p.sy = sy; if (Math.random() < .03) Snd.sfx('chirp'); return; }
   if (p.mode === 'ink') { const n = Math.ceil(d / 7); for (let i = 1; i <= n; i++) G.trail.push({ x: lerp(p.sx, sx, i / n), y: lerp(p.sy, sy, i / n), t: RT, c: G.trail.length % GLIT.length }); rubWish(p.gid, 'move', toWorld(sx, sy), d / K, [sx, sy]); p.sx = sx; p.sy = sy; return; }
-  if (p.mode === 'crit') return;
+  if (p.mode === 'own') { ownMove(p, sx, sy); return; }
   if (p.mode === 'air' && Math.hypot(sx - p.x0, sy - p.y0) > 12) { p.mode = 'draw'; penStart(p.x0, p.y0); } // it moved: it's a drawing now
   if (p.mode === 'draw') penMove(sx, sy);
   else if (p.mode === 'walk' && !G.lock) G.target = toWorld(sx, sy)[0];
@@ -68,9 +68,13 @@ function move(sx, sy, id) {
 }
 function up(id) { const p = G && G.ptr; if (!p || p.id !== id) return;
   if (p.mode === 'erase') { G.ptr = null; return; }
+  if (p.mode === 'own') { G.ptr = null; ownUp(p); return; }
+  if (p.mode === 'auto') return;
   if (p.mode === 'can') { const c = G.can; c.held = false; c.byYou = true; c.vx = clamp(c.vx, -320, 320); c.vy = 0; G.ptr = null; return; }
   if (p.mode === 'bird') { const B = G.S.bird; G.ptr = null; B.held = false; B.back = RT; B.fx = B.x; B.fy = B.y; return; } if (p.mode === 'ink') { const g = G.ghosts[p.gid]; G.ptr = null; if (p.moved < 12 && g.state === 'offer' && !G.rubTold) { G.rubTold = true; G.hint = { text: 'rub it in. like shading.', done: () => g.state !== 'offer' || g.ink > .35 }; } return; } // a tap only marks it. rubbing inks it
   G.ptr = null; if (p.mode === 'draw') penEnd(); // what it becomes depends on where it is
+  else if (p.mode === 'walk' && RT - p.t0 > .4 && !G.lock) G.target = null; // let go after holding: she stops. a tap still walks her to the spot
+  else if (p.mode === 'air' && G.helloAsk && !G.hello) helloTap(p.sx, p.sy); // just a tap: a sparkle, and the hint says draw
   else if (p.mode === 'air') { if (p.who) poke(p.who); else if (!G.lock) G.target = toWorld(p.sx, p.sy)[0]; } }
 cvs.addEventListener('pointerdown', e => { e.preventDefault(); cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); down(e.clientX, e.clientY, e.pointerId); });
 cvs.addEventListener('pointermove', e => move(e.clientX, e.clientY, e.pointerId));
@@ -82,7 +86,8 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (state !== 'play') { down(W / 2, H / 2, -1); return; }
-    if ((G.ask && !G.answered) || (G.helloAsk && !G.hello)) { down(W / 2, H * .4, -1); return; }
+    if (G.helloAsk && !G.hello) { autoLoop(); return; } // the ink draws for you
+    if (G.ask && !G.answered) { down(W / 2, H * .4, -1); return; }
     let best = null, bd = -1; for (const id in G.ghosts) { const g = G.ghosts[id]; if (g.state === 'offer' && g.r && g.t0 > bd) { bd = g.t0; best = id; } } // the newest wish
     if (best) { const P = G.ghosts[best].pos(); grant(best, [(P[0] - G.cam) * K, GY + P[1] * K]); }
   }
@@ -107,6 +112,8 @@ function update(dt) {
   if (G.drawVi) v.p = clamp((RT - G.drawVi) / 2.2, 0, 1);
   // keys walk her too
   const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0); if (kd && !G.lock) G.target = v.x + kd * 80;
+  // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
+  if (G.ptr && G.ptr.mode === 'walk' && !G.lock) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
   // vi
   let moving = false;
   if (G.target != null && !G.lock) {

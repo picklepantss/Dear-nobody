@@ -9,30 +9,30 @@
 
 // ---------- every line. chalk lines are voiced (clips in vo3/), pencil lines are thoughts and stay silent ----------
 const T = {
-  diary: 'dear diary,', nobody: 'dear nobody.', vi: "i'm vi. short for violet. nobody calls me violet. not twice.", street: 'this is my street. welcome to my life.',
+  diary: 'dear diary,', nobody: 'dear nobody.', vi: "i'm nell. short for eleanor. nobody's called me eleanor since my nan.", street: 'this is my street. welcome to my life.',
   sock: 'the sky was the color of a wet sock. it needed something.', happy: "ugh. it's too happy.",
   birds: "three birds on the wire. judging me. they'd look better in sunglasses.", cool: '...cool birds. cooler than me.',
   kow: 'mrs. kowalski is watching from her window again. that woman needs curtains.', curtains: "mrs. kowalski got curtains. you're welcome, mrs. kowalski.", mind: 'i did that. with my mind.', stare: "fine. stare. i'm used to it.",
   jess: "and there's jess. waiting at the corner. like always.", thanks: '...thanks.', buzz: "her phone buzzed. she didn't look. jess always looks.",
   puddle: "a puddle. and here comes leo. leo never looks where he's going.", bridge: 'i could build him a bridge. or... let it happen.', built: "i built a bridge. leo didn't even notice. typical.", found: 'leo found the puddle. the puddle found all of us.',
-  brad: 'brad. at the bus stop. the guy who calls me "morticia." every. single. day.', soaked: "brad got soaked. he's quiet now. damp and quiet.", keeps: 'fine. he can keep talking. he will.', bus: 'the bus came. brad got on. technically, that counts.',
+  brad: 'brad. at the bus stop. he calls me "nelson." it has never once been nelson.', soaked: "brad got soaked. he's quiet now. damp and quiet.", keeps: 'fine. he can keep talking. he will.', bus: 'the bus came. brad got on. technically, that counts.',
   can: 'a can took brad down. i will be taking credit for that.',
   miss: "miss what? it's tuesday.", going: 'okay. something is going on.', okay: '...okay.', no: 'no.', yes: 'yes?'
 };
 const TC = { // everyone else: [who, words]
-  eyeliner: ['jess', "your eyeliner is uneven. it's working."], hmph: ['kow', 'HMPH.'], meant: ['leo', 'i meant to do that.'], bat: ['jess', 'you look like a drowned bat.'], sup: ['leo', 'sup.'],
-  ayy: ['brad', 'ayy. MORTICIA.'], writes: ['brad', 'you still writing in that little diary? does it write back?'], hair: ['brad', 'my HAIR.'], humble: ['jess', 'he looks HUMBLE.'], died: ['brad', 'hey morticia... who died?'],
+  inside: ['jess', "your hoodie's on inside out. it's working."], hmph: ['kow', 'HMPH.'], meant: ['leo', 'i meant to do that.'], sponge: ['jess', 'you look like a sad sponge.'], sup: ['leo', 'sup.'],
+  ayy: ['brad', 'ayy. NELSON.'], writes: ['brad', 'you still writing in that little diary? does it write back?'], hair: ['brad', 'my HAIR.'], humble: ['jess', 'he looks HUMBLE.'], died: ['brad', "nelson. nice hoodie. is it your dad's?"],
   gonna: ['jess', "i'm gonna miss this."], jwhat: ['jess', 'what.'], jwho: ['jess', 'who—'], lyes: ['leo', 'yes?'], lfriend: ['leo', 'hello, friend.'], bwhat: ['brad', 'what.'], bhey: ['brad', 'hey!'], clean: ['leo', 'clean.'], wait: ['jess', 'wait up.'],
-  blink: ['brad', "morticia. blink twice if you're alive."], ow: ['brad', '...ow.'], litter: ['jess', 'who litters.']
+  blink: ['brad', "nelson. blink twice if you're alive."], ow: ['brad', '...ow.'], litter: ['jess', 'who litters.']
 };
 const PENCIL = { // thoughts. never voiced
-  sun: '(i wish it would at least try.)', curtains: "(i wish she'd stop staring.)", cloud: "(i wish he'd just. stop. talking.)", you: '(is this you?)', quiet: "(you're quiet today.)"
+  again: '(again. she knows who it is without looking.)', sun: '(i wish it would at least try.)', curtains: "(i wish she'd stop staring.)", cloud: "(i wish he'd just. stop. talking.)", you: '(is this you?)', quiet: "(you're quiet today.)"
 };
 // what she writes and rubs out. you can rub it back. handwriting only, no voice: these are the quiet ones
 const ERASED = { bus: '(i wish jess would just tell me.)' };
 const FOUND = { hey: 'hey. that was rubbed out. that means no.', jess: "(don't tell jess.)", list: '(and somebody read the bit i rubbed out.)' };
 const HELLO = { // the opening: she finds out someone is reading. handwriting only for now, no voice yet
-  nobody: '(nobody reads this. obviously.)', weird: '...okay. that was weird.',
+  nobody: '(nobody reads this. obviously.)', weird: '...okay. that was weird.', drew: "(i drew that. i don't remember drawing that.)",
   how: "(if you're there: my wishes go in pencil.)", make: '(make them real. if you feel like it.)'
 };
 for (const k in T) VOICE.want.add(voKey(T[k]));
@@ -190,17 +190,18 @@ function* opening() {
   yield secs(1.5); r.strikeT = RT; Snd.sfx('scratch'); Snd.sfx('draw'); yield secs(.8);
   v.born = true; v.p = 0; G.drawVi = RT; Snd.sfx('draw');
   yield narr(T.nobody); yield secs(.2);
-  // who she's writing to: you. the ink answers her once, so you know you're here
+  // who she's writing to: you. the ink answers her by drawing: your first drawing wakes up (doodle.js). a tap only sparkles
   pencil(HELLO.nobody); yield secs(2.2);
-  G.helloAsk = RT; G.hint = { text: 'you are nobody. touch the page.', after: RT + 1.5, done: () => G.hello };
-  yield until(() => G.hello);
-  v.face = 'wide'; kick(v, .25); v.hop = 6; yield secs(1.1); v.face = 'flat';
-  fresh(); yield narr(HELLO.weird); yield secs(.8);
-  fresh(); pencil(HELLO.how); yield secs(3.4); pencil(HELLO.make); yield secs(3.8);
-  fresh(); yield narr(T.vi); yield secs(.5);
-  fresh(); G.worldOn = true; Snd.sfx('draw');
-  yield narr(T.street);
-  G.lock = false; G.hint = { text: 'touch the street. she walks there.', done: () => G.vi.x > 70 };
+  G.helloAsk = RT; G.hint = { text: 'you are nobody. draw something.', after: RT + 1.5, done: () => G.hello };
+  yield until(() => G.hello && G.hello.awake);
+  const c = G.hello; v.face = 'wide'; kick(v, .3); v.hop = 9; Snd.sfx('boing'); v.gaze = { x: c.x, y: c.y, until: RT + 3.5 }; yield secs(.5); // she jumps
+  fresh(); yield narr(HELLO.weird, { gap: .3 }); v.face = 'flat'; // rattled, for one beat
+  pencil(HELLO.drew); yield secs(2.85); v.face = 'smug'; // then she takes the credit
+  if (c.line) { pencil(c.line); dd().said = RT; yield secs(2.9); } v.face = 'flat';
+  fresh(); pencil(HELLO.how); yield secs(2.7); pencil(HELLO.make); yield secs(2.5);
+  // she says who she is while the street draws itself in. you can walk from here on
+  fresh(); G.worldOn = true; G.lock = false; Snd.sfx('draw'); G.hint = { text: 'touch the street. she walks there.', after: RT + 5, done: () => G.vi.x > 70 };
+  yield narr(T.vi); yield secs(.2); fresh(); yield narr(T.street);
 }
 function* skyBeat() { fresh(); G.vi.gaze = { x: G.vi.x + 80, y: -300, until: RT + 4 }; yield narr(T.sock); offer('sun', PENCIL.sun); G.hint = { text: 'rub over what is drawn in pencil.', after: RT + 5, done: () => G.granted > 0 || G.ghosts.sun.state !== 'offer' }; }
 function* birdBeat() { fresh(); G.vi.gaze = { x: X.birds + 27, y: -180, until: RT + 5 }; yield narr(T.birds); offer('shades'); G.stopX = null; }
@@ -208,11 +209,21 @@ function* kowBeat() { fresh(); G.vi.gaze = { x: X.kowWin + 30, y: -121, until: R
 const SKIP = { *curtains() { fresh(); yield narr(T.stare); } }; // a wish she walked away from
 function* jessBeat() {
   const j = G.jess, v = G.vi; fresh(); yield narr(T.jess);
-  yield until(() => v.x > X.corner - 110 || G.stopX == null); j.pose = 'idle'; j.face = 'soft'; yield say(j, 'eyeliner'); v.blush = true; yield say(v, 'thanks'); v.blush = false;
-  j.follow = true; G.stopX = null;
+  yield until(() => v.x > X.corner - 110 || G.stopX == null); j.pose = 'idle'; j.face = 'soft'; yield say(j, 'inside'); v.blush = true; yield say(v, 'thanks'); v.blush = false;
+  j.follow = true; G.stopX = null; buzzAgain();
+}
+// jess's phone, more than once. the corner one she doesn't notice yet; after leo, she does. never in the way: in the side lane, and skipped rather than talk over a beat
+function buzzAgain(line) {
+  const g0 = G, j = G.jess;
+  side(function* () {
+    yield secs(2.2); const t0 = RT; yield until(() => G !== g0 || (!storyBusy() && !VOICE.cur && !G.endT) || RT - t0 > 6);
+    if (G !== g0 || storyBusy() || VOICE.cur || G.endT || !j.follow || (G.erased && G.erased.foundAt && RT - G.erased.foundAt < 7)) return;
+    j.buzz = RT + 1.5; Snd.sfx('buzz'); yield secs(.7); if (G !== g0) return; j.face = 'worry'; yield secs(1.3); if (j.face === 'worry') j.face = 'soft';
+    if (line && !storyBusy() && !VOICE.cur) { fresh(); pencil(line); dd().said = RT; }
+  });
 }
 function* buzzBeat() {
-  const j = G.jess; if (!j.follow) return; j.buzz = RT + 1.5; Snd.sfx('buzz'); yield secs(.7); j.face = 'worry'; yield secs(1.3); j.face = 'soft'; fresh(); yield narr(T.buzz);
+  const j = G.jess; if (!j.follow) return; yield until(() => !(j.buzz && RT < j.buzz + 1)); j.buzz = RT + 1.5; Snd.sfx('buzz'); yield secs(.7); j.face = 'worry'; yield secs(1.3); j.face = 'soft'; fresh(); yield narr(T.buzz);
 }
 function* leoBeat() {
   const l = G.leo, S = G.S; fresh(); l.born = true; l.p = 1; l.x = X.puddle + 420; l.f = -1; l.onBoard = true; l.moving = true; S.leo = 'far'; Snd.sfx('roll');
@@ -226,10 +237,10 @@ function* leoBeat() {
     for (const a of [G.vi, G.jess]) if (a.born && Math.abs(a.x - X.puddle) < 190) { a.wet = 1; a.face = a === G.vi ? 'annoyed' : 'wide'; kick(a, .25); }
     G.did.push('let leo find the puddle. it found all of us.');
     yield secs(.9); l.pose = 'idle'; l.face = 'grin'; yield say(l, 'meant'); yield narr(T.found); G.vi.face = 'flat';
-    if (G.jess.follow) { G.jess.face = 'smile'; yield say(G.jess, 'bat'); G.jess.face = 'soft'; }
+    if (G.jess.follow) { G.jess.face = 'smile'; yield say(G.jess, 'sponge'); G.jess.face = 'soft'; }
     S.leo = 'join';
   }
-  l.follow = true; G.stopX = null;
+  l.follow = true; G.stopX = null; buzzAgain(PENCIL.again);
 }
 function* bradFar() { fresh(); yield narr(T.brad); }
 function* bradBeat() {

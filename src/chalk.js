@@ -21,9 +21,9 @@ const COL = {
   shade: '#1f1f23',   // houses and trees: quiet dark shapes
   chalk: '#efeadf',
   pencil: '#b4b2c2',
-  pink: '#a78bfa', blue: '#8fc4dc', gold: '#ecd27c', red: '#d9606a', lav: '#f08fb0'
+  pink: '#a3cf8e', blue: '#8fc4dc', gold: '#ecd27c', red: '#d9606a', lav: '#f08fb0'
 };
-COL.leo = COL.gold; COL.brad = COL.red; // COL.pink is vi's colour (violet now; the name is from her first shirt), COL.lav is mrs. kowalski's (rose, since vi took violet)
+COL.leo = COL.gold; COL.brad = COL.red; // COL.pink is nell's colour: sage green (the key is still called pink from the first build). COL.lav is mrs. kowalski's, rose
 const HAND = '"Nanum Pen Script","Bradley Hand","Segoe Print","Comic Sans MS",cursive';
 
 // ---------- textures ----------
@@ -135,7 +135,7 @@ const Hand = {
     }
     c.globalAlpha = 1;
     const st = o.strike == null ? 1 : o.strike;
-    if (sa != null && st > 0) { const k0 = Pen.k; Pen.line([sa - 3, y - sz * .24, sb + 4, y - sz * .3], { w: Math.max(2, sz * .09), col: COL.pink, seed: 77, p: st, j: 1 }); Pen.line([sb + 2, y - sz * .34, sa - 1, y - sz * .2], { w: Math.max(1.6, sz * .07), col: COL.pink, seed: 78, p: clamp(st * 2 - 1, 0, 1), j: 1 }); Pen.k = k0; }
+    if (sa != null && st > 0) { const k0 = Pen.k; Pen.line([sa - 3, y - sz * .24, sb + 4, y - sz * .3], { w: Math.max(2, sz * .09), col: COL.pink, seed: 77, p: st, j: 1, al: o.al }); Pen.line([sb + 2, y - sz * .34, sa - 1, y - sz * .2], { w: Math.max(1.6, sz * .07), col: COL.pink, seed: 78, p: clamp(st * 2 - 1, 0, 1), j: 1, al: o.al }); Pen.k = k0; }
     return tw;
   }
 };
