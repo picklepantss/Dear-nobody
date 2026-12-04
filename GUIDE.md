@@ -29,3 +29,11 @@ One canvas, plain JavaScript, no build step, no libraries. The scripts are class
 2. Add its lines to `T` / `TC` / `PENCIL` (`story.js`).
 3. If it has a wish: add it to `mkGhosts` (where it is, how it is drawn, what the end page says) and its answer to `GRANT`.
 4. Write the beat as a generator and add it to `mkTriggers`.
+
+## The bus stop, done by hand (Dec 2026)
+
+- **Opening** (`opening` in `story.js`): after "dear nobody." the game waits for one touch (`G.helloAsk` / `G.hello`), then Vi explains pencil wishes (`HELLO`).
+- **One wish, many answers** (`BRADWAYS`): `cloud` (shade it in), `fly` (hold it and steer it round Brad's head), `buds` (rub the knot loose), `word` (drag "talking." out of her wish onto Brad, `G.loose`), `can` (roll it under his foot). Gestures live in `INK` and `inkStep`; the word, can and bird drags are pointer modes in `main.js` (`down`/`move`/`up`). `settleBrad` closes the other ways once one is chosen.
+- **Toys** (`stepToys`): the can starts at Jess's corner, Vi kicks it along, you can roll it. Birds on the wire can be dragged and flown; a quick tap still gives them sunglasses.
+- **Replay**: on the end page, "(or just the bus stop.)" calls `toBusStop()`.
+- New lines are handwriting only; they have no voice clips yet.
