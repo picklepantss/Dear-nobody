@@ -24,6 +24,24 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 - Decided, not done: rename the game (the title page still says "dear nobody").
 - Idea on the table for the next scene: Jess opens a soda as they walk; they go to ding-dong-ditch Toby; Toby jumps out of the bushes; he is still playing a hide and seek that ended hours ago, and they get him to home base (the lamp post).
 
+## Decisions so far, and why
+
+- **Camera.** The default view is wide (scale 1), because the owner wants the sky and the whole scene in frame. Close shots make faces richer but hide the world: "we will use both appropriately", decided moment by moment later. The only zooms now are a small pull-back at Jess's house, the hero-pose push-in and a lean-in on the dad's goodbye.
+- **Look.** Dark chalkboard at night, lines only, warm light as the only colour. A lighter, coloured version was tried and rejected by the owner.
+- **The dad stays at the bike.** He shouts down the drive and goes back to work; he reads fine from that distance.
+- **Dialogue timing.** Lines must not step on each other, and pauses should vary: quick comebacks about 0.3 s, a look before a line 0.6 to 0.8 s, a stubborn silence over a second. A uniform gap sounds rushed.
+- **Writing.** The owner dislikes AI writing that tries to impress and has no human core. They like the current casual jokes. New story and moments come from them, in rough words; shape and tighten, don't replace.
+- **Toby.** Not a third lead. He turns up, does one small thing with the girls, and leaves. Jess (not Cleo) should be the one to suggest the ding-dong-ditch; Cleo wants a plan. The scare should land as a finger reaches for the bell, and Jess's soda goes everywhere.
+- **Drawing.** The gold-ink drawing mechanic was removed on purpose. Don't bring it back.
+
+## Open threads
+
+- The owner has a story line and many small moments in mind and has not shared them yet. Ask for them before inventing.
+- The owner has not yet answered the hide-and-seek idea for Toby.
+- New name for the game.
+- Known weak spots nobody has fixed: sparse lawns; dark blocky hills between houses; the middle of the sneaker argument is mostly standing and talking; the voices may sound older than fifteen.
+- Never checked by anyone but the owner: sound, real touch, frame rate on a real phone.
+
 ## How the code is laid out
 
 Plain JavaScript, one canvas, no build step, no libraries. Classic script tags sharing one global scope. `GUIDE.md` says what lives in which file and how depth, poses and the story conductor work. Read it before changing code.
