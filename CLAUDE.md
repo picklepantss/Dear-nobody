@@ -28,7 +28,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 
 Plain JavaScript, one canvas, no build step, no libraries. Classic script tags sharing one global scope. `GUIDE.md` says what lives in which file and how depth, poses and the story conductor work. Read it before changing code.
 
-Lines in `src/` are long and dense. Search with `grep -n ... | cut -c1-300` rather than reading whole files, and keep new code in the same style as its neighbours.
+The code is formatted with Prettier (`.prettierrc`). After editing, run `npx prettier@3 --write "src/*.js"`. Find things with `grep -n` and read only the lines you need: `src/cast.js` and `src/world.js` are over a thousand lines each.
 
 ## Run and test
 
