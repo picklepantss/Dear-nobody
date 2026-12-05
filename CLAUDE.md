@@ -34,6 +34,32 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 - **Toby.** Not a third lead. He turns up, does one small thing with the girls, and leaves. Jess (not Cleo) should be the one to suggest the ding-dong-ditch; Cleo wants a plan. The scare should land as a finger reaches for the bell, and Jess's soda goes everywhere.
 - **Drawing.** The gold-ink drawing mechanic was removed on purpose. Don't bring it back.
 
+## What the owner has loved (don't break these)
+
+- The depth: houses set back behind lawns, paths and porches, with parallax. They said it "expanded my vision".
+- Night, the dark board, warm windows and lamps.
+- The "our story" beat, which is theirs: "this is my story" / "OUR story, jerk", the hero pose, the passing car, the wet flyer in the face.
+- Richer faces when close, but not at the price of losing the sky.
+- The dad shouting from the garage without leaving his work.
+
+## Lessons that each cost a round
+
+- **Cleo's look.** A bun, grey hair and a forward head made her read as an old woman. She has brown hair worn down with side bangs, an upright head, light brows, the green hoodie. A lid line on every face made her look glum; it belongs only on heavy-lidded faces.
+- **Texture.** Speckle or stucco fills look computer-generated. If something needs tone, hatch it by hand, or leave it as line.
+- **Two people close together** merge into one blob of white outline. Keep air between heads and use a straight arm for a lean.
+- **Feet** must step in the direction of travel at a stride that matches speed (`strideFor`). Sliding or backward feet get noticed at once.
+- **A big pose needs a wind-up.** The hero pose was weak until it had a crouch before it.
+- **Props must be chalk too.** A smooth filled car looked wrong; it was redrawn in lines.
+- **Voices.** A scene timed for silent text is too fast once spoken. Each speaker has their own audio channel (`VO_CH`). Three clips are treated on purpose: "story." is cut short, "mmf." is muffled, "i'm coming!" has indoor echo. The listening model catches wrong words, not charm. A full re-record costs well under a dollar.
+- **Ideas from the game's current state are not automatically good.** A character idea built on one improvised gag was rejected; a fresh one was accepted.
+
+## How a piece of work goes
+
+1. Say honestly what you think first, including if the idea is weak.
+2. Build it. Look at the result yourself in still frames at phone and desktop size before saying anything.
+3. Merge, then report in plain words: what changed, what to look for, what you could not check.
+4. The owner plays it on a phone and reacts. Short replies like "sure" or "ok" mean go ahead. They type fast, so read past typos (they once wrote "tony" for Toby).
+
 ## Open threads
 
 - The owner has a story line and many small moments in mind and has not shared them yet. Ask for them before inventing.
