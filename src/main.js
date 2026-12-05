@@ -3,14 +3,14 @@
 const cvs = document.getElementById('game'), ctx = cvs.getContext('2d'); Pen.c = ctx;
 let W = 0, H = 0, DPR = 1, KB = 1, K = 1, GY = 0, RT = 0, paper = null, state = 'title', LAY = {}, SAFE = { t: 0, b: 0, l: 0, r: 0 };
 let G = null;
-const GLIT = [COL.chalk, COL.pink, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
-const SAY_COL = { vi: COL.pink, jess: COL.blue, dad: COL.dad };
+const GLIT = [COL.chalk, COL.green, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
+const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad };
 // what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
 const VIEW = { garage: { at: X.gStop + 40 }, house: { x0: 1205, x1: 1428, top: 300 }, bye: { at: 1240 }, // at the garage it just holds still; at jess's it eases back only as far as her window needs
   byeDad: { x0: X.garage + 40, x1: X.garage + 200, top: 240, zin: 1.55 } }; // the bye pans across to him for his line and leans in a little, he's small way up the drive, then back
 
 function newGame() {
-  G = { vi: mkActor('vi', 0), jess: mkActor('jess', 1450, { f: -1 }), dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
+  G = { cleo: mkActor('cleo', 0), jess: mkActor('jess', 1450, { f: -1 }), dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
     cam: 0, viewW: W / KB, zoom: 1, view: null, S: {}, said: [], target: null, stopX: null, lock: true, worldOn: false, worldAl: 0,
     lamp: { t: 0 }, bike: { rot: 0, w: 0 }, peb: { x: X.peb, vx: 0, vy: 0, h: 0, r: 0 }, tw: [], fx: [], dust: [], sparks: [], hint: null, endT: 0, ptr: null, wind: { x: 0 }, leaves: [], car: null, fly: null, push: 0, starB: 0, zb: 1, zt: { from: 1, to: 1, t0: -9, dur: 2.4 }, lead: .36, camV: 0 };
   G.cam = -G.viewW * .4; G.triggers = mkTriggers(); buildWorld(); D.rows = []; D.y = 0; Q.length = 0; cur = null; SIDE.length = 0; voStopAll();
@@ -19,7 +19,7 @@ function newGame() {
 
 // for testing, and for going straight back to a moment: 'house' (just before the garage), 'yell', 'run', 'door', 'bye', 'story' (walking off, just before "our story")
 function skipTo(w) {
-  const v = G.vi, j = G.jess, S = G.S; Q.length = 0; cur = null; SIDE.length = 0; G.worldOn = true; G.worldAl = 1; v.born = true; v.p = 1; G.drawVi = 0; G.hint = null; fresh();
+  const v = G.cleo, j = G.jess, S = G.S; Q.length = 0; cur = null; SIDE.length = 0; G.worldOn = true; G.worldAl = 1; v.born = true; v.p = 1; G.drawCleo = 0; G.hint = null; fresh();
   const x = w === 'house' ? X.garage - 230 : w === 'story' ? X.story - 60 : X.yard; v.x = x; v.f = 1; G.target = null; G.stopX = null; G.lock = w !== 'house';
   for (const t of G.triggers) if (t.x <= x + 1) t.fired = true; for (const it of ITEMS) if (it.x0 < x + REACH) it.r = 1;
   G.lamp.t = RT - 5; S.hopped = true; G.peb.x = X.garage - 60;
@@ -44,34 +44,27 @@ function resize() {
 
 // ---------- input: one gesture, one meaning, decided by where the touch starts ----------
 const toWorld = (sx, sy) => [G.cam + sx / K, (sy - GY) / K];
-function personAt(wx, wy) { for (const a of [G.jess, G.vi, G.dad]) { if (!a.born || a.p < 1 || a.inside) continue; const h = headAt(a), f = a.pj || proj(a.x, a.y, a.z); if (Math.abs(wx - f.x) < 20 * f.s && wy < f.y + 6 && wy > h.y - 24 * f.s) return a; } return null; }
+function personAt(wx, wy) { for (const a of [G.jess, G.cleo, G.dad]) { if (!a.born || a.p < 1 || a.inside) continue; const h = headAt(a), f = a.pj || proj(a.x, a.y, a.z); if (Math.abs(wx - f.x) < 20 * f.s && wy < f.y + 6 && wy > h.y - 24 * f.s) return a; } return null; }
 function down(sx, sy, id) {
   Snd.wake();
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) { Snd.setOn(!Snd.on); if (!Snd.on) voStopAll(); return; }
   if (state === 'title') { state = 'play'; Music.start(); Snd.sfx('page'); newGame(); return; }
   if (state === 'end') { if (RT - G.endShown > 2.2) { state = 'play'; Snd.sfx('page'); newGame(); } return; }
-  if (G.ptr && G.ptr.mode === 'auto') return; // the ink is drawing a loop for you (space)
   const [wx, wy] = toWorld(sx, sy);
-  const od = ownAt(wx, wy); if (od) { G.ptr = { id, sx, sy, x0: sx, y0: sy, moved: 0 }; ownStart(od, G.ptr); return; } // one of the things you drew: a tap squeaks, scrubbing rubs it out (doodle.js)
-  // the ground walks her. the air is yours: a drag there draws (doodle.js), a tap there still walks her, or pokes whoever you tapped
+  // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
   const a = personAt(wx, wy), air = wy < -20; if (a && !air) { poke(a); return; }
   G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: air ? 'air' : 'walk', who: a, t0: RT, moved: 0 };
   if (!air && !G.lock) G.target = wx;
 }
 function move(sx, sy, id) {
   const p = G && G.ptr; if (!p || p.id !== id) return; const d = Math.hypot(sx - p.sx, sy - p.sy); p.moved += d;
-  if (p.mode === 'own') { ownMove(p, sx, sy); return; }
-  if (p.mode === 'air' && Math.hypot(sx - p.x0, sy - p.y0) > 12) { p.mode = 'draw'; penStart(p.x0, p.y0); } // it moved: it's a drawing now
-  if (p.mode === 'draw') penMove(sx, sy);
-  else if (p.mode === 'walk' && !G.lock) G.target = toWorld(sx, sy)[0];
+  if (p.mode === 'walk' && !G.lock) G.target = toWorld(sx, sy)[0];
   p.sx = sx; p.sy = sy;
 }
 function up(id) {
   const p = G && G.ptr; if (!p || p.id !== id) return;
-  if (p.mode === 'own') { G.ptr = null; ownUp(p); return; }
-  if (p.mode === 'auto') return;
-  G.ptr = null; if (p.mode === 'draw') penEnd(); // what it becomes depends on where it is
-  else if (p.mode === 'walk' && RT - p.t0 > .4 && !G.lock) G.target = null; // let go after holding: she stops. a tap still walks her to the spot
+  G.ptr = null;
+  if (p.mode === 'walk' && RT - p.t0 > .4 && !G.lock) G.target = null; // let go after holding: she stops. a tap still walks her to the spot
   else if (p.mode === 'air') { if (p.who) poke(p.who); else if (!G.lock) G.target = toWorld(p.sx, p.sy)[0]; }
 }
 cvs.addEventListener('pointerdown', e => { e.preventDefault(); cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId); down(e.clientX, e.clientY, e.pointerId); });
@@ -81,7 +74,7 @@ cvs.addEventListener('contextmenu', e => e.preventDefault());
 const KEYS = {};
 addEventListener('keydown', e => {
   if (e.repeat) return; KEYS[e.code] = true; Snd.wake();
-  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (state !== 'play') { down(W / 2, H / 2, -1); return; } autoLoop(); } // a little drawing beside her
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (state !== 'play') down(W / 2, H / 2, -1); }
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
 });
 addEventListener('keyup', e => { KEYS[e.code] = false; if (G && /Arrow|Key[AD]/.test(e.code)) G.target = null; });
@@ -91,7 +84,7 @@ function spark(x, y, s, col, al) { const c = ctx; c.globalAlpha = al; c.fillStyl
 
 // ---------- one step of the world ----------
 function follow(a, gap, dt) { // jess, a step behind her. never slower than her when she's behind, or she'd never catch up
-  if (a.hold) return; const v = G.vi, want = v.x - gap * (v.f || 1), dx = want - a.x, far = Math.abs(dx);
+  if (a.hold) return; const v = G.cleo, want = v.x - gap * (v.f || 1), dx = want - a.x, far = Math.abs(dx);
   if (far > (a.moving ? 3 : 14)) { const vs = Math.abs(v.vx), sp = far > 70 ? 125 : far > 20 ? Math.max(80, vs + 20) : Math.max(60, vs); a.vx = Math.sign(dx) * sp; a.x += a.vx * dt; a.f = Math.sign(dx); a.moving = true; }
   else { a.moving = false; a.vx = 0; if (!talking(a)) a.f = v.x >= a.x ? 1 : -1; }
 }
@@ -99,11 +92,11 @@ function follow(a, gap, dt) { // jess, a step behind her. never slower than her 
 function autoGaze(a) {
   if (a.gaze && !a.gaze.auto) return; const s = G.said.filter(s => s.a !== a && RT - s.t0 < s.dur).pop();
   if (s) { const h = s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(s.a); a.gaze = { x: h.x, y: h.y, auto: true }; }
-  else a.gaze = a === G.vi ? null : { x: G.vi.x, y: -80, auto: true };
+  else a.gaze = a === G.cleo ? null : { x: G.cleo.x, y: -80, auto: true };
 }
 function update(dt) {
-  const v = G.vi, j = G.jess, d = G.dad;
-  if (G.drawVi) v.p = clamp((RT - G.drawVi) / 2.2, 0, 1);
+  const v = G.cleo, j = G.jess, d = G.dad;
+  if (G.drawCleo) v.p = clamp((RT - G.drawCleo) / 2.2, 0, 1);
   // keys walk her too
   const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0); if (kd && !G.lock) G.target = v.x + kd * 80;
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
@@ -128,7 +121,7 @@ function update(dt) {
     if (a.gaze && a.gaze.sx != null) { const w = toWorld(a.gaze.sx, a.gaze.sy); a.gaze.x = w[0]; a.gaze.y = w[1]; }
     stepActor(a, dt);
   }
-  stepTriggers(); stepStory(); stepTweens(); stepStreet(dt); stepDoodles(dt);
+  stepTriggers(); stepStory(); stepTweens(); stepStreet(dt);
   if (G.worldOn) { G.worldAl = Math.min(1, G.worldAl + dt / 2.5); stepWorld(dt); }
   stepCam(dt);
   // bits
@@ -143,7 +136,7 @@ const DZ = () => 1, ZOOM_T = 2.4;
 // G.view: null (follow her), { at } (hold this x, default scale), or { x0, x1, top, zin } (fit that much of the street, never closer than zin, default DZ)
 function camZ() { const V = G.view; if (!V || V.at != null) return DZ(); const avail = LAY.tall ? (GY - SAFE.t - 20) / KB : (GY - 24) / KB; const z = Math.min(V.zin || DZ(), (W / KB) / (V.x1 - V.x0), avail / V.top); return V.zin ? Math.max(DZ(), z) : z; } // a view that leans in never ends up pulling back
 function camX(z) {
-  const V = G.view, v = G.vi, vw = W / (KB * z);
+  const V = G.view, v = G.cleo, vw = W / (KB * z);
   if (V && V.at != null) return V.at - vw / 2;
   // on a wide screen, the house sits right of her writing. either way cleo is never left behind on her way into the shot
   if (V) { const c = LAY.tall ? (V.x0 + V.x1) / 2 - vw / 2 : Math.max(V.x1 + 20 - vw, V.x0 - 20 - vw * .45); return v.moving ? clamp(c, v.x - vw * .85, v.x - vw * .15) : c; }
@@ -154,7 +147,7 @@ function stepCam(dt) {
   if (Math.abs(want - Zt.to) > .002 && !held) { if (RT - Zt.t0 >= Zt.dur || Math.abs(want - Zt.to) > .05) { Zt.from = G.zb; Zt.t0 = RT; Zt.dur = ZOOM_T; } Zt.to = want; } // a new target starts a fresh ease from where it is; a view that drifts just carries the ease along
   G.zb = lerp(Zt.from, Zt.to, ease(clamp((RT - Zt.t0) / Zt.dur, 0, 1)));
   G.zoom = G.zb * (1 + (G.push || 0)); K = KB * G.zoom; G.viewW = W / K; // push: her big moment, the one showy move
-  const lw = LAY.tall ? (G.vi.f > 0 ? .36 : .56) : (G.vi.f > 0 ? .4 : .52); G.lead = approach(G.lead, lw, dt * .35); // turning round, the camera takes its time to swap sides
+  const lw = LAY.tall ? (G.cleo.f > 0 ? .36 : .56) : (G.cleo.f > 0 ? .4 : .52); G.lead = approach(G.lead, lw, dt * .35); // turning round, the camera takes its time to swap sides
   const k = 5, cv = G.camV || 0, a = k * (camX(G.zoom) - G.cam) - 2 * Math.sqrt(k) * cv; G.camV = cv + a * dt; G.cam += G.camV * dt; // a soft spring: it starts gently and settles without a bump
 }
 function camNow() { const z = camZ(); G.zb = z; G.zt = { from: z, to: z, t0: -9, dur: ZOOM_T }; G.zoom = z * (1 + (G.push || 0)); K = KB * G.zoom; G.viewW = W / K; G.lead = LAY.tall ? .36 : .4; G.cam = camX(G.zoom); G.camV = 0; }
@@ -171,7 +164,7 @@ function screenT() { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); Pen.k = DPR; Pen.fa
 function render() {
   const c = ctx; screenT(); c.drawImage(paper, 0, 0, W, H);
   if (state === 'title') return renderTitle();
-  const v = G.vi, wa = G.worldAl;
+  const v = G.cleo, wa = G.worldAl;
   // evening: a warm low light from where the sun is going down, the rest of the sky going blue-grey
   Pen.glow(W * .5, GY - 30 * K, Math.max(W * .8, 420 * K), 200 * K, .09 * wa, '214,214,240');
   Pen.boil = Math.floor(RT * 2.5); c.setTransform(DPR * K, 0, 0, DPR * K, 0, GY * DPR); Pen.k = DPR * K; drawSky(wa); drawFar(wa * .95);
@@ -179,7 +172,7 @@ function render() {
   worldT();
   // back to front: things lying on the ground first, then everything else by how far back it stands, people included
   const L = []; for (const it of ITEMS) { if (it.r <= 0) continue; { const sp = it.flat ? flatSpan(it) : itemSpan(it); if (sp[1] < G.cam - 60 || sp[0] > G.cam + G.viewW + 60) continue; } L.push({ z: it.flat ? 1e4 : it.z, it }); } // ground too: a yard way off to the side isn't drawn
-  for (const a of [G.dad, G.vi, G.jess]) if (a.born && !a.inside) L.push({ z: a.z + .01, a });
+  for (const a of [G.dad, G.cleo, G.jess]) if (a.born && !a.inside) L.push({ z: a.z + .01, a });
   if (G.car) L.push({ z: G.car.z, car: G.car }); for (const l of G.leaves) if (RT >= l.t0) L.push({ z: l.mode === 'hat' ? -1 : l.z, leaf: l });
   L.sort((p, q) => q.z - p.z); Pen.boil = Math.floor(RT * 2.5);
   for (const e of L) {
@@ -196,7 +189,6 @@ function render() {
   Pen.boil = Math.floor(RT * 6);
   // the edges of the page fall into the evening
   screenT(); { const g = c.createRadialGradient(W * .5, GY - 80 * K, Math.min(W, H) * .3, W * .5, GY - 80 * K, Math.hypot(W, H) * .7); g.addColorStop(0, 'rgba(16,16,19,0)'); g.addColorStop(1, `rgba(16,16,19,${.55 * wa})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
-  worldT(); drawDoodles(); // your lines, in gold
   screenT(); Pen.boil = Math.floor(RT * 6);
   for (const s of G.sparks) { const t = RT - s.t, k = t / s.life; spark(s.x + s.vx * t, s.y + s.vy * t + 90 * t * t, s.s * (1 - k * .6), GLIT[s.c], 1 - k); }
   drawFx(); drawSaid(); drawDiary(); drawHint();
@@ -245,15 +237,15 @@ function renderTitle() {
   const c = ctx, cx = W / 2, sz = Math.min(W * .17, H * .11, 96), ty = H * .3; Pen.boil = Math.floor(RT * 3);
   Pen.glow(cx, H * .6, Math.min(W * .7, 340), 230, .13); Pen.glow(cx, H * .72, Math.min(W * .5, 260), 120, .1, COL.warm);
   Hand.write(c, 'dear nobody', cx, ty, sz, null, { align: 'center' }); Hand.write(c, 'dear nobody', cx + .6, ty + .4, sz, null, { align: 'center', al: .5 });
-  const tw = Hand.width(c, 'dear nobody', sz); Pen.line([cx - tw * .5, ty + sz * .2, cx + tw * .52, ty + sz * .14], { w: 3.4, col: COL.pink, seed: 5, j: 1.2 });
+  const tw = Hand.width(c, 'dear nobody', sz); Pen.line([cx - tw * .5, ty + sz * .2, cx + tw * .52, ty + sz * .14], { w: 3.4, col: COL.green, seed: 5, j: 1.2 });
   Hand.write(c, 'one evening', cx, ty + sz * .78, sz * .42, null, { align: 'center', kind: 'pencil' });
   const k = Math.min(2.1, H / 400), gy = H * .72; c.setTransform(DPR * k, 0, 0, DPR * k, cx * DPR, gy * DPR); Pen.k = DPR * k; Pen.base = c.getTransform(); Pen.baseInv = Pen.base.inverse();
-  Pen.line([-90, 0, 90, 0], { w: 2.4, seed: 3, j: .8 }); TV.gaze = { x: 60, y: -40 }; stepActor(TV, FDT); drawVi(TV);
+  Pen.line([-90, 0, 90, 0], { w: 2.4, seed: 3, j: .8 }); TV.gaze = { x: 60, y: -40 }; stepActor(TV, FDT); drawCleo(TV);
   screenT();
   Hand.write(c, 'touch the page to open it', cx, H * .86, Math.max(22, sz * .36), null, { align: 'center', kind: 'pencil', al: .7 + .3 * Math.sin(RT * 2.2) });
-  Hand.write(c, 'sound on, if you can.', cx, H * .86 + Math.max(26, sz * .42), Math.max(18, sz * .28), null, { align: 'center', col: COL.pink, al: .85 });
+  Hand.write(c, 'sound on, if you can.', cx, H * .86 + Math.max(26, sz * .42), Math.max(18, sz * .28), null, { align: 'center', col: COL.green, al: .85 });
 }
-const TV = mkActor('vi', 0, { born: true });
+const TV = mkActor('cleo', 0, { born: true });
 // the end of the scene: the page goes quiet, and asks
 function renderEnd() {
   const c = ctx, t = RT - G.endShown, k = clamp(t / 2, 0, 1); c.globalAlpha = ease(k); c.drawImage(paper, 0, 0, W, H); c.globalAlpha = 1; if (k < 1) return;

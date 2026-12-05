@@ -18,15 +18,15 @@ const T = { // cleo, to you. handwriting
   tbc: '(to be continued.)'
 };
 const TC = { // out loud: [who, words]
-  cleopatra: ['dad', 'CLEOPATRA!'], hiMr: ['vi', 'hi mr. pickett.'], upstairs: ['dad', 'she said two minutes. an hour ago.'], classic: ['vi', 'classic.'],
-  jess: ['vi', 'JESS!'], coming: ['jess', "i'm coming!"],
-  here: ['jess', "okay okay okay i'm here!"], socks: ['vi', "you're in socks."], progress: ['jess', "i'm in progress."], whoa: ['jess', 'whoa— whoa—'], hand: ['vi', 'need a hand?'],
-  athlete: ['jess', 'nope. athlete.'], come: ['jess', 'come ON.'], ha: ['jess', 'ha!'], wrong: ['vi', 'wrong foot.'], right: ['jess', "it's the right foot."], exactly: ['vi', 'exactly.'],
-  stretch: ['jess', "...it'll stretch."], dontmove: ['jess', "don't move."], notmoving: ['vi', "i'm not moving."], abit: ['jess', "you're moving a bit."],
-  done: ['jess', "done. perfect. let's go."], heel: ['vi', 'your heel.'], style: ['jess', "it's a style."],
-  byeMr: ['vi', 'bye mr. pickett!'], byeDad: ['jess', 'bye dad!'], dBye: ['dad', 'bye girls. home by nine.'], fine: ['dad', "...that's fine."],
-  andJess: ['jess', 'and jess.'], ourStory: ['jess', 'OUR story. jerk.'], pizza: ['jess', 'two for one pizza.'], mmf: ['vi', 'mmf.'], keep: ['jess', "we're keeping this."],
-  vHm: ['vi', 'hm?'], vWhat: ['vi', 'what.'], jWhat: ['jess', 'what?'], jHey: ['jess', 'hey!'], dHm: ['dad', 'hm?'], dWho: ['dad', 'who goes there.']
+  cleopatra: ['dad', 'CLEOPATRA!'], hiMr: ['cleo', 'hi mr. pickett.'], upstairs: ['dad', 'she said two minutes. an hour ago.'], classic: ['cleo', 'classic.'],
+  jess: ['cleo', 'JESS!'], coming: ['jess', "i'm coming!"],
+  here: ['jess', "okay okay okay i'm here!"], socks: ['cleo', "you're in socks."], progress: ['jess', "i'm in progress."], whoa: ['jess', 'whoa— whoa—'], hand: ['cleo', 'need a hand?'],
+  athlete: ['jess', 'nope. athlete.'], come: ['jess', 'come ON.'], ha: ['jess', 'ha!'], wrong: ['cleo', 'wrong foot.'], right: ['jess', "it's the right foot."], exactly: ['cleo', 'exactly.'],
+  stretch: ['jess', "...it'll stretch."], dontmove: ['jess', "don't move."], notmoving: ['cleo', "i'm not moving."], abit: ['jess', "you're moving a bit."],
+  done: ['jess', "done. perfect. let's go."], heel: ['cleo', 'your heel.'], style: ['jess', "it's a style."],
+  byeMr: ['cleo', 'bye mr. pickett!'], byeDad: ['jess', 'bye dad!'], dBye: ['dad', 'bye girls. home by nine.'], fine: ['dad', "...that's fine."],
+  andJess: ['jess', 'and jess.'], ourStory: ['jess', 'OUR story. jerk.'], pizza: ['jess', 'two for one pizza.'], mmf: ['cleo', 'mmf.'], keep: ['jess', "we're keeping this."],
+  vHm: ['cleo', 'hm?'], vWhat: ['cleo', 'what.'], jWhat: ['jess', 'what?'], jHey: ['jess', 'hey!'], dHm: ['dad', 'hm?'], dWho: ['dad', 'who goes there.']
 };
 const FX = { thud: 'thud.', thump: 'thump', crash: 'bang!', splat: 'splat.' }; // noises, written where they happen
 for (const k in T) VOICE.want.add(voKey(T[k]));
@@ -50,7 +50,7 @@ function side(gen) { SIDE.push({ g: gen(), wait: null }); }
 function stepSide() { for (let i = SIDE.length - 1; i >= 0; i--) { const s = SIDE[i]; if (s.wait && !s.wait()) continue; const r = s.g.next(); if (r.done) SIDE.splice(i, 1); else s.wait = r.value; } }
 // what each person keeps doing by themselves, until a beat gives them something else
 function act(a, gen) { a.act = gen ? { g: gen(), wait: null } : null; }
-function stepActs() { for (const a of [G.vi, G.jess, G.dad]) { const s = a.act; if (!s || (s.wait && !s.wait())) continue; const r = s.g.next(); if (a.act !== s) continue; if (r.done) a.act = null; else s.wait = r.value; } }
+function stepActs() { for (const a of [G.cleo, G.jess, G.dad]) { const s = a.act; if (!s || (s.wait && !s.wait())) continue; const r = s.g.next(); if (a.act !== s) continue; if (r.done) a.act = null; else s.wait = r.value; } }
 const secs = t => { const t1 = RT + t; return () => RT >= t1; };
 const until = fn => fn;
 // a number on the page going somewhere over a while (a window, a door)
@@ -68,7 +68,7 @@ function addRow(text, o) {
 }
 // cleo tells you something: it writes itself along the page, and her mouth goes while it does
 function narr(text, o) {
-  const k = voKey(text), d = voDur(k), len = Hand.len(text), wd = d ? d * .93 : Math.max(.5, len / 20), v = G.vi;
+  const k = voKey(text), d = voDur(k), len = Hand.len(text), wd = d ? d * .93 : Math.max(.5, len / 20), v = G.cleo;
   addRow(text, Object.assign({ dur: wd, voiced: !!d }, o || {})); voPlay(k, 'cur'); v.talkT = RT; v.talkDur = wd * .9;
   const t1 = RT + Math.max(d, wd) + (o && o.gap != null ? o.gap : .35); return () => RT >= t1;
 }
@@ -109,7 +109,7 @@ function* dadWork() {
 function* walkTo(a, x, z, dur) { a.moving = true; a.vx = 55 * (x >= a.x ? 1 : -1); glide(a, x, dur, 'io', a.y, z); yield secs(dur); a.moving = false; a.vx = 0; }
 // he stops, straightens up (his back has opinions), turns round, and waves the wrench. then a couple of steps down the drive
 function* dadHello() {
-  const d = G.dad, v = G.vi; d.face = 'flat'; pose(d, 'look', { k: 90, z: .6 }); yield secs(.35);
+  const d = G.dad, v = G.cleo; d.face = 'flat'; pose(d, 'look', { k: 90, z: .6 }); yield secs(.35);
   d.gaze = { x: v.x, y: -80 }; nudge(d, { cr: 10, lean: .62 }, { k: 220, z: .5 }); yield secs(.2); // the dip before
   d.f = -1; kick(d, .12); pose(d, 'back', { k: 120, z: .45 }); d.face = 'phew'; Snd.sfx('creak'); yield secs(.5);
   pose(d, 'wave', { k: 200, z: .35 }); d.face = 'grin'; kick(d, .15); yield say(d, 'cleopatra');
@@ -119,8 +119,8 @@ function* dadHello() {
 
 // ---------- the beats ----------
 function* opening() {
-  const v = G.vi; G.lock = true; G.worldOn = true; yield secs(.5);
-  v.born = true; v.p = 0; G.drawVi = RT; Snd.sfx('draw'); yield secs(2);
+  const v = G.cleo; G.lock = true; G.worldOn = true; yield secs(.5);
+  v.born = true; v.p = 0; G.drawCleo = RT; Snd.sfx('draw'); yield secs(2);
   v.gaze = { x: v.x + 40, y: -60, until: RT + 2.5 }; pose(v, 'wave', { k: 110, z: .45 }); v.face = 'smile'; kick(v, .1);
   yield narr(T.hi); pose(v, 'pocket', { k: 90 }); v.face = 'flat'; G.lock = false;
   G.hint = { text: 'touch the street. she walks there.', after: RT + .6, done: () => v.x > 50 };
@@ -128,20 +128,20 @@ function* opening() {
 }
 // she doesn't just walk: she looks at things. a star, a window, the lamp
 function* strollLooks() {
-  const v = G.vi; for (;;) {
+  const v = G.cleo; for (;;) {
     yield secs(2.6 + Math.random() * 2.4); if (!G || G.S.house || state !== 'play') return;
     if (!v.moving || v.gaze || storyBusy()) continue; const k = Math.random();
     v.gaze = k < .4 ? { x: v.x + 90, y: -440, until: RT + 1.4 } : k < .7 ? { x: v.x + 160, y: -200, z: Z.house, until: RT + 1.2 } : { x: v.x - 80, y: -70, until: RT + .9 };
   }
 }
 function* jobBeat() { fresh(); yield narr(T.job); }
-function* lampBeat() { const v = G.vi; yield until(() => lampOn() > .5 || RT - G.lamp.t > 2); v.gaze = { x: X.lamp1 + 24, y: -172, z: Z.lamp, until: RT + 2 }; v.face = 'wide'; yield secs(.5); fresh(); v.face = 'grin'; yield narr(T.lamp); v.face = 'flat'; }
-function* crackBeat() { const v = G.vi; fresh(); v.face = 'tight'; yield narr(T.crack); v.face = 'flat'; G.hint = { text: 'drag in the air to draw. it stays.', after: RT + 1, done: () => dd().made > 0 || G.S.house, until: RT + 9 }; }
-function* houseBeat() { const v = G.vi; v.gaze = { x: X.house + 240, y: -250, z: Z.house, until: RT + 2 }; fresh(); yield narr(T.house); }
+function* lampBeat() { const v = G.cleo; yield until(() => lampOn() > .5 || RT - G.lamp.t > 2); v.gaze = { x: X.lamp1 + 24, y: -172, z: Z.lamp, until: RT + 2 }; v.face = 'wide'; yield secs(.5); fresh(); v.face = 'grin'; yield narr(T.lamp); v.face = 'flat'; }
+function* crackBeat() { const v = G.cleo; fresh(); v.face = 'tight'; yield narr(T.crack); v.face = 'flat'; }
+function* houseBeat() { const v = G.cleo; v.gaze = { x: X.house + 240, y: -250, z: Z.house, until: RT + 2 }; fresh(); yield narr(T.house); }
 
 // the garage: her name, shouted
 function* garageBeat() {
-  const v = G.vi, d = G.dad, S = G.S; S.house = true; G.view = VIEW.garage;
+  const v = G.cleo, d = G.dad, S = G.S; S.house = true; G.view = VIEW.garage;
   yield until(() => !v.moving || v.x > X.gStop - 3);
   G.lock = true; G.target = null; v.gaze = { who: d }; act(d, dadHello); { const t0 = RT; yield until(() => talking(d) || RT - t0 > 3); } // he gets his shout in first
   yield until(() => !talking(d) && !VOICE.dad); yield secs(.5); v.face = 'smile'; pose(v, 'small', { k: 110 }); v.blush = true; yield say(v, 'hiMr'); v.blush = false; v.face = 'flat';
@@ -152,7 +152,7 @@ function* garageBeat() {
 }
 // she yells up. jess pops up at the window, and is gone
 function* yellBeat() {
-  const v = G.vi, j = G.jess, S = G.S, r = HOUSE.bed, wx = r[0] + r[2] / 2;
+  const v = G.cleo, j = G.jess, S = G.S, r = HOUSE.bed, wx = r[0] + r[2] / 2;
   fresh(); G.target = null; v.f = 1; v.gaze = { x: wx, y: r[1] + 30, z: Z.house }; pose(v, 'look', { k: 90 }); yield secs(.7);
   pose(v, 'inhale', { k: 140, z: .6 }); yield secs(.45); // the breath
   pose(v, 'cup', { k: 300, z: .4 }); v.face = 'yell'; kick(v, .14); Snd.sfx('swish'); yield say(v, 'jess');
@@ -171,7 +171,7 @@ function* yellBeat() {
 }
 // she runs through the house: past her window, down the stairs past the landing, past the front room. thump thump thump. then nothing
 function* runBeat() {
-  const v = G.vi, j = G.jess, S = G.S;
+  const v = G.cleo, j = G.jess, S = G.S;
   j.shoes = { B: { st: 'hand' }, F: { st: 'hand' } }; pose(j, 'stand', { snap: true }); j.face = 'grin'; Object.assign(j, { inside: true, p: 1, x: 1540, y: HOUSE.up, z: Z.house, f: -1, moving: true, vx: -200, hop: 0, hv: 0, gl: null });
   const path = [[1540, HOUSE.up, 0], [1404, HOUSE.up, .55], [1336, HOUSE.dn, 1.5], [1182, HOUSE.dn, 1.85]], t0 = RT; let steps = 0;
   yield until(() => {
@@ -189,7 +189,7 @@ function* runBeat() {
 }
 // the door flies open, she comes out in her socks, and she puts her sneakers on, very badly, while talking
 function* doorBeat() {
-  const v = G.vi, j = G.jess, d = G.dad, S = G.S;
+  const v = G.cleo, j = G.jess, d = G.dad, S = G.S;
   S.door = { a: 0 }; tween(S.door, 'a', 1.45, .12, 'out'); side(function* () { yield secs(.12); tween(S.door, 'a', 1.05, .22, 'out'); yield secs(.22); tween(S.door, 'a', 1.25, .4, 'io'); }); // it hits the wall and bounces
   const zh = Z.house, px = (HOUSE.path[0] + HOUSE.path[1]) / 2, dc = X.door + HOUSE.door[2] / 2;
   Snd.sfx('door'); S.shake = RT; noise(FX.crash, dc - 56, HOUSE.door[1] + 20, { sz: 1.1, z: zh }); d.gaze = { x: dc, y: -100, z: zh, until: RT + .7 };
@@ -245,7 +245,7 @@ function* doorBeat() {
 }
 // bye to the dad. he doesn't look up
 function* byeBeat() {
-  const v = G.vi, j = G.jess, d = G.dad, S = G.S; G.view = VIEW.bye;
+  const v = G.cleo, j = G.jess, d = G.dad, S = G.S; G.view = VIEW.bye;
   if (Math.abs(j.x - v.x) < 44) glide(j, v.x - 44, .3, 'io'); // room between them, so both read
   v.f = -1; j.f = -1; v.gaze = { who: d }; j.gaze = { who: d }; pose(v, 'wave', { k: 140, z: .45 }); v.face = 'smile'; say(v, 'byeMr'); yield secs(.35);
   pose(j, 'wave', { k: 160, z: .4 }); j.face = 'grin'; say(j, 'byeDad'); yield held(1.1);
@@ -275,7 +275,7 @@ function* jessHeel() {
 }
 // a bit further on: whose story this is. the big moment, a car, the wind, and a flyer. then the scene closes
 function* storyBeat() {
-  const v = G.vi, j = G.jess, S = G.S;
+  const v = G.cleo, j = G.jess, S = G.S;
   act(j, null); j.hold = false; pose(j, 'stand', { k: 120 }); S.quiet = true; // no heel business now, and nothing of yours chiming in
   yield secs(.3); fresh(); v.face = 'smile'; v.gaze = { x: v.x + 80, y: -60, until: RT + 1.2 };
   yield narr(T.thisIs, { gap: .15 });
@@ -348,10 +348,10 @@ function mkTriggers() {
     { x: X.story, run: storyBeat, stop: X.plant }
   ];
 }
-function stepTriggers() { const vx = G.vi.x; for (const t of G.triggers) if (!t.fired && vx >= t.x) { t.fired = true; if (t.stop != null) G.stopX = t.stop; run(t.run); } }
+function stepTriggers() { const vx = G.cleo.x; for (const t of G.triggers) if (!t.fired && vx >= t.x) { t.fired = true; if (t.stop != null) G.stopX = t.stop; run(t.run); } }
 
 // touching a person: they notice. it never takes the walk away from you
-const POKE = { vi: ['vHm', 'vWhat'], jess: ['jWhat', 'jHey'], dad: ['dHm', 'dWho'] };
+const POKE = { cleo: ['vHm', 'vWhat'], jess: ['jWhat', 'jHey'], dad: ['dHm', 'dWho'] };
 function poke(a) {
   kick(a, .22); jump(a, 90); Snd.sfx('boing');
   if (VO_CH.some(c => VOICE[c]) || G.said.some(s => RT - s.t0 < s.dur) || storyBusy()) return;
@@ -360,7 +360,7 @@ function poke(a) {
 
 // ---------- small things on the street: the crack she hops, the pebble she kicks, the wrench he drops ----------
 function stepStreet(dt) {
-  const v = G.vi, b = G.peb, S = G.S;
+  const v = G.cleo, b = G.peb, S = G.S;
   if (v.moving && v.vx > 0 && !G.S.hopped && v.x > X.crack - 20 && v.x < X.crack) { G.S.hopped = true; jump(v, 170); kick(v, .1); } // over the crack, never on it
   if (v.moving && v.vx > 0 && b.h <= 0 && Math.abs(b.vx) < 5 && b.x - v.x > 2 && b.x - v.x < 11) { b.vx = 150 + Math.random() * 30; b.vy = 70; Snd.sfx('tick'); b.kicks = (b.kicks || 0) + 1; if (b.kicks === 1) { v.gaze = { x: b.x + 60, y: 0, until: RT + 1 }; v.face = 'smile'; side(function* () { yield secs(1.2); if (v.face === 'smug') v.face = 'flat'; }); } }
   b.x += b.vx * dt; b.vx *= Math.pow(.25, dt); if (Math.abs(b.vx) < 3) b.vx = 0; b.r += b.vx * dt / 3;

@@ -22,7 +22,7 @@ function item(x0, x1, draw, dur, name, z, flat) { const it = { x0, x1, draw, r: 
 function flatSpan(it) { const a = proj(it.x0 - 20, 0, 0).x, b = proj(it.x1 + 80, 0, 0).x, c = proj(it.x0 - 20, 0, Z.house).x, d = proj(it.x1 + 80, 0, Z.house).x; return [Math.min(a, c), Math.max(b, d)]; }
 function itemSpan(it) { const z = it.flat ? 60 : it.z; return [proj(it.x0, 0, z).x, proj(it.x1, 0, z).x]; }
 function stepWorld(dt) {
-  const vx = G.vi.x; for (const it of ITEMS) if (it.r < 1) { const s = itemSpan(it); if (s[0] < vx + REACH && s[1] > vx - REACH * 2) it.r = Math.min(1, it.r + dt / it.dur); }
+  const vx = G.cleo.x; for (const it of ITEMS) if (it.r < 1) { const s = itemSpan(it); if (s[0] < vx + REACH && s[1] > vx - REACH * 2) it.r = Math.min(1, it.r + dt / it.dur); }
   // the first lamp has been waiting for her. it comes on as she gets there, after a think about it
   const L = G.lamp; if (!L.t && vx > X.lamp1 - 60) { L.t = RT; Snd.sfx('hum'); }
   const W = G.bike; W.rot += W.w * dt; W.w *= Math.pow(.55, dt); // the wheel, spun, slowing
@@ -73,9 +73,9 @@ function stepLeaves(dt) {
       if (Math.abs(G.wind.x) < .15) { l.mode = 'fall'; l.vx0 = -Math.sin(l.ph) * l.rad * l.w * .3; }
     } else if (l.mode === 'fall' || l.mode === 'head') { // down, slowly, rocking. one of them has somewhere to be
       l.vx0 = (l.vx0 || 0) * Math.pow(.05, dt); l.x += (l.vx0 + Math.sin(RT * 2.6 + l.seed) * 16) * dt; l.y += (22 + Math.sin(RT * 3.1 + l.seed) * 8) * dt; l.rot = l.rot * Math.pow(.3, dt) + Math.sin(RT * 3 + l.seed) * .5 * dt * 2; l.fl = approach(l.fl % TAU, 0, dt * 2);
-      if (l.mode === 'head') { const h = headAt(G.vi); l.x = approach(l.x, h.x - 2, dt * 30); if (l.y >= h.y - 19) { l.mode = 'hat'; l.dx = l.x - h.x; l.fl = 0; Snd.sfx('tick'); } }
+      if (l.mode === 'head') { const h = headAt(G.cleo); l.x = approach(l.x, h.x - 2, dt * 30); if (l.y >= h.y - 19) { l.mode = 'hat'; l.dx = l.x - h.x; l.fl = 0; Snd.sfx('tick'); } }
       else if (l.y >= 0) { l.y = 0; l.mode = 'rest'; l.fl = 1.25; }
-    } else if (l.mode === 'hat') { const h = headAt(G.vi); l.x = h.x + l.dx; l.y = h.y - 19; l.rot = approach(l.rot, -.75, dt * 3); }
+    } else if (l.mode === 'hat') { const h = headAt(G.cleo); l.x = h.x + l.dx; l.y = h.y - 19; l.rot = approach(l.rot, -.75, dt * 3); }
   }
 }
 function drawLeaf(l) {
@@ -85,7 +85,7 @@ function drawLeaf(l) {
 }
 // the flyer, on its way in: tumbling on what's left of the wind, to her face. fly: { t0, dur, x0, y0 }
 function drawFly(f) {
-  const v = G.vi, k = clamp((RT - f.t0) / f.dur, 0, 1), h = headAt(v), tx = h.x + 6 * v.f, ty = h.y + 3, e = k * k * (3 - 2 * k) * .4 + k * .6;
+  const v = G.cleo, k = clamp((RT - f.t0) / f.dur, 0, 1), h = headAt(v), tx = h.x + 6 * v.f, ty = h.y + 3, e = k * k * (3 - 2 * k) * .4 + k * .6;
   const x = lerp(f.x0, tx, e), y = lerp(f.y0, ty, e) - Math.sin(k * Math.PI) * 40 + Math.sin(k * 11) * 6 * (1 - k), c = Pen.c;
   c.save(); c.translate(x, y); c.rotate((1 - k) * 7.5 + Math.sin(k * 9) * .3); c.scale(Math.cos((1 - k) * 9) * .9 + .1 * Math.sign(Math.cos((1 - k) * 9)), .7 + .3 * k); flyer(31, 35, { sd: 900 + (Math.floor(k * 8) % 2) }); c.restore();
 }

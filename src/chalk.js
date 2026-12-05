@@ -21,10 +21,10 @@ const COL = {
   shade: '#1f1f23',   // houses and trees: quiet dark shapes
   chalk: '#efeadf',
   pencil: '#b4b2c2',
-  pink: '#a3cf8e', blue: '#8fc4dc', gold: '#ecd27c', dad: '#d9606a',
+  green: '#a3cf8e', blue: '#8fc4dc', gold: '#ecd27c', dad: '#d9606a',
   warm: '255,204,140' // evening light: lamps, lit windows, the garage. used with Pen.glow
 };
-// one colour per person: COL.pink is cleo's, sage green (the key is still called pink from the first build). jess blue, her dad red flannel. gold is only ever you
+// one colour per person: cleo sage green, jess blue, her dad red flannel. gold is only ever you
 const HAND = '"Nanum Pen Script","Bradley Hand","Segoe Print","Comic Sans MS",cursive';
 
 // ---------- textures ----------
@@ -136,7 +136,7 @@ const Hand = {
     }
     c.globalAlpha = 1;
     const st = o.strike == null ? 1 : o.strike;
-    if (sa != null && st > 0) { const k0 = Pen.k; Pen.line([sa - 3, y - sz * .24, sb + 4, y - sz * .3], { w: Math.max(2, sz * .09), col: COL.pink, seed: 77, p: st, j: 1, al: o.al }); Pen.line([sb + 2, y - sz * .34, sa - 1, y - sz * .2], { w: Math.max(1.6, sz * .07), col: COL.pink, seed: 78, p: clamp(st * 2 - 1, 0, 1), j: 1, al: o.al }); Pen.k = k0; }
+    if (sa != null && st > 0) { const k0 = Pen.k; Pen.line([sa - 3, y - sz * .24, sb + 4, y - sz * .3], { w: Math.max(2, sz * .09), col: COL.green, seed: 77, p: st, j: 1, al: o.al }); Pen.line([sb + 2, y - sz * .34, sa - 1, y - sz * .2], { w: Math.max(1.6, sz * .07), col: COL.green, seed: 78, p: clamp(st * 2 - 1, 0, 1), j: 1, al: o.al }); Pen.k = k0; }
     return tw;
   }
 };

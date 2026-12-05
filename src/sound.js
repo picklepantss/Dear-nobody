@@ -103,7 +103,7 @@ function voLoad() {
   if (VOICE.loading || !Snd.a || typeof fetch === 'undefined') return; VOICE.loading = true;
   for (const k of VOICE.want) if (voDur(k)) fetch('vo4/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => Snd.a.decodeAudioData(b, ok, no))).then(buf => { VOICE.buf[k] = buf; }).catch(() => { });
 }
-const VO_CH = ['cur', 'vi', 'jess', 'dad']; // her diary voice, and one each out loud: they talk over each other, nobody talks over themselves
+const VO_CH = ['cur', 'cleo', 'jess', 'dad']; // her diary voice, and one each out loud: they talk over each other, nobody talks over themselves
 function voPlay(k, ch) {
   const buf = VOICE.buf[k]; if (!buf || !Snd.on || !Snd.a) return;
   if (VOICE[ch]) { try { VOICE[ch].stop(); } catch (e) { } }
