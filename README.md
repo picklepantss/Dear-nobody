@@ -10,7 +10,7 @@ One evening, in chalk. Cleo walks to her best friend Jess's house, the way she d
 
 **How it looks.** A chalkboard, just after dark: the street drawn in chalk lines on the dark board, never coloured in, with stars and a chalk moon overhead. The only warm colour is the light from windows, porches, the garage and the street lamps. The street is seen from the pavement: front yards, paths and porches, the houses set back behind them. Further back is smaller, higher and fainter, and slides by slower as you walk. One colour per person: Cleo sage green, Jess blue, Mr. Pickett red. Gold is yours.
 
-Lines nobody has recorded yet are written out at reading speed; nothing waits on a sound.
+Every line is voiced. A line without a clip is written out at reading speed; nothing waits on a sound.
 
 ## Before merging to main
 
@@ -29,6 +29,7 @@ Then open http://localhost:8000. Add `?speed=3` to play fast. `?manual` stops th
 ## Where things are
 
 - `index.html`, `src/`: the game. `GUIDE.md` says what lives in which file.
-- `cast-sheet.html`: Cleo, Jess and Mr. Pickett in a few poses. `vi-sheet.html`: Cleo's faces.
-- `ROADMAP.md`: the one-page plan.
-- History, kept for reference and no longer true of the game: `old.html` and `js/` (the first build), `PLAN.md`, `PLAYTEST.md`, `data/lines.md`, `docs/screens/`, `vo3/` (clips for the old lines), `IDEAS-FOR-LIGHTER-GAME.md`.
+- `vo4/`, `data/vo4-durations.js`: the voice clips and their lengths. `tools/`: the script that generates them.
+- `cast-sheet.html`: Cleo, Jess and Mr. Pickett in a few poses.
+- `CLAUDE.md`: what the game should feel like, who the people are, where things stand, and how to test and ship.
+- The first build of Dear Nobody is no longer in the tree. The tag `dear-nobody-final` has it.

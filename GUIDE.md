@@ -6,7 +6,7 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
 
 | file | what lives there | open it to change... |
 |---|---|---|
-| `data/voice-durations.js` | `VO_DUR`: how long every recorded clip is | add a line when you add a clip |
+| `data/vo4-durations.js` | `VO_DUR`: how long every voice clip in `vo4/` is | regenerate with `tools/voice-gen.py` when a line changes |
 | `src/chalk.js` | colours (`COL`), the paper, the pen (`Pen.line`, `shape`, `hatch`, `fill`, `glow`), handwriting (`Hand`) | how chalk, pencil and paper look |
 | `src/sound.js` | small synth sounds (`Snd.sfx`), the guitar loop, voice clips | sounds, music, voice |
 | `src/cast.js` | the three people: poses (`RIG`, `POSES`), how they move, faces (`FACES`), how each is drawn | a pose, a face, a character's look |
