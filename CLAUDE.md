@@ -1,6 +1,6 @@
 # Working on this game
 
-A small hand-drawn browser game about two friends, Cleo and Jess, on their street at night. Chalk on a dark board. It was called Dear Nobody; the owner is renaming it (the repo and title still carry the old name until they choose one). The first build of Dear Nobody is gone from the tree; the tag `dear-nobody-final` has it.
+A small hand-drawn browser game about two friends, Cleo and Jess, on their street at night. Chalk on a dark board. It was called Dear Nobody; the owner is renaming it (the repo and title still carry the old name until they choose one). The first build of Dear Nobody is gone from the tree; commit `36c5794` is the last one that has it.
 
 ## What it should feel like
 
@@ -51,7 +51,7 @@ Clips are in `vo4/<key>.mp3`, lengths in `data/vo4-durations.js`. The key is a h
 
 - The site deploys from `main` (GitHub Pages). The owner has given standing permission to merge to `main` without asking: check the work, merge, then tell them what went live.
 - Before every merge, bump the `?v=` stamp on every script tag in `index.html`. Phones keep old scripts otherwise.
-- Tag milestones (`git tag -a name -m "..."`), so a version can be found by name.
+- Tags cannot be pushed from a Claude cloud session. Milestones are listed here by commit: `36c5794` last commit with the old Dear Nobody build; `82ffb41` clean start for the new game.
 
 ## Working with the owner
 

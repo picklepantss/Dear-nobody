@@ -32,4 +32,4 @@ Then open http://localhost:8000. Add `?speed=3` to play fast. `?manual` stops th
 - `vo4/`, `data/vo4-durations.js`: the voice clips and their lengths. `tools/`: the script that generates them.
 - `cast-sheet.html`: Cleo, Jess and Mr. Pickett in a few poses.
 - `CLAUDE.md`: what the game should feel like, who the people are, where things stand, and how to test and ship.
-- The first build of Dear Nobody is no longer in the tree. The tag `dear-nobody-final` has it.
+- The first build of Dear Nobody is no longer in the tree. Commit `36c5794` is the last one that has it.
