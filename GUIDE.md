@@ -1,6 +1,6 @@
 # Dear Nobody: code guide
 
-The girl is Cleo. In the code she is `vi` (`G.vi`, `drawVi`) from an older name; her colour is `COL.pink`, which is sage green. Jess is `jess` (`COL.blue`). Jess's dad, Mr. Pickett, is `dad` (`COL.dad`, red).
+Cleo is `cleo` in the code (`G.cleo`, `drawCleo`, `COL.green`). Jess is `jess` (`COL.blue`). Jess's dad, Mr. Pickett, is `dad` (`COL.dad`, red).
 
 One canvas, plain JavaScript, no build step, no libraries, no image files. The scripts are classic `<script>` tags sharing one global scope, loaded in this order by `index.html`.
 
@@ -12,7 +12,6 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
 | `src/cast.js` | the three people: poses (`RIG`, `POSES`), how they move, faces (`FACES`), how each is drawn | a pose, a face, a character's look |
 | `src/world.js` | where things are (`X`, `Z`, `HOUSE`), the night sky (stars, the moon, a cloud or two), the pavement, yards, houses with porches, Jess's house and windows, the garage and the bike, the mailbox | the street, or a prop |
 | `src/story.js` | every line (`T`, `TC`, `FX`) and each beat of the evening in order | the story, the lines, the timing |
-| `src/doodle.js` | your gold line and what a drawing becomes (worn, rain, creature), and rubbing it out | anything you draw |
 | `src/main.js` | the frame loop, camera (`VIEW`), touch and keys, drawing a frame, title and end pages | controls, layout, screens |
 
 ## How the pieces work
@@ -49,14 +48,6 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
 6. `doorBeat`: the door bursts open onto the porch; socks; the first sneaker on the porch; then she hops off the porch, down the steps and down the path toward us, growing as she comes, to the mailbox by the pavement; then the shoulder, on the pavement. The shoes are `j.shoes.B` / `j.shoes.F`: `st` is `'hand'` or `'foot'`, `on` how far on (0 to 1), `crush` the trodden heel.
 7. `byeBeat`: bye to the dad, who answers without looking and drops the wrench. Then you walk them off; `jessHeel` has her stop to fix her heel.
 8. `storyBeat` (from `X.story`, she stops by herself at `X.plant`): "anyway. this is cleo." / "and jess." / "and this is my story." / a shove, "OUR story. jerk." Jess's line clears, Cleo takes one step away, sinks into a `crouch` and holds it (Jess: `skept`), then snaps up into `hero`: a lunge (`P.ff`, `P.fb`), chest out (`P.arch`), a fist thrown at the sky (the sleeve stretches), the other on her hip with the elbow out (`P.ak`), chin up, face turned to you (`P.tq`), eyes shut, so sure (`heroShut`). "my. story." goes up big and slanted (`narr(..., { big, rot })`). A chalk car tears past on the road in front (`G.car`, `drawCar`, its lights on them: `carLight`), the writing blows away, then its wind, held for about a second like a poster, the camera pushing in on her with Jess at the edge (`G.push`, the view tweened): hair, strings and laces stream, leaves go up (`spawnLeaves`), the grass lies down, the lamp leans, the stars brighten, the camera pushes in. On the tail of it a wet flyer (`G.fly`, then `v.paper`, drawn by `flyer`) lands flat on her face: "splat." Everything stops, and she stays frozen in the pose, fist still up, while the camera eases back to show Jess. Nothing is said; a last leaf lands on her head. Jess peels a corner, "two for one pizza." "mmf." She peels it off (`v.damp` is the mark it leaves): "...fine. our story." A bump, "we're keeping this.", and they walk on, the camera settling back to its usual distance. "(to be continued.)", then the end page asks "again?". `G.S.quiet` keeps your creatures' remarks out of it.
-
-## Your line (doodle.js)
-
-- **Where a touch starts decides it** (`down` in `main.js`). One of your drawings: you're handling it. On the ground strip or below (world y > -20): it walks her, a tap on a person pokes them. Above that is air: a tap still walks her, a drag draws.
-- **On release** `penEnd` decides what it was by where it is. Shorter than 25 units, it fades. On somebody's head (`headAt`), they wear it: it's kept in their head space (`a.headM`) and moves with them. High in the sky (y < -240, above the house walls) over somebody, it rains. On somebody further back the head is smaller, so the hit area is too; on two heads, the nearest wins. Anything else wakes up as a creature and follows her; she names it (`DOODLE.names`). At most three; a fourth makes the oldest go.
-- **Shrink to fit** (`FIT`): creatures 46 across at most, hats 44, rain 130 wide.
-- **Rubbing out**: scrub back and forth over one of yours. A named creature gets a goodbye line.
-- Her lines about it are in `DOODLE`, written only when the page is quiet (`hush`).
 
 ## Testing
 

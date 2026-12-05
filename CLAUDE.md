@@ -11,7 +11,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 
 ## The people
 
-- **Cleo** (lead, `vi` in code, sage green). Curious, and careful about it: she has to know things, watches first, makes a plan, wants it done properly. The brain. Not a tomboy, not a dreamer.
+- **Cleo** (lead, sage green). Curious, and careful about it: she has to know things, watches first, makes a plan, wants it done properly. The brain. Not a tomboy, not a dreamer.
 - **Jess** (blue). Laid back, outgoing, tomboyish, overconfident, and that gets her into trouble. Hears half the plan and goes. The nerve.
 - Their friction: Cleo wants it done right, Jess wants it done now.
 - **Mr. Pickett** (`dad`, red). Jess's dad. Lives in the garage, mostly. Warm, a bit silly.
@@ -21,14 +21,14 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 
 - Built: one scene. Cleo walks to Jess's, the dad shouts hello from the garage, Jess comes out in socks, the sneaker argument, bye to the dad, "our story" and the flyer. Fully voiced.
 - The script was written before the personalities above were agreed. It will be rewritten to fit once the story is settled.
-- Decided, not done: rename the game; remove the gold-ink drawing (`src/doodle.js`, its hints, its input in `src/main.js`).
+- Decided, not done: rename the game (the title page still says "dear nobody").
 - Idea on the table for the next scene: Jess opens a soda as they walk; they go to ding-dong-ditch Toby; Toby jumps out of the bushes; he is still playing a hide and seek that ended hours ago, and they get him to home base (the lamp post).
 
 ## How the code is laid out
 
 Plain JavaScript, one canvas, no build step, no libraries. Classic script tags sharing one global scope. `GUIDE.md` says what lives in which file and how depth, poses and the story conductor work. Read it before changing code.
 
-Lines in `src/` are long and dense. Search with `grep -n ... | cut -c1-300` rather than reading whole files, and keep new code in the same style as its neighbours.
+The code is formatted with Prettier (`.prettierrc`). After editing, run `npx prettier@3 --write "src/*.js"`. Find things with `grep -n` and read only the lines you need: `src/cast.js` and `src/world.js` are over a thousand lines each.
 
 ## Run and test
 

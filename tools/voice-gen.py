@@ -10,10 +10,10 @@ def b36(n):
     while n: o = d[n % 36] + o; n //= 36
     return o or "0"
 def vokey(s): return "v" + b36(strhash(re.sub(r"[^a-z0-9]", "", s.lower())))
-V = {"vi": "Achernar", "jess": "Zephyr", "dad": "Umbriel"}
+V = {"cleo": "Achernar", "jess": "Zephyr", "dad": "Umbriel"}
 BASE = {
  "narr": "Cleo, a 15 year old tomboy, murmuring to her diary as she walks alone at night. Dry, deadpan, quietly amused, relaxed, a little lazy. Young light voice, close to the mic, natural, never a presenter, never perky. ",
- "vi": "Cleo, a 15 year old tomboy talking out loud to people on a quiet street at night. Dry, deadpan, understated, quick. Young light voice, natural, not acted-up. ",
+ "cleo": "Cleo, a 15 year old tomboy talking out loud to people on a quiet street at night. Dry, deadpan, understated, quick. Young light voice, natural, not acted-up. ",
  "jess": "Jess, a 15 year old girl, loud, chaotic, fast, always mid-argument with her best friend and enjoying it. Bright, scrappy, slightly hoarse, young voice. Quick delivery, no pauses unless told. ",
  "dad": "Mr. Pickett, a warm goofy suburban dad fixing a bike in his garage, calling down the driveway. Cheerful, a bit gravelly, dad-joke energy, projecting his voice. "}
 # (who, written text, spoken text or None, direction)
@@ -29,40 +29,40 @@ L = [
  ("narr", "story.", "STORY!", "One word, loud, heroic, triumphant, declared to the sky. Punchy start."),
  ("narr", "...fine. our story.", "...Fine. Our story.", "Grudging, flat, defeated, with a tiny hidden smile."),
  ("dad", "CLEOPATRA!", "CLEOPATRAAA!", "Bellowing a delighted greeting across the driveway like a sports announcer. Big and drawn out."),
- ("vi", "hi mr. pickett.", "Hi, Mister Pickett.", "Polite, small, a bit embarrassed by the nickname, amused."),
+ ("cleo", "hi mr. pickett.", "Hi, Mister Pickett.", "Polite, small, a bit embarrassed by the nickname, amused."),
  ("dad", "she said two minutes. an hour ago.", None, "Dry and amused, weary, calling from the garage. Beat between the sentences."),
- ("vi", "classic.", None, "One dry amused word."),
- ("vi", "JESS!", "JEEESS!", "Yelling up at a bedroom window from the lawn. Loud, drawn out, impatient."),
+ ("cleo", "classic.", None, "One dry amused word."),
+ ("cleo", "JESS!", "JEEESS!", "Yelling up at a bedroom window from the lawn. Loud, drawn out, impatient."),
  ("jess", "i'm coming!", "I'm COMING!", "Shouted from upstairs inside a house, hurried, a bit annoyed."),
  ("jess", "okay okay okay i'm here!", "Okay okay okay, I'm here!", "Out of breath, bursting out of the front door, very fast."),
- ("vi", "you're in socks.", None, "A flat observation."),
+ ("cleo", "you're in socks.", None, "A flat observation."),
  ("jess", "i'm in progress.", None, "Defensive, with great dignity."),
  ("jess", "whoa— whoa—", "Whoa! Whoa-oa!", "Wobbling, hopping on one foot, about to fall over. Alarmed and breathy."),
- ("vi", "need a hand?", None, "Amused, teasing, in no hurry."),
+ ("cleo", "need a hand?", None, "Amused, teasing, in no hurry."),
  ("jess", "nope. athlete.", "Nope. Athlete.", "Strained with effort, proud while clearly struggling."),
  ("jess", "come ON.", "Come ONNN.", "Through gritted teeth, yanking a shoe on, straining."),
  ("jess", "ha!", "HA!", "One triumphant bark of victory."),
- ("vi", "wrong foot.", None, "Flat, matter of fact."),
+ ("cleo", "wrong foot.", None, "Flat, matter of fact."),
  ("jess", "it's the right foot.", "It's the RIGHT foot.", "Indignant."),
- ("vi", "exactly.", None, "Dry, one word, patient."),
+ ("cleo", "exactly.", None, "Dry, one word, patient."),
  ("jess", "...it'll stretch.", "...It'll stretch.", "Quieter, stubborn, refusing to admit she is wrong."),
  ("jess", "don't move.", None, "Bossy, concentrating, leaning on her friend for balance."),
- ("vi", "i'm not moving.", None, "Patient and flat."),
+ ("cleo", "i'm not moving.", None, "Patient and flat."),
  ("jess", "you're moving a bit.", None, "An accusing mutter, strained, mid-effort."),
  ("jess", "done. perfect. let's go.", "Done. Perfect. Let's go.", "Brisk, breathless, triumphant, already leaving."),
- ("vi", "your heel.", None, "Flat, pointing it out."),
+ ("cleo", "your heel.", None, "Flat, pointing it out."),
  ("jess", "it's a style.", None, "Breezy, completely unbothered."),
- ("vi", "bye mr. pickett!", "Bye, Mister Pickett!", "Called out across a driveway, friendly."),
+ ("cleo", "bye mr. pickett!", "Bye, Mister Pickett!", "Called out across a driveway, friendly."),
  ("jess", "bye dad!", "Bye, Dad!", "Yelled over her shoulder, sing-song, careless."),
  ("dad", "bye girls. home by nine.", "Bye, girls. Home by nine.", "Called out without looking up from his work, absent-minded, busy."),
  ("dad", "...that's fine.", "...That's fine.", "Quiet, to himself, flat and resigned, right after dropping his wrench. Not projecting."),
  ("jess", "and jess.", "And JESS.", "Butting in, pointed, teasing and a little annoyed."),
  ("jess", "OUR story. jerk.", "OUR story, jerk!", "Fast, loud, indignant, interrupting her friend. Hit the word OUR hard. 'jerk' thrown straight on the end with no pause, fond and teasing."),
  ("jess", "two for one pizza.", "Two-for-one pizza.", "Reading a flyer stuck to her friend's face. Deadpan, genuinely interested."),
- ("vi", "mmf.", "Mmmph.", "A short muffled annoyed grunt with her mouth closed, a wet flyer stuck over her face."),
+ ("cleo", "mmf.", "Mmmph.", "A short muffled annoyed grunt with her mouth closed, a wet flyer stuck over her face."),
  ("jess", "we're keeping this.", None, "Delighted and decisive, trying not to laugh."),
- ("vi", "hm?", "Hm?", "A small curious sound, noticing something."),
- ("vi", "what.", "What.", "Flat, unimpressed, not a question."),
+ ("cleo", "hm?", "Hm?", "A small curious sound, noticing something."),
+ ("cleo", "what.", "What.", "Flat, unimpressed, not a question."),
  ("jess", "what?", "What?", "Quick and defensive."),
  ("jess", "hey!", "Hey!", "Mock outrage, short."),
  ("dad", "hm?", "Hm?", "Distracted, looking up from his work."),
@@ -70,7 +70,7 @@ L = [
 ]
 def one(job):
     i, (who, text, spoken, note) = job
-    key = vokey(text if who == "narr" else who + ":" + text); voice = V["vi" if who == "narr" else who]
+    key = vokey(text if who == "narr" else who + ":" + text); voice = V["cleo" if who == "narr" else who]
     say = spoken or text[0].upper() + text[1:]; ins = BASE[who] + "This line: " + note
     takes = []
     for t in range(5):
