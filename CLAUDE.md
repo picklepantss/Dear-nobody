@@ -54,6 +54,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 - **Texture.** Speckle or stucco fills look computer-generated. If something needs tone, hatch it by hand, or leave it as line.
 - **Two people close together** merge into one blob of white outline. Keep air between heads and use a straight arm for a lean.
 - **Depth after a scripted move.** Jess once followed Cleo along the lawn because a beat left her at the mailbox's depth. Anyone who will walk the street must be brought to `z` 0 first, and `skipTo` shortcuts can hide this, so check by playing through from the beat before.
+- **Covering ground.** Jess once crossed the whole front path in four big hops and then popped onto the pavement; the owner called it wrong at once. Travel is many small steps or hops that each move her only while she is in the air (`hop1` in `src/story.js`), on the path, down each step, and it ends where she will stand: never park someone on the lawn and correct it later.
 - **Feet** must step in the direction of travel at a stride that matches speed (`strideFor`). Sliding or backward feet get noticed at once.
 - **A big pose needs a wind-up.** The hero pose was weak until it had a crouch before it.
 - **Props must be chalk too.** A smooth filled car looked wrong; it was redrawn in lines.
