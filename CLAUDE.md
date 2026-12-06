@@ -20,10 +20,13 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 
 ## Where things stand
 
-- Built: one scene. Cleo walks to Jess's (quietly: the lamp and the crack happen without comment), the dad shouts hello from the garage, Jess comes out with one shoe on and hops into the other down the path, "what are we doing?" / "i don't know. what do you want to do?", bye to the dad, Jess drags a hand through her hair (`ruffle`), "our story" and the flyer. Fully voiced.
-- The house scene was rewritten once already: the owner said the writing was the weakest thing, and agreed the old version was a run of clever comebacks about a shoe. The girls have no plan for the evening on purpose; "home by nine" is the only clock.
+- Built: two scenes, fully voiced, both from the owner's outlines.
+  1. The opening: Cleo walks to Jess's in silence (no handwriting), "hi mr. pickett." / "hi, cleopatra. she said two minutes. an hour ago.", "JESS!", Jess comes out fighting a shoe ("ugh. this shoe is too small."), Cleo hurries her for the ice cream truck, byes, "home by nine", the hair `ruffle`.
+  2. Toby's house: Jess cracks a soda and drinks as they walk; "wanna ding dong ditch toby?"; Cleo hesitates; Toby jumps out of the bush behind them ("RAAAH!"), the soda goes everywhere, "got you! i got you!" and a victory dance. It ends there ("to be continued"): the owner's outline stopped at the scare, so ask what happens next.
+- The "our story" beat (hero pose, car, flyer) was cut with the owner's agreement that it was "cheesy and try hardish"; the drawing code remains, unused.
+- **Toby** (orange striped tee, about 9, gap tooth, leaf in his hair; voice Puck). His look and voice were my choices and Opus's; the owner has not reacted yet.
 - Decided, not done: rename the game (the title page still says "dear nobody").
-- Idea on the table for the next scene: Jess opens a soda as they walk; they go to ding-dong-ditch Toby; Toby jumps out of the bushes; he is still playing a hide and seek that ended hours ago, and they get him to home base (the lamp post).
+- The frame for the game (owner, in their words: the truck "is just waiting at the park and along the way we get into situations"): the girls are walking to the park, where an ice cream truck is parked. It is only somewhere to be going. It is not heard, not chased, and not a plot; what happens at the end is undecided ("let's just leave it at the end"). The game is the situations on the way, and those come from the owner. A script for the opening exists (Cleo hurries Jess out to go for ice cream) and is not built; the "our story" beat is to be cut when it is.
 
 ## Decisions so far, and why
 
@@ -34,14 +37,13 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 - **Dialogue timing.** Lines must not step on each other, and pauses should vary: quick comebacks about 0.3 s, a look before a line 0.6 to 0.8 s, a stubborn silence over a second. A uniform gap sounds rushed.
 - **Writing, what went wrong before.** Every exchange was setup and comeback, Cleo's handwriting was quirky one-liners to the audience, and the girls talked about nothing. Plain talk between friends, with the gags left as things you see, was received as "much better".
 - **Writing.** The owner dislikes AI writing that tries to impress and has no human core. They like the current casual jokes. New story and moments come from them, in rough words; shape and tighten, don't replace.
-- **Toby.** Not a third lead. He turns up, does one small thing with the girls, and leaves. Jess (not Cleo) should be the one to suggest the ding-dong-ditch; Cleo wants a plan. The scare should land as a finger reaches for the bell, and Jess's soda goes everywhere.
+- **Toby.** Not a third lead. He turns up, does one small thing with the girls, and leaves. Jess (not Cleo) suggests the ding-dong-ditch; Cleo wants a plan. The owner's version of the scare, as built: he jumps out while Cleo is still hesitating on the pavement, so they never reach the bell.
 - **Drawing.** The gold-ink drawing mechanic was removed on purpose. Don't bring it back.
 
 ## What the owner has loved (don't break these)
 
 - The depth: houses set back behind lawns, paths and porches, with parallax. They said it "expanded my vision".
 - Night, the dark board, warm windows and lamps.
-- The "our story" beat, which is theirs: "this is my story" / "OUR story, jerk", the hero pose, the passing car, the wet flyer in the face.
 - Richer faces when close, but not at the price of losing the sky.
 - The dad shouting from the garage without leaving his work.
 
@@ -55,7 +57,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 - **Feet** must step in the direction of travel at a stride that matches speed (`strideFor`). Sliding or backward feet get noticed at once.
 - **A big pose needs a wind-up.** The hero pose was weak until it had a crouch before it.
 - **Props must be chalk too.** A smooth filled car looked wrong; it was redrawn in lines.
-- **Voices.** A scene timed for silent text is too fast once spoken. Each speaker has their own audio channel (`VO_CH`). Three clips are treated on purpose: "story." is cut short, "mmf." is muffled, "i'm coming!" has indoor echo. The listening model catches wrong words, not charm. A full re-record costs well under a dollar.
+- **Voices.** A scene timed for silent text is too fast once spoken. Each speaker has their own audio channel (`VO_CH`). "i'm coming, i'm coming!" has indoor echo added on purpose. The listening model catches wrong words, not charm. A full re-record costs well under a dollar.
 - **Ideas from the game's current state are not automatically good.** A character idea built on one improvised gag was rejected; a fresh one was accepted.
 
 ## How a piece of work goes
@@ -68,7 +70,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 ## Open threads
 
 - The owner has a story line and many small moments in mind and has not shared them yet. Ask for them before inventing.
-- The owner has not yet answered the hide-and-seek idea for Toby.
+- What happens after Toby's scare. My old idea (he is still playing a hide and seek that ended hours ago) was never answered by the owner.
 - The owner said they have several fixes to discuss; so far they have named Jess's look. Ask for the rest.
 - New name for the game.
 - Known weak spots nobody has fixed: sparse lawns; dark blocky hills between houses; the voices sound older than thirteen (the listening model hears adults).
@@ -87,7 +89,7 @@ python3 -m http.server 8811     # from the repo root; voice clips need a server
 ```
 
 - `?speed=3` plays fast. `?manual` stops the clock: `adv(seconds)` steps it.
-- `skipTo('house' | 'yell' | 'run' | 'door' | 'bye' | 'story')` in the console jumps to a moment.
+- `skipTo('house' | 'yell' | 'run' | 'door' | 'bye' | 'soda' | 'toby')` in the console jumps to a moment.
 - Check changes with Playwright screenshots at phone size (390x844) and desktop (1280x720), and look at the frames. Sound, touch and real-phone frame rate can't be checked this way: say so.
 - With voices, check timing at real speed (not `?speed`): no line should start while another is playing unless it is meant to. `held(seconds, air)` in `src/story.js` is the pause that waits for a spoken line.
 
@@ -95,7 +97,7 @@ python3 -m http.server 8811     # from the repo root; voice clips need a server
 
 Clips are in `vo4/<key>.mp3`, lengths in `data/vo4-durations.js`. The key is a hash of the line (`voKey` in `src/sound.js`): narration by its text, speech by `who:text`. Change a line's words and it needs a new clip.
 
-`tools/voice-gen.py` (with `tools/lib.py`) holds every line, its voice and its acting direction, and generates takes through OpenRouter (`google/gemini-3.8-flash-tts`; Cleo = Achernar, Jess = Leda, Mr. Pickett = Umbriel). The owner picked Leda for Jess "for now" from `voices.html` because Zephyr sounded too nerdy. To finish clips after generating, convert the best takes to 24 kHz mono mp3 in `vo4/`, update `data/vo4-durations.js`, and delete clips for lines that no longer exist. It has a second model listen to each take. Nobody who can hear has cast these voices except the owner, by playing.
+`tools/voice-gen.py` (with `tools/lib.py`) holds every line, its voice and its acting direction, and generates takes through OpenRouter (`google/gemini-3.8-flash-tts`; Cleo = Achernar, Jess = Leda, Mr. Pickett = Umbriel, Toby = Puck). The owner picked Leda for Jess "for now" from `voices.html` because Zephyr sounded too nerdy. To finish clips after generating, convert the best takes to 24 kHz mono mp3 in `vo4/`, update `data/vo4-durations.js`, and delete clips for lines that no longer exist. It has a second model listen to each take. Nobody who can hear has cast these voices except the owner, by playing.
 
 ## Shipping
 
@@ -104,6 +106,8 @@ Clips are in `vo4/<key>.mp3`, lengths in `data/vo4-durations.js`. The key is a h
 - Tags cannot be pushed from a Claude cloud session. Milestones are listed here by commit: `36c5794` last commit with the old Dear Nobody build; `82ffb41` clean start for the new game.
 
 ## Working with the owner
+
+- The owner asked that building work be delegated to Opus subagents where Opus can do it, to save tokens. Keep art direction, writing and the final look at frames in the main session.
 
 - Be honest, never flatter, never agree just to agree. Challenge their ideas when there is a reason.
 - Do not treat what is already in the game as fixed. Much of it was improvised. Start from what would be best.

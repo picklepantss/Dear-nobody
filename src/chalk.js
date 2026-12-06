@@ -49,6 +49,7 @@ const COL = {
   blue: '#8fc4dc',
   gold: '#ecd27c',
   dad: '#d9606a',
+  toby: '#eaa05a', // toby, the kid down the street: orange stripes
   warm: '255,204,140' // evening light: lamps, lit windows, the garage. used with Pen.glow
 };
 // one colour per person: cleo sage green, jess blue, her dad red flannel. gold is only ever you

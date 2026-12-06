@@ -231,6 +231,36 @@ const Snd = {
       case 'peel':
         for (let i = 0; i < 10; i++) this.noise(0.05, 0.018, 1800 + i * 120, 3, t + i * 0.11);
         break; // and off it comes, slowly
+      case 'crack':
+        this.noise(0.018, 0.16, 5200, 2.5);
+        this.tone(2300, 0.03, 'square', 0.012, 1500);
+        this.noise(0.09, 0.14, 6500, 0.8, t + 0.012, 'highpass');
+        for (let i = 0; i < 14; i++)
+          this.noise(0.02 + Math.random() * 0.03, 0.022 * (1 - i / 16), 5000 + Math.random() * 4000, 4, t + 0.06 + i * 0.045 + Math.random() * 0.02);
+        break; // a can, opened: the click of the tab, the hiss, and the fizz settling
+      case 'gulp':
+        this.tone(170, 0.09, 'sine', 0.05, 110);
+        this.noise(0.05, 0.015, 900, 2, t + 0.02);
+        break; // a swallow
+      case 'spray':
+        this.noise(0.5, 0.2, 5000, 0.6, t, 'highpass');
+        for (let i = 0; i < 26; i++) this.noise(0.025, 0.04, 3500 + Math.random() * 5000, 3, t + i * 0.03 + Math.random() * 0.02);
+        this.tone(140, 0.1, 'sine', 0.06, 70);
+        break; // a shaken can, squeezed: everywhere
+      case 'tin':
+        this.tone(1900 + Math.random() * 500, 0.12, 'triangle', 0.025, 1400);
+        this.noise(0.05, 0.05, 3600, 3);
+        break; // an empty can on the pavement
+      case 'roll':
+        for (let i = 0; i < 8; i++) this.noise(0.04, 0.02 * (1 - i / 9), 2600 + Math.random() * 800, 4, t + i * 0.07);
+        break; // and rolling
+      case 'bush':
+        for (let i = 0; i < 10; i++)
+          this.noise(0.05 + Math.random() * 0.04, 0.03, 2200 + Math.random() * 3000, 2, t + i * 0.05 + Math.random() * 0.03);
+        break; // something in the bush
+      case 'drip':
+        this.tone(1500 + Math.random() * 300, 0.05, 'sine', 0.025, 900);
+        break;
       case 'creak':
         this.tone(260, 0.3, 'sawtooth', 0.012, 200);
         break; // a dad's back
@@ -301,7 +331,7 @@ function voLoad() {
         })
         .catch(() => {});
 }
-const VO_CH = ['cur', 'cleo', 'jess', 'dad']; // her diary voice, and one each out loud: they talk over each other, nobody talks over themselves
+const VO_CH = ['cur', 'cleo', 'jess', 'dad', 'toby']; // her diary voice, and one each out loud: they talk over each other, nobody talks over themselves
 function voPlay(k, ch) {
   const buf = VOICE.buf[k];
   if (!buf || !Snd.on || !Snd.a) return;

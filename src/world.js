@@ -18,11 +18,13 @@ const X = {
   door: 1150,
   mail: 1226,
   yard: 1272,
-  story: 1440,
-  plant: 1700,
-  edge: 1950
+  soda: 1520, // jess finds a can of soda in her back pocket
+  bush: 2092, // the big bush on toby's lawn, by the pavement. something lives in it
+  toby: 2160, // toby's house (on its own plane)
+  tStop: 2200, // where they stop, on the pavement, and look at it
+  edge: 2600
 };
-const Z = { house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
+const Z = { bush: 30, house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
 // jess's house, on its own plane: windows [x, y, w, h], her two floors, the front door
 const HOUSE = {
   bed: [1408, -292, 88, 84],
@@ -441,6 +443,19 @@ function house(x, w, h, roof, p, o) {
     Pen.fill(dp, '#202024', p);
     PL(dp, p, { close: true, w: 2.2, col: o.doorCol || WL, seed: (x | 0) + 6 });
     Pen.dot(dx + dw - 9, -24 - dh * 0.45, 2.4, '#e8d2a0', p);
+    if (o.bell) {
+      Pen.glow(dx + dw + 13, -24 - dh * 0.55, 10, 10, 0.4 * p, COL.warm);
+      PL(
+        [dx + dw + 10, -24 - dh * 0.55 - 5, dx + dw + 16, -24 - dh * 0.55 - 5, dx + dw + 16, -24 - dh * 0.55 + 5, dx + dw + 10, -24 - dh * 0.55 + 5],
+        p,
+        {
+          close: true,
+          w: 1.3,
+          seed: (x | 0) + 8
+        }
+      );
+      Pen.dot(dx + dw + 13, -24 - dh * 0.55, 1.6, '#fbe4b4', p);
+    } // the doorbell: a little lit button
   }
   if (o.light) porchLight(x + o.light, -24 - 160, p, x | 0);
 }
@@ -631,7 +646,8 @@ function hedge(x0, x1, p, seed) {
 const LAMPS = () => [
   [X.lamp1, lampOn()],
   [X.lamp2, 1],
-  [1770, 1]
+  [1770, 1],
+  [2010, 1]
 ];
 function lampNear(x) {
   let w = 0;
@@ -919,6 +935,112 @@ function buildWorld() {
   );
   item(1600, 1900, p => porchSwing(1735, p), 1, null, Z.porch + 10);
   item(1760, 1800, p => lamp(1770, p, 1), 0.9, null, Z.lamp);
+  item(1920, 2030, p => fence(1924, 2020, p, 1920), 0.9, null, Z.fence);
+  item(1990, 2040, p => lamp(2010, p, 0.97 + 0.03 * Math.sin(RT * 19)), 0.9, null, Z.lamp);
+  // toby's: a tidy house, a doorbell that works, and a big bush by the pavement that he has been inside since half past five
+  item(
+    2040,
+    2480,
+    p => {
+      lawn(2036, 2490, p, 2040);
+      groundStrip(2266, 2310, Z.steps, 2266, 2310, Z.edge, p, 2041, 7);
+      tufts(2050, 2470, Z.edge, 220, 30, 2043, p);
+      tufts(2140, 2260, Z.edge + 2, 60, 14, 2047, p);
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(
+    2040,
+    2480,
+    p =>
+      house(X.toby, 320, 220, 120, p, {
+        door: [110, 52, 140],
+        win: [
+          [196, -150, 86, 70, 1, { curtain: 1 }],
+          [24, -150, 60, 60, 0],
+          [30, -212, 66, 52, 0],
+          [190, -212, 70, 52, 0.55]
+        ],
+        peak: 0.46,
+        chim: 1,
+        light: 98,
+        doorCol: '#d9a070',
+        beds: [[180, 300]],
+        bell: 1
+      }),
+    1.1,
+    null,
+    Z.house
+  );
+  item(2040, 2480, p => porch(2244, 2336, p, 2045, { steps: [2266, 2310], mat: 1 }), 1, null, Z.porch);
+  item(2380, 2440, p => bikeOnLawn(2410, p), 0.8, null, 120);
+  item(X.bush - 60, X.bush + 60, p => drawBush(X.bush, p), 0.9, 'bush', Z.bush);
+}
+// a kid's bike, dropped on the lawn where he got off it
+function bikeOnLawn(x, p) {
+  const w = (cx, sd) => PL(Pen.oval(cx, -3, 12, 4, 12, sd, 0.06), p, { close: true, w: 1.4, seed: sd, al: 0.75 });
+  w(x - 14, 2411);
+  w(x + 16, 2412);
+  PL([x - 14, -3, x - 2, -6, x + 16, -3, x + 4, -7, x - 2, -6], p, { w: 1.5, col: COL.toby, seed: 2413, al: 0.85 });
+  PL([x + 4, -7, x + 8, -12, x + 13, -11], p, { w: 1.3, seed: 2414, al: 0.75 });
+}
+// the big bush. round, lumpy, darker than the board inside, a few leaf strokes. it shakes (G.S.bushT: when, G.S.bushA: how hard)
+function drawBush(x, p) {
+  const S = G.S,
+    t = S.bushT != null ? RT - S.bushT : 9,
+    amp = (S.bushA || 1) * Math.exp(-t * 3.2) * (t > 0 ? 1 : 0),
+    sh = Math.sin(t * 38) * 3.2 * amp,
+    lift = Math.abs(Math.sin(t * 24)) * 1.8 * amp,
+    r = mulberry(2092),
+    pts = [];
+  const N = 15;
+  for (let i = 0; i <= N; i++) {
+    const a = Math.PI + (i / N) * Math.PI,
+      rr = 1 + (r() - 0.5) * 0.16 + (i % 2 ? 0.06 : -0.03),
+      top = Math.sin(a) < -0.5 ? 1 : 0.6; // the top moves more than the sides
+    pts.push(x + Math.cos(a) * 54 * rr + sh * top * (1 + Math.sin(i * 1.7)), -4 + Math.sin(a) * 64 * rr - lift * top);
+  }
+  pts.push(x + 50, 0, x - 50, 0);
+  Pen.fill(pts, COL.paper, p);
+  Pen.fill(pts, '#1c2420', 0.5 * p);
+  PL(pts.slice(0, -4), p, { w: 2.2, seed: 2093, j: 1.3, col: '#b8cca8', al: 0.85 });
+  PL([x - 50, 0, x + 50, 0], p, { w: 1.4, seed: 2094, col: '#a8c49a', al: 0.5 });
+  for (let i = 0; i < 13; i++) {
+    const a = r() * Math.PI,
+      d = 0.25 + r() * 0.6,
+      cx = x - Math.cos(a) * 44 * d + sh * (1 - d * 0.3),
+      cy = -6 - Math.sin(a) * 48 * d - lift;
+    PL(Pen.arc(cx, cy, 7, 5, Math.PI * 1.1, Math.PI * 1.9, 5), p, { w: 1.2, col: '#a8c49a', seed: 2100 + i, al: 0.55 });
+  } // leaves, sketched
+  PL(Pen.arc(x + 4 + sh, -30 - lift, 46, 50, -1.3, -0.25, 7), p, { w: 1.3, col: COOL, seed: 2120, al: 0.4 }); // the moon on its shoulder
+}
+// the can, flung: up, over, down, a bounce, and a roll. G.flung: { x, h, vx, vh, r, vr, still }
+function drawFlung(f) {
+  const c = Pen.c;
+  c.save();
+  c.translate(f.x, -f.h - 3);
+  c.rotate(f.r);
+  c.scale(1.35, 1.35);
+  sodaCan(1, 4400, { open: true, sq: 1 });
+  c.restore();
+  if (f.pool) Pen.line(Pen.oval(f.px, 0.5, 6 * f.pool, 1.4 * f.pool, 9, 4410, 0.15), { close: true, w: 1.1, col: SODA, seed: 4411, j: 0.3, al: 0.6 });
+}
+// soda, in the air: drops, drawn as short strokes along the way they're going; on the ground, a splash
+function drawDrops() {
+  for (const d of G.drops) {
+    const age = RT - d.t0,
+      al = d.land ? clamp(1 - (RT - d.land) / 2.5, 0, 1) * 0.7 : 1;
+    if (al <= 0 || age < 0) continue;
+    if (d.land) Pen.line([d.x - 1.6, d.y + 0.4, d.x + 1.6, d.y + 0.2], { w: 1.3, col: SODA, seed: d.sd, j: 0.3, al });
+    else {
+      const sp = Math.hypot(d.vx, d.vy) || 1,
+        l = clamp(sp / 90, 0.6, 3.2);
+      Pen.line([d.x, d.y, d.x - (d.vx / sp) * l, d.y - (d.vy / sp) * l], { w: d.w, col: SODA, seed: d.sd, j: 0.2, al });
+    }
+  }
 }
 function porchSwing(x, p) {
   const a = Math.sin(RT * 1.1) * 0.12,

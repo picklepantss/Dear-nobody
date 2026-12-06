@@ -1,15 +1,16 @@
-<!doctype html><meta charset=utf8><title>cast sheet: cleo, jess, mr. pickett</title>
+<!doctype html><meta charset=utf8><title>cast sheet: cleo, jess, mr. pickett, toby</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
-<body style="margin:0;background:#111"><canvas id=c width=1800 height=1100></canvas>
+<body style="margin:0;background:#111"><canvas id=c width=1800 height=1600></canvas>
 <script src="src/chalk.js"></script><script>let RT=0;</script><script src="src/cast.js"></script>
 <script>
 // everyone in a row, then a few of their poses. ?t=seconds starts the clock there
 const cv=document.getElementById('c'),x=cv.getContext('2d');Pen.c=x;
-const paper=makePaper(1800,1100,1);
+const paper=makePaper(1800,1600,1);
 const sh=(o)=>({B:Object.assign({st:'foot',on:1},o&&o.B),F:Object.assign({st:'foot',on:1},o&&o.F)});
 const ROWS=[
   [['cleo','cleo',{}],['cleo, walking','cleo',{moving:true,vx:60}],['yelling','cleo',{pose:'cup',face:'wide'}],['offering a hand','cleo',{pose:'offer',face:'smile'}],['jess','jess',{face:'grin',pose:'slouch',shoes:sh()}],['mr. pickett','dad',{face:'soft',tool:true}]],
-  [['grinning','jess',{pose:'talk',face:'grin',shoes:sh()}],['putting one on','jess',{pose:'reach',face:'effort',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.3}})}],['wobbling','jess',{pose:'wobF',face:'panic',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.5}})}],['talking','jess',{pose:'talk',face:'happy',shoes:sh({B:{st:'foot',on:1,crush:1}})}],['at work','dad',{pose:'bend',face:'effort',tool:true}],['hello!','dad',{pose:'wave',face:'grin',tool:true}]]
+  [['grinning','jess',{pose:'talk',face:'grin',shoes:sh()}],['putting one on','jess',{pose:'reach',face:'effort',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.3}})}],['wobbling','jess',{pose:'wobF',face:'panic',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.5}})}],['talking','jess',{pose:'talk',face:'happy',shoes:sh({B:{st:'foot',on:1,crush:1}})}],['at work','dad',{pose:'bend',face:'effort',tool:true}],['hello!','dad',{pose:'wave',face:'grin',tool:true}]],
+  [['toby','toby',{face:'grin'}],['hiding in the bush','toby',{pose:'hide',face:'smug'}],['RAAAH!','toby',{pose:'pounce',face:'yell'}],['got you!','toby',{pose:'dance1',face:'laugh'}],['a sip','jess',{pose:'sip',face:'shut',shoes:sh({F:{st:'foot',on:1,crush:1}}),can:{in:'F',open:true}}],['out of her skin','cleo',{pose:'scared',face:'panic'}]]
 ];
 const A=ROWS.map(r=>r.map(o=>{const a=mkActor(o[1],0,Object.assign({born:true},o[2]));a.f=1;return a;}));
 const Q=new URLSearchParams(location.search),T0=+(Q.get('t')||0);if(Q.has('look'))LOOK=+Q.get('look')||0;let last=0;
