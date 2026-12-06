@@ -756,7 +756,7 @@ let last = 0;
 const URLQ = new URLSearchParams(location.search),
   SPEED = Math.max(1, +URLQ.get('speed') || 1),
   MANUAL = URLQ.has('manual'); // ?speed=4 plays fast; ?manual steps only when told (tests)
-LOOK = +URLQ.get('look') || 0; // ?look=1 or ?look=2: the outline experiment (cast.js)
+if (URLQ.has('look')) LOOK = +URLQ.get('look') || 0; // ?look=1 or ?look=2: the outline experiment (cast.js)
 function frame(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0);
   last = ts;
