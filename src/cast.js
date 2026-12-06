@@ -889,7 +889,7 @@ function drawCleo(a) {
   c.restore();
 }
 
-// ---------- JESS: loud, warm, a tease. a big blue jacket, baggy jeans, a lot of hair. tonight: socks, and her sneakers in her hands ----------
+// ---------- JESS: laid back, sure of herself. a ringer tee, a flannel round her waist, baggy jeans, a cap. tonight: socks, and her sneakers in her hands ----------
 // her shoes: S.B / S.F (back foot, front foot). st 'hand' (held by that hand), 'foot' (on it: on 0..1 how far, crush 0..1 the heel trodden flat)
 const shoeShape = cr => {
   const hb = lerp(-6, 1.5, cr),
@@ -963,7 +963,7 @@ function heldShoe(a, k, hx, hy, sd) {
   c.restore();
 }
 function jessCap(a, x, y, rot, k, worn) {
-  // her beanie (the code still calls it a cap): worn pushed back off her forehead, slouching behind, the cuff turned up once
+  // a ball cap, drawn as it sits on her head backwards: the brim behind, the strap and its gap on her forehead
   const c = Pen.c,
     p = a.p,
     sd = a.seed + 300;
@@ -971,23 +971,21 @@ function jessCap(a, x, y, rot, k, worn) {
   c.translate(x, y);
   c.rotate(rot);
   c.scale(k, k);
-  if (!worn) c.translate(0, 13);
-  const dome = [16, -11.5, 13.5, -17.5, 6.5, -22.5, -3.5, -25, -13, -24.5, -20.5, -20, -24, -12.5, -22.5, -5, -19.5, -1.5, -8, -6.5, 4, -9.5],
-    cuff = [16.6, -12.2, 17.6, -7.2, 5, -4.4, -8, -1.2, -19.2, 3.8, -20.6, -2, -8.4, -7, 4, -10];
-  for (const s2 of [dome, cuff]) {
+  if (!worn) c.translate(0, 14);
+  const brim = [-15.5, -11, -26, -9.5, -30.5, -6.5, -29.5, -4.2, -16.5, -5],
+    dome = [16.5, -8, 15, -14, 8, -20.5, -2, -22.5, -11.5, -20, -16.5, -13.5, -17.5, -5.5, -6, -7.2, 6, -7.8];
+  for (const s2 of [brim, dome]) {
     Pen.fill(s2, COL.dark, Math.min(1, p * 1.6));
     Pen.fill(s2, COL.chalk, 0.1 * p);
   }
-  Pen.hatch(dome, { gap: 3.4, w: 1.2, seed: sd, p, slant: 1.3, al: 0.42 }); // grey wool. the jacket is the only blue on her
-  Pen.line(dome, { close: true, w: 2.5, seed: sd + 2, p, j: 0.4 });
-  Pen.line(cuff, { close: true, w: 2.2, seed: sd + 1, p, j: 0.35 });
-  for (let i = 0; i < 6; i++) {
-    const t = (i + 0.5) / 6,
-      bx = lerp(15, -18.5, t),
-      by = lerp(-11.2, -1.4, t) + Math.sin(t * Math.PI) * -1.2;
-    Pen.line([bx, by, bx + 0.9, by + 4.4], { w: 1.1, seed: sd + 5 + i, p, j: 0.2, al: 0.6 });
-  } // the ribbing
-  Pen.line([-18, -19.5, -21, -13.5], { w: 1.1, seed: sd + 12, p, j: 0.3, al: 0.5 }); // where it folds over itself
+  Pen.hatch(dome, { gap: 3.6, w: 1.2, seed: sd, p, slant: 0.9, al: 0.4 }); // an old grey cap. the jacket is the only blue on her
+  Pen.line(brim, { close: true, w: 2.3, seed: sd + 1, p, j: 0.35 });
+  Pen.line(dome, { close: true, w: 2.6, seed: sd + 2, p, j: 0.35 });
+  const gap = Pen.arc(10, -8, 4.2, 4.4, Math.PI, TAU, 6);
+  Pen.fill(gap, COL.dark, Math.min(1, p * 1.6));
+  Pen.line(gap, { w: 1.8, seed: sd + 3, p, j: 0.25 }); // the gap over the strap
+  Pen.line([-3, -22.5, -1.5, -15, -1, -7.5], { w: 1.1, seed: sd + 4, p, j: 0.3, al: 0.5 }); // a seam
+  Pen.dot(-2.5, -23, 1.3, COL.chalk, p); // the button on top
   c.restore();
 }
 const TALKY = { stand: 1, slouch: 1, talk: 1, proud: 1, done: 1, skid: 1 };
@@ -1038,24 +1036,24 @@ function drawJess(a) {
     sn = Math.sin(lean),
     T = (x, y) => [H[0] + x * cs - y * sn, H[1] + x * sn + y * cs];
   const arm = (k, sh, hd, sdd) => {
-    // a big jacket sleeve, a hand, and maybe a shoe in it
+    // a bare arm out of a short tee sleeve, a hand, and maybe a shoe in it
     const j = ik(sh[0], sh[1], hd[0], hd[1], 15, 15, 2),
-      mx = j[0] + (j[2] - j[0]) * 0.3,
-      my = j[1] + (j[3] - j[1]) * 0.3,
-      t = tube([sh[0], sh[1], j[0], j[1], mx, my], [8.5, 8, 8.8]),
-      fa = tube([mx, my, j[2], j[3]], [4.6, 4.2]),
-      ux = (j[3] - j[1]) / 15,
-      uy = -(j[2] - j[0]) / 15;
-    Pen.shape(fa, { w: 2, seed: sdd + 6, p, j: 0.3 }); // her forearm: the sleeves are shoved up past her elbows
+      mx = sh[0] + (j[0] - sh[0]) * 0.62,
+      my = sh[1] + (j[1] - sh[1]) * 0.62,
+      t = tube([sh[0], sh[1], mx, my], [8.6, 8.2]),
+      fa = tube([mx, my, j[0], j[1], j[2], j[3]], [5, 4.6, 4.2]),
+      ux = (j[1] - sh[1]) / 15,
+      uy = -(j[0] - sh[0]) / 15;
+    Pen.shape(fa, { w: 2, seed: sdd + 6, p, j: 0.3 });
     Pen.shape(t, { w: 2.4, seed: sdd, p, j: 0.4 });
-    Pen.hatch(t, { gap: 3.4, w: 1.3, col: COL.blue, seed: sdd + 1, p, al: 0.6 });
-    Pen.line([mx - ux * 4.6 - uy * 2.5, my - uy * 4.6 + ux * 2.5, mx + ux * 4.6 - uy * 2.5, my + uy * 4.6 + ux * 2.5], {
-      w: 1.4,
+    Pen.fill(t, COL.chalk, 0.2 * p);
+    Pen.line([mx - ux * 4.3 - uy * 1.6, my - uy * 4.3 + ux * 1.6, mx + ux * 4.3 - uy * 1.6, my + uy * 4.3 + ux * 1.6], {
+      w: 2,
+      col: COL.blue,
       seed: sdd + 7,
       p,
-      j: 0.3,
-      al: 0.75
-    }); // the sleeve, bunched
+      j: 0.3
+    }); // the ring on the sleeve
     heldShoe(a, k, j[2], j[3] + 2, sdd + 5);
     if (k === 'B' && a.cap === 'hand') jessCap(a, j[2] - 2, j[3], 0.25 + Math.sin(RT * 9) * 0.06, 0.9);
     if (k === 'F' && a.flyer) {
@@ -1088,17 +1086,42 @@ function drawJess(a) {
   arm('B', T(-7, -31), hB, sd + 70);
   leg('B', fB, P.fBa, sd + 40);
   leg('F', fF, P.fFa, sd + 50);
-  // the jacket, open over a tee
+  // a white ringer tee, and a blue plaid flannel shirt tied round her waist by its sleeves. the tail hangs behind and swings
   c.save();
   c.translate(H[0], H[1]);
   c.rotate(lean);
-  const body = [-13, -34, 13, -34, 15.5, 3, -15.5, 3];
-  if (a.cap === 'pocket') jessCap(a, -12, 2, -0.9, 0.5); // her beanie, stuffed in her back pocket
+  const body = [-12, -34, 12, -34, 13.5, -2, -13.5, -2],
+    plaid = (pts, s2) => {
+      Pen.fill(pts, COL.dark, Math.min(1, p * 1.6));
+      Pen.hatch(pts, { gap: 3.6, w: 1.4, col: COL.blue, seed: sd + s2, p, slant: 0.9, al: 0.8 });
+      Pen.hatch(pts, { gap: 4.4, w: 1.1, col: COL.blue, seed: sd + s2 + 1, p, slant: -0.9, al: 0.55 });
+      Pen.line(pts, { close: true, w: 2.3, seed: sd + s2 + 2, p, j: 0.4 });
+    };
+  {
+    const q = trail(a, 'tail', -12, 18, 0, 0, 60, 0.2, 7, 18),
+      wx = q.x + 12,
+      wy = q.y - 18;
+    plaid(
+      [-14.5, -4, -18.5 + wx * 0.6, 8 + wy * 0.3, -19.5 + wx, 19 + wy, -12 + wx, 17 + wy, -6.5 + wx * 0.9, 20.5 + wy, -1 + wx * 0.4, 15, 1, -3],
+      110
+    );
+  }
+  if (a.cap === 'pocket') jessCap(a, -13, 4, -0.9, 0.5); // her cap, stuffed in her back pocket
   Pen.shape(body, { w: 2.8, seed: sd + 5, p });
-  Pen.hatch([-13, -34, -3, -34, -4, 3, -15.5, 3], { gap: 3.4, w: 1.5, col: COL.blue, seed: sd + 6, p, al: 0.8 });
-  Pen.hatch([4, -34, 13, -34, 15.5, 3, 5, 3], { gap: 3.4, w: 1.5, col: COL.blue, seed: sd + 7, p, al: 0.8 });
-  Pen.line([-5, -33, 0, -26, 5, -33], { w: 1.6, seed: sd + 11, p, j: 0.3, al: 0.8 });
-  Pen.line([6.5, -9, 12, -5], { w: 1.4, seed: sd + 12, p, j: 0.3, al: 0.7 }); // a pocket
+  Pen.fill(body, COL.chalk, 0.12 * p);
+  Pen.hatch(body, { gap: 4.2, w: 1.1, seed: sd + 14, p, slant: 0.5, al: 0.3 }); // white, once
+  Pen.line([-5.5, -33.4, 0, -29, 5.5, -33.4], { w: 2.2, col: COL.blue, seed: sd + 11, p, j: 0.3 }); // the ring at the collar
+  Pen.line([-9, -24, -9.5, -12], { w: 1.1, seed: sd + 12, p, j: 0.3, al: 0.4 });
+  Pen.line([6, -20, 5, -9], { w: 1.1, seed: sd + 13, p, j: 0.3, al: 0.4 }); // it's a size too big
+  plaid([-14.5, -6.5, 14.5, -6.5, 15.5, 1.5, -15.5, 1.5], 114);
+  {
+    const q = trail(a, 'knot', 13, 12, 0, 0, 90, 0.22, 5, 14),
+      wx = q.x - 13,
+      wy = q.y - 12;
+    plaid([9.5, -1, 13.5, -1.5, 15 + wx, 11 + wy, 10.5 + wx, 11.5 + wy], 118);
+    plaid([13, -1.5, 17, -1, 19.5 + wx * 1.2, 8.5 + wy, 15.5 + wx * 1.2, 9.5 + wy], 122); // the sleeves, hanging from the knot
+    plaid(Pen.oval(13.5, -2.5, 3.6, 3.2, 8, sd + 126, 0.12), 127);
+  }
   // her head, and all of her hair. it trails behind when she moves and keeps going when she stops
   c.translate(2 + P.hx + a.lookX, -49 + P.hy);
   c.rotate(P.ht + a.lookY * 0.05);
@@ -1133,12 +1156,13 @@ function drawJess(a) {
   tone([-8, -17, -16, -12, -18.5, -2, -17 + sx, 8, -18 + sx * 1.4, 15 + sy, -12.5 + sx, 10, -10, 0, -7, -9], 63, 0.35);
   // the long piece in front of her ear, down to a point past her jaw
   tone([3, -19, -6, -17, -11, -8, -11.5, 2, -9 + sx, 11, -5.5 + sx * 1.5, 19.5 + sy, -2.5 + sx, 11, 0.5, 3, 0, -5, 4.5, -11], 64, 0.2);
-  // the fringe: from the parting, forward and down past her brow
-  tone(
-    [-3, -20.5, 5, -21.5, 12.5, -18, 17.5, -12, 20.5 + tx * 0.3, -4, 19.5 + tx * 0.5, 3.5, 16.5, -3.5, 13, -8, 8.5, -6, 6, -10.5, 1.5, -11.5],
-    67,
-    -0.7
-  );
+  // the fringe: from the parting, forward and down past her brow. under the cap it's pushed back out of the way
+  if (!capOn)
+    tone(
+      [-3, -20.5, 5, -21.5, 12.5, -18, 17.5, -12, 20.5 + tx * 0.3, -4, 19.5 + tx * 0.5, 3.5, 16.5, -3.5, 13, -8, 8.5, -6, 6, -10.5, 1.5, -11.5],
+      67,
+      -0.7
+    );
   if (capOn) {
     const cs2 = a.capT ? clamp((RT - a.capT) / 0.3, 0, 1) : 1; // pressed down, then it sits
     c.save();
