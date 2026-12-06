@@ -10,11 +10,11 @@ def b36(n):
     while n: o = d[n % 36] + o; n //= 36
     return o or "0"
 def vokey(s): return "v" + b36(strhash(re.sub(r"[^a-z0-9]", "", s.lower())))
-V = {"cleo": "Achernar", "jess": "Zephyr", "dad": "Umbriel"}
+V = {"cleo": "Achernar", "jess": "Leda", "dad": "Umbriel"}
 BASE = {
  "narr": "Cleo, a 15 year old tomboy, murmuring to her diary as she walks alone at night. Dry, deadpan, quietly amused, relaxed, a little lazy. Young light voice, close to the mic, natural, never a presenter, never perky. ",
  "cleo": "Cleo, a 15 year old tomboy talking out loud to people on a quiet street at night. Dry, deadpan, understated, quick. Young light voice, natural, not acted-up. ",
- "jess": "Jess, a 15 year old girl, loud, chaotic, fast, always mid-argument with her best friend and enjoying it. Bright, scrappy, slightly hoarse, young voice. Quick delivery, no pauses unless told. ",
+ "jess": "Jess, a 13 year old girl, laid back, outgoing, tomboyish, overconfident. Relaxed, slightly husky kid's voice, lower in pitch, a lazy easy drawl with a smirk in it. Unbothered and cool, never perky, never nerdy, never crisp or precise, not a presenter. Sounds like a kid, not an adult. ",
  "dad": "Mr. Pickett, a warm goofy suburban dad fixing a bike in his garage, calling down the driveway. Cheerful, a bit gravelly, dad-joke energy, projecting his voice. "}
 # (who, written text, spoken text or None, direction)
 L = [
