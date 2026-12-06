@@ -18,11 +18,30 @@ const X = {
   door: 1150,
   mail: 1226,
   yard: 1272,
-  soda: 1520, // jess finds a can of soda in her back pocket
-  bush: 2092, // the big bush on toby's lawn, by the pavement. something lives in it
-  toby: 2160, // toby's house (on its own plane)
-  tStop: 2200, // where they stop, on the pavement, and look at it
-  edge: 2600
+  dog: 1700, // the dog's house (on its own plane), its yard in front behind a low fence along the pavement
+  dogF: [1655, 1975], // the fence, along the pavement: the dog can go as far as its corner
+  dogStop: 1790, // where they stop at the fence
+  soda: 2040, // jess finds a can of soda in her back pocket
+  bush: 2572, // the big bush on toby's lawn, by the pavement. something lives in it
+  toby: 2640, // toby's house (on its own plane)
+  tStop: 2680, // where they stop, on the pavement, and look at it
+  klein: 3000, // mrs. klein's house (on its own plane). her side yard, the tree and the tree house are to its right
+  kStop: 3300, // where they stop, at the foot of her side path
+  edge: 3800
+};
+// mrs. klein's side yard: raised a few steps above the street. the path runs up from the pavement (x on its own plane), three steps, then on top
+const KL = {
+  path: [3320, 3360], // the side path, straight back from the pavement
+  steps: 62, // the first step's front, in depth. three steps of 8 deep and 8 high
+  wall: 86, // the yard's front wall (z): the top of the steps
+  yy: -24, // the yard's ground
+  yard: [3300, 3570], // the raised yard, from her house along
+  trunk: 3440, // the tree, and its ladder on the near side
+  tz: 210,
+  ladder: 3416, // where a climber stands, facing the trunk
+  lz: 202,
+  plat: -184, // the tree house floor, on the tree's plane
+  rung: 16
 };
 const Z = { bush: 30, house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
 // jess's house, on its own plane: windows [x, y, w, h], her two floors, the front door
@@ -690,6 +709,66 @@ const FIGS = {
     Pen.dot(gx, gy, 1.9, FIG, 0.9 * p);
   }
 };
+// mrs. klein, at her table, marking: head down, the pen going along a line, now and then a page turned over onto the pile.
+// G.S.kw: 0 she's at the table, 1 she's at the window by the yard (she gets up and goes out of this one to the left on the way there)
+FIGS.marking = function (x, y, w, h, p, t) {
+  const kw = (G && G.S.kw) || 0,
+    up = clamp(kw * 2.2, 0, 1),
+    go = clamp((kw * 2.2 - 0.45) / 0.55, 0, 1),
+    ty = y + h * 0.74, // the table top
+    k = kf(t, [
+      // pen x along the line (0..1), head down, page lifted (0..1)
+      [0, 0, 1, 0],
+      [1.4, 1, 1, 0],
+      [1.6, 0, 1, 0],
+      [3, 1, 1, 0],
+      [3.2, 0.1, 1, 0],
+      [4.6, 1, 1, 0],
+      [5.2, 1, 0.6, 1],
+      [5.8, 1, 0.8, 0],
+      [6.2, 0, 1, 0]
+    ]);
+  // the papers: the pile on the left, the one she's on, the one going over
+  Pen.fill([x + w * 0.08, ty - 3, x + w * 0.34, ty - 3, x + w * 0.34, ty, x + w * 0.08, ty], '#f8ead0', 0.55 * p * Pen.fade);
+  Pen.fill([x + w * 0.4, ty - 1.2, x + w * 0.72, ty - 1.2, x + w * 0.72, ty, x + w * 0.4, ty], '#f8ead0', 0.5 * p * Pen.fade);
+  const cx = x + w * 0.78 + go * w * 0.7,
+    sy = y + h * 0.5 - up * 9 + Math.sin(t * 0.9) * 0.3,
+    hd = up > 0 ? lerp(k[1], 0, up) : k[1],
+    hx = cx - 4 - hd * 3,
+    hy = sy - 10 + hd * 2.5;
+  if (go < 1) {
+    fBody(cx, sy, 10, y + h + 4, -hd * 2.5, p, 7601);
+    fHead(hx, hy, 6.4, -1, p, 7602);
+    fBlob(Pen.oval(hx + 4.5, hy - 4.5, 3.6, 3.2, 8, 7603, 0.1), p, 7604); // her bun
+    if (up < 0.2) {
+      const px = x + w * (0.42 + 0.28 * k[0]);
+      fArm(cx - 6, sy + 3, px, ty - 2 + Math.sin(t * 19) * 0.6, 9, -1, p, 3.4, 7605); // the pen hand, going along the line
+      Pen.line([px, ty - 2, px - 2.5, ty - 7], { col: FIG, w: 1.2, seed: 7606, al: 0.9 * p });
+      if (k[2] > 0.02) {
+        const a = k[2] * Math.PI,
+          ex = x + w * 0.4 + (Math.cos(a) * 0.5 + 0.5) * w * 0.32;
+        Pen.fill([ex, ty - 1, x + w * 0.4, ty - 1, x + w * 0.4 + w * 0.16, ty - 1 - Math.sin(a) * 10], '#f8ead0', 0.6 * p * Pen.fade);
+      } // a page, over onto the pile
+    }
+  }
+  // the table, in front of her
+  Pen.line([x - 2, ty, x + w + 2, ty], { col: FIG, w: 2.4, seed: 7607, al: 0.95 * p });
+  fBlob([x - 2, ty, x + w + 2, ty, x + w + 2, y + h + 2, x - 2, y + h + 2], p, 7608, 0.7);
+};
+// the window by the yard: a hall light on, nobody there. then she comes to it and stands, side on, looking out at her tree
+FIGS.kleinWin = function (x, y, w, h, p, t) {
+  const kw = (G && G.S.kw) || 0,
+    v = clamp((kw - 0.5) * 2, 0, 1);
+  if (v <= 0) return;
+  const cx = x + w * (-0.5 + 0.95 * ease(v)),
+    sy = y + h * 0.42 + Math.sin(t * 1.1) * 0.3,
+    hx = cx + 2,
+    hy = sy - 11;
+  fBody(cx, sy, 10, y + h + 4, 0, p, 7621);
+  fHead(hx, hy, 6.4, 1, p, 7622);
+  fBlob(Pen.oval(hx - 4.5, hy - 4.5, 3.6, 3.2, 8, 7623, 0.1), p, 7624);
+  fArm(cx + 7, sy + 3, cx + 3, sy + 18, 9, 1, p, 3.2, 7625); // a hand on the sill
+};
 // flowers under a window: a low bush, a few dots of colour
 function bed(x0, x1, p, seed) {
   const r = mulberry(seed),
@@ -862,12 +941,12 @@ function lawn(x0, x1, p, seed) {
   tufts(x0 + 6, x1 - 6, Z.edge + 4, Z.house - 20, Math.round((x1 - x0) / 4.5), seed + 50, p);
 }
 // grass: a few tufts, never a carpet. they stir. flat: drawn on the ground at their own depth
-function tufts(x0, x1, z0, z1, n, seed, p) {
+function tufts(x0, x1, z0, z1, n, seed, p, y) {
   const r = mulberry(seed);
   for (let i = 0; i < n; i++) {
     const x = lerp(x0, x1, r()),
       z = lerp(z0, z1, Math.pow(r(), 1.8)),
-      q = proj(x, 0, z),
+      q = proj(x, y || 0, z),
       s = q.s,
       wn = windX(),
       sw = (Math.sin(RT * 1.3 + x * 0.05 + z * 0.02) * 1.6 + wn * (7 + Math.sin(RT * 21 + x) * 2)) * s,
@@ -951,8 +1030,11 @@ function hedge(x0, x1, p, seed) {
 const LAMPS = () => [
   [X.lamp1, lampOn()],
   [X.lamp2, 1],
-  [1770, 1],
-  [2010, 1]
+  [1630, 1],
+  [2250, 1],
+  [2490, 1],
+  [2980, 1],
+  [3620, 1]
 ];
 function lampNear(x) {
   let w = 0;
@@ -1198,12 +1280,12 @@ function buildWorld() {
   item(1420, 1520, p => hedge(1424, 1516, p, 1424), 0.9, null, Z.fence);
   // the house after: a porch swing, going on its own
   item(
-    1600,
-    1900,
+    2080,
+    2380,
     p => {
-      lawn(1590, 1920, p, 1600);
-      groundStrip(1680, 1722, Z.steps, 1680, 1722, Z.edge, p, 1601, 6);
-      tufts(1600, 1900, Z.edge, 220, 16, 1603, p);
+      lawn(2070, 2400, p, 2080);
+      groundStrip(2160, 2202, Z.steps, 2160, 2202, Z.edge, p, 2081, 6);
+      tufts(2080, 2380, Z.edge, 220, 16, 2083, p);
     },
     1.1,
     null,
@@ -1211,10 +1293,10 @@ function buildWorld() {
     true
   );
   item(
-    1600,
-    1900,
+    2080,
+    2380,
     p =>
-      house(1610, 300, 230, 120, p, {
+      house(2090, 300, 230, 120, p, {
         door: [76, 52, 140],
         win: [
           [170, -150, 90, 70, 1, { fig: 'dance' }],
@@ -1230,28 +1312,28 @@ function buildWorld() {
     Z.house
   );
   item(
-    1600,
-    1900,
+    2080,
+    2380,
     p => {
-      porch(1640, 1760, p, 1640, { steps: [1680, 1722] });
+      porch(2120, 2240, p, 2120, { steps: [2160, 2202] });
     },
     1,
     null,
     Z.porch
   );
-  item(1600, 1900, p => porchSwing(1735, p), 1, null, Z.porch + 10);
-  item(1760, 1800, p => lamp(1770, p, 1), 0.9, null, Z.lamp);
-  item(1920, 2030, p => fence(1924, 2020, p, 1920), 0.9, null, Z.fence);
-  item(1990, 2040, p => lamp(2010, p, 0.97 + 0.03 * Math.sin(RT * 19)), 0.9, null, Z.lamp);
+  item(2080, 2380, p => porchSwing(2215, p), 1, null, Z.porch + 10);
+  item(2240, 2280, p => lamp(2250, p, 1), 0.9, null, Z.lamp);
+  item(2400, 2510, p => fence(2404, 2500, p, 2400), 0.9, null, Z.fence);
+  item(2470, 2520, p => lamp(2490, p, 0.97 + 0.03 * Math.sin(RT * 19)), 0.9, null, Z.lamp);
   // toby's: a tidy house, a doorbell that works, and a big bush by the pavement that he has been inside since half past five
   item(
-    2040,
-    2480,
+    2520,
+    2960,
     p => {
-      lawn(2036, 2490, p, 2040);
-      groundStrip(2266, 2310, Z.steps, 2266, 2310, Z.edge, p, 2041, 7);
-      tufts(2050, 2470, Z.edge, 220, 30, 2043, p);
-      tufts(2140, 2260, Z.edge + 2, 60, 14, 2047, p);
+      lawn(2516, 2970, p, 2520);
+      groundStrip(2746, 2790, Z.steps, 2746, 2790, Z.edge, p, 2521, 7);
+      tufts(2530, 2950, Z.edge, 220, 30, 2523, p);
+      tufts(2620, 2740, Z.edge + 2, 60, 14, 2527, p);
     },
     1.1,
     null,
@@ -1259,8 +1341,8 @@ function buildWorld() {
     true
   );
   item(
-    2040,
-    2480,
+    2520,
+    2960,
     p =>
       house(X.toby, 320, 220, 120, p, {
         door: [110, 52, 140],
@@ -1281,9 +1363,264 @@ function buildWorld() {
     null,
     Z.house
   );
-  item(2040, 2480, p => porch(2244, 2336, p, 2045, { steps: [2266, 2310], mat: 1 }), 1, null, Z.porch);
-  item(2380, 2440, p => bikeOnLawn(2410, p), 0.8, null, 120);
+  item(2520, 2960, p => porch(2724, 2816, p, 2525, { steps: [2746, 2790], mat: 1 }), 1, null, Z.porch);
+  item(2860, 2920, p => bikeOnLawn(2890, p), 0.8, null, 120);
   item(X.bush - 60, X.bush + 60, p => drawBush(X.bush, p), 0.9, 'bush', Z.bush);
+  // the dog's: a low rail fence along the pavement, a lawn, a chewed-up house. the dog lives in the yard (G.dog, drawDog in cast.js)
+  item(
+    1640,
+    2000,
+    p => {
+      lawn(X.dogF[0] - 10, X.dogF[1] + 20, p, 1641);
+      groundStrip(1780, 1818, Z.steps, 1780, 1818, 24, p, 1642, 5);
+      tufts(1650, 1990, Z.edge + 14, 210, 22, 1643, p);
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(
+    1640,
+    2000,
+    p =>
+      house(X.dog, 260, 200, 110, p, {
+        door: [80, 50, 136],
+        win: [
+          [160, -146, 74, 62, 1, { curtain: 1 }],
+          [30, -192, 60, 48, 0]
+        ],
+        peak: 0.5,
+        light: 70,
+        doorCol: '#a08a6a',
+        beds: [[150, 240]]
+      }),
+    1.1,
+    null,
+    Z.house
+  );
+  item(1640, 2000, p => porch(1760, 1838, p, 1645, { steps: [1780, 1818], rail: false }), 1, null, Z.porch);
+  item(1620, 1660, p => lamp(1630, p, 1), 0.9, null, Z.lamp);
+  item(X.dogF[0] - 10, X.dogF[1] + 10, p => railFence(X.dogF[0], X.dogF[1], p, 1650), 0.9, 'dogFence', Z.fence - 10);
+  item(1700, 1740, p => dogBowl(1718, p), 0.8, null, 150);
+  // mrs. klein's: an older house, very tidy, one lit window where she is marking. to its right, a side path with three steps up to her yard, an old tree, a tree house
+  item(
+    X.klein - 10,
+    KL.yard[1] + 10,
+    p => {
+      lawn(X.klein - 10, KL.yard[1], p, 3001);
+      groundStrip(3074, 3112, Z.steps, 3074, 3112, Z.edge, p, 3002, 7);
+      kleinYard(p);
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(
+    X.klein - 10,
+    KL.yard[0],
+    p =>
+      house(X.klein, 300, 210, 116, p, {
+        door: [70, 46, 136],
+        win: [
+          [150, -150, 80, 66, 1, { fig: 'marking' }],
+          [246, -150, 44, 66, 0.5, { fig: 'kleinWin' }],
+          [14, -150, 44, 60, 0.6, { curtain: 1 }],
+          [170, -198, 66, 40, 0],
+          [24, -198, 56, 40, 0]
+        ],
+        peak: 0.48,
+        chim: 1,
+        light: 60,
+        doorCol: '#8a9a7a',
+        beds: [
+          [140, 236],
+          [4, 60]
+        ]
+      }),
+    1.1,
+    null,
+    Z.house
+  );
+  item(X.klein - 10, KL.yard[0], p => porch(3056, 3132, p, 3005, { steps: [3074, 3112], mat: 1 }), 1, null, Z.porch);
+  item(KL.yard[0] - 40, KL.yard[0] + 40, p => kleinLamp(p), 1, null, Z.house - 2);
+  item(3610, 3650, p => lamp(3620, p, 0.96 + 0.04 * Math.sin(RT * 17)), 0.9, null, Z.lamp);
+  item(KL.yard[0], KL.yard[1], p => kleinTree(p), 1.2, 'kTree', KL.tz);
+  item(KL.yard[0], KL.yard[1], p => treeHouse(p), 1.2, 'treeHouse', KL.tz - 4);
+  item(KL.yard[1] + 10, KL.yard[1] + 100, p => hedge(KL.yard[1] + 14, KL.yard[1] + 96, p, 3580), 0.9, null, Z.fence);
+  item(3640, 3760, p => tree(3700, 220, 70, p, 3700), 1.1, null, 150);
+}
+// a low fence along the pavement: posts and two rails, with a gap under the bottom one a ball fits through. the dog can see out
+function railFence(x0, x1, p, seed) {
+  for (let x = x0, i = 0; x <= x1 + 1; x += 40, i++) PL([x, 1, x - 0.5, -27], p, { w: 1.8, seed: seed + i, al: 0.85 });
+  PL([x0 - 3, -25, x1 + 3, -25], p, { w: 1.6, seed: seed + 97, al: 0.85 });
+  PL([x0 - 3, -12, x1 + 3, -12], p, { w: 1.4, seed: seed + 98, al: 0.8 });
+}
+// the dog's water bowl, on its side. it has been on its side since june
+function dogBowl(x, p) {
+  PL(Pen.oval(x, -4, 9, 4, 10, 1719, 0.1), p, { close: true, w: 1.3, seed: 1720, al: 0.7 });
+  PL([x - 8, -2, x + 8, -2], p, { w: 1, seed: 1721, al: 0.5 });
+}
+// the side yard: the lawn in front of it, the side path, three steps, the yard's front wall, the top of the yard and its grass, a lit path when her lamp is on
+function kleinYard(p) {
+  const [a, b] = KL.path,
+    y = KL.yy,
+    zw = KL.wall,
+    s0 = KL.steps,
+    [x0, x1] = KL.yard,
+    S = G.S;
+  // the path from the pavement to the first step
+  groundStrip(a, b, s0, a, b, Z.edge, p, 3010, 4);
+  // the wall's face, either side of the steps (filled with the board so the lawn behind it doesn't show through)
+  for (const [u, v] of [
+    [x0, a],
+    [b, x1]
+  ]) {
+    const f = P3([u, 0, zw, v, 0, zw, v, y, zw, u, y, zw]);
+    Pen.fill(f, COL.paper, p);
+    shade(f, p, { gap: 8, seed: 3011 + (u % 7), slant: 0.5 });
+  }
+  // the top of the yard: the board, and its edges
+  F3([x0, y, zw, x1, y, zw, x1, y, Z.house + 30, x0, y, Z.house + 30], COL.paper, p);
+  L3([x0, 0, zw, a, 0, zw], p, { w: 1.3, seed: 3013, al: 0.6 });
+  L3([b, 0, zw, x1, 0, zw], p, { w: 1.3, seed: 3014, al: 0.6 });
+  L3([x0, y, zw, a, y, zw], p, { w: 1.8, seed: 3015 });
+  L3([b, y, zw, x1, y, zw], p, { w: 1.8, seed: 3016 });
+  L3([x1, 0, zw, x1, y, zw, x1, y, Z.house + 20], p, { w: 1.4, seed: 3017, al: 0.7 });
+  // the steps: three of them, each a riser and a tread
+  for (let k = 0; k < 3; k++) {
+    const zf = s0 + k * 8,
+      y0 = -k * 8,
+      y1 = -(k + 1) * 8,
+      r = P3([a, y0, zf, b, y0, zf, b, y1, zf, a, y1, zf]),
+      t = P3([a, y1, zf, b, y1, zf, b, y1, zf + 8, a, y1, zf + 8]);
+    Pen.fill(r, COL.paper, p);
+    Pen.fill(t, COL.paper, p);
+    shade(r, p, { gap: 7, seed: 3020 + k });
+    L3([a, y1, zf, b, y1, zf], p, { w: 1.9, seed: 3024 + k });
+    L3([a, y0, zf, a, y1, zf, a, y1, zf + 8], p, { w: 1.3, seed: 3028 + k, al: 0.8 });
+    L3([b, y0, zf, b, y1, zf, b, y1, zf + 8], p, { w: 1.3, seed: 3032 + k, al: 0.8 });
+  }
+  // on top: the path on to the tree, stepping stones
+  for (let i = 0; i < 6; i++) {
+    const t = i / 5,
+      cx = lerp((a + b) / 2, KL.ladder - 30, t),
+      cz = lerp(zw + 8, KL.lz - 10, t),
+      q = proj(cx, y, cz);
+    PL(Pen.oval(q.x, q.y, 11 * q.s, 3.6 * q.s, 9, 3040 + i, 0.15), p, { close: true, w: 1.2 * q.s, seed: 3050 + i, al: 0.6 });
+  }
+  if (S.kLamp > 0) {
+    const q = proj(KL.path[1] + 10, y, 140);
+    Pen.glow(q.x, q.y, 70, 14, 0.3 * S.kLamp * p, COL.warm);
+    POOLS.push([q.x, 60]);
+  } // her lamp, on the yard
+  tufts(b + 4, x1 - 6, Z.edge + 4, zw - 4, 10, 3060, p);
+  tufts(x0 + 6, x1 - 6, zw + 4, Z.house + 10, 34, 3061, p, y);
+}
+// her lamp, by her back door, on the corner of the house by the yard. off until she wants to see what's in her tree
+function kleinLamp(p) {
+  const x = KL.yard[0] + 6,
+    y = -150,
+    on = clamp(G.S.kLamp || 0, 0, 1);
+  PL([x - 6, y - 4, x, y - 4, x, y + 2], p, { w: 1.4, seed: 3070 });
+  Pen.shape(Pen.oval(x + 2, y + 6, 3.4, 5, 7, 3071, 0.1), { kind: 'pencil', w: 1.4, seed: 3072, p, fill: on > 0.2 ? '#fbe4b4' : '#2a2a2e', fal: p });
+  if (on > 0) {
+    Pen.glow(x + 2, y + 6, 46, 40, 0.5 * on * p, COL.warm);
+    Pen.glow(x + 50, -24, 110, 30, 0.22 * on * p, COL.warm);
+    glint(x, y, 0.5 * on * p, 10);
+  }
+}
+// the old tree in her yard: a thick trunk out of the yard's ground, a big lumpy crown, the ladder of nailed rungs up its near side
+function kleinTree(p) {
+  const x = KL.trunk,
+    y = KL.yy,
+    top = -340,
+    sw = Math.sin(RT * 0.6) * 1.2 + windX() * 3;
+  // the crown, behind the tree house
+  const cp = Pen.oval(x + sw, top, 104, 74, 26, 3101, 0.12);
+  Pen.fill(cp, COL.paper, p);
+  PL(cp, p, { close: true, w: 2.2, seed: 3102, j: 1.4 });
+  PL(Pen.arc(x + sw, top, 98, 66, -1.3, 0.15, 8), p, { w: 1.4, col: COOL, seed: 3103, al: 0.45 });
+  for (let i = 0; i < 11; i++) {
+    const g = i * 1.9 + 3,
+      cx = x + sw + Math.cos(g) * 60,
+      cy = top + Math.sin(g) * 42;
+    PL(Pen.arc(cx, cy, 22, 15, Math.PI * 1.05, Math.PI * 1.9, 7), p, { w: 1.2, seed: 3110 + i, al: 0.5 });
+  }
+  // the trunk: thick, a little crooked, roots into the grass, a branch out each side under the crown
+  const tr = [x - 16, y + 1, x - 12, y - 30, x - 13, -170, x - 10, top + 40, x + 12, top + 40, x + 11, -170, x + 14, y - 30, x + 20, y + 1];
+  Pen.fill(tr, COL.paper, p);
+  PL([x - 22, y + 1, x - 16, y - 2, x - 12, y - 30, x - 13, -170, x - 10, top + 40], p, { w: 2.4, seed: 3120 });
+  PL([x + 26, y + 1, x + 20, y - 2, x + 14, y - 30, x + 11, -170, x + 12, top + 40], p, { w: 2.4, seed: 3121 });
+  PL([x - 11, -250, x - 50, -286, x - 70, -290], p, { w: 2, seed: 3122 });
+  PL([x + 11, -244, x + 48, -284], p, { w: 2, seed: 3123 });
+  shade([x + 2, y, x + 14, y - 30, x + 11, top + 40, x + 2, top + 40], p, { gap: 6, seed: 3124, slant: 0.3 });
+  for (let i = 0; i < 4; i++) PL(Pen.arc(x - 4 + (i % 2) * 6, -60 - i * 50, 4, 2, 0.4, 2.8, 5), p, { w: 1, seed: 3130 + i, al: 0.5 }); // bark
+  // the rungs: short planks nailed across the trunk, a little crooked, a nail each end
+  for (let k = 1; k * KL.rung < y - KL.plat + 8; k++) {
+    const ry = y - k * KL.rung,
+      tl = ((k * 37) % 5) - 2;
+    PL([x - 18, ry + tl * 0.4, x + 14, ry - tl * 0.4], p, { w: 2.6, seed: 3140 + k, j: 0.4 });
+    Pen.dot(x - 13, ry + 0.5, 1, WL, 0.7 * p);
+    Pen.dot(x + 9, ry - 0.5, 1, WL, 0.7 * p);
+  }
+}
+// the tree house: a plank floor round the trunk, a little box of boards, a tin roof, one window. lit from inside when they get the torch on (G.S.torch),
+// and their heads in it (G.S.heads, 0..3)
+function treeHouse(p) {
+  const S = G.S,
+    x = KL.trunk,
+    y = KL.plat,
+    x0 = x - 54,
+    x1 = x + 38,
+    h = 56,
+    lit = clamp(S.torch || 0, 0, 1);
+  // the floor and its two brackets
+  const fl = [x0 - 10, y, x1 + 10, y, x1 + 10, y + 7, x0 - 10, y + 7];
+  Pen.fill(fl, COL.paper, p);
+  PL(fl, p, { close: true, w: 2, seed: 3201 });
+  PL([x0, y + 7, x - 14, y + 34], p, { w: 1.6, seed: 3202 });
+  PL([x1, y + 7, x + 12, y + 34], p, { w: 1.6, seed: 3203 });
+  // the box, boards across it
+  const bx = [x0, y, x0, y - h, x1, y - h, x1, y];
+  Pen.fill(bx, COL.paper, p);
+  for (let i = 1; i < 5; i++) PL([x0 + 1, y - i * 11.5 + ((i * 3) % 2), x1 - 1, y - i * 11.5], p, { w: 1, seed: 3210 + i, al: 0.4 });
+  PL(bx, p, { close: true, w: 2.2, seed: 3204, j: 0.8 });
+  // the roof: a slope of tin, a bit too big for it
+  const rf = [x0 - 12, y - h + 2, x0 + 6, y - h - 24, x1 + 2, y - h - 30, x1 + 14, y - h + 1];
+  Pen.fill(rf, COL.paper, p);
+  shade(rf, p, { gap: 6, seed: 3205, slant: -0.3 });
+  PL(rf, p, { close: true, w: 2.2, seed: 3206, j: 0.7 });
+  PL([x0 + 8, y - h - 22, x1 + 6, y - h - 27], p, { w: 1.2, col: COOL, seed: 3207, al: 0.45 });
+  // the window. dark, until the torch is on. then warm, and their heads in it
+  const wx = x0 + 16,
+    wy = y - h + 14,
+    ww = 50,
+    wh = 22;
+  if (lit > 0) {
+    const fl2 = 0.85 + 0.15 * Math.sin(RT * 13) * Math.sin(RT * 5.3);
+    Pen.glow(wx + ww / 2, wy + wh / 2, ww * 1.4, wh * 2, 0.32 * lit * fl2 * p, COL.warm);
+    Pen.fill([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], LIT, 0.75 * lit * fl2 * p);
+    glint(wx + ww / 2, wy + wh, 0.6 * lit * p, ww);
+    const c = Pen.c;
+    c.save();
+    c.beginPath();
+    c.rect(wx, wy, ww, wh);
+    c.clip();
+    for (let i = 0; i < (S.heads || 0); i++) {
+      const hx = wx + 9 + i * 16,
+        bob = Math.sin(RT * (1.3 + i * 0.4) + i * 2) * 1.2;
+      fHead(hx, wy + wh - 4 + bob, i === 0 ? 5.6 : 6.4, i === 1 ? 1 : i === 0 ? -1 : 0, p * lit, 3220 + i);
+      fBody(hx, wy + wh + 3 + bob, 8, wy + wh + 14, 0, p * lit, 3230 + i);
+    }
+    c.restore();
+  } else Pen.fill([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], '#1e1e22', 0.9 * p);
+  PL([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], p, { close: true, w: 1.8, seed: 3208 });
+  PL([wx - 4, wy + wh + 2, wx + ww + 4, wy + wh + 2], p, { w: 2, seed: 3209 });
+  // a sign on it, in a kid's capitals, half rubbed off
+  PL([x1 - 24, y - 12, x1 - 6, y - 13], p, { w: 1, seed: 3240, al: 0.5 });
+  PL([x1 - 22, y - 8, x1 - 9, y - 8.5], p, { w: 1, seed: 3241, al: 0.4 });
 }
 // a kid's bike, dropped on the lawn where he got off it
 function bikeOnLawn(x, p) {
@@ -1340,11 +1677,11 @@ function drawDrops() {
     const age = RT - d.t0,
       al = d.land ? clamp(1 - (RT - d.land) / 2.5, 0, 1) * 0.7 : 1;
     if (al <= 0 || age < 0) continue;
-    if (d.land) Pen.line([d.x - 1.6, d.y + 0.4, d.x + 1.6, d.y + 0.2], { w: 1.3, col: SODA, seed: d.sd, j: 0.3, al });
+    if (d.land) Pen.line([d.x - 1.6, d.y + 0.4, d.x + 1.6, d.y + 0.2], { w: 1.3, col: d.col || SODA, seed: d.sd, j: 0.3, al });
     else {
       const sp = Math.hypot(d.vx, d.vy) || 1,
         l = clamp(sp / 90, 0.6, 3.2);
-      Pen.line([d.x, d.y, d.x - (d.vx / sp) * l, d.y - (d.vy / sp) * l], { w: d.w, col: SODA, seed: d.sd, j: 0.2, al });
+      Pen.line([d.x, d.y, d.x - (d.vx / sp) * l, d.y - (d.vy / sp) * l], { w: d.w, col: d.col || SODA, seed: d.sd, j: 0.2, al });
     }
   }
 }
@@ -1749,7 +2086,7 @@ function glint(x, y, a, w) {
   if (!rainK() || a <= 0.02) return;
   GLINT.now.push(x, y, Pen.z || 0, a, w);
 }
-const DRAINS = [380, 1290, 2290], // grates in the kerb
+const DRAINS = [380, 1290, 2770, 3330], // grates in the kerb
   ZG = -43, // the gutter, just in front of the kerb
   RAINL = [
     // the drops, at three depths: far ones fainter, shorter and slower. n: how many per RTILE of the street at full rain
