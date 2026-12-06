@@ -641,9 +641,18 @@ function drawDiary() {
 // what people say, over their heads. newest sits lowest; older lines get pushed up out of its way
 function drawSaid() {
   const c = ctx,
-    sz = Math.round(LAY.sz * 0.82),
+    sz = Math.round(LAY.sz * (LAY.tall ? 0.9 : 0.82)),
     lh = sz * 0.95,
-    placed = [];
+    blocks = [];
+  // where everybody is on screen, head to feet, so no line is written over anyone
+  for (const a of [G.cleo, G.jess, G.dad, G.toby]) {
+    if (!a || (!a.born && !a.inside) || !(a.p > 0)) continue;
+    const f = a.pj || proj(a.x, a.y, a.z),
+      sc = f.s || 1,
+      h = headAt(a),
+      hw = 25 * sc * K;
+    blocks.push([Math.min(sx(h.x), sx(f.x)) - hw, sy(h.y - 26 * sc), Math.max(sx(h.x), sx(f.x)) + hw, sy(f.y)]);
+  }
   Pen.boil = Math.floor(RT * 3);
   for (const s of G.said.slice().sort((a, b) => b.t0 - a.t0)) {
     const a = s.a,
@@ -656,16 +665,31 @@ function drawSaid() {
     const lines = Hand.wrap(c, s.text, sz, Math.min(230, W - 40));
     let w = 0;
     for (const ln of lines) w = Math.max(w, Hand.width(c, ln, sz));
-    const cx = clamp(sx(ax), w / 2 + 14, W - w / 2 - 14);
-    let y0 = sy(ay) - 12 - (lines.length - 1) * lh;
-    for (let n = 0; n < 6; n++) {
-      const R = [cx - w / 2 - 6, y0 - sz, cx + w / 2 + 6, y0 + (lines.length - 1) * lh + 8],
-        hit = placed.find(q => R[0] < q[2] && R[2] > q[0] && R[1] < q[3] && R[3] > q[1]);
-      if (!hit) break;
-      y0 -= R[3] - hit[1] + 2;
+    const cx0 = clamp(sx(ax), w / 2 + 14, W - w / 2 - 14),
+      by = Math.max(sy(ay) - 12 - (lines.length - 1) * lh, SAFE.t + sz),
+      rect = (cx, y0) => [cx - w / 2 - 6, y0 - sz, cx + w / 2 + 6, y0 + (lines.length - 1) * lh + 8],
+      hits = R => blocks.some(q => R[0] < q[2] && R[2] > q[0] && R[1] < q[3] && R[3] > q[1]);
+    // never on top of anybody: the nearest clear spot, up first, then aside
+    let best = null;
+    for (let dy = 0; dy <= 420 && !(best && best.c <= dy); dy += 6) {
+      const y0 = by - dy;
+      if (y0 < SAFE.t + sz) break;
+      for (const n of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
+        const cx = clamp(cx0 + n * 28, w / 2 + 14, W - w / 2 - 14),
+          c = dy + Math.abs(cx - cx0) * 1.4;
+        if (best && c >= best.c) continue;
+        if (!hits(rect(cx, y0))) best = { cx, y0, c };
+      }
     }
-    y0 = Math.max(y0, SAFE.t + sz);
-    placed.push([cx - w / 2 - 6, y0 - sz, cx + w / 2 + 6, y0 + (lines.length - 1) * lh + 8]);
+    if (!best) best = { cx: cx0, y0: by };
+    if (s.px == null || t < 0.05) [s.px, s.py] = [best.cx, best.y0];
+    else {
+      s.px += (best.cx - s.px) * 0.2;
+      s.py += (best.y0 - s.py) * 0.2;
+    } // it eases to a new spot rather than jumping
+    const cx = s.px,
+      y0 = s.py;
+    blocks.push(rect(cx, y0));
     c.save();
     c.shadowColor = 'rgba(20,20,24,1)';
     c.shadowBlur = 12;

@@ -332,22 +332,32 @@ function* garageBeat() {
   yield until(() => !v.moving || v.x > X.gStop - 3);
   G.lock = true;
   G.target = null;
+  v.f = 1; // round to the garage
   v.gaze = { who: d };
-  yield secs(0.6); // a look up the drive first
-  v.face = 'smile';
   pose(v, 'small', { k: 110 });
+  yield secs(0.45); // a look up the drive first
+  v.face = 'smile';
+  pose(v, 'hi', { k: 150, z: 0.45 }); // a small wave, the hand by her face
   v.blush = true;
   yield say(v, 'hiMr');
   v.blush = false;
   v.face = 'flat';
+  pose(v, 'small', { k: 90, z: 0.6 }); // the hand comes down. she waits for him
   yield held(0.3, 0.3);
   say(d, 'hiCleo'); // to the bike
-  yield held(0.6, 0.7);
+  yield secs(0.5);
+  nudge(v, { ht: 0.12 }, { k: 70, z: 0.6 }); // a little nod
+  yield secs(0.3);
+  nudge(v, { ht: 0.04 }, { k: 70, z: 0.6 });
+  yield held(0.1, 0.7);
   pose(v, 'pocket', { k: 100 });
   say(d, 'upstairs');
+  yield secs(1.6);
+  nudge(v, { ht: -0.06, lean: -0.03 }, { k: 60, z: 0.7 }); // an hour. of course
   yield held(0.3, 0.3);
   v.face = 'grin';
-  yield secs(0.4);
+  v.gaze = { x: HOUSE.bed[0] + HOUSE.bed[2] / 2, y: HOUSE.bed[1] + 30, z: Z.house, until: RT + 0.9 }; // a glance up at her window
+  yield secs(0.6);
   // to the front of the house
   v.gaze = null;
   G.stopX = null;
@@ -403,15 +413,16 @@ function* yellBeat() {
   glide(j, wx + 2, 0.1, 'out', HOUSE.up - 5);
   yield secs(0.12);
   glide(j, wx + 14, 0.2, 'in', HOUSE.up + 100);
-  yield secs(0.25);
   v.face = 'flat';
-  yield secs(0.45);
+  pose(v, 'toes', { k: 120, z: 0.5 }); // she waits: up on her toes...
+  yield secs(0.22);
+  pose(v, 'heels', { k: 120, z: 0.5 }); // ...and down
   Snd.sfx('thud');
   S.shake = RT;
   noise(FX.thud, wx + 40, r[1] - 16, { z: Z.house });
   kick(v, 0.15);
   v.face = 'wide';
-  yield secs(0.6);
+  yield secs(0.3);
   v.face = 'flat'; // something, upstairs, fell over. probably her
 }
 // she runs through the house: past her window, down the stairs past the landing, past the front room. thump thump thump. then nothing
@@ -425,9 +436,9 @@ function* runBeat() {
   Object.assign(j, { inside: true, p: 1, x: 1540, y: HOUSE.up, z: Z.house, f: -1, moving: true, vx: -200, hop: 0, hv: 0, gl: null });
   const path = [
       [1540, HOUSE.up, 0],
-      [1404, HOUSE.up, 0.55],
-      [1336, HOUSE.dn, 1.5],
-      [1182, HOUSE.dn, 1.85]
+      [1404, HOUSE.up, 0.4],
+      [1336, HOUSE.dn, 1.15],
+      [1182, HOUSE.dn, 1.4]
     ],
     t0 = RT;
   let steps = 0;
@@ -468,9 +479,9 @@ function* runBeat() {
   j.inside = false;
   // nothing. a beat. she's right behind the door
   v.gaze = { x: X.door + 32, y: -100, z: Z.house };
-  yield secs(0.5);
-  nudge(v, { lean: 0.06, ht: 0.06 }, { k: 60 });
-  yield secs(0.5);
+  pose(v, 'toes', { k: 110, z: 0.5 });
+  nudge(v, { lean: 0.07, ht: 0.02 }, { k: 110, z: 0.5 }); // up on her toes, leaning in to the door
+  yield secs(0.3);
 }
 // the door flies open, she comes out with one shoe on and the other in her hand, and puts it on, very badly, all the way down the path
 function* doorBeat() {
@@ -525,15 +536,37 @@ function* doorBeat() {
   yield secs(0.3);
   j.face = 'strain';
   say(j, 'small');
+  side(function* () {
+    yield secs(0.7);
+    pose(v, 'watch', { k: 160, z: 0.5 }); // the sleeve back, a look at her watch
+    v.gaze = spot(v, 15 * v.f, -61);
+    yield secs(0.15);
+    v.watch = true;
+    yield secs(0.85);
+    v.gaze = { who: j };
+    v.face = 'annoyed';
+    yield secs(0.25);
+    v.watch = false;
+    pose(v, 'small', { k: 120, z: 0.55 });
+  });
   yield held(0.5, 0.25);
   // she's on one foot, so she may as well travel: off the porch, down the steps and down the path, one hop at a time, toward us
   pose(j, 'wobF', { k: 200, z: 0.35 });
   j.face = 'panic';
   jump(j, 170);
   glide(j, px - 2, 0.36, 'out', 0, Z.steps - 6);
-  v.gaze = { x: v.x + 30, y: -300, until: RT + 0.6 }; // a look at the sky: the park, the truck, the time
-  nudge(v, { ht: -0.08 }, { k: 80 });
+  v.face = 'flat';
   say(v, 'hurry');
+  side(function* () {
+    yield secs(0.35);
+    for (let i = 0; i < 2; i++) {
+      pose(v, 'beckon', { k: 220, z: 0.5 }); // come on. come on
+      yield secs(0.26);
+      pose(v, 'beckon2', { k: 220, z: 0.5 });
+      yield secs(0.26);
+    }
+    pose(v, 'pocket', { k: 90, z: 0.6 });
+  });
   yield secs(0.38);
   Snd.sfx('step');
   puff(j.x, 2, j.z);
@@ -541,7 +574,6 @@ function* doorBeat() {
   jump(j, 140);
   glide(j, px + 5, 0.33, 'out', 0, 128);
   v.gaze = { who: j };
-  nudge(v, { ht: 0 }, { k: 80 });
   yield secs(0.34);
   Snd.sfx('step');
   pose(j, 'wobF', { k: 200, z: 0.35 });
@@ -585,12 +617,18 @@ function* doorBeat() {
     }
   };
   yield* tug(2, 0.6);
-  v.gaze = Object.assign(spot(j, 12, 0), { until: RT + 1.4 });
-  nudge(v, { ht: 0.12 }, { k: 80 });
+  v.gaze = Object.assign(spot(j, 12, 0), { until: RT + 1.6 });
+  nudge(v, { ht: 0.06, lean: -0.02 }, { k: 160, z: 0.5 }); // a breath in first
+  side(function* () {
+    yield secs(0.15);
+    pose(v, 'pointDn', { k: 170, z: 0.5 }); // just untie it: there
+    yield secs(1.5);
+    pose(v, 'pocket', { k: 90, z: 0.6 });
+  });
+  yield secs(0.15);
   say(v, 'untie');
   yield* tug(1, 0.66);
   yield held(0.1, 0.3);
-  nudge(v, { ht: 0 }, { k: 80 });
   say(j, 'longer'); // she doesn't even look up
   yield* tug(2, 0.74);
   yield held(0.1, 0.25);
@@ -615,13 +653,14 @@ function* doorBeat() {
   pose(j, 'slouch', { k: 130, z: 0.42 });
   say(j, 'done');
   yield held(0.7, 0.6);
-  v.gaze = Object.assign(spot(j, 12, 0), { until: RT + 1.6 });
+  v.gaze = Object.assign(spot(j, 12, 0), { until: RT + 2.2 });
   v.face = 'flat';
-  nudge(v, { ht: 0.14 }, { k: 80 });
+  pose(v, 'peer', { k: 70, z: 0.6 }); // she leans in and looks down at it. slowly
   yield secs(0.7); // cleo has seen the heel
+  v.face = 'skept';
   say(v, 'notOn');
   yield held(0.3, 0.3);
-  nudge(v, { ht: 0 }, { k: 80 });
+  pose(v, 'pocket', { k: 90, z: 0.6 }); // and straightens up
   j.face = 'smug';
   nudge(j, { lean: -0.18, ht: -0.1 }, { k: 110 });
   say(j, 'enough');
@@ -647,9 +686,11 @@ function* byeBeat() {
   j.face = 'grin';
   say(j, 'byeDad'); // over her shoulder, on her way
   yield held(0.3, 0.12);
-  v.f = -1;
+  v.f = -1; // round to the garage
   v.gaze = { who: d };
-  pose(v, 'wave', { k: 140, z: 0.45 });
+  pose(v, 'small', { k: 200, z: 0.5 }); // a little dip before the hand goes up
+  yield secs(0.14);
+  pose(v, 'wave', { k: 150, z: 0.42 });
   v.face = 'smile';
   say(v, 'byeMr');
   yield held(0.9);
@@ -894,6 +935,7 @@ function* tobyBeat() {
   Snd.sfx('rustle');
   bushLeaves(14);
   say(t, 'raah');
+  const raahEnd = RT + (voDur(voKey('toby:' + TC.raah[1])) || 0);
   yield secs(0.14);
   glide(t, X.tStop - 124, 0.5, 'out', 0, 5);
   // the girls: a flinch, then out of their skins
@@ -962,26 +1004,38 @@ function* tobyBeat() {
   t.face = 'laugh';
   kick(t, 0.12);
   jump(t, 70);
+  yield until(() => RT >= raahEnd + 0.08); // he finishes his roar first
   say(t, 'gotYou');
   yield secs(0.5);
   act(t, tobyDance);
   j.face = 'dead';
+  v.face = 'wide';
+  // jess, slowly, lifts her arms away from her. they drip
+  j.gaze = spot(j, 16 * j.f, -50);
+  pose(j, 'lift', { k: 28, z: 0.8 });
+  yield secs(1.3);
+  // cleo, the hand still on her chest: a breath out, and her shoulders drop
+  pose(v, 'inhale', { k: 90, z: 0.6 });
+  nudge(v, { hFx: 6, hFy: -62, hBx: -2, hBy: -56 }, { k: 90, z: 0.6 });
+  yield secs(0.45);
+  pose(v, 'exhale', { k: 45, z: 0.75 });
   v.face = 'phew';
-  yield held(0.6, 0.5);
-  // jess looks at her can, there on the pavement. it's empty
+  yield held(0.2, 0.3);
+  // her can, there on the pavement. then him
   {
     const f = G.flung;
     j.gaze = f ? { x: f.x, y: -2 } : spot(j, -14, -2);
   }
-  nudge(j, { ht: 0.26, lean: 0.06 }, { k: 50, z: 0.7 });
-  yield secs(1.1);
-  v.face = 'flat';
+  nudge(j, { ht: 0.3 }, { k: 60, z: 0.7 });
+  yield secs(1.0);
+  j.gaze = { who: t };
+  j.face = 'annoyed';
+  nudge(j, { ht: 0.02 }, { k: 50, z: 0.7 });
   v.gaze = { who: j };
+  v.face = 'flat';
   yield secs(0.9);
-  j.face = 'shut';
-  yield secs(0.7);
   pencil(T.tbc);
-  yield secs(4.2);
+  yield secs(2.4);
   G.endT = RT;
   Snd.sfx('page');
 }
