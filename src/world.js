@@ -370,6 +370,8 @@ function litWindow(x, y, w, h, p, lit, o) {
     c.globalAlpha = 1;
     Pen.glow(x + w / 2, y + h / 2, w * 1.2, h * 1.2, 0.14 * f * p, '150,180,240');
   }
+  if (o.fig && lit) windowFig(o.fig, x, y, w, h, p);
+  if (lit) glint(x + w / 2, y + h, 0.7 * lit * p, w);
   if (o.curtain) {
     const sw = Math.sin(RT * 0.8 + x) * 3 + Math.sin(RT * 2.1) * 1.2;
     for (const [a, b, sd] of [
@@ -386,6 +388,256 @@ function litWindow(x, y, w, h, p, lit, o) {
   PL([x, y + h * 0.5, x + w, y + h * 0.5], p, { w: 1.2, seed: (x | 0) + 2, al: 0.8 });
   PL([x - 6, y + h + 3, x + w + 6, y + h + 3], p, { w: 2.6, seed: (x | 0) + 3 }); // the sill
 }
+// ---------- people in the windows: somebody at home, doing something ordinary, slowly. nobody out here notices ----------
+// each is a dark soft shape against the warm glass, drawn in the same chalk (a fill, and a rough edge in the same dark), clipped to the pane.
+// a loop is a list of keys: [time, value, value, ...], the last key's time is the loop's length and its values the first's. eased pose to pose
+const FIG = '#3a2b21';
+function kf(t, K) {
+  const T = K[K.length - 1][0];
+  t = ((t % T) + T) % T;
+  let i = 0;
+  while (i < K.length - 2 && t >= K[i + 1][0]) i++;
+  const a = K[i],
+    b = K[i + 1],
+    u = ease(clamp((t - a[0]) / (b[0] - a[0] || 1), 0, 1)),
+    o = [];
+  for (let k = 1; k < a.length; k++) o.push(lerp(a[k], b[k], u));
+  return o;
+}
+// a dark shape: filled, with a chalk edge in the same dark so it isn't a clean cut-out
+function fBlob(pts, p, sd, al) {
+  Pen.fill(pts, FIG, 0.82 * p * (al || 1) * Pen.fade);
+  Pen.line(pts, { col: FIG, w: 1.6, j: 0.9, close: true, seed: sd, al: 0.9 * p * (al || 1) });
+}
+const fLimb = (pts, p, w, sd, al) => Pen.line(pts, { col: FIG, w, j: 0.5, seed: sd, al: 0.95 * p * (al || 1) });
+// a head: a lumpy oval, a nose if it's side on (f: -1 left, 1 right, 0 facing us), a bit of hair
+function fHead(x, y, r, f, p, sd, al) {
+  const q = Pen.oval(x, y, r * 0.92, r, 12, sd, 0.08);
+  if (f) {
+    const n = f > 0 ? 0 : 6; // the point at the front
+    q[n * 2] = x + f * r * 1.12;
+    q[n * 2 + 1] = y + r * 0.15;
+  }
+  fBlob(q, p, sd, al);
+}
+// a body from the shoulders down: shoulder line at y, half width sw, down to y1 (below the sill, clipped). lean: the top moves sideways
+function fBody(x, y, sw, y1, lean, p, sd, al) {
+  fBlob([x - sw + lean, y + 3, x - sw * 0.7 + lean, y - 1, x + sw * 0.7 + lean, y - 1, x + sw + lean, y + 3, x + sw * 0.86, y1, x - sw * 0.86, y1], p, sd, al);
+}
+// an arm: shoulder, elbow, hand. the elbow bends out (side: -1 / 1)
+function fArm(sx0, sy0, hx, hy, len, side, p, w, sd, al) {
+  const dx = hx - sx0,
+    dy = hy - sy0,
+    d = Math.hypot(dx, dy) || 1,
+    k = Math.sqrt(Math.max(0, len * len - d * d / 4)),
+    ex = (sx0 + hx) / 2 - (dy / d) * k * side,
+    ey = (sy0 + hy) / 2 + (dx / d) * k * side;
+  fLimb([sx0, sy0, ex, ey, hx, hy], p, w, sd, al);
+  Pen.dot(hx, hy, w * 0.55, FIG, 0.9 * p * (al || 1));
+}
+function windowFig(kind, x, y, w, h, p) {
+  const c = Pen.c;
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  FIGS[kind](x, y, w, h, p, RT);
+  c.restore();
+}
+const FIGS = {
+  // at the kitchen sink: scrubbing, a plate lifted out, shaken off, into the rack below the sill, back to it
+  dishes(x, y, w, h, p, t) {
+    // keys: body lean, head down, right hand x, right hand y, plate on (0/1), plate tilt
+    const k = kf(t + 3, [
+        [0, 0, 3, 0, 14, 0, 0],
+        [2.6, 0, 3, 0, 14, 0, 0],
+        [3.4, -1, 1.5, 3, -2, 1, 0.2],
+        [4.6, -1, 1, 4, -4, 1, 0.5],
+        [4.85, -1, 1, 5, -3, 1, 0.1],
+        [5.1, -1, 1, 4, -4, 1, 0.5],
+        [5.35, -1, 1, 5, -3, 1, 0.1],
+        [5.9, -1, 1.5, 5, -3, 1, 0.3],
+        [6.9, 2, 2, 22, 10, 1, 1],
+        [7.4, 2, 2.5, 22, 18, 0, 1],
+        [8.4, 0, 3, 0, 14, 0, 0],
+        [12, 0, 3, 0, 14, 0, 0]
+      ]),
+      sc = k[4] < 0.5 ? Math.sin(t * 5.2) : 0, // scrubbing: the shoulders work
+      cx = x + w * 0.42 + k[0] + sc * 0.8,
+      sy = y + h * 0.56,
+      br = Math.sin(t * 1.4) * 0.5;
+    fBody(cx, sy + br, 13, y + h + 4, sc * 0.6, p, 7101);
+    fHead(cx + k[0] * 0.3 + sc * 0.4, sy - 11 + k[1] + br, 7.2, 0, p, 7102);
+    // the left hand stays down in the water; the right comes up with a plate
+    fArm(cx - 11, sy + 2, cx - 7 + sc * 2, y + h + 6, 13, -1, p, 4, 7103);
+    const hx = cx + k[2],
+      hy = sy + k[3];
+    fArm(cx + 11, sy + 2, hx, hy, 12, 1, p, 4, 7104);
+    if (k[4] > 0.5) {
+      const tl = k[5],
+        rx = lerp(9, 2.5, tl),
+        ry = lerp(3, 9, tl),
+        px = hx + 2,
+        py = hy - 2;
+      Pen.fill(Pen.oval(px, py, rx, ry, 10, 7105, 0.05), FIG, 0.7 * p * Pen.fade);
+      Pen.line(Pen.oval(px, py, rx, ry, 10, 7105, 0.05), { col: FIG, w: 1.3, close: true, seed: 7106, al: 0.85 * p });
+      if (k[3] < 0) for (let i = 0; i < 2; i++) Pen.dot(px - 3 + i * 5, py + ry + 2 + ((t * 30 + i * 7) % 8), 0.8, FIG, 0.5 * p); // drips
+    }
+  },
+  // in the armchair in front of the telly: watching, dozing off, the head going, a jerk awake, the remote
+  telly(x, y, w, h, p, t) {
+    // keys: head forward, head down, arm up (0..1)
+    const k = kf(t, [
+        [0, 0, 0, 0],
+        [4, 0, 0, 0],
+        [7.5, -2, 5, 0],
+        [9.5, -3, 7, 0],
+        [9.75, 1, -1.5, 0],
+        [10.1, 0, 0.5, 0],
+        [10.5, 0, 0, 0],
+        [12, 0, 0, 0],
+        [12.6, 0, 0, 1],
+        [13.2, 0, 0, 1],
+        [13.35, 0, 0, 0.85],
+        [13.5, 0, 0, 1],
+        [14.4, 0, 0, 0],
+        [18, 0, 0, 0]
+      ]),
+      cx = x + w * 0.6,
+      sy = y + h * 0.6,
+      br = Math.sin(t * 1.1) * 0.6;
+    // the chair: a high wing back behind him, an arm in front
+    fBlob([cx + 4, y + h + 2, cx + 6, y + h * 0.34, cx + 11, y + h * 0.26, cx + 19, y + h * 0.3, cx + 21, y + h + 2], p, 7201, 0.9);
+    fBody(cx - 2, sy + br, 10, y + h + 4, -2, p, 7202);
+    fHead(cx - 3 + k[0], sy - 11 + k[1] + br, 6.8, -1, p, 7203);
+    fBlob([cx - 20, y + h + 2, cx - 19, y + h - 7, cx - 6, y + h - 8, cx - 4, y + h + 2], p, 7204, 0.9); // the chair's arm
+    const a = k[2];
+    fArm(cx - 8, sy + 3, lerp(cx - 14, cx - 22, a), lerp(y + h - 7, sy - 2, a), 9, -1, p, 3.4, 7205);
+    if (a > 0.05) fLimb([lerp(cx - 14, cx - 22, a), lerp(y + h - 7, sy - 2, a), lerp(cx - 16, cx - 28, a), lerp(y + h - 8, sy - 4, a)], p, 2.6, 7206); // the remote
+  },
+  // a kid at a desk with a lamp: head on a hand, writing a bit, looking up at the ceiling for the answer, writing it, back on the hand
+  desk(x, y, w, h, p, t) {
+    // keys: head lift, head back, writing (0..1), propped (0..1)
+    const k = kf(t + 2, [
+        [0, 0, 0, 0, 1],
+        [3.5, 0, 0, 0.6, 1],
+        [6, 0, 0, 0.6, 1],
+        [7, -4, -3, 0, 0],
+        [9.5, -4, -3, 0, 0],
+        [9.8, -3, 1, 0, 0],
+        [10.1, -4, -1, 0, 0],
+        [10.6, -1, 2, 1, 0],
+        [12.6, -1, 2, 1, 0],
+        [14, 0, 0, 0, 1],
+        [17, 0, 0, 0, 1]
+      ]),
+      dy = y + h - 9, // the desk top
+      cx = x + w * 0.42,
+      sy = dy - 12,
+      br = Math.sin(t * 1.3) * 0.4,
+      lx = x + w * 0.74;
+    // the lamp: a bendy arm, a shade, and its light on the desk
+    Pen.glow(lx - 4, dy - 2, 14, 7, 0.5 * p, COL.warm);
+    fLimb([lx + 4, dy, lx + 5, dy - 13, lx - 1, dy - 19], p, 1.6, 7301);
+    fBlob([lx - 1, dy - 22, lx + 2, dy - 18, lx - 6, dy - 12, lx - 9, dy - 15], p, 7302);
+    fLimb([x - 2, dy, x + w + 2, dy + 0.5], p, 2.6, 7303);
+    fBody(cx + k[0] * 0.3, sy + br, 7, dy + 14, k[0] * 0.4, p, 7304);
+    const hx = cx + 3 + k[0] * 0.2,
+      hy = sy - 9 + k[0] + k[1] * 0.4 + br;
+    fHead(hx + k[1] * -0.3, hy, 5.6, 1, p, 7305);
+    PL([hx - 4, hy - 5, hx - 1, hy - 7.5, hx + 2, hy - 6.5], p, { col: FIG, w: 1.6, seed: 7306, al: 0.8 }); // hair sticking up
+    // the near arm: elbow on the desk, hand under the chin; or flat on the desk when the head is up
+    const pr = k[3];
+    fArm(cx + 2, sy + 1, lerp(cx + 8, hx + 2, pr), lerp(dy - 1, hy + 5, pr), 7.5, 1, p, 2.8, 7307);
+    // the writing hand, scribbling a little
+    const wr = k[2],
+      wx = cx + 10 + Math.sin(t * 9) * 1.5 * wr + ((t * 1.3) % 3) * wr,
+      wy = dy - 1.5 - Math.abs(Math.sin(t * 7)) * 1.2 * wr;
+    fArm(cx - 1, sy + 1, wx, wy, 8, 1, p, 2.6, 7308, 0.85);
+  },
+  // two people slow dancing: holding on, a step and a sway, turning round a little at a time
+  dance(x, y, w, h, p, t) {
+    const step = 1.9,
+      n = Math.floor(t / step),
+      u = clamp((t - n * step) / 1.3, 0, 1),
+      ph = (n + ease(u)) * (Math.PI / 4), // eight steps round
+      cx = x + w * 0.5 + Math.sin(t * (Math.PI / step)) * 2,
+      bob = Math.sin(u * Math.PI) * 1.2;
+    const who = [
+      { o: 0, r: 7.4, top: y + h * 0.3, sw: 12, sd: 7401 }, // the taller one
+      { o: Math.PI, r: 6.8, top: y + h * 0.4, sw: 10.5, sd: 7411 }
+    ];
+    for (const m of who) {
+      m.x = cx + Math.cos(ph + m.o) * 7.5;
+      m.d = Math.sin(ph + m.o); // nearer, or further
+    }
+    who.sort((a, b) => a.d - b.d);
+    for (const m of who) {
+      const o = who[0] === m ? who[1] : who[0],
+        tw = Math.sign(o.x - m.x) || 1, // towards the other one
+        al = m.d < 0 ? 0.88 : 1,
+        sy = m.top + 12 + bob;
+      fBody(m.x, sy, m.sw, y + h + 4, tw * 1.5, p, m.sd, al);
+      fHead(m.x + tw * 2.2, m.top + bob + (m.sw < 12 ? 1.5 : 0), m.r, 0, p, m.sd + 1, al);
+      // an arm round the other: up to their shoulder for the shorter one, round the waist for the taller
+      const ty = m.sw < 12 ? o.top + 14 + bob : sy + 12;
+      fArm(m.x + tw * m.sw * 0.6, sy + 2, o.x - tw * 4, ty, 8, m.sw < 12 ? -tw : tw, p, 3.4, m.sd + 2, al);
+    }
+  },
+  // on the phone, the long curly cord: two steps one way, a turn, two steps back, twirling the cord. listening. a laugh
+  phone(x, y, w, h, p, t) {
+    // keys: where she stands (0..1), facing (-1..1), head tilt, laugh
+    const k = kf(t, [
+        [0, 0, 1, 0, 0],
+        [1.1, 0.5, 1, 0, 0],
+        [2.2, 1, 1, 0, 0],
+        [4.5, 1, 1, 1.5, 0],
+        [5.1, 1, -1, 1.5, 0],
+        [6.2, 0.5, -1, 1.5, 0],
+        [7.3, 0, -1, 1.5, 0],
+        [8, 0, -1, 1.5, 1],
+        [8.6, 0, -1, 1.5, 0],
+        [10.5, 0, -1, 0, 0],
+        [11.1, 0, 1, 0, 0],
+        [14, 0, 1, 0, 0]
+      ]),
+      f = k[1],
+      st = (k[0] * 2) % 1,
+      bob = Math.sin(st * Math.PI) * (k[0] > 0.02 && k[0] < 0.98 ? 1.4 : 0),
+      cx = x + lerp(w * 0.38, w * 0.62, k[0]),
+      sy = y + h * 0.52 + bob + Math.sin(t * 1.2) * 0.4,
+      hx = cx + f * 1.5,
+      hy = sy - 11 - k[3] * 1.5;
+    fBody(cx, sy, 11, y + h + 4, f * 0.8, p, 7501);
+    fHead(hx, hy, 6.8, Math.abs(f) > 0.3 ? Math.sign(f) : 0, p, 7502);
+    // her hair, down to the shoulders, at the back
+    fBlob([hx - f * 3, hy - 6, hx - f * 7.5, hy - 2, hx - f * 8, hy + 9, hx - f * 2, hy + 7], p, 7503);
+    // the handset at her ear (the back of her head's side), the cord coiling down to the phone below the sill, her other hand twirling it
+    const ex = hx + f * 3.5,
+      ey = hy + 7; // the bottom of the handset, by her mouth
+    fArm(cx - f * 9, sy + 2, hx - f * 0.5, hy + 2, 9, -f, p, 3.6, 7504);
+    fLimb([hx - f * 1, hy - 4, ex, ey], p, 2.8, 7505);
+    const tw = t * 2.4,
+      gx = cx + f * 5 + Math.cos(tw) * 2.2,
+      gy = sy + 15 + Math.sin(tw) * 1.6,
+      ax = x + w * 0.2,
+      ay = y + h + 6,
+      cord = [];
+    // handset to her fingers, then down to the phone: a sagging line with a coil in it
+    const seg = (x0, y0, x1, y1, sag, n) => {
+      for (let i = 0; i <= n; i++) {
+        const q = i / n,
+          px = lerp(x0, x1, q),
+          py = lerp(y0, y1, q) + Math.sin(q * Math.PI) * sag;
+        cord.push(px + Math.sin(i * 1.9) * 1.1, py + Math.cos(i * 1.9) * 1.1);
+      }
+    };
+    seg(ex, ey, gx, gy, 4, 6);
+    seg(gx, gy, ax, ay, 6, 9);
+    Pen.line(cord, { col: FIG, w: 1.2, j: 0.3, seed: 7506, al: 0.85 * p });
+    fArm(cx + f * 9, sy + 2, gx, gy, 9, f, p, 3.6, 7507);
+  }
+};
 // flowers under a window: a low bush, a few dots of colour
 function bed(x0, x1, p, seed) {
   const r = mulberry(seed),
@@ -482,6 +734,7 @@ function porchLight(x, y, p, seed) {
   Pen.glow(x, y, 70, 60, 0.5 * p, COL.warm);
   Pen.glow(x - 20, -14, 90, 26, 0.24 * p, COL.warm);
   POOLS.push([x - 20, 90]);
+  glint(x, y, 0.6 * p, 16);
   Pen.shape(Pen.oval(x, y, 5.5, 7.5, 8, seed + 40, 0.1), { kind: 'pencil', w: 1.6, seed: seed + 41, p, fill: '#fbe4b4', fal: p });
   for (let i = 0; i < 3; i++) {
     const t = RT * (2.2 + i * 0.7) + i * 2.1 + seed,
@@ -679,6 +932,7 @@ function lamp(x, p, on) {
     c.restore();
     Pen.glow(x + 24, -170, 32, 32, 0.45 * a, COL.warm);
     Pen.glow(x + 24, 3, 90, 16, 0.34 * a, COL.warm);
+    glint(x + 24, -172, a, 0);
   }
   Pen.shape([x + 16, -177, x + 33, -177, x + 31, -170, x + 18, -170], {
     kind: 'pencil',
@@ -753,7 +1007,7 @@ function buildWorld() {
       house(-370, 270, 230, 120, p, {
         door: [80, 52, 140],
         win: [
-          [160, -150, 70, 66, 1],
+          [160, -150, 70, 66, 1, { fig: 'dishes' }],
           [40, -220, 66, 56, 0.6, { curtain: 1 }],
           [160, -220, 66, 56, 0]
         ],
@@ -789,7 +1043,7 @@ function buildWorld() {
       house(70, 290, 220, 110, p, {
         door: [86, 52, 140],
         win: [
-          [170, -150, 86, 70, 1, { tv: 1 }],
+          [170, -150, 86, 70, 1, { tv: 1, fig: 'telly' }],
           [30, -210, 70, 56, 0],
           [170, -210, 86, 56, 0.5]
         ],
@@ -839,7 +1093,7 @@ function buildWorld() {
         win: [
           [164, -140, 74, 64, 0],
           [36, -196, 62, 52, 0],
-          [170, -196, 66, 52, 1, { curtain: 1 }]
+          [170, -196, 66, 52, 1, { curtain: 1, fig: 'desk' }]
         ],
         peak: 0.55,
         doorCol: '#7a6a9a',
@@ -911,7 +1165,7 @@ function buildWorld() {
       house(1610, 300, 230, 120, p, {
         door: [76, 52, 140],
         win: [
-          [170, -150, 90, 70, 1],
+          [170, -150, 90, 70, 1, { fig: 'dance' }],
           [40, -220, 70, 56, 1],
           [180, -220, 70, 56, 0]
         ],
@@ -959,7 +1213,7 @@ function buildWorld() {
       house(X.toby, 320, 220, 120, p, {
         door: [110, 52, 140],
         win: [
-          [196, -150, 86, 70, 1, { curtain: 1 }],
+          [196, -150, 86, 70, 1, { curtain: 1, fig: 'phone' }],
           [24, -150, 60, 60, 0],
           [30, -212, 66, 52, 0],
           [190, -212, 70, 52, 0.55]
@@ -1061,6 +1315,7 @@ function drawPavement(p) {
     be = proj(0, 0, Z.edge).y,
     kb = proj(0, 0, Z.kerb).y;
   Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#29292e', p * 0.8);
+  if (rainK()) Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#18181c', 0.4 * rainK() * p); // wet slabs, darker
   PL([x0, be, x1, be], p, { w: 1.4, seed: 7, j: 0.9, al: 0.6 });
   Pen.line([x0, kb, x1, kb], { w: 2.6, seed: 8, j: 0.9, p, al: 0.85 });
   PL([x0, kb + 6, x1, kb + 6], p, { w: 1.2, seed: 9, al: 0.5 });
@@ -1223,6 +1478,7 @@ function drawGarage(p) {
   }
   Pen.fill([x, 0, x, -h, x + w, -h, x + w, 0], '#221f20', p);
   POOLS.push([x + w * 0.5, w * 0.7]);
+  glint(x + w * 0.5, -90, 0.8 * p, w * 0.5);
   PL([x - 18, -h - 7, x + w * 0.5, -h - 62, x + w + 16, -h - 7], p, { w: 2.8, seed: 1001, j: 0.8, al: 0.95 });
   PL([x + w * 0.5 + 4, -h - 58, x + w * 0.86, -h - 26], p, { w: 1.3, col: COOL, seed: 1009, al: 0.45 });
   PL([x - 10, 0, x - 10, -h - 8], p, { w: 2, seed: 999 });
@@ -1343,6 +1599,7 @@ function drawJessHouse(p) {
     c.fillStyle = LIT;
     c.fillRect(r[0], r[1], r[2], r[3]);
     c.globalAlpha = 1;
+    glint(r[0] + r[2] / 2, r[1] + r[3], 0.7 * on * lit, r[2]);
   }
   Pen.glow(HOUSE.down[0] + 52, 12, 130, 32, 0.24 * on, COL.warm);
   POOLS.push([HOUSE.down[0] + 52, 120]); // the front room's light, out on the lawn
@@ -1429,4 +1686,216 @@ function drawPebble() {
   c.rotate(b.r);
   Pen.shape(Pen.oval(0, 0, 3, 2.3, 7, 691, 0.2), { w: 1.6, seed: 692, j: 0.2 });
   c.restore();
+}
+
+// ---------- rain: a preview, only with ?rain. G.S.rain is how hard it is, 0..1, and everything here scales with it ----------
+// (so the story can bring it on slowly later: drops, the lights in the wet road, the water in the gutter and the sound all follow it)
+const rainK = () => (G && G.S.rain) || 0;
+// the lights that show in the wet road, gathered as they're drawn this frame and used the next: x, y, z (their plane), how bright, how wide (0: a street lamp)
+const GLINT = { now: [], last: [] };
+function glint(x, y, a, w) {
+  if (!rainK() || a <= 0.02) return;
+  GLINT.now.push(x, y, Pen.z || 0, a, w);
+}
+const DRAINS = [380, 1290, 2290], // grates in the kerb
+  ZG = -43, // the gutter, just in front of the kerb
+  RAINL = [
+    // the drops, at three depths: far ones fainter, shorter and slower. n: how many per RTILE of the street at full rain
+    { z: 300, n: 22, len: 7, w: 0.9, al: 0.2, sp: 300 },
+    { z: 70, n: 20, len: 10, w: 1.1, al: 0.27, sp: 360 },
+    { z: -50, n: 12, len: 15, w: 1.3, al: 0.32, sp: 430 }
+  ],
+  RTILE = 500,
+  RSPAN = 640,
+  RSLANT = 0.17;
+const DROPS = (() => {
+  const r = mulberry(4401),
+    a = [];
+  for (let i = 0; i < 40; i++) a.push([r(), r(), 0.85 + r() * 0.3, 0.7 + r() * 0.6]);
+  return a;
+})();
+// the gutter in stretches, each running along to a drain: [from, to]. the water parts halfway between two drains
+const GUTTER = (() => {
+  const g = [[-700, DRAINS[0]]];
+  for (let i = 0; i < DRAINS.length - 1; i++) {
+    const m = (DRAINS[i] + DRAINS[i + 1]) / 2;
+    g.push([m, DRAINS[i]], [m, DRAINS[i + 1]]);
+  }
+  g.push([X.edge + 500, DRAINS[DRAINS.length - 1]]);
+  return g;
+})();
+const hf = n => (hashN(n) % 10007) / 10007;
+// one layer of drops, on its own plane (so it slides by at its own speed). they fall to the ground at their own depth
+function rainLayer(i) {
+  const R = rainK();
+  if (!R) return;
+  const L = RAINL[i],
+    s = dS(L.z),
+    cc = camC(),
+    hz = DEPTH.HZ * (1 - s);
+  planeT(L.z);
+  const xa = cc + (G.cam - 20 - cc) / s,
+    xb = cc + (G.cam + G.viewW + 20 - cc) / s,
+    ya = (-GY / K - 10 - hz) / s,
+    yb = ((H - GY) / K - hz) / s + 20,
+    n = Math.round(L.n * R),
+    sl = RSLANT + windX() * 0.12,
+    lm = GLINT.last;
+  for (let k = Math.floor(xa / RTILE) - 1; k <= Math.floor(xb / RTILE); k++) {
+    const kv = hf(k + 9001);
+    for (let j = 0; j < n; j++) {
+      const d = DROPS[j],
+        y = -RSPAN + ((d[1] + kv + (RT * L.sp * d[2]) / RSPAN) % 1) * RSPAN,
+        len = L.len * d[3];
+      if (y < ya || y - len > yb) continue;
+      const x = (k + d[0]) * RTILE + sl * y;
+      if (x < xa || x > xb) continue;
+      // in a street lamp's light it shows up, warm
+      let b = 0;
+      const px = cc + (x - cc) * s,
+        py = hz + y * s;
+      for (let g = 0; g < lm.length; g += 5)
+        if (lm[g + 4] === 0) {
+          const q = proj(lm[g], lm[g + 1], lm[g + 2]),
+            dy = py - q.y;
+          if (dy > -8 && dy < 200) b = Math.max(b, lm[g + 3] * clamp(1 - Math.abs(px - q.x - dy * 0.12) / (12 + dy * 0.32), 0, 1));
+        }
+      Pen.line([x - sl * len, y - len, x, y], {
+        kind: 'pencil',
+        w: L.w * (1 + b * 0.3),
+        col: b > 0.15 ? '#f6ddb2' : '#c8cedb',
+        j: 0.35,
+        seed: j * 31 + k * 7 + i,
+        al: Math.min(0.9, L.al * (0.8 + 0.4 * d[3]) * (1 + b * 2.2))
+      });
+    }
+  }
+}
+const rainFar = () => rainLayer(0),
+  rainMid = () => rainLayer(1),
+  rainNear = () => rainLayer(2);
+// the wet ground, under everybody: the road darker, the lights in it, rings where drops land, water in the gutter running to the drains
+function wetGround() {
+  const R = rainK();
+  if (!R) return;
+  const lm = GLINT.now;
+  GLINT.now = GLINT.last;
+  GLINT.now.length = 0;
+  GLINT.last = lm;
+  worldT();
+  const x0 = G.cam - 20,
+    x1 = G.cam + G.viewW + 20,
+    kb = proj(0, 0, Z.kerb).y,
+    yb = (H - GY) / K + 4,
+    span = yb - kb - 8,
+    cc = camC();
+  Pen.fill([x0, kb + 5, x1, kb + 5, x1, yb + 10, x0, yb + 10], '#0b0b0e', 0.22 * R);
+  // the lights, upside down in the road: broken streaks of their own colour, wobbling slowly
+  for (let g = 0; g < lm.length; g += 5) {
+    const q = proj(lm[g], 0, lm[g + 2]),
+      a = lm[g + 3],
+      lampy = lm[g + 4] === 0,
+      sd = Math.round(lm[g] * 3),
+      n = lampy ? 8 : 5,
+      ln = lampy ? span : span * (0.4 + 0.25 * a),
+      cols = lampy ? [0] : lm[g + 4] > 40 ? [-0.17, 0.17] : [0];
+    if (q.x < x0 - 30 || q.x > x1 + 30) continue;
+    for (const cf of cols)
+      for (let i = 0; i < n; i++) {
+        const f = (i + 0.2 + hf(sd + i) * 0.6) / n,
+          y = kb + 8 + f * ln,
+          l = (ln / n) * (0.35 + 0.45 * hf(sd + i + 50)) * (0.8 + 0.25 * Math.sin(RT * 0.7 + i * 1.3)),
+          xx = q.x + cf * lm[g + 4] * q.s + (hf(sd + i + 90) - 0.5) * 3 * (1 + f) + Math.sin(RT * 1.1 + i * 1.7 + sd) * 1.2 * (0.5 + f);
+        Pen.line([xx, y, xx + Math.sin(RT * 0.8 + i) * 0.8, y + l], {
+          w: (lampy ? 3.2 : 1.9) * (1 - f * 0.3),
+          col: LIT,
+          j: 0.9,
+          seed: sd + i * 3,
+          al: (lampy ? 0.34 : 0.26) * a * R * (1 - f * 0.55) * (0.7 + 0.3 * Math.sin(RT * 0.9 + i * 2.1))
+        });
+      }
+  }
+  // rings where drops land, a few at a time, on the road and the pavement
+  {
+    const zb = DEPTH.F / (1 - yb / DEPTH.HZ) - DEPTH.F;
+    for (let i = 0, n = Math.round(18 * R); i < n; i++) {
+      const T = 0.7 + hf(i * 7 + 1) * 0.6,
+        tt = RT / T + hf(i * 13 + 5),
+        cy = Math.floor(tt),
+        u = (tt - cy) / 0.7;
+      if (u >= 1) continue;
+      const h = i * 7919 + cy * 104729,
+        z = lerp(Z.edge - 2, zb, Math.pow(hf(h + 1), 0.8)),
+        s = dS(z),
+        px = G.cam + hf(h) * G.viewW,
+        py = proj(0, 0, z).y,
+        r = (1.2 + u * 5) * s;
+      if (Math.abs(z - Z.kerb) < 4) continue; // not on the kerb's edge
+      Pen.line(Pen.arc(px, py, r, r * 0.3, 0, TAU, 10), { kind: 'pencil', close: true, w: 0.9 * s, col: '#c8cedb', seed: i + 300, al: (1 - u) * 0.42 });
+    }
+  }
+  // the gutter: a thin line of water, and bits drifting along it to the drains
+  {
+    const gy = proj(0, 0, ZG).y,
+      s = dS(ZG),
+      wa = cc + (x0 - cc) / s,
+      wb = cc + (x1 - cc) / s;
+    for (let k = Math.floor(wa / 70); k <= Math.floor(wb / 70); k++) {
+      const a = proj(k * 70 + hf(k + 600) * 12, 0, ZG).x,
+        b = proj(k * 70 + 56 - hf(k + 700) * 14, 0, ZG).x;
+      Pen.line([a, gy + 0.4, (a + b) / 2, gy + 0.9, b, gy + 0.3], { kind: 'pencil', w: 1.1, col: COOL, seed: k + 620, j: 0.4, al: 0.36 * R });
+    }
+    for (let sg = 0; sg < GUTTER.length; sg++) {
+      const [ga, gb] = GUTTER[sg],
+        len = Math.abs(gb - ga),
+        n = Math.round((len / 18) * R),
+        dir = Math.sign(gb - ga);
+      if (Math.max(ga, gb) < wa - 20 || Math.min(ga, gb) > wb + 20) continue;
+      for (let j = 0; j < n; j++) {
+        const q = (hf(sg * 1000 + j) + (RT * 26 * (0.8 + hf(sg * 1000 + j + 500) * 0.4)) / len) % 1,
+          wx = lerp(ga, gb, q);
+        if (wx < wa - 10 || wx > wb + 10) continue;
+        const end = clamp((q - 0.9) / 0.1, 0, 1), // at the drain it turns in towards the grate
+          z = lerp(ZG, ZG - 5, end),
+          p0 = proj(wx - dir * (3 + hf(j + 77) * 3), 0, lerp(ZG, ZG - 5, Math.max(0, end - 0.15))),
+          p1 = proj(wx, 0, z),
+          warm = lampNear(wx) > 0.35;
+        Pen.line([p0.x, p0.y + 0.5, p1.x, p1.y + 0.5], {
+          kind: 'pencil',
+          w: 1.2,
+          col: warm ? '#f6ddb2' : '#d6dbe6',
+          j: 0.3,
+          seed: j + sg * 50,
+          al: 0.55 * clamp(q * 8, 0, 1) * (1 - end * 0.8) * Math.min(1, R * 2)
+        });
+      }
+    }
+  }
+  // the drains: an iron grate in the road at the kerb, a slot in the kerb, and the water going round and in
+  for (const D of DRAINS) {
+    const s = dS(ZG);
+    if (proj(D + 30, 0, ZG).x < x0 || proj(D - 30, 0, ZG).x > x1) continue;
+    const al = Math.min(1, R * 3),
+      gr = P3([D - 16, 0, -39, D + 16, 0, -39, D + 17, 0, -53, D - 17, 0, -53]),
+      ka = proj(D - 15, 0, Z.kerb),
+      kc = proj(D + 15, 0, Z.kerb);
+    Pen.fill([ka.x, kb + 1.5, kc.x, kb + 1.5, kc.x, kb + 5.5, ka.x, kb + 5.5], '#101013', 0.9 * al);
+    PL([ka.x, kb + 1.2, kc.x, kb + 1.2], 1, { w: 1, seed: D + 1, al: 0.5 * al });
+    Pen.fill(gr, '#111114', 0.85 * al);
+    PL(gr, 1, { close: true, w: 1.3, seed: D + 2, al: 0.6 * al });
+    for (let b = 1; b < 6; b++) L3([D - 16 + b * 5.3, 0, -40, D - 16.5 + b * 5.5, 0, -52], 1, { w: 1, seed: D + 3 + b, al: 0.45 * al });
+    const cxy = proj(D, 0, -46);
+    for (let i = 0; i < 4; i++) {
+      const f = (RT * 0.55 + i / 4) % 1,
+        rr = (1 - f) * 11 * s,
+        a = -RT * 2.4 + i * (TAU / 4) + f * 3;
+      Pen.line(Pen.arc(cxy.x, cxy.y, rr, rr * 0.32, a, a + 1, 4), { kind: 'pencil', w: 1.1, col: '#d6dbe6', seed: D + 20 + i, j: 0.2, al: 0.5 * R * Math.min(1, (1 - f) * 2.5) });
+    }
+  }
+}
+// how close the middle of the screen is to a drain, 0..1 (for the trickle)
+function drainNear() {
+  let w = 0;
+  for (const D of DRAINS) w = Math.max(w, clamp(1 - Math.abs(camC() - D) / 260, 0, 1));
+  return w;
 }
