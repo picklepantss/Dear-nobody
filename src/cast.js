@@ -22,6 +22,8 @@ const mixC = (a, b, t) => {
   );
 };
 const OL = col => (LOOK ? mixC(col, COL.chalk, 0.25) : undefined);
+const CF = 0.35; // how much of its own colour sits under a piece of clothing or hair, beneath the strokes
+const UN = col => mixC(COL.dark, col, CF);
 const HA = al => (LOOK === 2 ? 0.001 : al);
 let FDT = 1 / 60; // how much time this frame covers (main.js sets it). hair and laces move by it
 
@@ -674,12 +676,12 @@ function sleeve(a, sx, sy, tx, ty, seed, side, reach) {
     uy = -(j[2] - j[0]) / l,
     cx = j[0] + (j[2] - j[0]) * 0.82,
     cy = j[1] + (j[3] - j[1]) * 0.82;
-  Pen.shape(t, { w: 2.3, col: OL(COL.green), seed, p: a.p, j: 0.4 });
+  Pen.shape(t, { w: 2.3, col: OL(COL.green), fill: UN(COL.green), seed, p: a.p, j: 0.4 });
   Pen.hatch(t, { gap: 3.2, w: 1.3, col: COL.green, seed: seed + 1, p: a.p, al: HA(0.7) });
   Pen.line([cx - ux * 3, cy - uy * 3, cx + ux * 3, cy + uy * 3], { w: 1.3, seed: seed + 2, p: a.p, j: 0.3, al: 0.7 });
   if (!(j[2] > -10 && j[2] < 11 && j[3] > -51 && j[3] < -39)) {
     const f = reach > 1 ? 1.25 : 1;
-    Pen.shape(Pen.oval(j[2] + uy * -1.5, j[3] + ux * 1.5, 3.1 * f, 2.8 * f, 7, seed + 20, 0.1), { w: 2, seed: seed + 21, p: a.p });
+    Pen.shape(Pen.oval(j[2] + uy * -1.5, j[3] + ux * 1.5, 3.1 * f, 2.8 * f, 7, seed + 20, 0.1), { w: 2, seed: seed + 21, p: a.p, fill: COL.skin });
   } // thrown out at full stretch it's a fist
 }
 function drawCleo(a) {
@@ -731,6 +733,7 @@ function drawCleo(a) {
   // the hood, bunched up behind her neck, over the top of the pack
   Pen.shape([-11, -66 + sl, -14.5, -72.5 + sl, -8.5, -77 + sl, -1.5, -74 + sl, -3, -68 + sl], {
     w: 2.5,
+    fill: UN(COL.green),
     col: OL(COL.green),
     seed: sd + 22,
     p,
@@ -757,7 +760,7 @@ function drawCleo(a) {
       -12.5 + ar * 3,
       -54
     ]; // chest out when she arches. the hem flaps in the wind
-  Pen.shape(body, { w: 3, col: OL(COL.green), seed: sd + 4, p });
+  Pen.shape(body, { w: 3, col: OL(COL.green), fill: UN(COL.green), seed: sd + 4, p });
   Pen.hatch(body, { gap: 3.2, w: 1.4, col: COL.green, seed: sd + 5, p, al: HA(0.8) });
   Pen.line([-12.6, -38.6, 12.3, -38.9], { w: 1.4, seed: sd + 25, p, al: 0.7 });
   Pen.line([-6.5, -42.5, -5, -49.5, 6, -49.5, 7.5, -42.5], { w: 1.6, seed: sd + 26, p, j: 0.3 });
@@ -805,7 +808,7 @@ function drawCleo(a) {
   const HC = '#b98a5e',
     hp = Math.min(1, p * 1.6);
   const tone = (pts, s2, slant) => {
-    Pen.fill(pts, COL.dark, hp);
+    Pen.fill(pts, UN(HC), hp);
     Pen.fill(pts, HC, HA(0.3) * hp);
     Pen.hatch(pts, { gap: 3, w: 1.3, col: HC, seed: sd + s2, p, slant, al: HA(0.78) });
     Pen.line(pts, { close: true, w: 2.3, col: OL(HC), seed: sd + s2 + 1, p, j: 0.35 });
@@ -841,7 +844,7 @@ function drawCleo(a) {
     0.12
   );
   const head = Pen.oval(0, 0.5, 18.5, 17.5, 16, sd + 9, 0.04);
-  Pen.shape(head, { w: 3, seed: sd + 10, p });
+  Pen.shape(head, { w: 3, seed: sd + 10, p, fill: COL.skin });
   // the side, combed back and tucked behind her ear
   tone([0, -20, -11, -18.5, -18, -11, -20, 0, -18.5 + lag * 0.2, 12, -13, 15.5, -10.5, 7.5, -11.5, 0.5, -8.5, -6, -3, -10], 14, 0.5);
   Pen.line(Pen.arc(-8.6, 3.4, 2.3, 3.2, -1.7, 1.5, 6), { w: 1.5, seed: sd + 37, p, j: 0.2, al: 0.75 }); // her ear
@@ -999,7 +1002,7 @@ function jessCap(a, x, y, rot, k, worn) {
   const brim = [-15.5, -11, -26, -9.5, -30.5, -6.5, -29.5, -4.2, -16.5, -5],
     dome = [16.5, -8, 15, -14, 8, -20.5, -2, -22.5, -11.5, -20, -16.5, -13.5, -17.5, -5.5, -6, -7.2, 6, -7.8];
   for (const s2 of [brim, dome]) {
-    Pen.fill(s2, COL.dark, Math.min(1, p * 1.6));
+    Pen.fill(s2, UN(COL.blue), Math.min(1, p * 1.6));
     Pen.fill(s2, COL.chalk, 0.1 * p);
   }
   Pen.hatch(dome, { gap: 3.2, w: 1.4, col: COL.blue, seed: sd, p, slant: 0.9, al: HA(0.75) }); // blue, like the flannel. the tee between them is white
@@ -1068,8 +1071,8 @@ function drawJess(a) {
       fa = tube([mx, my, j[0], j[1], j[2], j[3]], [5, 4.6, 4.2]),
       ux = (j[1] - sh[1]) / 15,
       uy = -(j[0] - sh[0]) / 15;
-    Pen.shape(fa, { w: 2, seed: sdd + 6, p, j: 0.3 });
-    Pen.shape(t, { w: 2.4, seed: sdd, p, j: 0.4 });
+    Pen.shape(fa, { w: 2, seed: sdd + 6, p, j: 0.3, fill: COL.skin });
+    Pen.shape(t, { w: 2.4, seed: sdd, p, j: 0.4, fill: UN(COL.chalk) });
     Pen.fill(t, COL.chalk, 0.1 * p);
     Pen.hatch(t, { gap: 3.2, w: 1.3, seed: sdd + 1, p, al: 0.7 });
     Pen.line([mx - ux * 4.3 - uy * 1.6, my - uy * 4.3 + ux * 1.6, mx + ux * 4.3 - uy * 1.6, my + uy * 4.3 + ux * 1.6], {
@@ -1088,7 +1091,7 @@ function drawJess(a) {
       flyer(22, 25, { sd: 910, p });
       c.restore();
     } // the flyer. hers now
-    if (P.pk < 0.5) Pen.shape(Pen.oval(j[2], j[3] + 3, 3.3, 3, 7, sdd + 2, 0.12), { w: 2, seed: sdd + 3, p });
+    if (P.pk < 0.5) Pen.shape(Pen.oval(j[2], j[3] + 3, 3.3, 3, 7, sdd + 2, 0.12), { w: 2, seed: sdd + 3, p, fill: COL.skin });
     if (k === 'F' && P.pk < 0.5)
       Pen.line(Pen.arc(j[0] + (j[2] - j[0]) * 0.78, j[1] + (j[3] - j[1]) * 0.78, 3.6, 2, 0, TAU, 7), {
         w: 1.6,
@@ -1104,14 +1107,14 @@ function drawJess(a) {
       ax = fp[0],
       ay = fp[1] - 4,
       kn = ik(hx, H[1], ax, ay, 21, 20, 1);
-    Pen.shape(tube([hx, H[1] - 2, kn[0], kn[1], kn[2], kn[3]], [11.5, 10, 12]), { w: 2.6, seed: sdd, p, j: 0.5 });
+    Pen.shape(tube([hx, H[1] - 2, kn[0], kn[1], kn[2], kn[3]], [11.5, 10, 12]), { w: 2.6, seed: sdd, p, j: 0.5, fill: COL.jean });
     Pen.line([kn[0] - 2, kn[1] - 3, kn[0] + 2, kn[1] + 3], { w: 1.2, seed: sdd + 1, p, al: 0.5 }); // a crease
     {
       const cu = tube(
         [kn[2] + (kn[0] - kn[2]) * 0.52, kn[3] + (kn[1] - kn[3]) * 0.52, kn[2] + (kn[0] - kn[2]) * 0.2, kn[3] + (kn[1] - kn[3]) * 0.2],
         [12, 13]
       );
-      Pen.shape(cu, { w: 2, seed: sdd + 3, p, j: 0.35 });
+      Pen.shape(cu, { w: 2, seed: sdd + 3, p, j: 0.35, fill: COL.jean });
       Pen.hatch(cu, { gap: 3, w: 1.1, seed: sdd + 4, p, slant: -0.5, al: 0.45 });
     } // turned up, twice, the pale inside of the denim showing
     jessFoot(a, k, kn[2], kn[3], ang, sdd + 2);
@@ -1125,7 +1128,7 @@ function drawJess(a) {
   c.rotate(lean);
   const body = [-12, -34, 12, -34, 13.5, -2, -13.5, -2],
     plaid = (pts, s2, lw) => {
-      Pen.fill(pts, COL.dark, Math.min(1, p * 1.6));
+      Pen.fill(pts, UN(COL.blue), Math.min(1, p * 1.6));
       Pen.hatch(pts, { gap: 3.6, w: 1.4, col: COL.blue, seed: sd + s2, p, slant: 0.9, al: HA(0.8) });
       Pen.hatch(pts, { gap: 4.4, w: 1.1, col: COL.blue, seed: sd + s2 + 1, p, slant: -0.9, al: HA(0.55) });
       Pen.line(pts, { close: true, w: lw || 2.3, col: OL(COL.blue), seed: sd + s2 + 2, p, j: 0.4 });
@@ -1140,7 +1143,7 @@ function drawJess(a) {
     );
   }
   if (a.cap === 'pocket') jessCap(a, -13, 4, -0.9, 0.5); // her cap, stuffed in her back pocket
-  Pen.shape(body, { w: 2.8, seed: sd + 5, p });
+  Pen.shape(body, { w: 2.8, seed: sd + 5, p, fill: UN(COL.chalk) });
   Pen.fill(body, COL.chalk, 0.1 * p);
   Pen.hatch(body, { gap: 3.2, w: 1.4, seed: sd + 14, p, al: 0.72 }); // white, in chalk strokes, the brightest thing on her
   Pen.line([-6, -33.6, 0, -28.5, 6, -33.6], { w: 2.8, col: COL.blue, seed: sd + 11, p, j: 0.3 }); // the ring at the collar
@@ -1169,7 +1172,7 @@ function drawJess(a) {
     hp = Math.min(1, p * 1.6);
   // her hair, in pieces: short at the nape, longest by her jaw in front, a heavy fringe swept forward. each lock is its own shape, and the ends swing
   const tone = (pts, s2, slant) => {
-    Pen.fill(pts, COL.dark, hp);
+    Pen.fill(pts, UN(HC), hp);
     Pen.fill(pts, HC, HA(0.2) * hp);
     Pen.hatch(pts, { gap: 3.4, w: 1.2, col: HC, seed: sd + s2, p, slant, al: HA(0.7) });
     Pen.line(pts, { close: true, w: 2.2, col: OL(HC), seed: sd + s2 + 20, p, j: 0.4 });
@@ -1182,7 +1185,7 @@ function drawJess(a) {
     62,
     0.5
   );
-  Pen.shape(Pen.oval(0, 0, 16, 15.5, 14, sd + 9, 0.04), { w: 2.8, seed: sd + 10, p });
+  Pen.shape(Pen.oval(0, 0, 16, 15.5, 14, sd + 9, 0.04), { w: 2.8, seed: sd + 10, p, fill: COL.skin });
   // behind her ear
   tone([-8, -17, -16, -12, -18.5, -2, -17 + sx, 8, -18 + sx * 1.4, 15 + sy, -12.5 + sx, 10, -10, 0, -7, -9], 63, 0.35);
   // the long piece in front of her ear, down to a point past her jaw
@@ -1233,7 +1236,7 @@ function drawDad(a) {
       fx = (i ? 10 : -9) + (a.moving ? Math.sin(a.ph) * g * strideFor(a, 6, 14) : 0),
       fy = -Math.max(0, q) * 5,
       k = ik(hx, H[1], fx, fy - 7, 23, 22, 1);
-    Pen.shape(tube([hx, H[1] - 2, k[0], k[1], k[2], k[3]], [14, 12, 13]), { w: 2.8, seed: sd + 40 + i, p, j: 0.5 });
+    Pen.shape(tube([hx, H[1] - 2, k[0], k[1], k[2], k[3]], [14, 12, 13]), { w: 2.8, seed: sd + 40 + i, p, j: 0.5, fill: COL.jean });
     shoe(a, { fx: fx + 2, fy, hx: i ? 1 : -1 }, 19, 8, { toe: 1 });
   } // walking: the lifted boot swings forward, the planted one stays put
   const arm = (sh, hd, sdd, tool) => {
@@ -1241,8 +1244,8 @@ function drawDad(a) {
     const j = ik(sh[0], sh[1], hd[0], hd[1], 17, 16, 2),
       up = tube([sh[0], sh[1], j[0], j[1]], [11, 10]),
       fa = tube([j[0], j[1], j[2], j[3]], [7.5, 6.5]);
-    Pen.shape(fa, { w: 2.4, seed: sdd, p, j: 0.4 });
-    Pen.shape(up, { w: 2.6, col: OL(COL.dad), seed: sdd + 1, p, j: 0.4 });
+    Pen.shape(fa, { w: 2.4, seed: sdd, p, j: 0.4, fill: COL.skin });
+    Pen.shape(up, { w: 2.6, col: OL(COL.dad), fill: UN(COL.dad), seed: sdd + 1, p, j: 0.4 });
     Pen.hatch(up, { gap: 3.6, w: 1.4, col: COL.dad, seed: sdd + 2, p, al: 0.85 });
     Pen.hatch(up, { gap: 5, w: 1.2, col: COL.dad, seed: sdd + 3, p, slant: -0.9, al: 0.5 });
     Pen.line([j[0] - 4, j[1] - 2, j[0] + 4, j[1] + 2.5], { w: 2.2, seed: sdd + 4, p }); // the roll
@@ -1255,7 +1258,7 @@ function drawDad(a) {
       Pen.line(Pen.arc(23, 0, 3.8, 3.8, 0.7, TAU - 0.7, 7), { w: 2.6, col: COL.pencil, seed: sdd + 6, j: 0.2, p });
       c.restore();
     }
-    Pen.shape(Pen.oval(j[2], j[3], 4.4, 4, 8, sdd + 7, 0.12), { w: 2.2, seed: sdd + 8, p });
+    Pen.shape(Pen.oval(j[2], j[3], 4.4, 4, 8, sdd + 7, 0.12), { w: 2.2, seed: sdd + 8, p, fill: COL.skin });
   };
   arm(T(-11, -44), [P.hBx, P.hBy], sd + 70, false);
   c.save();
@@ -1272,7 +1275,7 @@ function drawDad(a) {
   }
   // the shirt: red flannel, untucked at the back, a belly it has given up arguing with
   const shirt = [-16, -47, 14, -48, 20, -35 - br * 0.3, 23.5 + br * 0.4, -17, 20, 1, -17, 2, -19, -22];
-  Pen.shape(shirt, { w: 3.1, col: OL(COL.dad), seed: sd + 4, p });
+  Pen.shape(shirt, { w: 3.1, col: OL(COL.dad), fill: UN(COL.dad), seed: sd + 4, p });
   Pen.hatch(shirt, { gap: 4, w: 1.6, col: COL.dad, seed: sd + 5, p, al: 0.85 });
   Pen.hatch(shirt, { gap: 6, w: 1.4, col: COL.dad, seed: sd + 6, p, slant: -0.9, al: 0.55 });
   Pen.line([6, -46, 12, -32, 15.5, -16, 14, 1], { w: 1.3, seed: sd + 7, p, al: 0.7 });
@@ -1281,7 +1284,7 @@ function drawDad(a) {
   c.translate(5 + P.hx + a.lookX, -64 + br * 0.3);
   c.rotate(P.ht + a.lookY * 0.04);
   a.headM = streetM();
-  Pen.shape(Pen.oval(0, 0, 17, 17.5, 15, sd + 9, 0.04), { w: 3, seed: sd + 10, p });
+  Pen.shape(Pen.oval(0, 0, 17, 17.5, 15, sd + 9, 0.04), { w: 3, seed: sd + 10, p, fill: COL.skin });
   const side = [-16, -9, -18.5, 1, -16, 11, -10, 13.5, -12, 4, -11, -6];
   Pen.fill(side, COL.dark, p);
   Pen.hatch(side, { gap: 2.4, w: 1.3, seed: sd + 11, p, al: 0.7 });
@@ -1300,7 +1303,7 @@ function drawDad(a) {
   Pen.line([8.4, -12.6, 9.8, -12.7], { w: 1.1, col: COL.pencil, seed: sd + 18, p });
   drawEye(a, 4.5, 1, 2.9, F[0], F[1], { sd: 1, browW: 1.6, browT: 3.2, browY: -0.5 });
   drawEye(a, 13.5, 1.3, 2.8, F[3] == null ? F[0] : F[3], F[1] == null ? null : -F[1], { sd: 5, browW: 1.6, browT: 3.2, browY: -0.5 });
-  Pen.shape(Pen.oval(17.5, 5, 4.4, 3.8, 9, sd + 19, 0.1), { w: 2.2, seed: sd + 19, p }); // the nose
+  Pen.shape(Pen.oval(17.5, 5, 4.4, 3.8, 9, sd + 19, 0.1), { w: 2.2, seed: sd + 19, p, fill: COL.skin }); // the nose
   drawMouth(a, 12, 15.5, 3.4, F[2]);
   const tw = talking(a) ? Math.sin(RT * 22) * 0.9 : 0,
     mo = [3.5, 12.5 + tw * 0.5, 7, 9 + tw, 12, 9.4, 16, 9 + tw, 20.5, 11.5 + tw * 0.5, 19, 13.5, 16, 12.6, 12, 14, 8, 12.8, 5, 14.5];
