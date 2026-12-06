@@ -16,13 +16,14 @@ let W = 0,
   SAFE = { t: 0, b: 0, l: 0, r: 0 };
 let G = null;
 const GLIT = [COL.chalk, COL.green, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
-const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad };
+const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad, toby: COL.toby };
 // what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
 const VIEW = {
   garage: { at: X.gStop + 40 },
   house: { x0: 1205, x1: 1428, top: 300 },
   bye: { at: 1240 }, // at the garage it just holds still; at jess's it eases back only as far as her window needs
-  byeDad: { x0: X.garage + 40, x1: X.garage + 200, top: 240, zin: 1.55 }
+  byeDad: { x0: X.garage + 40, x1: X.garage + 200, top: 240, zin: 1.55 },
+  toby: { at: X.tStop - 60 } // toby's: it holds still on the girls, the bush behind them and the door ahead
 }; // the bye pans across to him for his line and leans in a little, he's small way up the drive, then back
 
 function newGame() {
@@ -30,6 +31,9 @@ function newGame() {
     cleo: mkActor('cleo', 0),
     jess: mkActor('jess', 1450, { f: -1 }),
     dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
+    toby: mkActor('toby', X.bush - 14, { f: 1, z: Z.bush + 10, pose: 'hide', face: 'smug' }), // in the bush. he's been there a while
+    drops: [],
+    flung: null,
     cam: 0,
     viewW: W / KB,
     zoom: 1,
@@ -76,7 +80,8 @@ function newGame() {
   camNow();
 }
 
-// for testing, and for going straight back to a moment: 'house' (just before the garage), 'yell', 'run', 'door', 'bye', 'story' (walking off, just before "our story")
+// for testing, and for going straight back to a moment: 'house' (just before the garage), 'yell', 'run', 'door', 'bye',
+// 'soda' (walking off from jess's, just before the can), 'toby' (on the way, the can open, just before toby's house)
 function skipTo(w) {
   const v = G.cleo,
     j = G.jess,
@@ -91,7 +96,8 @@ function skipTo(w) {
   G.drawCleo = 0;
   G.hint = null;
   fresh();
-  const x = w === 'house' ? X.garage - 230 : w === 'story' ? X.story - 60 : X.yard;
+  const walk = w === 'soda' || w === 'toby',
+    x = w === 'house' ? X.garage - 230 : w === 'soda' ? X.soda - 90 : w === 'toby' ? X.tStop - 190 : X.yard;
   v.x = x;
   v.f = 1;
   G.target = null;
@@ -126,16 +132,23 @@ function skipTo(w) {
     S.door = { a: 1.25 };
     S.sash = 1;
   }
-  if (w === 'story') {
-    Object.assign(j, { born: true, inside: false, x: x - 40, y: 0, z: 0, f: 1, p: 1, follow: true, hold: false });
+  if (walk) {
+    Object.assign(j, { born: true, inside: false, x: x - 40, y: 0, z: 0, f: 1, p: 1, follow: true, hold: false, gl: null });
     j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
     pose(j, 'slouch', { snap: true });
+    act(j, null);
+    j.can = null;
     S.door = { a: 1.25 };
     S.sash = 1;
     G.view = null;
     G.lock = false;
     G.target = X.edge;
-  } // walking them off, you holding the street ahead
+    if (w === 'toby') {
+      j.can = { in: 'F', open: true };
+      pose(j, 'canHold', { snap: true });
+      act(j, sodaSips);
+    }
+  } // walking them on, you holding the street ahead
   for (const b of after) run(b);
   camNow();
 }
@@ -180,7 +193,7 @@ function resize() {
 const toWorld = (sx, sy) => [G.cam + sx / K, (sy - GY) / K];
 function personAt(wx, wy) {
   for (const a of [G.jess, G.cleo, G.dad]) {
-    if (!a.born || a.p < 1 || a.inside) continue;
+    if (!a.born || a.p < 1 || a.inside) continue; // toby can't be poked: he does the poking
     const h = headAt(a),
       f = a.pj || proj(a.x, a.y, a.z);
     if (Math.abs(wx - f.x) < 20 * f.s && wy < f.y + 6 && wy > h.y - 24 * f.s) return a;
@@ -262,7 +275,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   KEYS[e.code] = false;
-  if (G && /Arrow|Key[AD]/.test(e.code)) G.target = null;
+  if (G && !G.lock && /Arrow|Key[AD]/.test(e.code)) G.target = null;
 });
 
 // ---------- little effects ----------
@@ -347,7 +360,7 @@ function update(dt) {
     }
   }
   if (j.follow) follow(j, j.gap || 40, dt);
-  for (const a of [v, j, d]) {
+  for (const a of [v, j, d, G.toby]) {
     if (!a.born && !a.inside) continue;
     a.pj = proj(a.x, a.y, a.inside ? Z.house : a.z);
     if (a.gaze && a.gaze.until && RT > a.gaze.until) a.gaze = null;
@@ -503,7 +516,8 @@ function render() {
     }
     L.push({ z: it.flat ? 1e4 : it.z, it });
   } // ground too: a yard way off to the side isn't drawn
-  for (const a of [G.dad, G.cleo, G.jess]) if (a.born && !a.inside) L.push({ z: a.z + 0.01, a });
+  for (const a of [G.dad, G.cleo, G.jess, G.toby]) if (a.born && !a.inside) L.push({ z: a.z + 0.01, a });
+  if (G.flung) L.push({ z: G.flung.z || 0, flung: G.flung });
   if (G.car) L.push({ z: G.car.z, car: G.car });
   for (const l of G.leaves) if (RT >= l.t0) L.push({ z: l.mode === 'hat' ? -1 : l.z, leaf: l });
   L.sort((p, q) => q.z - p.z);
@@ -518,6 +532,11 @@ function render() {
     if (e.car) {
       planeT(e.car.z);
       drawCar(e.car);
+      continue;
+    }
+    if (e.flung) {
+      planeT(e.flung.z || 0);
+      drawFlung(e.flung);
       continue;
     }
     if (e.leaf) {
@@ -551,6 +570,8 @@ function render() {
   }
   worldT();
   if (G.fly) drawFly(G.fly);
+  worldT();
+  if (G.drops.length) drawDrops();
   worldT();
   for (const p of G.dust) {
     const t = (RT - p.t) / 0.7,

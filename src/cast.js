@@ -48,8 +48,10 @@ const RIG = {
     hBy: -44,
     hx: 0,
     hy: 0,
-    pk: 0
+    pk: 0,
+    ct: 0
   },
+  toby: { lean: 0, ht: 0, cr: 0, hFx: 9, hFy: -30, hBx: -9, hBy: -30, fBx: -5, fBy: 0, fFx: 6, fFy: 0, hx: 0 }, // jess's rig, smaller. ct (jess): how far the can in her hand tips
   dad: { lean: 0, ht: 0, cr: 0, hFx: 16, hFy: -48, hBx: -15, hBy: -48, wr: 0, hx: 0 }
 };
 const QUICK = { ht: 0.55, hx: 0.55, hy: 0.55, hFx: 1.5, hFy: 1.5, hBx: 1.3, hBy: 1.3, wr: 2.2, wag: 2 }; // heads follow, hands lead
@@ -71,7 +73,11 @@ const POSES = {
     hero: { lean: -0.16, ht: -0.3, cr: 2, st: 3, ff: 13, fb: 9, arch: 1, ak: 1, tq: 1, hFx: 50, hFy: -94, hBx: -15, hBy: -38 }, // a film poster: lunge, chest out, a fist at the sky, the other on her hip, chin up, turned to you
     shoved: { lean: 0.24, ht: 0.16, hFx: 12, hFy: -48, hBx: 2, hBy: -50 },
     peel: { lean: -0.04, ht: -0.06, st: 3, ff: 9, fb: 6, arch: 0.5, ak: 1, tq: 0.5, hFx: 15, hFy: -76, hBx: -12, hBy: -36 }, // a hand up to her face. slowly
-    peeled: { lean: 0.04, ht: 0.06, tq: 0.4, hFx: 17, hFy: -50, hBx: -3, hBy: -42 } // it's off. she's holding it, a bit away from her
+    peeled: { lean: 0.04, ht: 0.06, tq: 0.4, hFx: 17, hFy: -50, hBx: -3, hBy: -42 }, // it's off. she's holding it, a bit away from her
+    unsure: { lean: 0.03, ht: 0.1, hFx: 7, hFy: -56, hBx: 1, hBy: -57 }, // her hands find each other in front of her. she isn't sure
+    flinch: { lean: 0.16, ht: 0.22, cr: 7, st: 1, hFx: 9, hFy: -62, hBx: 4, hBy: -64 }, // the first hundredth of a second: everything pulls in
+    scared: { lean: -0.2, ht: -0.2, cr: -2, st: 4, ff: 4, fb: 5, hFx: 17, hFy: -86, hBx: -4, hBy: -84 }, // out of her skin: arms up, back, feet apart
+    clutch: { lean: -0.1, ht: 0.04, cr: 2, st: 2, hFx: 6, hFy: -64, hBx: -2, hBy: -58 } // a hand on her heart. it is going very fast
   },
   jess: {
     stand: {},
@@ -105,7 +111,32 @@ const POSES = {
     lip: { lean: 0.04, ht: 0.1, hFx: 13, hFy: -80, hBx: -13, hBy: -42 }, // a fist at her mouth. not laughing
     peek: { lean: 0.22, ht: 0.1, cr: 3, fBx: -9, fFx: 12, hFx: 40, hFy: -84, hBx: -14, hBy: -46 }, // a corner, lifted, read
     bump: { lean: 0.2, ht: 0.04, cr: 2, hip: 4, fBx: -9, fFx: 9, hFx: 22, hFy: -50, hBx: -15, hBy: -44 }, // hip to hip
-    keep: { lean: -0.06, ht: -0.1, fBx: -7, fFx: 9, hFx: 20, hFy: -74, hBx: -13, hBy: -44 } // the flyer, held up: theirs now
+    keep: { lean: -0.06, ht: -0.1, fBx: -7, fFx: 9, hFx: 20, hFy: -74, hBx: -13, hBy: -44 }, // the flyer, held up: theirs now
+    canBack: { lean: 0.06, ht: 0.06, hip: -2, fBx: -6, fFx: 9, hFx: 10, hFy: -46, hBx: -15, hBy: -40 }, // a hand into her back pocket. something cold in there
+    canUp: { lean: -0.04, ht: 0.14, fBx: -6, fFx: 9, hFx: 14, hFy: -56, hBx: 9, hBy: -58 }, // it comes round to the front. hand to hand
+    canOpen: { lean: 0.02, ht: 0.2, cr: 1, fBx: -6, fFx: 9, hFx: 15, hFy: -55, hBx: 13, hBy: -66 }, // a thumbnail under the tab
+    canHold: { lean: -0.1, ht: 0.04, hip: -3, fBx: -6, fFx: 13, hFx: 16, hFy: -54, hBx: -10, hBy: -43 }, // the can in front of her, the other hand at her side. easy
+    sip: { lean: -0.16, ht: -0.38, hip: -2, fBx: -6, fFx: 12, hFx: 14, hFy: -82, hBx: -11, hBy: -44, ct: -1.25 }, // head back, can up
+    scheme: { lean: -0.02, ht: -0.1, cr: 1, fBx: -7, fFx: 10, hFx: 22, hFy: -64, hBx: -12, hBy: -44, ct: -0.15 }, // leaning in with an idea, the can pointing the way
+    nudge: { lean: 0.04, ht: -0.1, cr: 1, fBx: -9, fFx: 10, hFx: 33, hFy: -60, hBx: -11, hBy: -45 }, // the can, held out at the door: come on
+    flinch: { lean: 0.18, ht: 0.24, cr: 8, fBx: -6, fFx: 7, hFx: 12, hFy: -60, hBx: 5, hBy: -58 },
+    jolt: {
+      lean: -0.26,
+      ht: -0.26,
+      cr: -2,
+      fBx: -13,
+      fBy: -6,
+      fBa: 0.4,
+      fFx: 14,
+      fFy: -9,
+      fFa: -0.3,
+      hFx: 22,
+      hFy: -100,
+      hBx: -18,
+      hBy: -88,
+      ct: 0.9
+    }, // out of her skin: everything up, the can too
+    drench: { lean: -0.04, ht: 0.08, cr: 3, fBx: -9, fFx: 10, hFx: 21, hFy: -52, hBx: -21, hBy: -50 } // dripping, arms held away from her. she isn't moving yet
   },
   dad: {
     stand: {},
@@ -117,6 +148,18 @@ const POSES = {
     back: { lean: -0.14, ht: -0.1, cr: 0, hFx: 18, hFy: -54, hBx: -20, hBy: -40, wr: 0.3 }, // straightens up, a hand on his back
     wave: { lean: -0.08, ht: -0.12, hFx: 22, hFy: -122, hBx: -18, hBy: -44, wr: -0.6 }, // the wrench in the air
     point: { lean: -0.04, ht: -0.04, hFx: 30, hFy: -96, hBx: -18, hBy: -46, wr: -0.3 } // points up with it: she's upstairs
+  },
+  toby: {
+    stand: {},
+    hide: { lean: 0.42, ht: 0.26, cr: 24, fBx: -8, fFx: 9, hFx: 15, hFy: -16, hBx: 7, hBy: -16 }, // crouched in the bush, hands on his knees. he has been here for a while
+    peek: { lean: 0.2, ht: -0.1, cr: 13, fBx: -8, fFx: 9, hFx: 16, hFy: -30, hBx: 8, hBy: -28 }, // up a little, to see
+    dip: { lean: 0.52, ht: 0.36, cr: 27, fBx: -9, fFx: 10, hFx: 2, hFy: -8, hBx: -8, hBy: -9 }, // the wind-up: lower still, arms back
+    pounce: { lean: -0.18, ht: -0.22, cr: -3, fBx: -14, fBy: -12, fFx: 13, fFy: -6, hFx: 25, hFy: -70, hBx: -22, hBy: -68 }, // RAAAH: claws up, legs out, chest first
+    land: { lean: 0.22, ht: 0.02, cr: 11, fBx: -13, fFx: 13, hFx: 21, hFy: -58, hBx: -12, hBy: -62 }, // down in a crouch, claws still out
+    point: { lean: -0.12, ht: -0.12, fBx: -6, fFx: 10, hFx: 25, hFy: -44, hBx: -9, hBy: -28 }, // got you
+    dance1: { lean: -0.14, ht: -0.16, cr: 1, fBx: -5, fFx: 11, fFy: -13, hFx: 12, hFy: -76, hBx: -12, hBy: -38 }, // a knee up, a fist up
+    dance2: { lean: 0.14, ht: 0.12, cr: 4, fBx: -12, fBy: -11, fFx: 6, hFx: 13, hFy: -38, hBx: -11, hBy: -74 }, // the other knee, the other fist
+    proud: { lean: -0.12, ht: -0.14, fBx: -7, fFx: 8, hFx: 12, hFy: -31, hBx: -12, hBy: -31 } // hands on hips. legend
   }
 };
 
@@ -665,6 +708,56 @@ function flyer(w, h, o) {
   } // the corner, peeled back: its back is plain
 }
 
+// ---------- the soda can: an 80s can, no brand. a chalk outline, a stripe round it, the tab on top. about 10 tall, centred on (0,0) ----------
+// o: { open (the tab is up, there's a hole), sq (0..1, squeezed in a fist: it pinches in the middle), dent }
+const SODA = '#e6b872'; // orange soda, in chalk
+function sodaCan(p, sd, o) {
+  o = o || {};
+  const q = o.sq || 0,
+    w = 2.9,
+    pin = q * 1.3;
+  const body = [
+    -w + 0.4,
+    -5,
+    -w,
+    -4,
+    -w + pin * 0.3,
+    -1.5,
+    -w + pin,
+    0.5,
+    -w + pin * 0.4,
+    2.8,
+    -w,
+    4.4,
+    -w + 0.5,
+    5.2,
+    w - 0.5,
+    5.2,
+    w,
+    4.4,
+    w - pin * 0.5,
+    2.5,
+    w - pin,
+    0.2,
+    w - pin * 0.2,
+    -1.8,
+    w,
+    -4,
+    w - 0.4,
+    -5
+  ];
+  Pen.fill(body, COL.dark, p);
+  Pen.line([-1.6, -3.6, -1.5 + pin * 0.4, 0.6, -1.7, 3.8], { w: 1, seed: sd + 1, j: 0.25, p, al: 0.55 }); // where the light catches it
+  Pen.line([-w + 0.2, -0.8 + pin * 0.4, -1, 0.4, 1, -1.4, w - 0.2, -0.2 + pin * 0.2], { w: 1.6, col: '#d9606a', seed: sd + 2, j: 0.3, p, al: 0.9 }); // a stripe round it, wavy, the way they were
+  Pen.line([-w + 0.3, -2.6, w - 0.3, -2.7], { w: 0.9, col: SODA, seed: sd + 3, j: 0.2, p, al: 0.8 });
+  Pen.line(body, { close: true, w: 1.6, seed: sd, j: 0.3, p });
+  Pen.line(Pen.arc(0, -5, w - 0.4, 0.9, Math.PI, TAU, 6), { w: 1.2, seed: sd + 4, j: 0.15, p, al: 0.9 }); // the top rim
+  if (o.open) {
+    Pen.dot(0.9, -5.1, 0.75, '#0c0c0e', p);
+    Pen.line([-0.7, -5.2, -1.6, -7.2], { w: 1.1, seed: sd + 5, j: 0.15, p }); // the tab, up
+  } else Pen.line([-1.2, -5.1, 0.9, -5.2], { w: 1.1, seed: sd + 5, j: 0.15, p }); // the tab, flat
+}
+
 // ---------- CLEO: an ordinary kid, a bit of a tomboy. a sage green hoodie a size too big, sleeves over her hands ----------
 // a sleeve: shoulder, elbow, cuff. the cuff hides in the pocket when that's where the hand is
 // cleo's arm: a hoodie sleeve with an elbow in it, a ribbed cuff, a hand. in her pocket, the hand is in her pocket
@@ -1051,8 +1144,9 @@ function drawJess(a) {
       ar = lerp(5, 12, rk);
     fB = [s * st, -Math.max(0, q) * li];
     fF = [-s * st, -Math.max(0, -q) * li];
+    const cf = a.can && a.can.in === 'F' ? 0.35 : 1; // the hand with the can in it swings less: it's full
     hB[0] -= s * ar * (1 - P.pk * 0.8);
-    hF[0] += s * ar * (1 - P.pk * 0.8);
+    hF[0] += s * ar * (1 - P.pk * 0.8) * cf;
     hB[1] -= Math.max(0, -s) * ar * 0.6 * (1 - P.pk);
     hF[1] -= Math.max(0, s) * ar * 0.6 * (1 - P.pk);
     bob = -Math.abs(q) * lerp(1.5, 3.5, rk);
@@ -1083,6 +1177,16 @@ function drawJess(a) {
       j: 0.3
     }); // the ring on the sleeve
     heldShoe(a, k, j[2], j[3] + 2, sdd + 5);
+    if (a.can && a.can.in === k) {
+      // the soda, in her fist. a.can: { in: 'F' | 'B', open, sq (squeezed) }. P.ct tips it
+      c.save();
+      c.translate(j[2] + 0.5, j[3] - 1.5);
+      c.rotate(k === 'F' ? P.ct : 0.1);
+      c.scale(1.35, 1.35); // a touch bigger than life, so it reads from across the street
+      sodaCan(p, sd + 400, a.can);
+      a.canM = streetM();
+      c.restore();
+    }
     if (k === 'B' && a.cap === 'hand') jessCap(a, j[2] - 2, j[3], 0.25 + Math.sin(RT * 9) * 0.06, 0.9);
     if (k === 'F' && a.flyer) {
       c.save();
@@ -1210,7 +1314,28 @@ function drawJess(a) {
   drawEye(a, 12, 1.7, 3.6, F[3] == null ? F[0] : F[3], F[1] == null ? null : -F[1], { sd: 5 });
   for (let i = 0; i < 3; i++) Pen.dot(10.5 + i * 2.2, 7.6 - (i % 2) * 1.1, 0.55, COL.chalk, 0.7 * p); // freckles
   drawMouth(a, 7.5, 10, 3.8, F[2]);
+  if (a.wet) {
+    for (let i = 0; i < 3; i++) {
+      const x = -1 + i * 7.5,
+        y = -7 + ((i * 7) % 5) * 2.2,
+        l = 2.5 + ((i * 3) % 4) * 1.2 + a.wet * 1.5;
+      Pen.line([x, y, x + 0.4, y + l], { w: 1, col: SODA, seed: sd + 500 + i, j: 0.2, p, al: 0.85 * Math.min(1, a.wet) });
+      Pen.dot(x + 0.4, y + l + 0.8, 0.9, SODA, 0.85 * Math.min(1, a.wet));
+    }
+  } // soda, down her face. her fringe is stuck to her forehead
   c.restore();
+  if (a.wet)
+    for (let i = 0; i < 6; i++) {
+      const pt = T(-9 + i * 3.4, -28 + ((i * 5) % 4) * 4);
+      Pen.line([pt[0], pt[1], pt[0] + 0.5, pt[1] + 4 + (i % 3) * 2], {
+        w: 1.4,
+        col: SODA,
+        seed: sd + 520 + i,
+        j: 0.25,
+        p,
+        al: 0.7 * Math.min(1, a.wet)
+      });
+    } // and down her tee
   arm('F', T(8, -31), hF, sd + 80);
   c.restore();
 }
@@ -1315,7 +1440,141 @@ function drawDad(a) {
   c.restore();
 }
 
-const DRAW = { cleo: drawCleo, jess: drawJess, dad: drawDad };
+// ---------- TOBY: nine, small, never still. an orange striped tee, shorts, a plaster on his knee, hair that has been in a bush ----------
+function drawToby(a) {
+  const P = a.P,
+    F = FACES[a.face] || FACES.grin,
+    sd = a.seed,
+    p = a.p,
+    c = Pen.c,
+    TC = COL.toby;
+  begin(a);
+  const s = Math.sin(a.ph),
+    q = Math.cos(a.ph);
+  let fB = [P.fBx, P.fBy],
+    fF = [P.fFx, P.fFy],
+    hB = [P.hBx, P.hBy],
+    hF = [P.hFx, P.hFy],
+    bob = Math.sin(RT * 2.3 + 1) * 0.6,
+    lean = P.lean + (a.moving ? 0.1 : Math.sin(RT * 1.7) * 0.03); // he can't stand still. he really can't
+  if (a.moving) {
+    const st = strideFor(a, 6, 12);
+    fB = [s * st, -Math.max(0, q) * 4];
+    fF = [-s * st, -Math.max(0, -q) * 4];
+    hB[0] -= s * 6;
+    hF[0] += s * 6;
+    bob = -Math.abs(q) * 2;
+  }
+  const H = [0, -30 + P.cr + bob],
+    cs = Math.cos(lean),
+    sn = Math.sin(lean),
+    T = (x, y) => [H[0] + x * cs - y * sn, H[1] + x * sn + y * cs];
+  // skinny legs, shorts to the knee, white socks, sneakers too big for him (he'll grow into them)
+  const leg = (k, fp, sdd) => {
+    const hx = H[0] + (k === 'F' ? 3 : -3),
+      kn = ik(hx, H[1], fp[0], fp[1] - 6, 14, 14, 1);
+    Pen.shape(tube([hx, H[1], kn[0], kn[1], kn[2], kn[3]], [5.4, 5, 4.6]), { w: 2.2, seed: sdd, p, j: 0.4, fill: COL.skin });
+    const sh = tube([hx, H[1] - 2, lerp(hx, kn[0], 0.85), lerp(H[1], kn[1], 0.85)], [10.5, 11]);
+    Pen.shape(sh, { w: 2.3, seed: sdd + 1, p, j: 0.4, fill: COL.dark });
+    Pen.hatch(sh, { gap: 3.4, w: 1.1, col: COL.pencil, seed: sdd + 2, p, slant: -0.6, al: 0.55 }); // grey shorts
+    if (k === 'F')
+      Pen.line([kn[0] - 2, kn[1] + 1.5, kn[0] + 2.2, kn[1] + 0.5, kn[0] + 2.6, kn[1] + 3, kn[0] - 1.6, kn[1] + 4, kn[0] - 2, kn[1] + 1.5], {
+        w: 1.1,
+        col: '#e8d6c0',
+        seed: sdd + 3,
+        p,
+        j: 0.2
+      }); // a plaster on his knee. there is always a plaster on his knee
+    Pen.line([kn[2] - 2.2, kn[3] - 3, kn[2] + 2.4, kn[3] - 3.2], { w: 1.3, seed: sdd + 4, p, al: 0.8 }); // the top of his sock
+    shoe(a, { fx: kn[2] + 1.5, fy: fp[1], hx: k === 'F' ? 1 : -1 }, 15, 7, { lace: TC });
+  };
+  leg('B', fB, sd + 40);
+  leg('F', fF, sd + 50);
+  // an arm: a short sleeve, a bare arm, a fist
+  const arm = (sh, hd, sdd) => {
+    const j = ik(sh[0], sh[1], hd[0], hd[1], 12, 11.5, 2),
+      sl = tube([sh[0], sh[1], lerp(sh[0], j[0], 0.6), lerp(sh[1], j[1], 0.6)], [7.4, 7]);
+    Pen.shape(tube([sh[0], sh[1], j[0], j[1], j[2], j[3]], [4.6, 4.2, 3.8]), { w: 2, seed: sdd, p, j: 0.35, fill: COL.skin });
+    Pen.shape(sl, { w: 2.2, seed: sdd + 1, p, j: 0.35, fill: COL.dark });
+    Pen.hatch(sl, { gap: 2.6, w: 1.4, col: TC, seed: sdd + 2, p, slant: 0, al: 0.8 });
+    Pen.shape(Pen.oval(j[2], j[3] + 1, 2.9, 2.7, 7, sdd + 3, 0.12), { w: 1.9, seed: sdd + 4, p, fill: COL.skin });
+  };
+  arm(T(-6, -22), hB, sd + 70);
+  c.save();
+  c.translate(H[0], H[1]);
+  c.rotate(lean);
+  // the tee: orange stripes, too long, untucked
+  const body = [-9.5, -25, 9.5, -25, 11, -2, 10.5, 2.5, -11, 2.5, -11.5, -2];
+  Pen.shape(body, { w: 2.6, seed: sd + 5, p, fill: COL.dark });
+  for (let i = 0; i < 5; i++) {
+    const y = -21 + i * 5;
+    Pen.line([-10 - i * 0.3, y + 0.6, -2, y - 0.3, 4, y + 0.5, 10 + i * 0.25, y - 0.2], { w: 2.1, col: TC, seed: sd + 60 + i, p, j: 0.4, al: 0.9 });
+  } // the stripes. he chose this shirt himself
+  Pen.line([-4, -24.6, 0, -21.5, 4, -24.6], { w: 1.8, seed: sd + 6, p, j: 0.3 });
+  // his head: big for him, ears that stick out a bit
+  c.translate(1.5 + P.hx + a.lookX * 0.8, -38 + bob * 0.3);
+  c.rotate(P.ht + a.lookY * 0.06);
+  a.headM = streetM();
+  Pen.shape(Pen.oval(-11.5, 1.5, 3, 4, 7, sd + 8, 0.1), { w: 2, seed: sd + 9, p, fill: COL.skin }); // the ear
+  Pen.shape(Pen.oval(0, 0, 13.5, 13, 13, sd + 10, 0.04), { w: 2.6, seed: sd + 11, p, fill: COL.skin });
+  Pen.line(Pen.arc(-11.5, 1.5, 1.4, 2.2, -1.6, 1.4, 5), { w: 1.1, seed: sd + 12, p, al: 0.7 });
+  // his hair: short, everywhere, the tufts on top swing. a leaf in it, from the bush
+  const HC = '#a8865e',
+    hq = trail(a, 'tuft', 0, -14, 0, 0, 140, 0.18, 5, 10),
+    tx = hq.x,
+    ty = hq.y + 14,
+    hp = Math.min(1, p * 1.6);
+  const cap = [
+    -13, 2, -13.5, -6, -10, -12, -3, -14.5, 5, -14, 11, -10.5, 13.5, -5, 12, -3.5, 8.5, -6.5, 4, -6, 0.5, -8.5, -3.5, -6, -8, -6.5, -10, -2
+  ];
+  Pen.fill(cap, COL.dark, hp);
+  Pen.hatch(cap, { gap: 2.8, w: 1.2, col: HC, seed: sd + 13, p, slant: 0.7, al: 0.8 });
+  Pen.line(cap, { close: true, w: 2.1, seed: sd + 14, p, j: 0.4 });
+  for (let i = 0; i < 5; i++) {
+    const bx = -9 + i * 4.6,
+      by = -12.5 - (i % 2) * 1.5 + Math.abs(bx) * 0.08,
+      lx = bx + (i - 2) * 1.6 + tx * (0.5 + i * 0.1),
+      ly = by - 5 - (i % 3) * 1.6 + ty * 0.4;
+    Pen.line([bx - 1.6, by + 1, lx, ly, bx + 1.8, by + 0.6], { w: 1.8, col: HC, seed: sd + 20 + i, p, j: 0.3 });
+  } // tufts
+  {
+    const lx = 5 + tx * 0.6,
+      ly = -17 + ty * 0.4,
+      lf = [lx - 4, ly + 1, lx - 1, ly - 2.4, lx + 3.4, ly - 2, lx + 5.5, ly, lx + 2.4, ly + 2, lx - 1.6, ly + 2.2];
+    Pen.fill(lf, COL.dark, p);
+    Pen.line(lf, { close: true, w: 1.4, col: '#a8c49a', seed: sd + 30, p, j: 0.3 });
+    Pen.line([lx - 5.5, ly + 1.2, lx + 4.2, ly - 0.2], { w: 1, col: '#a8c49a', seed: sd + 31, p, j: 0.2, al: 0.8 });
+    Pen.line([-6 + tx * 0.3, -13, -9 + tx * 0.5, -18.5 + ty * 0.3, -7.5 + tx * 0.6, -20 + ty * 0.3], {
+      w: 1.2,
+      col: '#c8b08a',
+      seed: sd + 32,
+      p,
+      j: 0.3
+    }); // and a twig
+  }
+  drawEye(a, 2.5, 1.5, 3.7, F[0], F[1], { sd: 1, pupil: 0.55, shine: 1, browW: 1.1, browT: 2, browY: -1 });
+  drawEye(a, 10.6, 1.7, 3.4, F[3] == null ? F[0] : F[3], F[1] == null ? null : -F[1], {
+    sd: 5,
+    pupil: 0.55,
+    shine: 1,
+    browW: 1.1,
+    browT: 2,
+    browY: -1
+  });
+  for (let i = 0; i < 4; i++) Pen.dot(-1.5 + i * 1.9 + (i > 1 ? 8 : 0), 7 - (i % 2), 0.55, COL.chalk, 0.75 * p); // freckles, both cheeks
+  drawMouth(a, 7, 9, 3.4, F[2]);
+  if (F[2] === 'grin' || F[2] === 'big') {
+    c.fillStyle = '#0c0c0e';
+    c.globalAlpha = p;
+    c.fillRect(6.6, 7.3, 1.5, 2.3);
+    c.globalAlpha = 1;
+  } // a front tooth missing
+  c.restore();
+  arm(T(6, -22), hF, sd + 80);
+  c.restore();
+}
+
+const DRAW = { cleo: drawCleo, jess: drawJess, dad: drawDad, toby: drawToby };
 function drawActor(a) {
   if (a.born && a.p > 0) DRAW[a.id](a);
 }
