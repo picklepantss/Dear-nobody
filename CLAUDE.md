@@ -12,7 +12,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 ## The people
 
 - **Cleo** (lead, sage green). Slightly shorter than Jess, the same age. Curious, and careful about it: she has to know things, watches first, makes a plan, wants it done properly. The brain. Not a tomboy, not a dreamer.
-- **Jess** (blue). Laid back, outgoing, tomboyish, overconfident, and that gets her into trouble. Hears half the plan and goes. The nerve. The owner's reference is Chloe from Life is Strange, for the attitude only. She wears a grey beanie pushed back on her head (in the code it is still `a.cap` and `jessCap`; a backwards ball cap over a swept fringe read as "Justin Bieber era" to the owner, who wants a classic, indie feel) and has dusty blonde hair (the jacket is the only strong colour on her: a blue cap plus yellow hair felt "too coloured") in a choppy jaw-length cut drawn as separate overlapping locks (short at the nape, a long pointed piece in front of her ear, a fringe swept forward; the owner's reference was Chloe's haircut, and two attempts drawn as one filled shape were rejected because they read as a bowl), shoved-up sleeves, and slouches with her hands in her pockets (`slouch` is her idle pose).
+- **Jess** (blue). Laid back, outgoing, tomboyish, overconfident, and that gets her into trouble. Hears half the plan and goes. The nerve. The owner's reference is Chloe from Life is Strange, for the attitude only. The owner chose an 80s/90s feel for her over "indie": a white ringer tee, a blue plaid flannel shirt tied round her waist (its tail swings), baggy jeans, old canvas sneakers, and a grey ball cap worn backwards with her fringe pushed back under it. A backwards cap over a swept fringe and a jacket read as "Justin Bieber era"; a beanie was tried and looked like a helmet and has dusty blonde hair (the jacket is the only strong colour on her: a blue cap plus yellow hair felt "too coloured") in a choppy jaw-length cut drawn as separate overlapping locks (short at the nape, a long pointed piece in front of her ear, a fringe swept forward; the owner's reference was Chloe's haircut, and two attempts drawn as one filled shape were rejected because they read as a bowl), shoved-up sleeves, and slouches with her hands in her pockets (`slouch` is her idle pose).
 - Both girls are about 13 (my suggestion; the owner had not picked an age and did not object).
 - Their friction: Cleo wants it done right, Jess wants it done now.
 - **Mr. Pickett** (`dad`, red). Jess's dad. Lives in the garage, mostly. Warm, a bit silly.
@@ -20,7 +20,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 
 ## Where things stand
 
-- Built: one scene. Cleo walks to Jess's (quietly: the lamp and the crack happen without comment), the dad shouts hello from the garage, Jess comes out with one shoe on and hops into the other down the path, "what are we doing?" / "i don't know. what do you want to do?", bye to the dad, Jess ruffles her hair and pulls her beanie on (`capOn`), "our story" and the flyer. Fully voiced.
+- Built: one scene. Cleo walks to Jess's (quietly: the lamp and the crack happen without comment), the dad shouts hello from the garage, Jess comes out with one shoe on and hops into the other down the path, "what are we doing?" / "i don't know. what do you want to do?", bye to the dad, Jess ruffles her hair and puts her cap on backwards (`capOn`), "our story" and the flyer. Fully voiced.
 - The house scene was rewritten once already: the owner said the writing was the weakest thing, and agreed the old version was a run of clever comebacks about a shoe. The girls have no plan for the evening on purpose; "home by nine" is the only clock.
 - Decided, not done: rename the game (the title page still says "dear nobody").
 - Idea on the table for the next scene: Jess opens a soda as they walk; they go to ding-dong-ditch Toby; Toby jumps out of the bushes; he is still playing a hide and seek that ended hours ago, and they get him to home base (the lamp post).
@@ -28,6 +28,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 ## Decisions so far, and why
 
 - **Camera.** The default view is wide (scale 1), because the owner wants the sky and the whole scene in frame. Close shots make faces richer but hide the world: "we will use both appropriately", decided moment by moment later. The only zooms now are a small pull-back at Jess's house, the hero-pose push-in and a lean-in on the dad's goodbye.
+- **Era.** The game is set in an 80s/90s childhood (the owner's choice, made while dressing Jess). No phones, ever; Cleo would check a wristwatch; cars and props should be of that time.
 - **Look.** Dark chalkboard at night, lines only, warm light as the only colour. A lighter, coloured version was tried and rejected by the owner.
 - **The dad stays at the bike.** He shouts down the drive and goes back to work; he reads fine from that distance.
 - **Dialogue timing.** Lines must not step on each other, and pauses should vary: quick comebacks about 0.3 s, a look before a line 0.6 to 0.8 s, a stubborn silence over a second. A uniform gap sounds rushed.
@@ -70,7 +71,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 - The owner has not yet answered the hide-and-seek idea for Toby.
 - The owner said they have several fixes to discuss; so far they have named Jess's cap and look. Ask for the rest.
 - New name for the game.
-- Known weak spots nobody has fixed: sparse lawns; dark blocky hills between houses; the voices sound older than thirteen (the listening model hears adults); the beanie in Jess's back pocket is a small lump that hardly reads.
+- Known weak spots nobody has fixed: sparse lawns; dark blocky hills between houses; the voices sound older than thirteen (the listening model hears adults); the cap in Jess's back pocket hardly reads.
 - Never checked by anyone but the owner: sound, real touch, frame rate on a real phone.
 
 ## How the code is laid out
