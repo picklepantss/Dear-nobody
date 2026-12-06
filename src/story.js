@@ -483,6 +483,22 @@ function* runBeat() {
   nudge(v, { lean: 0.07, ht: 0.02 }, { k: 110, z: 0.5 }); // up on her toes, leaning in to the door
   yield secs(0.3);
 }
+// one hop on her good foot: a crouch first (feet planted, nothing moves), then up, across and down. she only travels while she's in the air,
+// so the foot she lands on stays where it lands. x, y, z: where the foot comes down (x on that plane). hv: how hard (in the air 2·hv/980 s)
+function* hop1(a, x, y, z, hv, o) {
+  o = o || {};
+  pose(a, o.crouch || 'hopC', { k: 260, z: 0.5 });
+  if (o.cr) nudge(a, o.cr, { k: 260, z: 0.5 });
+  yield secs(o.wait == null ? 0.11 : o.wait);
+  pose(a, o.air || 'hopAir', { k: 220, z: 0.45 });
+  jump(a, hv);
+  glide(a, x, (2 * hv) / 980, 'lin', y, z);
+  yield until(() => a.hop <= 0 && a.hv <= 0 && !a.gl);
+  pose(a, o.land || 'hopLand', { k: 300, z: 0.4 });
+  if (o.down) nudge(a, o.down, { k: 300, z: 0.4 });
+  Snd.sfx('step');
+  puff(a.x, 2, a.z, a.y);
+}
 // the door flies open, she comes out with one shoe on and the other in her hand, and puts it on, very badly, all the way down the path
 function* doorBeat() {
   const v = G.cleo,
@@ -504,12 +520,13 @@ function* doorBeat() {
   S.shake = RT;
   noise(FX.crash, dc - 56, HOUSE.door[1] + 20, { sz: 1.1, z: zh });
   d.gaze = { x: dc, y: -100, z: zh, until: RT + 0.7 };
-  // out of the door, onto the porch
-  Object.assign(j, { born: true, inside: false, x: dc, y: HOUSE.dn, z: zh - 3, f: 1, gaze: { who: v } });
+  // out of the door: one leap onto the porch boards (her feet at the porch's height, HOUSE.dn), and she lands in a skid
+  const yP = HOUSE.dn;
+  Object.assign(j, { born: true, inside: false, x: dc, y: yP, z: zh - 3, f: 1, gaze: { who: v }, gl: null, hop: 0, hv: 0, moving: false, vx: 0 });
   pose(j, 'burst', { snap: true });
   j.face = 'yell';
-  jump(j, 250);
-  glide(j, px + 6, 0.48, 'out', HOUSE.dn, Z.porch + 8);
+  jump(j, 200);
+  glide(j, dc - 3, 0.41, 'lin', yP, Z.porch + 11); // she only travels while she's in the air
   v.f = -1;
   pose(v, 'back', { k: 240, z: 0.4 });
   v.face = 'wide';
@@ -517,8 +534,9 @@ function* doorBeat() {
   kick(v, 0.2);
   glide(v, v.x + 9, 0.34, 'out');
   v.gaze = { who: j };
-  yield until(() => j.hop <= 0 && j.hv <= 0);
+  yield until(() => j.hop <= 0 && j.hv <= 0 && !j.gl);
   pose(j, 'skid', { k: 300, z: 0.38 });
+  glide(j, dc - 5, 0.24, 'out', yP, Z.porch + 7); // a skid on the boards: the one time the feet are meant to slide
   j.face = 'wide';
   Snd.sfx('stamp');
   puff(j.x, 3, j.z, j.y);
@@ -550,11 +568,17 @@ function* doorBeat() {
     pose(v, 'small', { k: 120, z: 0.55 });
   });
   yield held(0.5, 0.25);
-  // she's on one foot, so she may as well travel: off the porch, down the steps and down the path, one hop at a time, toward us
-  pose(j, 'wobF', { k: 200, z: 0.35 });
+  // she's on one foot, so she may as well travel: down the two porch steps, one hop each, the half-on shoe held up off the ground
   j.face = 'panic';
-  jump(j, 170);
-  glide(j, px - 2, 0.36, 'out', 0, Z.steps - 6);
+  j.gaze = spot(j, 14, 16);
+  pose(j, 'hopC', { k: 200, z: 0.45 });
+  nudge(j, { lean: 0.42, hFy: -64, hBy: -82 }, { k: 200, z: 0.45 }); // the edge of the porch. a look down. a wobble
+  yield secs(0.3);
+  yield* hop1(j, 1175, -12, 201, 125, { wait: 0.1, down: { lean: 0.44, hBy: -84, hFy: -52 } }); // the top step
+  j.gaze = spot(j, 14, 14);
+  yield secs(0.16);
+  yield* hop1(j, 1171, 0, 192, 120, { wait: 0.1, down: { lean: 0.08, hFy: -76 } }); // the bottom one
+  G.view = VIEW.bye; // off the steps and coming toward us: the camera eases back in to where it lives, and keeps her in the frame
   v.face = 'flat';
   say(v, 'hurry');
   side(function* () {
@@ -567,32 +591,61 @@ function* doorBeat() {
     }
     pose(v, 'pocket', { k: 90, z: 0.6 });
   });
-  yield secs(0.38);
+  // and down the path toward us: small lopsided hops, wobbling inside the path's edges (on its own plane the path runs straight at x 1146..1200)
+  j.face = 'effort';
+  const run = [
+    [1175, 170, 140, 0.1, { lean: 0.34, hBy: -64 }],
+    [1170, 148, 145, 0.08, { lean: 0.12, hFy: -70 }],
+    [1176, 126, 145, 0.12, { lean: 0.3, hBy: -72 }]
+  ];
+  const path = function* (L) {
+    for (const [x, z, hv, w, dn] of L) {
+      j.gaze = spot(j, 16, 12);
+      yield* hop1(j, x, 0, z, hv, { wait: w, down: dn });
+      yield secs(0.04);
+    }
+  };
+  yield* path(run);
+  // the stumble: a short one, she pitches forward, the arm goes round, and a quick hop to catch herself
+  j.face = 'wide';
+  yield* hop1(j, 1172, 0, 117, 112, { wait: 0.08, land: 'stumble' });
+  kick(j, -0.15);
+  yield secs(0.16);
+  j.face = 'panic';
+  yield* hop1(j, 1167, 0, 104, 118, { wait: 0.03, crouch: 'stumble', down: { lean: -0.12, hFy: -84, hBy: -60 } });
+  yield secs(0.12);
+  j.face = 'effort';
+  yield* path([[1174, 86, 140, 0.1, { lean: 0.26 }]]);
+  // nearly: mid-hop, both hands go down to the heel and pull. it goes on... and slips off again as she lands
+  j.face = 'strain';
+  j.gaze = spot(j, 16, -12);
+  pose(j, 'hopC', { k: 240, z: 0.5 });
+  yield secs(0.12);
+  pose(j, 'hopFix', { k: 260, z: 0.45 });
+  jump(j, 160);
+  glide(j, 1172, 0.33, 'lin', 0, 77);
+  Snd.sfx('squeak');
+  tween(j.shoes.F, 'on', 0.62, 0.22);
+  yield until(() => j.hop <= 0 && j.hv <= 0 && !j.gl);
+  pose(j, 'hopLand', { k: 300, z: 0.4 });
+  nudge(j, { lean: 0.36, hBy: -70 }, { k: 300, z: 0.4 });
   Snd.sfx('step');
   puff(j.x, 2, j.z);
-  pose(j, 'wobB', { k: 190, z: 0.35 });
-  jump(j, 140);
-  glide(j, px + 5, 0.33, 'out', 0, 128);
-  v.gaze = { who: j };
-  yield secs(0.34);
-  Snd.sfx('step');
-  pose(j, 'wobF', { k: 200, z: 0.35 });
-  nudge(j, { lean: 0.4, ht: 0.18 });
+  tween(j.shoes.F, 'on', 0.42, 0.16);
   j.face = 'effort';
-  jump(j, 130);
-  glide(j, px - 4, 0.32, 'out', 0, 74);
-  yield secs(0.33);
-  Snd.sfx('step');
-  pose(j, 'wobB', { k: 190, z: 0.35 });
-  nudge(j, { lean: -0.2 });
-  jump(j, 110);
-  glide(j, X.mail - 26, 0.3, 'out', 0, Z.mail + 8);
-  yield secs(0.31);
-  // the mailbox saves her. she's on the pavement now, so the camera drifts back in to where it lives
-  G.view = VIEW.bye;
-  const mx = X.mail - 3 - j.x;
+  yield secs(0.22);
+  yield* path([
+    [1177, 62, 145, 0.1, { lean: 0.16, hFy: -72 }],
+    [1171, 41, 148, 0.08, { lean: 0.34, hBy: -66 }],
+    [1177, 21, 142, 0.1, { lean: 0.2 }]
+  ]);
+  // off the end of the path onto the pavement, and the mailbox saves her. a hand on it, from the pavement
+  j.gaze = { x: v.x, y: -80 };
+  j.face = 'panic';
+  yield* hop1(j, 1193, 0, 0, 150, { wait: 0.1, land: 'lean' });
+  const mx = () => proj(X.mail - 6, 0, Z.mail).x - j.x; // the mailbox stands a little behind the pavement: reach to where it shows, from her plane
   pose(j, 'lean', { k: 240, z: 0.4 });
-  nudge(j, { hFx: mx, hFy: -56 }, { k: 260, z: 0.4 });
+  nudge(j, { hFx: mx(), hFy: -63 }, { k: 260, z: 0.4 });
   S.mailWob = RT;
   Snd.sfx('clunk');
   kick(j, -0.12);
@@ -607,12 +660,12 @@ function* doorBeat() {
   const tug = function* (n, to) {
     for (let i = 0; i < n; i++) {
       pose(j, 'tug', { k: 320, z: 0.4 });
-      nudge(j, { hFx: mx, hFy: -54 }, { k: 320 });
+      nudge(j, { hFx: mx(), hFy: -61 }, { k: 320 });
       Snd.sfx('squeak');
       tween(j.shoes.F, 'on', Math.min(to, j.shoes.F.on + 0.08), 0.2);
       yield secs(0.24);
       pose(j, 'tug2', { k: 320, z: 0.4 });
-      nudge(j, { hFx: mx, hFy: -56 }, { k: 320 });
+      nudge(j, { hFx: mx(), hFy: -63 }, { k: 320 });
       yield secs(0.3);
     }
   };
@@ -634,11 +687,11 @@ function* doorBeat() {
   yield held(0.1, 0.25);
   // it won't go. knee up, wait for it, and she stands on the back of it instead
   pose(j, 'stampUp', { k: 200, z: 0.5 });
-  nudge(j, { hFx: mx, hFy: -58 });
+  nudge(j, { hFx: mx(), hFy: -64 });
   j.face = 'effort';
   yield secs(0.42);
   pose(j, 'stamp', { k: 700, z: 0.35 });
-  nudge(j, { hFx: mx, hFy: -54 }, { k: 700, z: 0.35 });
+  nudge(j, { hFx: mx(), hFy: -61 }, { k: 700, z: 0.35 });
   yield secs(0.07);
   j.shoes.F.on = 1;
   j.shoes.F.crush = 1;
@@ -665,13 +718,7 @@ function* doorBeat() {
   nudge(j, { lean: -0.18, ht: -0.1 }, { k: 110 });
   say(j, 'enough');
   yield held(0.3, 0.1);
-  // and she steps off the path onto the pavement, where cleo is
-  jump(j, 80);
-  glide(j, j.x + 4, 0.34, 'out', 0, 0);
-  yield secs(0.36);
-  Snd.sfx('step');
-  puff(j.x, 2, 0);
-  pose(v, 'pocket', { k: 100 });
+  pose(v, 'pocket', { k: 100 }); // she's on the pavement already, by the mailbox. nothing left to fix
 }
 // bye to the dad. he doesn't look up
 function* byeBeat() {
