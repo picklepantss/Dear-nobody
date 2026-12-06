@@ -976,9 +976,9 @@ function jessCap(a, x, y, rot, k, worn) {
     dome = [16.5, -8, 15, -14, 8, -20.5, -2, -22.5, -11.5, -20, -16.5, -13.5, -17.5, -5.5, -6, -7.2, 6, -7.8];
   for (const s2 of [brim, dome]) {
     Pen.fill(s2, COL.dark, Math.min(1, p * 1.6));
-    Pen.fill(s2, COL.blue, 0.22 * p);
+    Pen.fill(s2, COL.chalk, 0.1 * p);
   }
-  Pen.hatch(dome, { gap: 3, w: 1.3, col: COL.blue, seed: sd, p, slant: 0.9, al: 0.75 });
+  Pen.hatch(dome, { gap: 3.6, w: 1.2, seed: sd, p, slant: 0.9, al: 0.4 }); // an old grey cap. the jacket is the only blue on her
   Pen.line(brim, { close: true, w: 2.3, seed: sd + 1, p, j: 0.35 });
   Pen.line(dome, { close: true, w: 2.6, seed: sd + 2, p, j: 0.35 });
   const gap = Pen.arc(10, -8, 4.2, 4.4, Math.PI, TAU, 6);
@@ -1108,14 +1108,14 @@ function drawJess(a) {
     rf = a.ruf ? clamp(1 - (RT - a.ruf) / 1.1, 0, 1) : 0, // just been ruffled
     tx = tq.x + Math.sin(RT * 38) * 5 * rf,
     ty = tq.y + 20 - rf * 2;
-  const HC = '#d6b25e', // straw, cut short and choppy, by somebody who was in a hurry (her)
+  const HC = '#c2aa80', // dusty blonde, quieter than the jacket. cut by somebody who was in a hurry (her)
     capOn = a.cap == null || a.cap === 'on',
     hp = Math.min(1, p * 1.6);
   // her hair, in pieces: short at the nape, longest by her jaw in front, a heavy fringe swept forward. each lock is its own shape, and the ends swing
   const tone = (pts, s2, slant) => {
     Pen.fill(pts, COL.dark, hp);
-    Pen.fill(pts, HC, 0.3 * hp);
-    Pen.hatch(pts, { gap: 3.2, w: 1.2, col: HC, seed: sd + s2, p, slant, al: 0.8 });
+    Pen.fill(pts, HC, 0.2 * hp);
+    Pen.hatch(pts, { gap: 3.4, w: 1.2, col: HC, seed: sd + s2, p, slant, al: 0.7 });
     Pen.line(pts, { close: true, w: 2.2, seed: sd + s2 + 20, p, j: 0.4 });
   };
   const sx = dx * 0.5,
