@@ -12,15 +12,16 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 ## The people
 
 - **Cleo** (lead, sage green). Curious, and careful about it: she has to know things, watches first, makes a plan, wants it done properly. The brain. Not a tomboy, not a dreamer.
-- **Jess** (blue). Laid back, outgoing, tomboyish, overconfident, and that gets her into trouble. Hears half the plan and goes. The nerve.
+- **Jess** (blue). Laid back, outgoing, tomboyish, overconfident, and that gets her into trouble. Hears half the plan and goes. The nerve. The owner's reference is Chloe from Life is Strange, for the attitude only. She wears a backwards blue cap, has short choppy straw hair, shoved-up sleeves, and slouches with her hands in her pockets (`slouch` is her idle pose).
+- Both girls are about 13 (my suggestion; the owner had not picked an age and did not object).
 - Their friction: Cleo wants it done right, Jess wants it done now.
 - **Mr. Pickett** (`dad`, red). Jess's dad. Lives in the garage, mostly. Warm, a bit silly.
 - Other kids (Toby, next) show up for one thing and leave. The game stays about the two.
 
 ## Where things stand
 
-- Built: one scene. Cleo walks to Jess's, the dad shouts hello from the garage, Jess comes out in socks, the sneaker argument, bye to the dad, "our story" and the flyer. Fully voiced.
-- The script was written before the personalities above were agreed. It will be rewritten to fit once the story is settled.
+- Built: one scene. Cleo walks to Jess's (quietly: the lamp and the crack happen without comment), the dad shouts hello from the garage, Jess comes out with one shoe on and hops into the other down the path, "what are we doing?" / "i don't know. what do you want to do?", bye to the dad, Jess ruffles her hair and puts her cap on backwards (`capOn`), "our story" and the flyer. Fully voiced.
+- The house scene was rewritten once already: the owner said the writing was the weakest thing, and agreed the old version was a run of clever comebacks about a shoe. The girls have no plan for the evening on purpose; "home by nine" is the only clock.
 - Decided, not done: rename the game (the title page still says "dear nobody").
 - Idea on the table for the next scene: Jess opens a soda as they walk; they go to ding-dong-ditch Toby; Toby jumps out of the bushes; he is still playing a hide and seek that ended hours ago, and they get him to home base (the lamp post).
 
@@ -30,6 +31,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 - **Look.** Dark chalkboard at night, lines only, warm light as the only colour. A lighter, coloured version was tried and rejected by the owner.
 - **The dad stays at the bike.** He shouts down the drive and goes back to work; he reads fine from that distance.
 - **Dialogue timing.** Lines must not step on each other, and pauses should vary: quick comebacks about 0.3 s, a look before a line 0.6 to 0.8 s, a stubborn silence over a second. A uniform gap sounds rushed.
+- **Writing, what went wrong before.** Every exchange was setup and comeback, Cleo's handwriting was quirky one-liners to the audience, and the girls talked about nothing. Plain talk between friends, with the gags left as things you see, was received as "much better".
 - **Writing.** The owner dislikes AI writing that tries to impress and has no human core. They like the current casual jokes. New story and moments come from them, in rough words; shape and tighten, don't replace.
 - **Toby.** Not a third lead. He turns up, does one small thing with the girls, and leaves. Jess (not Cleo) should be the one to suggest the ding-dong-ditch; Cleo wants a plan. The scare should land as a finger reaches for the bell, and Jess's soda goes everywhere.
 - **Drawing.** The gold-ink drawing mechanic was removed on purpose. Don't bring it back.
@@ -64,8 +66,9 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 
 - The owner has a story line and many small moments in mind and has not shared them yet. Ask for them before inventing.
 - The owner has not yet answered the hide-and-seek idea for Toby.
+- The owner said they have several fixes to discuss; so far they have named Jess's cap and look. Ask for the rest.
 - New name for the game.
-- Known weak spots nobody has fixed: sparse lawns; dark blocky hills between houses; the middle of the sneaker argument is mostly standing and talking; the voices may sound older than fifteen.
+- Known weak spots nobody has fixed: sparse lawns; dark blocky hills between houses; the voices sound older than thirteen (the listening model hears adults); the cap in Jess's back pocket is a small stub that hardly reads; Jess's hair with the cap off is still rather round.
 - Never checked by anyone but the owner: sound, real touch, frame rate on a real phone.
 
 ## How the code is laid out
@@ -89,7 +92,7 @@ python3 -m http.server 8811     # from the repo root; voice clips need a server
 
 Clips are in `vo4/<key>.mp3`, lengths in `data/vo4-durations.js`. The key is a hash of the line (`voKey` in `src/sound.js`): narration by its text, speech by `who:text`. Change a line's words and it needs a new clip.
 
-`tools/voice-gen.py` (with `tools/lib.py`) holds every line, its voice and its acting direction, and generates takes through OpenRouter (`google/gemini-3.8-flash-tts`; Cleo = Achernar, Jess = Leda, Mr. Pickett = Umbriel). The owner picked Leda for Jess "for now" from `voices.html` because Zephyr sounded too nerdy; the clips in `vo4/` are still Zephyr until the script is rewritten and re-recorded. It has a second model listen to each take. Nobody who can hear has cast these voices except the owner, by playing.
+`tools/voice-gen.py` (with `tools/lib.py`) holds every line, its voice and its acting direction, and generates takes through OpenRouter (`google/gemini-3.8-flash-tts`; Cleo = Achernar, Jess = Leda, Mr. Pickett = Umbriel). The owner picked Leda for Jess "for now" from `voices.html` because Zephyr sounded too nerdy. To finish clips after generating, convert the best takes to 24 kHz mono mp3 in `vo4/`, update `data/vo4-durations.js`, and delete clips for lines that no longer exist. It has a second model listen to each take. Nobody who can hear has cast these voices except the owner, by playing.
 
 ## Shipping
 

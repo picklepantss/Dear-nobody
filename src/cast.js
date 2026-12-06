@@ -58,6 +58,10 @@ const POSES = {
   jess: {
     stand: {},
     slouch: { lean: -0.12, ht: 0.09, hip: -4, cr: 0, fBx: -6, fFx: 16, fFa: 0, hFx: 8, hFy: -44, hBx: -9, hBy: -43, hx: 1.5, pk: 1 }, // her weight on the back leg, hands in her jacket pockets. in no hurry
+    ruffle: { lean: 0.08, ht: 0.22, cr: 2, hFx: 4, hFy: -100, hBx: -25, hBy: -64 }, // head down, a hand in her hair, the cap held out behind
+    capUp: { lean: 0.06, ht: 0.3, cr: 6, hFx: 13, hFy: -90, hBx: -13, hBy: -98 }, // ducking under the cap as it comes over
+    capSet: { lean: -0.05, ht: -0.06, cr: 3, hFx: 14, hFy: -95, hBx: -12, hBy: -97 }, // both hands press it on
+    capTug: { lean: -0.12, ht: -0.16, cr: 0, hip: -2, hFx: 9, hFy: -46, hBx: -22, hBy: -93 }, // one tug on the brim, behind her
     burst: { lean: 0.32, ht: 0.1, cr: 3, fBx: -16, fBy: -9, fBa: 0.5, fFx: 12, fFy: -6, fFa: -0.2, hFx: 24, hFy: -88, hBx: -6, hBy: -92 }, // out of the door, both shoes up
     skid: { lean: -0.22, ht: -0.16, cr: 7, fBx: -12, fBy: 0, fFx: 15, fFy: 0, fFa: -0.3, hFx: 26, hFy: -70, hBx: -25, hBy: -62 }, // brakes, arms out
     talk: { lean: -0.08, ht: -0.06, fBx: -7, fFx: 8, hFx: 18, hFy: -58, hBx: -16, hBy: -50 },
@@ -1020,10 +1024,10 @@ function drawJess(a) {
       ar = lerp(5, 12, rk);
     fB = [s * st, -Math.max(0, q) * li];
     fF = [-s * st, -Math.max(0, -q) * li];
-    hB[0] -= s * ar;
-    hF[0] += s * ar;
-    hB[1] -= Math.max(0, -s) * ar * 0.6;
-    hF[1] -= Math.max(0, s) * ar * 0.6;
+    hB[0] -= s * ar * (1 - P.pk * 0.8);
+    hF[0] += s * ar * (1 - P.pk * 0.8);
+    hB[1] -= Math.max(0, -s) * ar * 0.6 * (1 - P.pk);
+    hF[1] -= Math.max(0, s) * ar * 0.6 * (1 - P.pk);
     bob = -Math.abs(q) * lerp(1.5, 3.5, rk);
     lean += rk * 0.2;
   }
@@ -1051,6 +1055,7 @@ function drawJess(a) {
       al: 0.75
     }); // the sleeve, bunched
     heldShoe(a, k, j[2], j[3] + 2, sdd + 5);
+    if (k === 'B' && a.cap === 'hand') jessCap(a, j[2] - 2, j[3], 0.25 + Math.sin(RT * 9) * 0.06, 0.9);
     if (k === 'F' && a.flyer) {
       c.save();
       c.translate(j[2] + 4, j[3] - 8);
@@ -1100,8 +1105,9 @@ function drawJess(a) {
     dx = hq.x + 15,
     dy = hq.y - 15,
     tq = trail(a, 'top', 0, -20, 0, 0, 110, 0.25, 6, 10),
-    tx = tq.x,
-    ty = tq.y + 20;
+    rf = a.ruf ? clamp(1 - (RT - a.ruf) / 1.1, 0, 1) : 0, // just been ruffled
+    tx = tq.x + Math.sin(RT * 38) * 5 * rf,
+    ty = tq.y + 20 - rf * 2;
   const HC = '#d6b25e', // straw, cut short and choppy, by somebody who was in a hurry (her)
     capOn = a.cap == null || a.cap === 'on',
     hp = Math.min(1, p * 1.6);
@@ -1153,6 +1159,9 @@ function drawJess(a) {
     Pen.line(front, { close: true, w: 2.2, seed: sd + 68, p, j: 0.45 });
     c.save();
     c.rotate(-0.07);
+    const cs2 = a.capT ? clamp((RT - a.capT) / 0.3, 0, 1) : 1; // pressed down, then it sits
+    c.translate(0, (1 - cs2) * 3);
+    c.scale(1 + (1 - cs2) * 0.1, 1 - (1 - cs2) * 0.16);
     jessCap(a, 0, 0, 0, 1, 1);
     c.restore();
   } else {
