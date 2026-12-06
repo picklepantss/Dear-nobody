@@ -20,19 +20,21 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 
 ## Where things stand
 
-- Built: two scenes, fully voiced, both from the owner's outlines.
-  1. The opening: Cleo walks to Jess's in silence (no handwriting), "hi mr. pickett." / "hi, cleopatra. she said two minutes. an hour ago.", "JESS!", Jess comes out fighting a shoe ("ugh. this shoe is too small."), Cleo hurries her for the ice cream truck, byes, "home by nine", the hair `ruffle`.
-  2. Toby's house: Jess cracks a soda and drinks as they walk; "wanna ding dong ditch toby?"; Cleo hesitates; Toby jumps out of the bush behind them ("RAAAH!"), the soda goes everywhere, "got you! i got you!" and a victory dance. It ends there ("to be continued"): the owner's outline stopped at the scare, so ask what happens next.
+- Built, in playing order (about 3 min 40 s). Scenes 1 and 3 are finished and voiced; 2 and 4 are ROUGH on purpose (plain poses, written lines, no voices) until the owner has played the whole evening:
+  1. The opening: Cleo walks to Jess's in silence, "hi mr. pickett." / "hi, cleopatra. she said two minutes. an hour ago.", "JESS!", Jess hops down the steps and path fighting a shoe, Cleo hurries her for the ice cream truck, byes, "home by nine", the hair `ruffle`.
+  2. ROUGH, the dog (`dogBeat`): a neighbour's dog pushes a ball under its fence; the player taps to make Jess throw (twice; she throws by herself after 4 s); the third time the dog brings it to Cleo, who picks it up with two fingers and throws badly; the dog follows along the fence and watches them go. Lines are my placeholders.
+  3. The soda and Toby's scare ("wanna ding dong ditch toby?", "RAAAH!", "got you! i got you!").
+  4. ROUGH, Mrs. Klein's tree house (`secretBeat` to `yardBeat`): Toby has a secret and runs ahead; "that's mrs. klein's house." / "she's got a tree house." / "she's our teacher." / "cool."; rain starts and builds; Toby tiptoes up the side path, Jess follows, the player walks Cleo up the steps into the yard (route walking, `G.route`); all three climb the ladder; a torch comes on and three heads show in the tree house window; then Mrs. Klein gets up from her marking, looks out, and her back-door lamp comes on (`kleinNotices`: MY proposal, one line to remove). "(to be continued.)". Lines are my placeholders.
 - The "our story" beat (hero pose, car, flyer) was cut with the owner's agreement that it was "cheesy and try hardish"; the drawing code remains, unused.
 - **Toby** (orange striped tee, about 9, gap tooth, leaf in his hair; voice Puck). His look and voice were my choices and Opus's; the owner has not reacted yet.
 - People in windows (owner's idea, built, always on): five lit windows along the street show someone doing an ordinary thing on a slow loop (`windowFig` in `src/world.js`). Nobody comments on them.
-- Rain (owner's idea; they feared it was "overdoing it"): built as a preview only, shown with `?rain` in the address. Light drops, wet road with lamp and window reflections, water running to drains, a soft rain sound. One value, `G.S.rain` 0 to 1, drives all of it so the story can bring it in gradually. Not in the normal game until the owner says yes. Known mismatch: the sky stays clear with moon and stars.
+- Rain (owner's idea; they feared it was "overdoing it"): built as a preview only, shown with `?rain` in the address. Light drops, wet road with lamp and window reflections, water running to drains, a soft rain sound. One value, `G.S.rain` 0 to 1, drives all of it so the story can bring it in gradually. The story now brings it in at Mrs. Klein's (rough scene 4); the owner has not yet said yes to rain. Known mismatch: the sky stays clear with moon and stars.
 - The owner's list of situations on the way to the park, in the order I proposed (owner has not confirmed the order): the walk with window people; a neighbour's dog with a fetch toy that tries to play with the girls; the soda and Toby's scare (built); with Toby they go to a tree house in the yard of Mrs. Klein, an old lady who teaches at their school, walking up the steps and through the yard; rain. My proposals, unconfirmed: the player throws the dog's toy; the rain starts on the way to the tree house; they are sneaking in and Mrs. Klein notices but only does something small and kind; Toby stays behind at the tree house.
 - Tone (agreed in talk, owner asked "gentle or mixed?"; my answer was mixed within a kid's evening: small stakes that feel big, real friction between the girls, one sad or strange thing left alone, no real danger or lessons). The owner has not replied to that.
 - Method, agreed: rough out every situation to the park first (plain poses, written lines, no voices), let the owner play it end to end, then polish and record. Fix at once only what the owner cannot stand.
 - Name: I proposed "Home by Nine" (the dad's line); the owner has not answered, and I have not checked whether the name is taken.
 - Decided, not done: rename the game (the title page still says "dear nobody").
-- The frame for the game (owner, in their words: the truck "is just waiting at the park and along the way we get into situations"): the girls are walking to the park, where an ice cream truck is parked. It is only somewhere to be going. It is not heard, not chased, and not a plot; what happens at the end is undecided ("let's just leave it at the end"). The game is the situations on the way, and those come from the owner. A script for the opening exists (Cleo hurries Jess out to go for ice cream) and is not built; the "our story" beat is to be cut when it is.
+- The frame for the game (owner, in their words: the truck "is just waiting at the park and along the way we get into situations"): the girls are walking to the park, where an ice cream truck is parked. It is only somewhere to be going. It is not heard, not chased, and not a plot; what happens at the end is undecided ("let's just leave it at the end"). The game is the situations on the way, and those come from the owner.
 
 ## Decisions so far, and why
 
@@ -97,7 +99,7 @@ python3 -m http.server 8811     # from the repo root; voice clips need a server
 ```
 
 - `?speed=3` plays fast. `?manual` stops the clock: `adv(seconds)` steps it.
-- `skipTo('house' | 'yell' | 'run' | 'door' | 'bye' | 'soda' | 'toby')` in the console jumps to a moment.
+- `skipTo('house' | 'yell' | 'run' | 'door' | 'bye' | 'dog' | 'soda' | 'toby' | 'klein' | 'yard')` in the console jumps to a moment.
 - Check changes with Playwright screenshots at phone size (390x844) and desktop (1280x720), and look at the frames. Sound, touch and real-phone frame rate can't be checked this way: say so.
 - With voices, check timing at real speed (not `?speed`): no line should start while another is playing unless it is meant to. `held(seconds, air)` in `src/story.js` is the pause that waits for a spoken line.
 
