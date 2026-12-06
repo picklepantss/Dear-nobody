@@ -1111,7 +1111,7 @@ function drawJess(a) {
   const HC = '#d6b25e', // straw, cut short and choppy, by somebody who was in a hurry (her)
     capOn = a.cap == null || a.cap === 'on',
     hp = Math.min(1, p * 1.6);
-  // a shag down to her collar: the ends flick out behind, and they swing
+  // a choppy bob to her jaw, cut short at the nape: the ends are all different lengths, and they swing
   const mane = [
     8,
     -17,
@@ -1122,23 +1122,21 @@ function drawJess(a) {
     -19.5,
     -7,
     -21.5 + dx * 0.2,
-    3 + dy * 0.1,
-    -22.5 + dx * 0.5,
-    11 + dy * 0.3,
-    -31 + dx * 1.1,
-    12 + dy,
-    -24 + dx * 0.7,
-    17 + dy * 0.6,
-    -29 + dx * 1.1,
-    22.5 + dy,
-    -20 + dx * 0.7,
-    21 + dy * 0.6,
-    -21 + dx,
-    28 + dy,
-    -13 + dx * 0.5,
-    21 + dy * 0.4,
-    -7 + dx * 0.2,
-    14,
+    2 + dy * 0.1,
+    -20.5 + dx * 0.4,
+    9 + dy * 0.2,
+    -23 + dx * 0.9,
+    15 + dy * 0.8,
+    -17.5 + dx * 0.5,
+    12.5 + dy * 0.4,
+    -17 + dx * 0.8,
+    19 + dy * 0.8,
+    -12 + dx * 0.4,
+    13.5 + dy * 0.3,
+    -9.5 + dx * 0.5,
+    17 + dy * 0.5,
+    -6,
+    10,
     -3,
     5,
     10,
@@ -1156,10 +1154,10 @@ function drawJess(a) {
   Pen.shape(Pen.oval(0, 0, 16, 15.5, 14, sd + 9, 0.04), { w: 2.8, seed: sd + 10, p });
   if (capOn) {
     // under the cap: a lock in front of her ear, and whatever escapes at the front
-    const lock = [-14.5, -6, -15.5, 4, -13, 12, -16.5 + dx * 0.4, 19 + dy * 0.4, -8.5 + dx * 0.2, 15.5, -5.5, 8, -3.5, 0, -2, -7];
+    const lock = [-14.5, -6, -15.5, 4, -13 + dx * 0.3, 13 + dy * 0.3, -9.5, 7.5, -6.5 + dx * 0.2, 15.5 + dy * 0.2, -4, 8, -4.5, 0, -2, -7];
     tone(lock, 63, 0.4);
     Pen.line(lock, { close: true, w: 2.2, seed: sd + 64, p, j: 0.45 });
-    const front = [5, -9, 7.5, -3.5, 10, -7.5, 13.5, -1, 14.5, -7, 18.5, -2.5, 16.5, -9.5];
+    const front = [5, -9, 7.5, -4, 10, -7.5, 13, -3, 14.5, -7, 16.5, -1.5, 17.5 + tx * 0.3, 9, 19.5, 2.5, 18.8, -5, 16.5, -9.5];
     tone(front, 67, -0.5);
     Pen.line(front, { close: true, w: 2.2, seed: sd + 68, p, j: 0.45 });
     c.save();
@@ -1170,58 +1168,55 @@ function drawJess(a) {
     jessCap(a, 0, 0, 0, 1, 1);
     c.restore();
   } else {
+    // parted on the far side and swept across: one long lock hangs past her face in front, another in front of her ear
     const fringe = [
-      -8.5,
-      -11,
-      -7.5,
-      -1,
-      -10,
-      8,
-      -15.5 + dx * 0.3,
-      16 + dy * 0.3,
-      -16.5,
-      4,
-      -19.5,
-      -9,
-      -15,
-      -14,
-      -19,
-      -19,
-      -12,
-      -18.5,
-      -9,
-      -24,
-      -5,
-      -19.5,
-      1,
-      -25,
-      4,
-      -19.5,
-      10,
-      -22,
-      11.5,
-      -17,
-      17,
-      -15,
-      15.5,
-      -11,
-      20.5,
-      -8,
-      14.5,
-      -8.5,
-      12,
-      -5,
-      8,
-      -10.5,
+      -2,
+      -2.5,
+      -4.5,
       3,
+      -3.5,
+      9,
+      -6.5 + dx * 0.2,
+      16 + dy * 0.2,
       -9,
-      -1,
-      -12.5,
-      -5,
-      -10
+      8.5,
+      -13 + dx * 0.3,
+      14 + dy * 0.3,
+      -15.5,
+      4,
+      -19.5,
+      -8,
+      -16,
+      -15,
+      -19,
+      -19.5,
+      -12,
+      -19,
+      -8,
+      -23.5,
+      -4,
+      -20.5,
+      3,
+      -23,
+      9,
+      -20,
+      14,
+      -17,
+      17.5,
+      -11.5,
+      13,
+      -13.5,
+      7,
+      -11.5,
+      1.5,
+      -7.5
     ];
     tone(fringe, 63, -0.5);
     Pen.line(fringe, { close: true, w: 2.4, seed: sd + 64, p, j: 0.45 });
+    Pen.line([10, -15.5, 15.5 + tx * 0.3, -11, 18.5 + tx * 0.5, -4.5], { w: 1.7, seed: sd + 72, p, j: 0.3 });
+    Pen.line([6, -13, 10.5 + tx * 0.3, -9.5, 11.5 + tx * 0.4, -5.5], { w: 1.4, seed: sd + 73, p, j: 0.3, al: 0.8 }); // what falls in her eyes
+    Pen.line([-11, -12, -12.5, -2, -11, 6], { w: 1.2, seed: sd + 74, p, j: 0.3, al: 0.55 });
+    Pen.line([-6, -14, -7.5, -5, -6.5, 4], { w: 1.2, seed: sd + 75, p, j: 0.3, al: 0.55 }); // layers
     Pen.line([-3, -19.5, -7 + tx * 0.6, -26 + ty * 0.5, -3 + tx, -30 + ty], { w: 1.8, seed: sd + 65, p, j: 0.3 });
     Pen.line([4, -20, 7 + tx * 0.5, -26 + ty * 0.4, 12 + tx * 0.8, -27 + ty * 0.8], { w: 1.6, seed: sd + 66, p, j: 0.3 });
     Pen.line([-10, -18, -14 + tx * 0.5, -22 + ty * 0.4, -17 + tx * 0.8, -21 + ty * 0.8], { w: 1.6, seed: sd + 69, p, j: 0.3 }); // the bits that never stay down
