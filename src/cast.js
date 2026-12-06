@@ -77,7 +77,16 @@ const POSES = {
     unsure: { lean: 0.03, ht: 0.1, hFx: 7, hFy: -56, hBx: 1, hBy: -57 }, // her hands find each other in front of her. she isn't sure
     flinch: { lean: 0.16, ht: 0.22, cr: 7, st: 1, hFx: 9, hFy: -62, hBx: 4, hBy: -64 }, // the first hundredth of a second: everything pulls in
     scared: { lean: -0.2, ht: -0.2, cr: -2, st: 4, ff: 4, fb: 5, hFx: 17, hFy: -86, hBx: -4, hBy: -84 }, // out of her skin: arms up, back, feet apart
-    clutch: { lean: -0.1, ht: 0.04, cr: 2, st: 2, hFx: 6, hFy: -64, hBx: -2, hBy: -58 } // a hand on her heart. it is going very fast
+    clutch: { lean: -0.1, ht: 0.04, cr: 2, st: 2, hFx: 6, hFy: -64, hBx: -2, hBy: -58 }, // a hand on her heart. it is going very fast
+    exhale: { lean: 0.05, ht: 0.14, cr: 2.5, hFx: 6, hFy: -60, hBx: -3, hBy: -42 }, // the breath out: shoulders down, the hand still on her chest
+    hi: { lean: 0.02, ht: 0.02, hFx: 22, hFy: -80, wag: 0.4 }, // a small wave, the hand by her face, not over her head. polite
+    toes: { lean: 0.04, ht: -0.12, cr: -2.2 }, // up on her toes, waiting
+    heels: { lean: -0.04, ht: -0.1, cr: 0.8 }, // and back down on her heels
+    watch: { lean: 0.05, ht: 0.24, hFx: 15, hFy: -61, hBx: 9, hBy: -60 }, // the wrist up, the sleeve pushed back with the other hand. the time
+    beckon: { lean: 0.07, ht: 0.02, hFx: 25, hFy: -58 }, // come on: the hand out...
+    beckon2: { lean: 0.05, ht: 0.03, hFx: 17, hFy: -64 }, // ...and in
+    pointDn: { lean: 0.1, ht: 0.18, hFx: 26, hFy: -45 }, // a straight arm, pointing down at the shoe
+    peer: { lean: 0.15, ht: 0.26, cr: 1 } // she leans in to look, hands staying in her pocket
   },
   jess: {
     stand: {},
@@ -136,7 +145,8 @@ const POSES = {
       hBy: -88,
       ct: 0.9
     }, // out of her skin: everything up, the can too
-    drench: { lean: -0.04, ht: 0.08, cr: 3, fBx: -9, fFx: 10, hFx: 21, hFy: -52, hBx: -21, hBy: -50 } // dripping, arms held away from her. she isn't moving yet
+    drench: { lean: -0.04, ht: 0.08, cr: 3, fBx: -9, fFx: 10, hFx: 21, hFy: -52, hBx: -21, hBy: -50 }, // dripping, arms held away from her. she isn't moving yet
+    lift: { lean: 0.03, ht: 0.2, cr: 2, fBx: -9, fFx: 10, hFx: 31, hFy: -76, hBx: -30, hBy: -74 } // the arms lifted away from her, slowly, dripping. unimpressed
   },
   dad: {
     stand: {},
@@ -761,7 +771,7 @@ function sodaCan(p, sd, o) {
 // ---------- CLEO: an ordinary kid, a bit of a tomboy. a sage green hoodie a size too big, sleeves over her hands ----------
 // a sleeve: shoulder, elbow, cuff. the cuff hides in the pocket when that's where the hand is
 // cleo's arm: a hoodie sleeve with an elbow in it, a ribbed cuff, a hand. in her pocket, the hand is in her pocket
-function sleeve(a, sx, sy, tx, ty, seed, side, reach) {
+function sleeve(a, sx, sy, tx, ty, seed, side, reach, watch) {
   const l = 14 * (reach || 1),
     j = ik(sx, sy, tx, ty, l, l, side || 2),
     t = tube([sx, sy, j[0], j[1], j[2], j[3]], [6.6, 6, 5.6]),
@@ -772,6 +782,12 @@ function sleeve(a, sx, sy, tx, ty, seed, side, reach) {
   Pen.shape(t, { w: 2.3, col: OL(COL.green), fill: UN(COL.green), seed, p: a.p, j: 0.4 });
   Pen.hatch(t, { gap: 3.2, w: 1.3, col: COL.green, seed: seed + 1, p: a.p, al: HA(0.7) });
   Pen.line([cx - ux * 3, cy - uy * 3, cx + ux * 3, cy + uy * 3], { w: 1.3, seed: seed + 2, p: a.p, j: 0.3, al: 0.7 });
+  if (watch) {
+    const wx = j[0] + (j[2] - j[0]) * 0.94,
+      wy = j[1] + (j[3] - j[1]) * 0.94;
+    Pen.line([wx - ux * 2.6, wy - uy * 2.6, wx + ux * 2.6, wy + uy * 2.6], { w: 1.2, seed: seed + 3, p: a.p, j: 0.2, al: 0.8 });
+    Pen.shape(Pen.oval(wx - ux * 2.4, wy - uy * 2.4, 1.7, 1.7, 6, seed + 4, 0.1), { w: 1, seed: seed + 5, p: a.p, fill: COL.dark });
+  } // her watch, the sleeve pushed back off it
   if (!(j[2] > -10 && j[2] < 11 && j[3] > -51 && j[3] < -39)) {
     const f = reach > 1 ? 1.25 : 1;
     Pen.shape(Pen.oval(j[2] + uy * -1.5, j[3] + ux * 1.5, 3.1 * f, 2.8 * f, 7, seed + 20, 0.1), { w: 2, seed: seed + 21, p: a.p, fill: COL.skin });
@@ -865,7 +881,7 @@ function drawCleo(a) {
     Pen.line([1.5, -69 + sl, 1 + dx, -60 + dy], { w: 1.5, seed: sd + 27, j: 0.3, p });
     Pen.line([4.5, -69 + sl, 5.3 + dx * 1.2, -61.5 + dy], { w: 1.5, seed: sd + 28, j: 0.3, p });
   } // the drawstrings, the same length. they swing
-  sleeve(a, 8, -66 + sl, P.hFx + sway * 0.4 + wag, P.hFy - Math.abs(wag) * 0.3, sd + 7, 2, 1 + (P.arch || 0) * 0.3); // front arm. thrown out, it stretches all the way
+  sleeve(a, 8, -66 + sl, P.hFx + sway * 0.4 + wag, P.hFy - Math.abs(wag) * 0.3, sd + 7, 2, 1 + (P.arch || 0) * 0.3, a.watch); // front arm. thrown out, it stretches all the way
   if (a.flyer) {
     c.save();
     c.translate(P.hFx + 6, P.hFy - 9);

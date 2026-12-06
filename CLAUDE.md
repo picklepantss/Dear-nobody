@@ -73,6 +73,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 - What happens after Toby's scare. My old idea (he is still playing a hide and seek that ended hours ago) was never answered by the owner.
 - The owner said they have several fixes to discuss; so far they have named Jess's look. Ask for the rest.
 - New name for the game.
+- From a full play-through review (frames every 1.25 s; the script is easy to rewrite: play in `?manual`, set `G.target` ahead of Cleo, `adv`, screenshot): fixed since were Cleo standing frozen through dialogue, dead waits, and speech written over people. Still open: Toby's house is the dullest on the street (blank dark wall, no warm window); the soda can and Jess on the far porch are small on a phone; weak clips "i'm coming, i'm coming!", "ugh. this shoe is too small.", "RAAAH!"; the player only ever walks (my proposal, unanswered: one small thing per scene the player does, e.g. ringing the bell).
 - Known weak spots nobody has fixed: sparse lawns; dark blocky hills between houses; the voices sound older than thirteen (the listening model hears adults).
 - Never checked by anyone but the owner: sound, real touch, frame rate on a real phone.
 
