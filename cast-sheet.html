@@ -8,8 +8,8 @@ const cv=document.getElementById('c'),x=cv.getContext('2d');Pen.c=x;
 const paper=makePaper(1800,1100,1);
 const sh=(o)=>({B:Object.assign({st:'foot',on:1},o&&o.B),F:Object.assign({st:'foot',on:1},o&&o.F)});
 const ROWS=[
-  [['cleo','cleo',{}],['cleo, walking','cleo',{moving:true,vx:60}],['yelling','cleo',{pose:'cup',face:'wide'}],['offering a hand','cleo',{pose:'offer',face:'smile'}],['jess','jess',{face:'grin',pose:'talk',shoes:sh()}],['mr. pickett','dad',{face:'soft',tool:true}]],
-  [['socks, shoes in hand','jess',{pose:'stand',face:'grin',shoes:sh({B:{st:'hand'},F:{st:'hand'}})}],['putting one on','jess',{pose:'reach',face:'effort',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.3}})}],['wobbling','jess',{pose:'wobF',face:'panic',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.5}})}],['heel: squashed','jess',{pose:'done',face:'happy',shoes:sh({B:{st:'foot',on:1,crush:1}})}],['at work','dad',{pose:'bend',face:'effort',tool:true}],['hello!','dad',{pose:'wave',face:'grin',tool:true}]]
+  [['cleo','cleo',{}],['cleo, walking','cleo',{moving:true,vx:60}],['yelling','cleo',{pose:'cup',face:'wide'}],['offering a hand','cleo',{pose:'offer',face:'smile'}],['jess','jess',{face:'grin',pose:'slouch',shoes:sh()}],['mr. pickett','dad',{face:'soft',tool:true}]],
+  [['cap in her pocket','jess',{pose:'talk',face:'grin',cap:'pocket',shoes:sh()}],['putting one on','jess',{pose:'reach',face:'effort',cap:'pocket',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.3}})}],['wobbling','jess',{pose:'wobF',face:'panic',cap:'pocket',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.5}})}],['talking','jess',{pose:'talk',face:'happy',shoes:sh({B:{st:'foot',on:1,crush:1}})}],['at work','dad',{pose:'bend',face:'effort',tool:true}],['hello!','dad',{pose:'wave',face:'grin',tool:true}]]
 ];
 const A=ROWS.map(r=>r.map(o=>{const a=mkActor(o[1],0,Object.assign({born:true},o[2]));a.f=1;return a;}));
 const Q=new URLSearchParams(location.search),T0=+(Q.get('t')||0);let last=0;

@@ -8,9 +8,6 @@
 const T = {
   // cleo, to you. handwriting
   hi: "i'm cleo. hi.",
-  job: "i'm walking to jess's. i do this most evenings. it's basically my job.",
-  lamp: 'this lamp turns on every time i walk past. i think it likes me.',
-  crack: "i don't step on that crack. not superstitious. it knows what it did.",
   house: "that's jess's house. her dad lives in the garage. mostly.",
   thisIs: 'anyway. this is cleo.',
   myStory: 'and this is my story.',
@@ -24,27 +21,17 @@ const TC = {
   cleopatra: ['dad', 'CLEOPATRA!'],
   hiMr: ['cleo', 'hi mr. pickett.'],
   upstairs: ['dad', 'she said two minutes. an hour ago.'],
-  classic: ['cleo', 'classic.'],
   jess: ['cleo', 'JESS!'],
   coming: ['jess', "i'm coming!"],
-  here: ['jess', "okay okay okay i'm here!"],
-  socks: ['cleo', "you're in socks."],
-  progress: ['jess', "i'm in progress."],
-  whoa: ['jess', 'whoa— whoa—'],
-  hand: ['cleo', 'need a hand?'],
-  athlete: ['jess', 'nope. athlete.'],
+  here: ['jess', "okay, i'm here, i'm here."],
+  twoMin: ['cleo', 'you said two minutes.'],
+  wasTwo: ['jess', 'it was two minutes.'],
+  whatDo: ['jess', 'what are we doing?'],
+  dunno: ['cleo', "i don't know. what do you want to do?"],
   come: ['jess', 'come ON.'],
-  ha: ['jess', 'ha!'],
-  wrong: ['cleo', 'wrong foot.'],
-  right: ['jess', "it's the right foot."],
-  exactly: ['cleo', 'exactly.'],
-  stretch: ['jess', "...it'll stretch."],
-  dontmove: ['jess', "don't move."],
-  notmoving: ['cleo', "i'm not moving."],
-  abit: ['jess', "you're moving a bit."],
-  done: ['jess', "done. perfect. let's go."],
-  heel: ['cleo', 'your heel.'],
-  style: ['jess', "it's a style."],
+  dunno2: ['jess', "i don't know."],
+  weird: ['cleo', "you'll walk weird."],
+  anyway: ['jess', "i walk weird anyway. let's go."],
   byeMr: ['cleo', 'bye mr. pickett!'],
   byeDad: ['jess', 'bye dad!'],
   dBye: ['dad', 'bye girls. home by nine.'],
@@ -345,7 +332,6 @@ function* strollLooks() {
 }
 function* jobBeat() {
   fresh();
-  yield narr(T.job);
 }
 function* lampBeat() {
   const v = G.cleo;
@@ -353,16 +339,14 @@ function* lampBeat() {
   v.gaze = { x: X.lamp1 + 24, y: -172, z: Z.lamp, until: RT + 2 };
   v.face = 'wide';
   yield secs(0.5);
-  fresh();
   v.face = 'grin';
-  yield narr(T.lamp);
+  yield secs(1.2);
   v.face = 'flat';
 }
 function* crackBeat() {
   const v = G.cleo;
-  fresh();
   v.face = 'tight';
-  yield narr(T.crack);
+  yield secs(1);
   v.face = 'flat';
 }
 function* houseBeat() {
@@ -400,8 +384,7 @@ function* garageBeat() {
   yield say(d, 'upstairs');
   v.face = 'grin';
   pose(v, 'pocket', { k: 100 });
-  yield secs(0.25);
-  yield say(v, 'classic');
+  yield secs(0.4);
   act(d, function* () {
     yield secs(0.5);
     d.gaze = null;
@@ -447,6 +430,7 @@ function* yellBeat() {
   yield secs(0.35);
   Object.assign(j, { inside: true, x: wx + 4, y: HOUSE.up + 80, z: Z.house, f: -1, p: 1, gaze: { who: v } });
   j.shoes = { B: { st: 'off' }, F: { st: 'off' } };
+  j.cap = 'pocket';
   pose(j, 'yell', { snap: true });
   j.face = 'wide';
   tween(S, 'sash', 1, 0.22, 'back');
@@ -480,7 +464,8 @@ function* runBeat() {
   const v = G.cleo,
     j = G.jess,
     S = G.S;
-  j.shoes = { B: { st: 'hand' }, F: { st: 'hand' } };
+  j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'hand' } }; // one on already. that's most of the way
+  j.cap = 'pocket';
   pose(j, 'stand', { snap: true });
   j.face = 'grin';
   Object.assign(j, { inside: true, p: 1, x: 1540, y: HOUSE.up, z: Z.house, f: -1, moving: true, vx: -200, hop: 0, hv: 0, gl: null });
@@ -578,48 +563,44 @@ function* doorBeat() {
   j.face = 'grin';
   pose(v, 'pocket', { k: 100 });
   v.face = 'flat';
-  yield held(0.3, 0.55); // she looks at the socks first
-  v.face = 'smug';
-  v.gaze = Object.assign(spot(j, 6, 0), { until: RT + 0.9 });
-  say(v, 'socks');
-  yield held(0.9);
+  yield held(0.5, 0.45);
+  say(v, 'twoMin');
+  yield held(0.9, 0.35);
   j.gaze = { x: v.x, y: -80 };
   j.face = 'smug';
   nudge(j, { lean: -0.14, ht: -0.12 }, { k: 160, z: 0.45 });
-  say(j, 'progress');
-  yield held(0.95);
-  // shoe one. she looks at it, crouches for it, brings her foot up and the shoe down
+  say(j, 'wasTwo');
+  yield held(0.9, 0.6);
+  // the other shoe. she looks at it, crouches for it, brings her foot up and the shoe down
   j.gaze = spot(j, 20, -10);
   j.face = 'effort';
   pose(j, 'reach', { k: 150, z: 0.55 });
   yield secs(0.4);
-  j.shoes.F = { st: 'foot', on: 0.1 };
+  j.shoes.F = { st: 'foot', on: 0.1, crush: 0 };
   Snd.sfx('squeak');
   tween(j.shoes.F, 'on', 0.45, 0.4);
   yield secs(0.45);
-  // she's on one foot. it doesn't last. off the porch, down the steps and all the way down the path, one hop at a time, toward us
+  // she's on one foot, so she may as well travel: off the porch, down the steps and down the path, one hop at a time, toward us
   pose(j, 'wobF', { k: 200, z: 0.35 });
   j.face = 'panic';
   jump(j, 170);
   glide(j, px - 2, 0.36, 'out', 0, Z.steps - 6);
-  say(j, 'whoa');
   yield secs(0.38);
   Snd.sfx('step');
   puff(j.x, 2, j.z);
   pose(j, 'wobB', { k: 190, z: 0.35 });
   jump(j, 140);
   glide(j, px + 5, 0.33, 'out', 0, 128);
-  pose(v, 'offer', { k: 170, z: 0.45 });
   v.face = 'smile';
   v.gaze = { who: j };
   yield secs(0.34);
   Snd.sfx('step');
-  say(v, 'hand');
   pose(j, 'wobF', { k: 200, z: 0.35 });
   nudge(j, { lean: 0.4, ht: 0.18 });
+  j.face = 'effort';
   jump(j, 130);
   glide(j, px - 4, 0.32, 'out', 0, 74);
-  yield held(0.33);
+  yield secs(0.33);
   Snd.sfx('step');
   pose(j, 'wobB', { k: 190, z: 0.35 });
   nudge(j, { lean: -0.2 });
@@ -634,143 +615,67 @@ function* doorBeat() {
   S.mailWob = RT;
   Snd.sfx('clunk');
   kick(j, -0.12);
-  yield secs(0.15);
-  j.face = 'smug';
+  yield secs(0.3);
+  j.face = 'grin';
   j.gaze = { x: v.x, y: -80 };
-  say(j, 'athlete');
-  pose(v, 'roll', { k: 90 });
-  v.face = 'roll';
-  v.gaze = { x: v.x - 10, y: -500, until: RT + 1.1 };
-  yield held(1.1);
   v.face = 'flat';
-  pose(v, 'pocket', { k: 80 });
-  // tug. tug. tug
+  say(j, 'whatDo');
+  yield held(0.8, 0.5);
+  // cleo answers; jess is already busy with her heel. tug. tug. tug
+  v.gaze = { x: v.x + 30, y: -300, until: RT + 1 };
+  nudge(v, { ht: -0.1 }, { k: 70 });
+  say(v, 'dunno');
   j.gaze = spot(j, 18, -10);
   j.face = 'strain';
-  yield until(() => !VOICE.jess);
-  say(j, 'come'); // she says it through the tugging, once she's done being an athlete
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 3 || (VOICE.cleo && i < 6); i++) {
+    if (i === 2) {
+      v.gaze = { who: j };
+      nudge(v, { ht: 0.06 }, { k: 80 });
+    }
     pose(j, 'tug', { k: 320, z: 0.4 });
     nudge(j, { hFx: mx, hFy: -54 }, { k: 320 });
     Snd.sfx('squeak');
-    tween(j.shoes.F, 'on', 0.5 + i * 0.12, 0.2);
-    yield secs(0.22);
+    tween(j.shoes.F, 'on', Math.min(0.74, 0.5 + i * 0.12), 0.2);
+    yield secs(0.24);
     pose(j, 'tug2', { k: 320, z: 0.4 });
     nudge(j, { hFx: mx, hFy: -56 }, { k: 320 });
-    yield secs(0.2);
+    yield secs(0.3);
   }
-  j.face = 'yell';
-  // and stamp it in: knee up, wait for it, down
+  yield held(0.1, 0.3);
+  // it won't go. knee up, wait for it, and she stands on the back of it instead
+  say(j, 'come');
   pose(j, 'stampUp', { k: 200, z: 0.5 });
   nudge(j, { hFx: mx, hFy: -58 });
   j.face = 'effort';
-  yield secs(0.36);
+  yield secs(0.42);
   pose(j, 'stamp', { k: 700, z: 0.35 });
   nudge(j, { hFx: mx, hFy: -54 }, { k: 700, z: 0.35 });
   yield secs(0.07);
   j.shoes.F.on = 1;
+  j.shoes.F.crush = 1;
   kick(j, -0.3);
   Snd.sfx('stamp');
   puff(j.x + 13, 5, j.z);
   S.mailWob = RT;
-  yield secs(0.25);
+  yield held(0.35, 0.3);
+  // on. more or less
   j.face = 'happy';
-  pose(j, 'proud', { k: 170, z: 0.38 });
-  say(j, 'ha');
-  yield held(0.8, 0.7);
-  v.face = 'smile';
-  v.gaze = Object.assign(spot(j, 12, 0), { until: RT + 1 });
-  say(v, 'wrong');
-  yield held(0.85);
-  j.face = 'grin';
   j.gaze = { x: v.x, y: -80 };
-  pose(j, 'talk', { k: 120 });
-  say(j, 'right');
-  yield held(0.95, 0.45);
-  v.face = 'grin';
-  say(v, 'exactly');
-  nudge(v, { ht: 0.12 }, { k: 90 });
-  yield held(0.7, 0.5);
-  j.face = 'flat';
-  j.gaze = spot(j, 14, 0);
-  nudge(j, { ht: 0.2, lean: 0.06 }, { k: 80 });
-  yield secs(0.6); // she looks at her foot. she thinks about it
-  j.face = 'smug';
-  j.gaze = { x: v.x, y: -80 };
-  nudge(j, { ht: -0.06 }, { k: 90 });
-  say(j, 'stretch');
-  yield held(1.1);
-  // shoe two. hop, hop, and lean on cleo
-  pose(j, 'hop', { k: 220, z: 0.45 });
-  j.face = 'effort';
-  jump(j, 140);
-  glide(j, v.x - 50, 0.3, 'out', 0, 8);
-  yield secs(0.33);
-  Snd.sfx('step');
-  jump(j, 110);
-  glide(j, v.x - 52, 0.26, 'out', 0, 0);
-  pose(v, 'brace', { k: 170, z: 0.45 });
-  v.face = 'wide';
-  glide(v, v.x + 8, 0.3, 'out');
-  yield secs(0.28); // a straight arm's length: board between their heads
-  Snd.sfx('step');
-  const sx = v.x - 14 - j.x;
-  pose(j, 'shoulder', { k: 220, z: 0.42 });
-  nudge(j, { hFx: sx, hFy: -62 }, { k: 260 });
-  kick(v, -0.12);
-  jump(v, 40);
-  j.face = 'grin';
-  say(j, 'dontmove');
-  yield held(0.7);
-  // reaching back for the shoe, head kept clear of cleo's
-  j.shoes.B = { st: 'foot', on: 0.2, crush: 0 };
-  Snd.sfx('squeak');
-  pose(j, 'cram', { k: 200, z: 0.5 });
-  nudge(j, { hFx: sx, hFy: -62, lean: 0.14, ht: 0.14 });
-  j.face = 'effort';
-  j.gaze = { x: j.x - 20, y: -20 };
+  pose(j, 'slouch', { k: 130, z: 0.42 });
+  say(j, 'dunno2');
+  yield held(0.9, 0.7);
+  v.gaze = Object.assign(spot(j, 12, 0), { until: RT + 1.6 });
   v.face = 'flat';
-  say(v, 'notmoving');
-  yield secs(0.45);
-  tween(j.shoes.B, 'on', 0.55, 0.5);
-  nudge(j, { lean: 0.1 }, { k: 120, z: 0.35 });
-  yield held(0.6);
-  nudge(j, { lean: 0.1 }, { k: 150, z: 0.4 });
-  j.face = 'strain';
-  j.gaze = { x: v.x, y: -80 };
-  say(j, 'abit');
-  v.face = 'grin';
-  jump(v, 50);
-  yield held(1.1); // a giggle, on the spot: leaning in, their heads would merge
-  // it won't go. she stands on the back of it instead
-  pose(j, 'poke', { k: 260, z: 0.45 });
-  nudge(j, { hFx: sx, hFy: -62, lean: 0.2, ht: 0.2 });
-  Snd.sfx('squeak');
-  tween(j.shoes.B, 'crush', 1, 0.3);
-  tween(j.shoes.B, 'on', 0.85, 0.3);
-  yield secs(0.45);
-  pose(j, 'done', { k: 220, z: 0.38 });
-  j.shoes.B.on = 1;
-  kick(j, -0.18);
-  Snd.sfx('stamp');
-  puff(j.x - 4, 3, j.z);
+  nudge(v, { ht: 0.14 }, { k: 80 });
+  yield secs(0.8); // cleo has seen the heel
+  say(v, 'weird');
+  yield held(0.9, 0.4);
+  nudge(v, { ht: 0 }, { k: 80 });
+  j.face = 'smug';
+  nudge(j, { lean: -0.18, ht: -0.1 }, { k: 110 });
+  say(j, 'anyway');
+  yield held(1.4, 0.7);
   pose(v, 'pocket', { k: 100 });
-  v.face = 'flat';
-  yield secs(0.12);
-  j.face = 'happy';
-  jump(j, 70);
-  say(j, 'done');
-  yield held(1.2, 0.6);
-  v.gaze = Object.assign(spot(j, -6, 0), { until: RT + 1 });
-  v.face = 'smile';
-  say(v, 'heel');
-  yield held(1.0, 0.5);
-  j.face = 'smug';
-  j.gaze = { x: v.x, y: -80 };
-  pose(j, 'talk', { k: 110 });
-  nudge(j, { lean: -0.16, ht: -0.14 });
-  say(j, 'style');
-  yield held(1.2, 0.7);
 }
 // bye to the dad. he doesn't look up
 function* byeBeat() {
@@ -793,7 +698,7 @@ function* byeBeat() {
   say(j, 'byeDad');
   yield held(1.1);
   pose(v, 'pocket', { k: 100 });
-  pose(j, 'stand', { k: 100 });
+  pose(j, 'slouch', { k: 100 });
   yield until(() => d.pose === 'turn' || d.pose === 'bend'); // he waits for a good moment in his work, which is any moment
   G.view = VIEW.byeDad;
   yield secs(1.3);
@@ -824,6 +729,7 @@ function* byeBeat() {
   v.face = 'flat';
   j.face = 'grin';
   act(d, dadPickUp);
+  yield* capOn();
   yield until(() => RT - G.zt.t0 >= G.zt.dur); // the camera is home before her feet are yours again
   G.lock = false;
   G.view = null;
@@ -849,6 +755,45 @@ function* dadPickUp() {
   d.f = 1;
   yield* dadWork();
 }
+// the cap comes out of her back pocket. first the hair gets what it deserves, then the cap goes on, backwards, and gets one tug
+function* capOn() {
+  const v = G.cleo,
+    j = G.jess;
+  if (j.x > v.x - 66) {
+    jump(j, 60);
+    glide(j, v.x - 66, 0.3, 'out');
+    yield secs(0.34);
+  } // a step of room first: her elbows are about to be everywhere
+  j.gaze = spot(j, 30, -20);
+  nudge(j, { pk: 0, hBx: -15, hBy: -40, lean: 0.06 }, { k: 200, z: 0.5 }); // a hand goes back for it
+  yield secs(0.28);
+  j.cap = 'hand';
+  Snd.sfx('step');
+  pose(j, 'ruffle', { k: 170, z: 0.42 });
+  j.face = 'happy';
+  v.gaze = { who: j };
+  yield secs(0.22);
+  j.ruf = RT;
+  for (let i = 0; i < 6; i++) {
+    nudge(j, { hFx: i % 2 ? 11 : -3, hFy: i % 2 ? -99 : -101, ht: i % 2 ? 0.3 : 0.16, hx: i % 2 ? 1.5 : -1.5 }, { k: 520, z: 0.45 });
+    yield secs(0.11);
+  } // a hand through her hair, hard, both ways
+  j.face = 'effort';
+  pose(j, 'capUp', { k: 150, z: 0.6 }); // she ducks under it...
+  yield secs(0.3);
+  pose(j, 'capSet', { k: 420, z: 0.4 }); // ...and it's on
+  j.cap = 'on';
+  j.capT = RT;
+  kick(j, -0.16);
+  Snd.sfx('step');
+  yield secs(0.26);
+  j.face = 'grin';
+  pose(j, 'capTug', { k: 260, z: 0.38 }); // one tug on the brim, behind
+  yield secs(0.34);
+  j.gaze = { who: v, until: RT + 1 };
+  pose(j, 'slouch', { k: 110, z: 0.45 });
+  yield secs(0.5);
+}
 // on the way, jess keeps trying to get her heel in. she stops, she hops, she gives up, she runs to catch up
 function* jessHeel() {
   const j = G.jess;
@@ -859,16 +804,16 @@ function* jessHeel() {
     j.hold = true;
     j.moving = false;
     j.vx = 0;
-    pose(j, 'cram', { k: 220, z: 0.45 });
-    nudge(j, { hFx: 26, hFy: -50 });
+    pose(j, 'tug', { k: 220, z: 0.45 });
+    nudge(j, { hFx: 22, hFy: -62 });
     j.face = 'effort';
-    j.gaze = { x: j.x - 20, y: 0 };
+    j.gaze = spot(j, 16, -6);
     jump(j, 60);
     yield secs(0.5);
     Snd.sfx('squeak');
     nudge(j, { lean: 0.4 }, { k: 160, z: 0.35 });
     yield secs(0.4);
-    pose(j, 'stand', { k: 120 });
+    pose(j, 'slouch', { k: 120 });
     j.face = 'smug';
     j.gaze = null;
     yield secs(0.25);
@@ -883,7 +828,7 @@ function* storyBeat() {
     S = G.S;
   act(j, null);
   j.hold = false;
-  pose(j, 'stand', { k: 120 });
+  pose(j, 'slouch', { k: 120 });
   S.quiet = true; // no heel business now, and nothing of yours chiming in
   yield secs(0.3);
   fresh();
@@ -1098,7 +1043,8 @@ function* storyBeat() {
   S.quiet = false;
   Music.duck = 1;
   tween(G, 'push', 0, 1.5, 'io');
-  pose(j, 'stand', { k: 100 });
+  pose(j, 'slouch', { k: 100 });
+  j.flyer = false;
   j.follow = true;
   G.view = null;
   G.stopX = null;
