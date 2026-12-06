@@ -1753,9 +1753,9 @@ const DRAINS = [380, 1290, 2290], // grates in the kerb
   ZG = -43, // the gutter, just in front of the kerb
   RAINL = [
     // the drops, at three depths: far ones fainter, shorter and slower. n: how many per RTILE of the street at full rain
-    { z: 300, n: 22, len: 7, w: 0.9, al: 0.26, sp: 300 },
-    { z: 70, n: 20, len: 10, w: 1.1, al: 0.34, sp: 360 },
-    { z: -50, n: 12, len: 15, w: 1.3, al: 0.4, sp: 430 }
+    { z: 300, n: 30, len: 8, w: 0.9, al: 0.38, sp: 300 },
+    { z: 70, n: 26, len: 12, w: 1.1, al: 0.48, sp: 360 },
+    { z: -50, n: 16, len: 17, w: 1.4, al: 0.55, sp: 430 }
   ],
   RTILE = 500,
   RSPAN = 640,
