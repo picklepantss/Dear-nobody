@@ -12,7 +12,7 @@ const ROWS=[
   [['cap in her pocket','jess',{pose:'talk',face:'grin',cap:'pocket',shoes:sh()}],['putting one on','jess',{pose:'reach',face:'effort',cap:'pocket',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.3}})}],['wobbling','jess',{pose:'wobF',face:'panic',cap:'pocket',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.5}})}],['talking','jess',{pose:'talk',face:'happy',shoes:sh({B:{st:'foot',on:1,crush:1}})}],['at work','dad',{pose:'bend',face:'effort',tool:true}],['hello!','dad',{pose:'wave',face:'grin',tool:true}]]
 ];
 const A=ROWS.map(r=>r.map(o=>{const a=mkActor(o[1],0,Object.assign({born:true},o[2]));a.f=1;return a;}));
-const Q=new URLSearchParams(location.search),T0=+(Q.get('t')||0);let last=0;
+const Q=new URLSearchParams(location.search),T0=+(Q.get('t')||0);LOOK=+(Q.get('look')||0);let last=0;
 function frame(t){FDT=Math.min(.05,(t-last)/1000||0);last=t;RT=T0+t/1000;Pen.boil=Math.floor(RT*6);x.setTransform(1,0,0,1,0,0);x.drawImage(paper,0,0);
   ROWS.forEach((r,ri)=>r.forEach((o,i)=>{const ox=150+i*290,oy=400+ri*500,K=1.9;Pen.k=K;x.setTransform(K,0,0,K,ox,oy);Pen.base=x.getTransform();Pen.baseInv=Pen.base.inverse();
     Pen.glow(0,-50,90,80,.07);Pen.line([-70,0,70,0],{w:2.5,seed:3+i,j:.8});const a=A[ri][i];a.gaze={x:100,y:-80};stepActor(a,FDT);drawActor(a);
