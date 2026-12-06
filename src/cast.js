@@ -30,7 +30,7 @@ let FDT = 1 / 60; // how much time this frame covers (main.js sets it). hair and
 // ---------- the rig: the rest pose of each person, and their key poses ----------
 // cleo: hands are where the sleeve cuffs go, in her own units. jess: feet (fB back, fF front) and hands, from her feet. dad: hands, wrench angle
 const RIG = {
-  cleo: { lean: 0, ht: 0, cr: 0, hFx: 5, hFy: -42, hBx: -3, hBy: -42, wag: 0, tq: 0, st: 0, ff: 0, fb: 0, arch: 0, ak: 0 }, // tq: her face turned three-quarters to you. st: feet planted wide. ff/fb: front foot forward, back foot back. arch: chest out. ak: back hand on her hip, elbow out
+  cleo: { lean: 0, ht: 0, cr: 0, hFx: 5, hFy: -42, hBx: -3, hBy: -42, wag: 0, tq: 0, st: 0, ff: 0, fb: 0, arch: 0, ak: 0, lf: 0, lb: 0 }, // lf/lb: front/back foot lifted (a rung, a step). tq: her face turned three-quarters to you. st: feet planted wide. ff/fb: front foot forward, back foot back. arch: chest out. ak: back hand on her hip, elbow out
   jess: {
     lean: -0.05,
     ht: -0.04,
@@ -86,7 +86,14 @@ const POSES = {
     beckon: { lean: 0.07, ht: 0.02, hFx: 25, hFy: -58 }, // come on: the hand out...
     beckon2: { lean: 0.05, ht: 0.03, hFx: 17, hFy: -64 }, // ...and in
     pointDn: { lean: 0.1, ht: 0.18, hFx: 26, hFy: -45 }, // a straight arm, pointing down at the shoe
-    peer: { lean: 0.15, ht: 0.26, cr: 1 } // she leans in to look, hands staying in her pocket
+    peer: { lean: 0.15, ht: 0.26, cr: 1 }, // she leans in to look, hands staying in her pocket
+    palm: { lean: -0.04, ht: -0.3, hFx: 21, hFy: -56 }, // a hand out, palm up, and a look up: was that a drop?
+    sneak: { lean: 0.12, ht: 0.06, cr: -1.5 }, // up on her toes, quiet, hands in her pocket
+    stoop: { lean: 0.5, ht: 0.42, cr: 13, st: 2, ff: 4, fb: 3, hFx: 22, hFy: -12, hBx: -2, hBy: -46 }, // down to the ball. two fingers
+    holdOut: { lean: -0.04, ht: 0.12, hFx: 24, hFy: -56, hBx: -3, hBy: -44 }, // the wet ball held away from her, between two fingers
+    lob: { lean: -0.06, ht: -0.1, cr: 1, hFx: 20, hFy: -78, hBx: -6, hBy: -46 }, // a careful little throw: wrist up...
+    lob2: { lean: 0.08, ht: -0.12, hFx: 26, hFy: -70, hBx: -4, hBy: -46 }, // ...and a flick. that's all it gets
+    climb: { lean: 0.04, ht: -0.16, hFx: 14, hFy: -88, hBx: 10, hBy: -72 } // on the ladder: both hands on the rungs
   },
   jess: {
     stand: {},
@@ -152,7 +159,13 @@ const POSES = {
       ct: 0.9
     }, // out of her skin: everything up, the can too
     drench: { lean: -0.04, ht: 0.08, cr: 3, fBx: -9, fFx: 10, hFx: 21, hFy: -52, hBx: -21, hBy: -50 }, // dripping, arms held away from her. she isn't moving yet
-    lift: { lean: 0.03, ht: 0.2, cr: 2, fBx: -9, fFx: 10, hFx: 31, hFy: -76, hBx: -30, hBy: -74 } // the arms lifted away from her, slowly, dripping. unimpressed
+    lift: { lean: 0.03, ht: 0.2, cr: 2, fBx: -9, fFx: 10, hFx: 31, hFy: -76, hBx: -30, hBy: -74 }, // the arms lifted away from her, slowly, dripping. unimpressed
+    stoop: { lean: 0.62, ht: 0.3, cr: 16, fBx: -9, fFx: 12, hFx: 24, hFy: -10, hBx: -6, hBy: -38 }, // down for the ball
+    hold: { lean: -0.06, ht: 0.06, fBx: -7, fFx: 10, hFx: 17, hFy: -56, hBx: -10, hBy: -43 }, // the ball, in her hand
+    cock: { lean: -0.2, ht: -0.12, cr: 2, fBx: -10, fFx: 11, hFx: -14, hFy: -88, hBx: 14, hBy: -58 }, // the arm back, ready. come on, then
+    throw: { lean: 0.26, ht: -0.08, cr: 3, fBx: -12, fFx: 13, hFx: 30, hFy: -86, hBx: -16, hBy: -52 }, // and over
+    wipe: { lean: 0.02, ht: 0.12, fBx: -7, fFx: 9, hFx: 9, hFy: -34, hBx: -9, hBy: -43 }, // the wet hand down her jeans
+    climb: { lean: 0.04, ht: -0.16, fBx: 2, fFx: 7, hFx: 12, hFy: -86, hBx: 9, hBy: -70 } // on the ladder
   },
   dad: {
     stand: {},
@@ -175,7 +188,11 @@ const POSES = {
     point: { lean: -0.12, ht: -0.12, fBx: -6, fFx: 10, hFx: 25, hFy: -44, hBx: -9, hBy: -28 }, // got you
     dance1: { lean: -0.14, ht: -0.16, cr: 1, fBx: -5, fFx: 11, fFy: -13, hFx: 12, hFy: -76, hBx: -12, hBy: -38 }, // a knee up, a fist up
     dance2: { lean: 0.14, ht: 0.12, cr: 4, fBx: -12, fBy: -11, fFx: 6, hFx: 13, hFy: -38, hBx: -11, hBy: -74 }, // the other knee, the other fist
-    proud: { lean: -0.12, ht: -0.14, fBx: -7, fFx: 8, hFx: 12, hFy: -31, hBx: -12, hBy: -31 } // hands on hips. legend
+    proud: { lean: -0.12, ht: -0.14, fBx: -7, fFx: 8, hFx: 12, hFy: -31, hBx: -12, hBy: -31 }, // hands on hips. legend
+    tiptoe: { lean: 0.2, ht: 0.12, cr: -2, fBx: -5, fFx: 6, hFx: 11, hFy: -42, hBx: 5, hBy: -44 }, // shoulders up, hands up by his chest, on his toes. very sneaky. very loud
+    beckon: { lean: 0.05, ht: -0.08, fBx: -6, fFx: 8, hFx: 20, hFy: -44, hBx: -9, hBy: -30 }, // come on...
+    beckon2: { lean: 0.02, ht: -0.1, fBx: -6, fFx: 8, hFx: 13, hFy: -52, hBx: -9, hBy: -30 }, // ...come on
+    climb: { lean: 0.04, ht: -0.16, fBx: 2, fFx: 6, hFx: 10, hFy: -66, hBx: 8, hBy: -54 } // on the ladder
   }
 };
 
@@ -643,7 +660,7 @@ function legs(a, hipW, hipY, len, o) {
   for (let i = 0; i < 2; i++) {
     const s = i ? 1 : -1,
       fx = s * (hipW + (o.st || 0)) + (i ? o.ff || 0 : -(o.fb || 0)) + sw * stride * -s,
-      lift = Math.max(0, cw * -s) * (len * 0.16),
+      lift = Math.max(0, cw * -s) * (len * 0.16) + (i ? o.lf || 0 : o.lb || 0),
       kx = (s * hipW + fx) / 2 + (mv ? 2.2 : 0) + (lift > 0 ? 2 : 0) + (o.bend || 0);
     out.push({ hx: s * hipW, fx, fy: -lift, kx: kx + (i ? (o.ff || 0) * 0.45 : 0), ky: hipY + (len - lift) * 0.52 - (i ? (o.ff || 0) * 0.25 : 0) }); // a lunge: the front knee bends forward
   }
@@ -798,6 +815,7 @@ function sleeve(a, sx, sy, tx, ty, seed, side, reach, watch) {
     const f = reach > 1 ? 1.25 : 1;
     Pen.shape(Pen.oval(j[2] + uy * -1.5, j[3] + ux * 1.5, 3.1 * f, 2.8 * f, 7, seed + 20, 0.1), { w: 2, seed: seed + 21, p: a.p, fill: COL.skin });
   } // thrown out at full stretch it's a fist
+  return j;
 }
 function drawCleo(a) {
   const F = FACES[a.face] || FACES.flat,
@@ -810,7 +828,7 @@ function drawCleo(a) {
     HIP = 38;
   begin(a);
   // straight jeans, turned up once at the ankle, and plain sneakers with green laces, tied
-  const L = legs(a, 4.8, -HIP + cr, HIP - cr, { w: 2.6, bend: cr * 0.9, st: P.st, ff: P.ff, fb: P.fb });
+  const L = legs(a, 4.8, -HIP + cr, HIP - cr, { w: 2.6, bend: cr * 0.9, st: P.st, ff: P.ff, fb: P.fb, lf: P.lf, lb: P.lb });
   for (const l of L) {
     const s = l.hx > 0 ? 1 : -1;
     Pen.shape(
@@ -887,7 +905,8 @@ function drawCleo(a) {
     Pen.line([1.5, -69 + sl, 1 + dx, -60 + dy], { w: 1.5, seed: sd + 27, j: 0.3, p });
     Pen.line([4.5, -69 + sl, 5.3 + dx * 1.2, -61.5 + dy], { w: 1.5, seed: sd + 28, j: 0.3, p });
   } // the drawstrings, the same length. they swing
-  sleeve(a, 8, -66 + sl, P.hFx + sway * 0.4 + wag, P.hFy - Math.abs(wag) * 0.3, sd + 7, 2, 1 + (P.arch || 0) * 0.3, a.watch); // front arm. thrown out, it stretches all the way
+  const hj = sleeve(a, 8, -66 + sl, P.hFx + sway * 0.4 + wag, P.hFy - Math.abs(wag) * 0.3, sd + 7, 2, 1 + (P.arch || 0) * 0.3, a.watch); // front arm. thrown out, it stretches all the way
+  if (a.ball) heldBall(a, hj[2] + 1.5, hj[3] + 4.5); // the dog's ball, between two fingers, a little away from her
   if (a.flyer) {
     c.save();
     c.translate(P.hFx + 6, P.hFy - 9);
@@ -1199,6 +1218,7 @@ function drawJess(a) {
       j: 0.3
     }); // the ring on the sleeve
     heldShoe(a, k, j[2], j[3] + 2, sdd + 5);
+    if (a.ball === k) heldBall(a, j[2] + 1, j[3] - 1.5);
     if (a.can && a.can.in === k) {
       // the soda, in her fist. a.can: { in: 'F' | 'B', open, sq (squeezed) }. P.ct tips it
       c.save();
@@ -1593,6 +1613,189 @@ function drawToby(a) {
   } // a front tooth missing
   c.restore();
   arm(T(6, -22), hF, sd + 80);
+  c.restore();
+}
+
+// ---------- the dog next door, and its ball ----------
+// a tennis ball that has been through a lot. chalk edge, near black inside, a few strokes of its yellow, the seam
+const BALLC = '#e2e67e';
+function drawBall(x, y, r, p, rot, sd) {
+  const c = Pen.c;
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot || 0);
+  const o = Pen.oval(0, 0, r, r * 0.96, 10, sd || 4600, 0.06);
+  Pen.shape(o, { w: 1.6, seed: (sd || 4600) + 1, p, j: 0.25 });
+  Pen.hatch(o, { gap: 1.5, w: 1.3, col: BALLC, seed: (sd || 4600) + 2, p, slant: 0.7, al: 0.9 });
+  Pen.line(Pen.arc(-r * 0.9, 0, r * 0.7, r * 0.8, -1.1, 1.1, 6), { w: 1, seed: (sd || 4600) + 3, p, j: 0.2, al: 0.85 });
+  c.restore();
+}
+// in somebody's hand: drawn there, and where it is on the pavement's plane kept (a.handW), so a throw starts from the hand
+function heldBall(a, x, y) {
+  drawBall(x, y, 5, a.p, RT * 0.2, 4610);
+  a.handW = streetM().transformPoint(new DOMPoint(x, y));
+}
+// the dog: medium, scruffy, near black inside with a chalk edge like everybody else, a few strokes of sandy brown, floppy ears, a tail that never stops.
+// G.dog: x, z (its own plane), f, moving, vx (speed), ph (legs), wag (how hard the tail goes, 0..1), and where it's going pose-wise (T) and is (P):
+// bow (front down, bum up), sit, nose (head down to the ground: pushing the ball), up (head up, looking at someone above it). ball: in its mouth
+const DOGC = '#c9a77a';
+function mkDog(x, z) {
+  return {
+    x,
+    z,
+    y: 0,
+    f: 1,
+    moving: false,
+    vx: 0,
+    ph: 0,
+    wt: 0,
+    wag: 0.6,
+    hop: 0,
+    hv: 0,
+    ball: true,
+    P: { bow: 0, sit: 1, nose: 0, up: 0 },
+    T: { bow: 0, sit: 1, nose: 0, up: 0 }
+  };
+}
+function stepDog(d, dt) {
+  for (const k in d.T) d.P[k] = approach(d.P[k], d.T[k], dt * (k === 'nose' ? 5 : 3.5));
+  if (d.moving) d.ph += dt * (Math.abs(d.vx) / 13 + 2);
+  d.wt += dt * (5 + 17 * d.wag); // the tail: faster the happier
+  if (d.hop > 0 || d.hv > 0) {
+    d.hv -= 980 * dt;
+    d.hop += d.hv * dt;
+    if (d.hop <= 0) d.hop = d.hv = 0;
+  }
+}
+function drawDog(d) {
+  const c = Pen.c,
+    P = d.P,
+    p = 1,
+    sd = 4700,
+    mv = d.moving,
+    run = mv ? clamp(Math.abs(d.vx) / 150, 0.3, 1) : 0,
+    bob = mv ? -Math.abs(Math.sin(d.ph)) * 3 * run : Math.sin(RT * 2.2) * 0.4;
+  c.save();
+  c.translate(d.x, d.y - d.hop);
+  c.scale(d.f, 1);
+  // the spine: hip to shoulder. sitting drops the hip, a bow drops the shoulders
+  const hip = [-15 + P.sit * 4, -26 + P.sit * 17 - P.bow * 2 + bob],
+    sh = [13 - P.sit * 2, -27 - P.sit * 6 + P.bow * 13 + P.nose * 6 + bob],
+    ang = Math.atan2(sh[1] - hip[1], sh[0] - hip[0]),
+    mx = (hip[0] + sh[0]) / 2,
+    my = (hip[1] + sh[1]) / 2,
+    len = Math.hypot(sh[0] - hip[0], sh[1] - hip[1]);
+  // legs: where each foot is. walking/running, each one swings and lifts only while it's going forward, so the planted ones stay put
+  const A = mv ? clamp(Math.abs(d.vx) / ((Math.abs(d.vx) / 13 + 2) * 0.64), 3, 13) : 0,
+    foot = (rx, ry, off, far) => {
+      let fx = rx,
+        fy = 0;
+      if (mv) {
+        fx += -Math.sin(d.ph + off) * A;
+        fy = -Math.max(0, -Math.cos(d.ph + off)) * 6 * run - 1;
+      }
+      return [fx, fy];
+    },
+    leg = (r, ft, far, back, sdd) => {
+      // a knee (back legs: a hock, bending the other way) and a little paw
+      const kx = lerp(r[0], ft[0], 0.5) + (back ? -4 : 2),
+        ky = lerp(r[1], ft[1], 0.5),
+        t = tube([r[0], r[1], kx, ky, ft[0], ft[1] - 1.5], [6.5, 4.2, 3.6]);
+      Pen.shape(t, { w: 1.9, seed: sdd, p, j: 0.5, fill: COL.dark, al: far ? 0.75 : 1 });
+      Pen.line([ft[0] - 1.5, ft[1] - 0.5, ft[0] + 3.5, ft[1] - 0.5], { w: 2, seed: sdd + 1, p, j: 0.3, al: far ? 0.7 : 1 });
+    };
+  // front legs: in a bow, the forearms flat along the ground, reaching forward
+  const fr = (dx, far, off) => {
+      const r = [sh[0] + dx, sh[1] + 5],
+        ft = P.bow > 0.3 ? [sh[0] + 14 + dx, 0] : foot(sh[0] + dx - P.sit * 2, 0, off, far);
+      if (P.bow > 0.3)
+        Pen.shape(tube([r[0], r[1], sh[0] + 4 + dx, -2.5, ft[0], -2], [6.5, 4.4, 3.8]), {
+          w: 1.9,
+          seed: sd + 10 + (far ? 1 : 0),
+          p,
+          j: 0.5,
+          fill: COL.dark,
+          al: far ? 0.75 : 1
+        });
+      else leg(r, ft, far, false, sd + 10 + (far ? 1 : 0));
+    },
+    bk = (dx, far, off) => {
+      const r = [hip[0] + dx, hip[1] + 4];
+      if (P.sit > 0.5) {
+        // folded under: the haunch, and a paw out in front of it
+        const hp = Pen.oval(hip[0] + dx + 2, -7, 10, 7, 9, sd + 20 + (far ? 1 : 0), 0.1);
+        Pen.shape(hp, { w: 1.9, seed: sd + 22 + (far ? 1 : 0), p, j: 0.5, fill: COL.dark, al: far ? 0.75 : 1 });
+        Pen.line([hip[0] + dx + 8, -1, hip[0] + dx + 14, -1], { w: 2, seed: sd + 24, p, j: 0.3, al: far ? 0.7 : 1 });
+      } else leg(r, foot(hip[0] + dx, 0, off, far), far, true, sd + 26 + (far ? 1 : 0));
+    };
+  fr(3, true, Math.PI);
+  bk(3, true, Math.PI * 0.5);
+  // the tail: up and over, never still
+  {
+    const w = Math.sin(d.wt) * (0.25 + 0.5 * d.wag),
+      tb = [hip[0] - 3, hip[1] - 2],
+      a0 = -2.35 + w + P.sit * 0.5,
+      pts = [tb[0], tb[1]];
+    for (let i = 1; i <= 4; i++) {
+      const a = a0 + i * 0.22 * (1 - P.sit * 0.6) + w * i * 0.15;
+      pts.push(pts[pts.length - 2] + Math.cos(a) * 4.5, pts[pts.length - 1] + Math.sin(a) * 4.5);
+    }
+    Pen.shape(tube(pts, [5, 4.6, 3.8, 2.8, 1.4]), { w: 1.8, seed: sd + 30, p, j: 0.6, fill: COL.dark });
+    Pen.line(pts.slice(4), { w: 1.2, col: DOGC, seed: sd + 31, p, j: 0.5, al: 0.7 });
+  }
+  // the body: a lumpy, scruffy barrel along the spine
+  {
+    const r = mulberry(sd + 40),
+      o = [],
+      rx = len / 2 + 8,
+      ry = 9.5;
+    for (let i = 0; i < 18; i++) {
+      const t = (i / 18) * TAU,
+        sc = 1 + (r() - 0.5) * 0.12 + (Math.sin(t) < -0.3 && i % 2 ? 0.08 : 0),
+        lx = Math.cos(t) * rx * sc,
+        ly = Math.sin(t) * ry * sc + (Math.sin(t) > 0 ? 1.5 : 0);
+      o.push(mx + lx * Math.cos(ang) - ly * Math.sin(ang), my + lx * Math.sin(ang) + ly * Math.cos(ang));
+    }
+    Pen.shape(o, { w: 2.4, seed: sd + 41, p, j: 0.8 });
+    Pen.hatch(o, { gap: 3.6, w: 1.2, col: DOGC, seed: sd + 42, p, slant: 0.8, al: 0.55 });
+    for (let i = 0; i < 4; i++) {
+      const t = i / 3,
+        bx = lerp(hip[0], sh[0], t) + 2,
+        by = lerp(hip[1], sh[1], t) - ry + 1;
+      Pen.line([bx, by, bx - 2, by - 3, bx + 1, by - 2.5], { w: 1.1, seed: sd + 44 + i, p, j: 0.4, al: 0.8 }); // scruff along its back
+    }
+  }
+  fr(-1, false, 0);
+  bk(-1, false, Math.PI * 1.5);
+  // the neck and head. nose: right down to the ground (pushing the ball). up: looking up at someone
+  const ha = P.nose * 1.15 - P.up * 0.45 + (mv ? Math.sin(d.ph * 2) * 0.05 : Math.sin(RT * 1.4) * 0.03),
+    hd = [sh[0] + 7 + P.nose * 5 - P.up * 2, sh[1] - 12 + P.nose * 16 - P.up * 3 + P.bow * 1];
+  Pen.shape(tube([sh[0] - 3, sh[1] + 2, (sh[0] + hd[0]) / 2, (sh[1] + hd[1]) / 2 + 1, hd[0], hd[1] + 2], [13, 10, 9]), {
+    w: 2,
+    seed: sd + 50,
+    p,
+    j: 0.6
+  });
+  c.save();
+  c.translate(hd[0], hd[1]);
+  c.rotate(ha);
+  const head = [-6, 3, -7, -3, -3, -7, 3, -7, 7, -4, 9, -1, 16, 0, 17, 4, 14, 6.5, 6, 7, 0, 7.5],
+    ear = Math.sin(RT * 3.1) * 0.12 + (mv ? Math.sin(d.ph) * 0.35 : 0) + (d.hop > 0 ? -0.4 : 0);
+  Pen.shape(head, { w: 2.2, seed: sd + 51, p, j: 0.45 });
+  Pen.hatch([-6, 3, -7, -3, -3, -7, 3, -7, 5, -3, 2, 3], { gap: 2.8, w: 1.1, col: DOGC, seed: sd + 52, p, slant: -0.6, al: 0.6 }); // a patch round its eye
+  Pen.dot(16.2, 1.4, 1.9, COL.chalk, p * 0.9); // nose
+  Pen.line([16, 5, 11, 5.6, 8, 4.8], { w: 1.1, seed: sd + 53, p, j: 0.3, al: 0.75 }); // mouth
+  Pen.shape(Pen.oval(3.6, -2.4, 1.9, 2, 7, sd + 54, 0.1), { w: 1.2, seed: sd + 55, p, fill: COL.chalk, fal: 0.9 * p });
+  Pen.dot(4.1 + (d.lookX || 0) * 0.5, -2.2, 1.05, COL.dark, p);
+  if (d.ball) drawBall(13.5, 5.5, 5, p, 0, 4620); // the ball, in its mouth. always
+  // the ear: a soft flap off the back of its head, hanging, swinging
+  c.save();
+  c.translate(-2, -6);
+  c.rotate(0.35 + ear);
+  Pen.shape([0, 0, -4, 3, -6, 10, -4, 15, 0, 14, 2, 6], { w: 2, seed: sd + 56, p, j: 0.4, fill: COL.dark });
+  Pen.line([-2, 3, -3, 10], { w: 1.1, col: DOGC, seed: sd + 57, p, j: 0.3, al: 0.6 });
+  c.restore();
+  c.restore();
   c.restore();
 }
 

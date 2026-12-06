@@ -23,7 +23,10 @@ const VIEW = {
   house: { x0: 1205, x1: 1428, top: 300 },
   bye: { at: 1240 }, // at the garage it just holds still; at jess's it eases back only as far as her window needs
   byeDad: { x0: X.garage + 40, x1: X.garage + 200, top: 240, zin: 1.55 },
-  toby: { at: X.tStop - 60 } // toby's: it holds still on the girls, the bush behind them and the door ahead
+  toby: { at: X.tStop - 60 }, // toby's: it holds still on the girls, the bush behind them and the door ahead
+  dog: { at: X.dogStop - 20 }, // the dog's fence: the girls, the dog, and its yard behind
+  klein: { at: X.kStop + 20 }, // the foot of mrs. klein's side path: her window, the tree house up behind
+  yard: { x0: 3270, x1: 3490, top: 300, zin: 1.3 } // up in her yard: in a little, on the tree, the tree house and her windows
 }; // the bye pans across to him for his line and leans in a little, he's small way up the drive, then back
 
 function newGame() {
@@ -32,6 +35,9 @@ function newGame() {
     jess: mkActor('jess', 1450, { f: -1 }),
     dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
     toby: mkActor('toby', X.bush - 14, { f: 1, z: Z.bush + 10, pose: 'hide', face: 'smug' }), // in the bush. he's been there a while
+    dog: Object.assign(mkDog(1850, 120), { f: -1 }), // the dog next door, in its yard, with its ball
+    ball: null,
+    route: null,
     drops: [],
     flung: null,
     cam: 0,
@@ -81,7 +87,8 @@ function newGame() {
 }
 
 // for testing, and for going straight back to a moment: 'house' (just before the garage), 'yell', 'run', 'door', 'bye',
-// 'soda' (walking off from jess's, just before the can), 'toby' (on the way, the can open, just before toby's house)
+// 'dog' (walking off from jess's, before the dog's fence), 'soda' (past the dog, just before the can), 'toby' (on the way, the can open, just before toby's house),
+// 'klein' (stopped at the foot of mrs. klein's side path, the lines about to start), 'yard' (cleo nearly up in her yard, you walking her)
 function skipTo(w) {
   const v = G.cleo,
     j = G.jess,
@@ -96,8 +103,9 @@ function skipTo(w) {
   G.drawCleo = 0;
   G.hint = null;
   fresh();
-  const walk = w === 'soda' || w === 'toby',
-    x = w === 'house' ? X.garage - 230 : w === 'soda' ? X.soda - 90 : w === 'toby' ? X.tStop - 190 : X.yard;
+  const walk = w === 'dog' || w === 'soda' || w === 'toby',
+    late = w === 'klein' || w === 'yard',
+    x = { house: X.garage - 230, dog: X.dogStop - 200, soda: X.soda - 90, toby: X.tStop - 190, klein: X.kStop, yard: X.kStop }[w] || X.yard;
   v.x = x;
   v.f = 1;
   G.target = null;
@@ -149,6 +157,42 @@ function skipTo(w) {
       act(j, sodaSips);
     }
   } // walking them on, you holding the street ahead
+  if (w === 'soda' || w === 'toby' || late) dogDone();
+  if (!URLQ.has('rain')) S.rain = w === 'yard' ? 0.6 : 0;
+  G.route = null;
+  if (late) {
+    // past toby's: jess dripping, toby waiting at the path
+    Object.assign(j, { born: true, inside: false, x: X.kStop - 52, y: 0, z: 0, f: 1, p: 1, follow: false, hold: false, gl: null, wet: 1, can: null });
+    j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
+    pose(j, 'slouch', { snap: true });
+    act(j, null);
+    Object.assign(G.toby, { born: true, x: X.kStop + 48, y: 0, z: 4, f: -1, gl: null, moving: false });
+    pose(G.toby, 'stand', { snap: true });
+    act(G.toby, null);
+    S.door = { a: 1.25 };
+    S.sash = 1;
+    S.toby = true;
+    G.view = VIEW.klein;
+    G.lock = true;
+    v.f = 1;
+    if (w === 'klein') run(kleinTalk);
+    else {
+      // toby and jess are up already; cleo is on the steps, yours to walk on
+      const at = (a, R) => {
+        const q = R[R.length - 1];
+        Object.assign(a, { x: q[0], y: q[1], z: q[2], f: -1 });
+      };
+      at(G.toby, ROUTE.toby);
+      at(j, ROUTE.jess);
+      act(G.toby, tobyYard);
+      G.view = VIEW.yard;
+      Object.assign(v, { x: PC, y: -16, z: KL.steps + 11 });
+      pose(v, 'sneak', { snap: true });
+      startClimbUp();
+      G.route = mkRoute(v, ROUTE.cleo.slice(5), 40);
+      run(yardBeat);
+    }
+  }
   for (const b of after) run(b);
   camNow();
 }
@@ -222,6 +266,10 @@ function down(sx, sy, id) {
     }
     return;
   }
+  if (G.throwWait) {
+    G.throwNow = true;
+    return;
+  } // the ball: a tap anywhere throws it
   const [wx, wy] = toWorld(sx, sy);
   // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
   const a = personAt(wx, wy),
@@ -270,6 +318,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (state !== 'play') down(W / 2, H / 2, -1);
+    else if (G && G.throwWait) G.throwNow = true;
   }
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
 });
@@ -336,7 +385,8 @@ function update(dt) {
   if (G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
   // cleo, at an easy pace
   let moving = false;
-  if (G.target != null) {
+  if (G.route) moving = routeInput(dt, kd);
+  else if (G.target != null) {
     let tx = clamp(G.target, -170, X.edge - 70);
     const blocked = G.stopX != null && tx > G.stopX;
     if (blocked) tx = Math.max(v.x, G.stopX);
@@ -376,6 +426,8 @@ function update(dt) {
   stepStory();
   stepTweens();
   stepStreet(dt);
+  if (G.dog) stepDog(G.dog, dt);
+  stepBall(dt);
   if (G.worldOn) {
     G.worldAl = Math.min(1, G.worldAl + dt / 2.5);
     stepWorld(dt);
@@ -521,6 +573,8 @@ function render() {
   } // ground too: a yard way off to the side isn't drawn
   for (const a of [G.dad, G.cleo, G.jess, G.toby]) if (a.born && !a.inside) L.push({ z: a.z + 0.01, a });
   if (G.flung) L.push({ z: G.flung.z || 0, flung: G.flung });
+  if (G.dog && Math.abs(proj(G.dog.x, 0, G.dog.z).x - camC()) < G.viewW) L.push({ z: G.dog.z + 0.02, dog: G.dog });
+  if (G.ball) L.push({ z: G.ball.z - 0.02, ball: G.ball });
   if (G.car) L.push({ z: G.car.z, car: G.car });
   for (const l of G.leaves) if (RT >= l.t0) L.push({ z: l.mode === 'hat' ? -1 : l.z, leaf: l });
   if (G.S.rain > 0) L.push({ z: 5000, fn: wetGround }, { z: 300, fn: rainFar }, { z: 70, fn: rainMid }); // rain (?rain): the wet ground, and drops behind people
@@ -547,6 +601,18 @@ function render() {
       drawFlung(e.flung);
       continue;
     }
+    if (e.dog) {
+      planeT(e.dog.z);
+      Pen.boil = Math.floor(RT * 6);
+      drawDog(e.dog);
+      Pen.boil = Math.floor(RT * 2.5);
+      continue;
+    }
+    if (e.ball) {
+      planeT(e.ball.z);
+      drawBall(e.ball.x, -e.ball.h - 5, 5, 1, e.ball.rot, 4630);
+      continue;
+    }
     if (e.leaf) {
       if (e.leaf.mode === 'hat') worldT();
       else planeT(e.leaf.z);
@@ -556,7 +622,7 @@ function render() {
     const a = e.a;
     planeT(a.z);
     Pen.boil = Math.floor(RT * 6);
-    if (a === v) {
+    if (a === v && v.z < 4) {
       worldT();
       drawPebble();
       Pen.glow(v.x, 3, 74, 10, 0.12 * v.p);
@@ -565,8 +631,16 @@ function render() {
         Pen.glow(v.x, -50, 60, 84, 0.2 * lw, COL.warm);
         Pen.glow(v.x, 3, 80, 12, 0.2 * lw, COL.warm);
       }
+      planeT(a.z);
     } // a soft pool of light where she stands. under a street lamp, a warm one
+    if (a.clipY != null) {
+      c.save();
+      c.beginPath();
+      c.rect(a.x - 500, a.clipY, 1000, 2000);
+      c.clip();
+    } // going up through the tree house floor: what's above it is inside
     drawActor(a);
+    if (a.clipY != null) c.restore();
     Pen.boil = Math.floor(RT * 2.5);
     {
       const cl = carLight(ax(a));
