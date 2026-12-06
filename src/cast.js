@@ -7,7 +7,7 @@
 // the head is a beat slower than the body and the hands a beat quicker, so nothing moves all in one piece.
 // hair, laces, drawstrings and held shoes trail behind in street space (trail, rope), so they keep going when the body stops.
 
-let LOOK = 1; // 1: outlines in each thing's own colour (the look). 0: all white outlines, as it was. 2: coloured outlines and no strokes inside
+let LOOK = 0; // 1: outlines in each thing's own colour (the look). 0: all white outlines, as it was. 2: coloured outlines and no strokes inside
 const mixC = (a, b, t) => {
   const h = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)),
     A = h(a),
