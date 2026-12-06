@@ -89,7 +89,7 @@ python3 -m http.server 8811     # from the repo root; voice clips need a server
 
 Clips are in `vo4/<key>.mp3`, lengths in `data/vo4-durations.js`. The key is a hash of the line (`voKey` in `src/sound.js`): narration by its text, speech by `who:text`. Change a line's words and it needs a new clip.
 
-`tools/voice-gen.py` (with `tools/lib.py`) holds every line, its voice and its acting direction, and generates takes through OpenRouter (`google/gemini-3.8-flash-tts`; Cleo = Achernar, Jess = Zephyr, Mr. Pickett = Umbriel). It has a second model listen to each take. Nobody who can hear has cast these voices except the owner, by playing.
+`tools/voice-gen.py` (with `tools/lib.py`) holds every line, its voice and its acting direction, and generates takes through OpenRouter (`google/gemini-3.8-flash-tts`; Cleo = Achernar, Jess = Leda, Mr. Pickett = Umbriel). The owner picked Leda for Jess "for now" from `voices.html` because Zephyr sounded too nerdy; the clips in `vo4/` are still Zephyr until the script is rewritten and re-recorded. It has a second model listen to each take. Nobody who can hear has cast these voices except the owner, by playing.
 
 ## Shipping
 
