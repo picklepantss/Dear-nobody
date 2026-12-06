@@ -422,8 +422,26 @@ function fHead(x, y, r, f, p, sd, al) {
 }
 // a body from the shoulders down: shoulder line at y, half width sw, down to y1 (below the sill, clipped). lean: the top moves sideways
 function fBody(x, y, sw, y1, lean, p, sd, al) {
+  const l = lean;
   fBlob(
-    [x - sw + lean, y + 3, x - sw * 0.7 + lean, y - 1, x + sw * 0.7 + lean, y - 1, x + sw + lean, y + 3, x + sw * 0.86, y1, x - sw * 0.86, y1],
+    [
+      x - sw * 0.95 + l * 0.8,
+      y + 10,
+      x - sw * 0.82 + l,
+      y + 2.5,
+      x - sw * 0.42 + l,
+      y - 1,
+      x + sw * 0.42 + l,
+      y - 1,
+      x + sw * 0.82 + l,
+      y + 2.5,
+      x + sw * 0.95 + l * 0.8,
+      y + 10,
+      x + sw * 0.86,
+      y1,
+      x - sw * 0.86,
+      y1
+    ],
     p,
     sd,
     al
@@ -454,8 +472,8 @@ const FIGS = {
   dishes(x, y, w, h, p, t) {
     // keys: body lean, head down, right hand x, right hand y, plate on (0/1), plate tilt
     const k = kf(t + 3, [
-        [0, 0, 3, 0, 14, 0, 0],
-        [2.6, 0, 3, 0, 14, 0, 0],
+        [0, 0, 3, 6, 40, 0, 0],
+        [2.6, 0, 3, 6, 40, 0, 0],
         [3.4, -1, 1.5, 3, -2, 1, 0.2],
         [4.6, -1, 1, 4, -4, 1, 0.5],
         [4.85, -1, 1, 5, -3, 1, 0.1],
@@ -464,8 +482,8 @@ const FIGS = {
         [5.9, -1, 1.5, 5, -3, 1, 0.3],
         [6.9, 2, 2, 22, 10, 1, 1],
         [7.4, 2, 2.5, 22, 18, 0, 1],
-        [8.4, 0, 3, 0, 14, 0, 0],
-        [12, 0, 3, 0, 14, 0, 0]
+        [8.4, 0, 3, 6, 40, 0, 0],
+        [12, 0, 3, 6, 40, 0, 0]
       ]),
       sc = k[4] < 0.5 ? Math.sin(t * 5.2) : 0, // scrubbing: the shoulders work
       cx = x + w * 0.42 + k[0] + sc * 0.8,
@@ -488,6 +506,8 @@ const FIGS = {
       Pen.line(Pen.oval(px, py, rx, ry, 10, 7105, 0.05), { col: FIG, w: 1.3, close: true, seed: 7106, al: 0.85 * p });
       if (k[3] < 0) for (let i = 0; i < 2; i++) Pen.dot(px - 3 + i * 5, py + ry + 2 + ((t * 30 + i * 7) % 8), 0.8, FIG, 0.5 * p); // drips
     }
+    // the tap, at the front of the sink
+    fLimb([x + w * 0.2, y + h + 1, x + w * 0.2, y + h - 10, x + w * 0.22 + 4, y + h - 12, x + w * 0.22 + 7, y + h - 8], p, 2, 7107);
   },
   // in the armchair in front of the telly: watching, dozing off, the head going, a jerk awake, the remote
   telly(x, y, w, h, p, t) {
@@ -512,7 +532,31 @@ const FIGS = {
       sy = y + h * 0.6,
       br = Math.sin(t * 1.1) * 0.6;
     // the chair: a high wing back behind him, an arm in front
-    fBlob([cx + 4, y + h + 2, cx + 6, y + h * 0.34, cx + 11, y + h * 0.26, cx + 19, y + h * 0.3, cx + 21, y + h + 2], p, 7201, 0.9);
+    fBlob(
+      [
+        cx - 1,
+        y + h + 2,
+        cx,
+        y + h * 0.5,
+        cx + 3,
+        y + h * 0.4,
+        cx + 8,
+        y + h * 0.35,
+        cx + 15,
+        y + h * 0.34,
+        cx + 21,
+        y + h * 0.4,
+        cx + 24,
+        y + h * 0.52,
+        cx + 23,
+        y + h * 0.66,
+        cx + 25,
+        y + h + 2
+      ],
+      p,
+      7201,
+      0.75
+    );
     fBody(cx - 2, sy + br, 10, y + h + 4, -2, p, 7202);
     fHead(cx - 3 + k[0], sy - 11 + k[1] + br, 6.8, -1, p, 7203);
     fBlob([cx - 20, y + h + 2, cx - 19, y + h - 7, cx - 6, y + h - 8, cx - 4, y + h + 2], p, 7204, 0.9); // the chair's arm
@@ -549,6 +593,7 @@ const FIGS = {
     fBody(cx + k[0] * 0.3, sy + br, 7, dy + 14, k[0] * 0.4, p, 7304);
     const hx = cx + 3 + k[0] * 0.2,
       hy = sy - 9 + k[0] + k[1] * 0.4 + br;
+    fLimb([cx + k[0] * 0.3 + 1, sy + 1, hx - 1, hy + 3], p, 4.5, 7309); // the neck
     fHead(hx + k[1] * -0.3, hy, 5.6, 1, p, 7305);
     PL([hx - 4, hy - 5, hx - 1, hy - 7.5, hx + 2, hy - 6.5], p, { col: FIG, w: 1.6, seed: 7306, al: 0.8 }); // hair sticking up
     // the near arm: elbow on the desk, hand under the chin; or flat on the desk when the head is up
@@ -581,7 +626,7 @@ const FIGS = {
       const o = who[0] === m ? who[1] : who[0],
         tw = Math.sign(o.x - m.x) || 1, // towards the other one
         al = m.d < 0 ? 0.88 : 1,
-        sy = m.top + 12 + bob;
+        sy = m.top + 9.5 + bob;
       fBody(m.x, sy, m.sw, y + h + 4, tw * 1.5, p, m.sd, al);
       fHead(m.x + tw * 2.2, m.top + bob + (m.sw < 12 ? 1.5 : 0), m.r, 0, p, m.sd + 1, al);
       // an arm round the other: up to their shoulder for the shorter one, round the waist for the taller
@@ -618,29 +663,31 @@ const FIGS = {
     // her hair, down to the shoulders, at the back
     fBlob([hx - f * 3, hy - 6, hx - f * 7.5, hy - 2, hx - f * 8, hy + 9, hx - f * 2, hy + 7], p, 7503);
     // the handset at her ear (the back of her head's side), the cord coiling down to the phone below the sill, her other hand twirling it
-    const ex = hx + f * 3.5,
-      ey = hy + 7; // the bottom of the handset, by her mouth
-    fArm(cx - f * 9, sy + 2, hx - f * 0.5, hy + 2, 9, -f, p, 3.6, 7504);
-    fLimb([hx - f * 1, hy - 4, ex, ey], p, 2.8, 7505);
+    // the handset: up at her ear, the elbow out in front; the cord hangs in a loop in front of her, through her other hand, down to the phone
+    const ex = hx + f * 7,
+      ey = hy + 8; // the mouthpiece, by her chin
+    fLimb([hx - f * 1.5, hy - 5, hx + f * 3, hy + 2, ex, ey], p, 3.6, 7505);
+    fLimb([cx + f * 7, sy + 1, cx + f * 18, sy + 4, hx + f * 2, hy + 4], p, 3.6, 7504);
+    Pen.dot(hx + f * 2, hy + 3, 2.2, FIG, 0.9 * p);
     const tw = t * 2.4,
-      gx = cx + f * 5 + Math.cos(tw) * 2.2,
-      gy = sy + 15 + Math.sin(tw) * 1.6,
-      ax = x + w * 0.2,
+      gx = cx + f * 13 + Math.cos(tw) * 2.2,
+      gy = sy + 16 + Math.sin(tw) * 1.6,
+      ax = x + w * 0.5,
       ay = y + h + 6,
       cord = [];
-    // handset to her fingers, then down to the phone: a sagging line with a coil in it
     const seg = (x0, y0, x1, y1, sag, n) => {
       for (let i = 0; i <= n; i++) {
         const q = i / n,
-          px = lerp(x0, x1, q),
+          px = lerp(x0, x1, q) + Math.sin(q * Math.PI) * sag * f * 0.6,
           py = lerp(y0, y1, q) + Math.sin(q * Math.PI) * sag;
-        cord.push(px + Math.sin(i * 1.9) * 1.1, py + Math.cos(i * 1.9) * 1.1);
+        cord.push(px + Math.sin(i * 1.9) * 1.2, py + Math.cos(i * 1.9) * 1.2);
       }
     };
-    seg(ex, ey, gx, gy, 4, 6);
-    seg(gx, gy, ax, ay, 6, 9);
-    Pen.line(cord, { col: FIG, w: 1.2, j: 0.3, seed: 7506, al: 0.85 * p });
-    fArm(cx + f * 9, sy + 2, gx, gy, 9, f, p, 3.6, 7507);
+    seg(ex, ey, gx, gy, 7, 9);
+    seg(gx, gy, ax, ay, 4, 9);
+    Pen.line(cord, { col: FIG, w: 1.3, j: 0.3, seed: 7506, al: 0.9 * p });
+    fLimb([cx + f * 4, sy + 3, cx + f * 6, sy + 13, gx, gy], p, 3.4, 7507);
+    Pen.dot(gx, gy, 1.9, FIG, 0.9 * p);
   }
 };
 // flowers under a window: a low bush, a few dots of colour
@@ -1706,9 +1753,9 @@ const DRAINS = [380, 1290, 2290], // grates in the kerb
   ZG = -43, // the gutter, just in front of the kerb
   RAINL = [
     // the drops, at three depths: far ones fainter, shorter and slower. n: how many per RTILE of the street at full rain
-    { z: 300, n: 22, len: 7, w: 0.9, al: 0.2, sp: 300 },
-    { z: 70, n: 20, len: 10, w: 1.1, al: 0.27, sp: 360 },
-    { z: -50, n: 12, len: 15, w: 1.3, al: 0.32, sp: 430 }
+    { z: 300, n: 22, len: 7, w: 0.9, al: 0.26, sp: 300 },
+    { z: 70, n: 20, len: 10, w: 1.1, al: 0.34, sp: 360 },
+    { z: -50, n: 12, len: 15, w: 1.3, al: 0.4, sp: 430 }
   ],
   RTILE = 500,
   RSPAN = 640,
@@ -1766,7 +1813,6 @@ function rainLayer(i) {
           if (dy > -8 && dy < 200) b = Math.max(b, lm[g + 3] * clamp(1 - Math.abs(px - q.x - dy * 0.12) / (12 + dy * 0.32), 0, 1));
         }
       Pen.line([x - sl * len, y - len, x, y], {
-        kind: 'pencil',
         w: L.w * (1 + b * 0.3),
         col: b > 0.15 ? '#f6ddb2' : '#c8cedb',
         j: 0.35,
@@ -1801,22 +1847,23 @@ function wetGround() {
       a = lm[g + 3],
       lampy = lm[g + 4] === 0,
       sd = Math.round(lm[g] * 3),
-      n = lampy ? 8 : 5,
+      n = lampy ? 6 : 4,
       ln = lampy ? span : span * (0.4 + 0.25 * a),
       cols = lampy ? [0] : lm[g + 4] > 40 ? [-0.17, 0.17] : [0];
     if (q.x < x0 - 30 || q.x > x1 + 30) continue;
+    Pen.glow(q.x, kb + 8 + ln * 0.4, lampy ? 16 : 10 + lm[g + 4] * q.s * 0.2, ln * 0.55, (lampy ? 0.24 : 0.12) * a * R, COL.warm); // the light, soft in the wet
     for (const cf of cols)
       for (let i = 0; i < n; i++) {
         const f = (i + 0.2 + hf(sd + i) * 0.6) / n,
           y = kb + 8 + f * ln,
-          l = (ln / n) * (0.35 + 0.45 * hf(sd + i + 50)) * (0.8 + 0.25 * Math.sin(RT * 0.7 + i * 1.3)),
+          l = (ln / n) * (0.7 + 0.35 * hf(sd + i + 50)) * (0.8 + 0.25 * Math.sin(RT * 0.7 + i * 1.3)),
           xx = q.x + cf * lm[g + 4] * q.s + (hf(sd + i + 90) - 0.5) * 3 * (1 + f) + Math.sin(RT * 1.1 + i * 1.7 + sd) * 1.2 * (0.5 + f);
         Pen.line([xx, y, xx + Math.sin(RT * 0.8 + i) * 0.8, y + l], {
-          w: (lampy ? 3.2 : 1.9) * (1 - f * 0.3),
+          w: (lampy ? 5.5 : 3) * (1 - f * 0.25),
           col: LIT,
           j: 0.9,
           seed: sd + i * 3,
-          al: (lampy ? 0.34 : 0.26) * a * R * (1 - f * 0.55) * (0.7 + 0.3 * Math.sin(RT * 0.9 + i * 2.1))
+          al: Math.min(0.95, (lampy ? 1.1 : 0.75) * a) * R * (1 - f * 0.45) * (0.7 + 0.3 * Math.sin(RT * 0.9 + i * 2.1))
         });
       }
   }
@@ -1888,14 +1935,51 @@ function wetGround() {
     const s = dS(ZG);
     if (proj(D + 30, 0, ZG).x < x0 || proj(D - 30, 0, ZG).x > x1) continue;
     const al = Math.min(1, R * 3),
-      gr = P3([D - 16, 0, -39, D + 16, 0, -39, D + 17, 0, -53, D - 17, 0, -53]),
+      gr = P3([
+        D - 16,
+        0,
+        -39,
+        D - 14,
+        0,
+        -39,
+        D + 14,
+        0,
+        -39,
+        D + 16,
+        0,
+        -39,
+        D + 16.2,
+        0,
+        -41,
+        D + 16.8,
+        0,
+        -51,
+        D + 17,
+        0,
+        -53,
+        D + 15,
+        0,
+        -53,
+        D - 15,
+        0,
+        -53,
+        D - 17,
+        0,
+        -53,
+        D - 16.8,
+        0,
+        -51,
+        D - 16.2,
+        0,
+        -41
+      ]),
       ka = proj(D - 15, 0, Z.kerb),
       kc = proj(D + 15, 0, Z.kerb);
     Pen.fill([ka.x, kb + 1.5, kc.x, kb + 1.5, kc.x, kb + 5.5, ka.x, kb + 5.5], '#101013', 0.9 * al);
     PL([ka.x, kb + 1.2, kc.x, kb + 1.2], 1, { w: 1, seed: D + 1, al: 0.5 * al });
     Pen.fill(gr, '#111114', 0.85 * al);
-    PL(gr, 1, { close: true, w: 1.3, seed: D + 2, al: 0.6 * al });
-    for (let b = 1; b < 6; b++) L3([D - 16 + b * 5.3, 0, -40, D - 16.5 + b * 5.5, 0, -52], 1, { w: 1, seed: D + 3 + b, al: 0.45 * al });
+    PL(gr, 1, { close: true, w: 1.3, seed: D + 2, al: 0.45 * al });
+    for (let b = 1; b < 6; b++) L3([D - 16 + b * 5.3, 0, -40, D - 16.5 + b * 5.5, 0, -52], 1, { w: 1, seed: D + 3 + b, al: 0.35 * al });
     const cxy = proj(D, 0, -46);
     for (let i = 0; i < 4; i++) {
       const f = (RT * 0.55 + i / 4) % 1,
