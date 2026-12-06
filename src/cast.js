@@ -1111,6 +1111,7 @@ function drawJess(a) {
   const HC = '#d6b25e', // straw, cut short and choppy, by somebody who was in a hurry (her)
     capOn = a.cap == null || a.cap === 'on',
     hp = Math.min(1, p * 1.6);
+  // a shag down to her collar: the ends flick out behind, and they swing
   const mane = [
     8,
     -17,
@@ -1120,20 +1121,24 @@ function drawJess(a) {
     -16.5,
     -19.5,
     -7,
-    -22 + dx * 0.3,
-    -1 + dy * 0.2,
-    -26 + dx * 0.8,
-    3 + dy * 0.7,
-    -20.5 + dx * 0.6,
-    4 + dy * 0.5,
-    -23 + dx * 0.9,
-    10 + dy * 0.9,
-    -17 + dx * 0.6,
-    8 + dy * 0.5,
-    -16 + dx * 0.6,
-    13.5 + dy * 0.7,
-    -11 + dx * 0.3,
-    9 + dy * 0.3,
+    -21.5 + dx * 0.2,
+    3 + dy * 0.1,
+    -22.5 + dx * 0.5,
+    11 + dy * 0.3,
+    -31 + dx * 1.1,
+    12 + dy,
+    -24 + dx * 0.7,
+    17 + dy * 0.6,
+    -29 + dx * 1.1,
+    22.5 + dy,
+    -20 + dx * 0.7,
+    21 + dy * 0.6,
+    -21 + dx,
+    28 + dy,
+    -13 + dx * 0.5,
+    21 + dy * 0.4,
+    -7 + dx * 0.2,
+    14,
     -3,
     5,
     10,
@@ -1150,10 +1155,10 @@ function drawJess(a) {
   Pen.line(mane, { close: true, w: 2.6, seed: sd + 60, p, j: 0.6 });
   Pen.shape(Pen.oval(0, 0, 16, 15.5, 14, sd + 9, 0.04), { w: 2.8, seed: sd + 10, p });
   if (capOn) {
-    // under the cap: the back of her hair, and whatever escapes at the front
-    const under = [-17, -6, -18.5, 5, -13.5, 2, -12, 9, -7.5, 2.5, -4.5, 6.5, -2, -7];
-    tone(under, 63, 0.4);
-    Pen.line(under, { close: true, w: 2.2, seed: sd + 64, p, j: 0.45 });
+    // under the cap: a lock in front of her ear, and whatever escapes at the front
+    const lock = [-14.5, -6, -15.5, 4, -13, 12, -16.5 + dx * 0.4, 19 + dy * 0.4, -8.5 + dx * 0.2, 15.5, -5.5, 8, -3.5, 0, -2, -7];
+    tone(lock, 63, 0.4);
+    Pen.line(lock, { close: true, w: 2.2, seed: sd + 64, p, j: 0.45 });
     const front = [5, -9, 7.5, -3.5, 10, -7.5, 13.5, -1, 14.5, -7, 18.5, -2.5, 16.5, -9.5];
     tone(front, 67, -0.5);
     Pen.line(front, { close: true, w: 2.2, seed: sd + 68, p, j: 0.45 });
@@ -1166,8 +1171,54 @@ function drawJess(a) {
     c.restore();
   } else {
     const fringe = [
-      -14, -7, -19, -9, -15, -14, -19, -19, -12, -18.5, -9, -24, -5, -19.5, 1, -25, 4, -19.5, 10, -22, 11.5, -17, 17, -15, 15.5, -11, 20.5, -8, 14.5,
-      -8.5, 12, -5, 8, -10.5, 3, -9, -1, -12.5, -6, -10.5, -10, -12.5
+      -8.5,
+      -11,
+      -7.5,
+      -1,
+      -10,
+      8,
+      -15.5 + dx * 0.3,
+      16 + dy * 0.3,
+      -16.5,
+      4,
+      -19.5,
+      -9,
+      -15,
+      -14,
+      -19,
+      -19,
+      -12,
+      -18.5,
+      -9,
+      -24,
+      -5,
+      -19.5,
+      1,
+      -25,
+      4,
+      -19.5,
+      10,
+      -22,
+      11.5,
+      -17,
+      17,
+      -15,
+      15.5,
+      -11,
+      20.5,
+      -8,
+      14.5,
+      -8.5,
+      12,
+      -5,
+      8,
+      -10.5,
+      3,
+      -9,
+      -1,
+      -12.5,
+      -5,
+      -10
     ];
     tone(fringe, 63, -0.5);
     Pen.line(fringe, { close: true, w: 2.4, seed: sd + 64, p, j: 0.45 });
