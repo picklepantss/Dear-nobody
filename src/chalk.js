@@ -39,9 +39,9 @@ function strHash(s) {
 
 const COL = {
   paper: '#2b2b30', // soft pencil gray, not black
-  dark: '#1a1a1f', // the dark under a person's clothes and in their shoes. their skin, jeans and clothes get colours of their own (below, and UN in cast.js): all-black looked like holes cut in the page, all-grey looked faded
-  skin: '#7a6055', // faces, hands and bare arms: warm and dim, as lit by a window at night. dark enough that white eyes still read
-  jean: '#2e3d5c', // denim
+  dark: '#151517', // the inside of a person: near black. the owner tried soft grey (faded) and dim colours (looked bad) and chose this
+  skin: '#151517', // faces, hands and bare arms. kept separate from dark in case it is ever wanted
+  jean: '#151517', // jeans, likewise
   shade: '#1f1f23', // houses and trees: quiet dark shapes
   chalk: '#efeadf',
   pencil: '#b4b2c2',

@@ -22,7 +22,7 @@ const mixC = (a, b, t) => {
   );
 };
 const OL = col => (LOOK ? mixC(col, COL.chalk, 0.25) : undefined);
-const CF = 0.35; // how much of its own colour sits under a piece of clothing or hair, beneath the strokes
+const CF = 0; // colour under a piece of clothing or hair, beneath the strokes. 0.35 was tried and the owner said it looked bad
 const UN = col => mixC(COL.dark, col, CF);
 const HA = al => (LOOK === 2 ? 0.001 : al);
 let FDT = 1 / 60; // how much time this frame covers (main.js sets it). hair and laces move by it
