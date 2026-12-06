@@ -1111,116 +1111,41 @@ function drawJess(a) {
   const HC = '#d6b25e', // straw, cut short and choppy, by somebody who was in a hurry (her)
     capOn = a.cap == null || a.cap === 'on',
     hp = Math.min(1, p * 1.6);
-  // a choppy bob to her jaw, cut short at the nape: the ends are all different lengths, and they swing
-  const mane = [
-    8,
-    -17,
-    -4,
-    -20.5,
-    -14,
-    -16.5,
-    -19.5,
-    -7,
-    -21.5 + dx * 0.2,
-    2 + dy * 0.1,
-    -20.5 + dx * 0.4,
-    9 + dy * 0.2,
-    -23 + dx * 0.9,
-    15 + dy * 0.8,
-    -17.5 + dx * 0.5,
-    12.5 + dy * 0.4,
-    -17 + dx * 0.8,
-    19 + dy * 0.8,
-    -12 + dx * 0.4,
-    13.5 + dy * 0.3,
-    -9.5 + dx * 0.5,
-    17 + dy * 0.5,
-    -6,
-    10,
-    -3,
-    5,
-    10,
-    -6,
-    16,
-    -9
-  ];
+  // her hair, in pieces: short at the nape, longest by her jaw in front, a heavy fringe swept forward. each lock is its own shape, and the ends swing
   const tone = (pts, s2, slant) => {
     Pen.fill(pts, COL.dark, hp);
     Pen.fill(pts, HC, 0.3 * hp);
-    Pen.hatch(pts, { gap: 2.8, w: 1.3, col: HC, seed: sd + s2, p, slant, al: 0.8 });
+    Pen.hatch(pts, { gap: 3.2, w: 1.2, col: HC, seed: sd + s2, p, slant, al: 0.8 });
+    Pen.line(pts, { close: true, w: 2.2, seed: sd + s2 + 20, p, j: 0.4 });
   };
-  tone(mane, 62, 0.25);
-  Pen.line(mane, { close: true, w: 2.6, seed: sd + 60, p, j: 0.6 });
+  const sx = dx * 0.5,
+    sy = dy * 0.4;
+  // behind her head: the crown, lifted a little, and the nape, cropped
+  tone(
+    [6, -18, -4, -22.5, -13, -21, -20, -14, -22.5, -5, -21, 3, -22.5 + sx, 9 + sy, -17, 6.5, -15.5 + sx, 11.5 + sy, -11, 6, -3, 5, 10, -6],
+    62,
+    0.5
+  );
   Pen.shape(Pen.oval(0, 0, 16, 15.5, 14, sd + 9, 0.04), { w: 2.8, seed: sd + 10, p });
+  // behind her ear
+  tone([-8, -17, -16, -12, -18.5, -2, -17 + sx, 8, -18 + sx * 1.4, 15 + sy, -12.5 + sx, 10, -10, 0, -7, -9], 63, 0.35);
+  // the long piece in front of her ear, down to a point past her jaw
+  tone([3, -19, -6, -17, -11, -8, -11.5, 2, -9 + sx, 11, -5.5 + sx * 1.5, 19.5 + sy, -2.5 + sx, 11, 0.5, 3, 0, -5, 4.5, -11], 64, 0.2);
+  // the fringe: from the parting, forward and down past her brow
+  tone(
+    [-3, -20.5, 5, -21.5, 12.5, -18, 17.5, -12, 20.5 + tx * 0.3, -4, 19.5 + tx * 0.5, 3.5, 16.5, -3.5, 13, -8, 8.5, -6, 6, -10.5, 1.5, -11.5],
+    67,
+    -0.7
+  );
   if (capOn) {
-    // under the cap: a lock in front of her ear, and whatever escapes at the front
-    const lock = [-14.5, -6, -15.5, 4, -13 + dx * 0.3, 13 + dy * 0.3, -9.5, 7.5, -6.5 + dx * 0.2, 15.5 + dy * 0.2, -4, 8, -4.5, 0, -2, -7];
-    tone(lock, 63, 0.4);
-    Pen.line(lock, { close: true, w: 2.2, seed: sd + 64, p, j: 0.45 });
-    const front = [5, -9, 7.5, -4, 10, -7.5, 13, -3, 14.5, -7, 16.5, -1.5, 17.5 + tx * 0.3, 9, 19.5, 2.5, 18.8, -5, 16.5, -9.5];
-    tone(front, 67, -0.5);
-    Pen.line(front, { close: true, w: 2.2, seed: sd + 68, p, j: 0.45 });
+    const cs2 = a.capT ? clamp((RT - a.capT) / 0.3, 0, 1) : 1; // pressed down, then it sits
     c.save();
     c.rotate(-0.07);
-    const cs2 = a.capT ? clamp((RT - a.capT) / 0.3, 0, 1) : 1; // pressed down, then it sits
     c.translate(0, (1 - cs2) * 3);
     c.scale(1 + (1 - cs2) * 0.1, 1 - (1 - cs2) * 0.16);
     jessCap(a, 0, 0, 0, 1, 1);
     c.restore();
-  } else {
-    // parted on the far side and swept across: one long lock hangs past her face in front, another in front of her ear
-    const fringe = [
-      -2,
-      -2.5,
-      -4.5,
-      3,
-      -3.5,
-      9,
-      -6.5 + dx * 0.2,
-      16 + dy * 0.2,
-      -9,
-      8.5,
-      -13 + dx * 0.3,
-      14 + dy * 0.3,
-      -15.5,
-      4,
-      -19.5,
-      -8,
-      -16,
-      -15,
-      -19,
-      -19.5,
-      -12,
-      -19,
-      -8,
-      -23.5,
-      -4,
-      -20.5,
-      3,
-      -23,
-      9,
-      -20,
-      14,
-      -17,
-      17.5,
-      -11.5,
-      13,
-      -13.5,
-      7,
-      -11.5,
-      1.5,
-      -7.5
-    ];
-    tone(fringe, 63, -0.5);
-    Pen.line(fringe, { close: true, w: 2.4, seed: sd + 64, p, j: 0.45 });
-    Pen.line([10, -15.5, 15.5 + tx * 0.3, -11, 18.5 + tx * 0.5, -4.5], { w: 1.7, seed: sd + 72, p, j: 0.3 });
-    Pen.line([6, -13, 10.5 + tx * 0.3, -9.5, 11.5 + tx * 0.4, -5.5], { w: 1.4, seed: sd + 73, p, j: 0.3, al: 0.8 }); // what falls in her eyes
-    Pen.line([-11, -12, -12.5, -2, -11, 6], { w: 1.2, seed: sd + 74, p, j: 0.3, al: 0.55 });
-    Pen.line([-6, -14, -7.5, -5, -6.5, 4], { w: 1.2, seed: sd + 75, p, j: 0.3, al: 0.55 }); // layers
-    Pen.line([-3, -19.5, -7 + tx * 0.6, -26 + ty * 0.5, -3 + tx, -30 + ty], { w: 1.8, seed: sd + 65, p, j: 0.3 });
-    Pen.line([4, -20, 7 + tx * 0.5, -26 + ty * 0.4, 12 + tx * 0.8, -27 + ty * 0.8], { w: 1.6, seed: sd + 66, p, j: 0.3 });
-    Pen.line([-10, -18, -14 + tx * 0.5, -22 + ty * 0.4, -17 + tx * 0.8, -21 + ty * 0.8], { w: 1.6, seed: sd + 69, p, j: 0.3 }); // the bits that never stay down
-  }
+  } else Pen.line([-9, -21.5, -13 + tx * 0.6, -26 + ty * 0.5, -17 + tx, -25 + ty], { w: 1.5, seed: sd + 65, p, j: 0.3 }); // one bit that never stays down
   drawEye(a, 3, 1.5, 3.9, F[0], F[1], { sd: 1 });
   drawEye(a, 12, 1.7, 3.6, F[3] == null ? F[0] : F[3], F[1] == null ? null : -F[1], { sd: 5 });
   for (let i = 0; i < 3; i++) Pen.dot(10.5 + i * 2.2, 7.6 - (i % 2) * 1.1, 0.55, COL.chalk, 0.7 * p); // freckles
