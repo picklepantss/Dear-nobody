@@ -39,7 +39,7 @@ function strHash(s) {
 
 const COL = {
   paper: '#2b2b30', // soft pencil gray, not black
-  dark: '#151517', // the inside of a person: darker than the page, so people read as solid shapes
+  dark: '#333338', // the inside of a person: a soft dark grey, a shade lighter than the page. black made them look like holes cut in it
   shade: '#1f1f23', // houses and trees: quiet dark shapes
   chalk: '#efeadf',
   pencil: '#b4b2c2',

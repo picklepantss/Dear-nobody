@@ -7,7 +7,7 @@
 // the head is a beat slower than the body and the hands a beat quicker, so nothing moves all in one piece.
 // hair, laces, drawstrings and held shoes trail behind in street space (trail, rope), so they keep going when the body stops.
 
-let LOOK = 0; // an experiment: 0 white outlines, 1 outlines in each thing's own colour, 2 the same with no strokes inside
+let LOOK = 1; // 1: outlines in each thing's own colour (the look). 0: all white outlines, as it was. 2: coloured outlines and no strokes inside
 const mixC = (a, b, t) => {
   const h = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)),
     A = h(a),
@@ -729,7 +729,13 @@ function drawCleo(a) {
     Pen.line([-19, -50.5, -19.6, -47], { w: 1.5, col: COL.green, seed: sd + 93, p, j: 0.2 }); // a zip pull
   }
   // the hood, bunched up behind her neck, over the top of the pack
-  Pen.shape([-11, -66 + sl, -14.5, -72.5 + sl, -8.5, -77 + sl, -1.5, -74 + sl, -3, -68 + sl], { w: 2.5, seed: sd + 22, p, j: 0.4 });
+  Pen.shape([-11, -66 + sl, -14.5, -72.5 + sl, -8.5, -77 + sl, -1.5, -74 + sl, -3, -68 + sl], {
+    w: 2.5,
+    col: OL(COL.green),
+    seed: sd + 22,
+    p,
+    j: 0.4
+  });
   // the hoodie: sage green (her colour), a front pocket, a ribbed hem
   const ar = P.arch || 0,
     fl = Math.abs(wn),
@@ -1236,7 +1242,7 @@ function drawDad(a) {
       up = tube([sh[0], sh[1], j[0], j[1]], [11, 10]),
       fa = tube([j[0], j[1], j[2], j[3]], [7.5, 6.5]);
     Pen.shape(fa, { w: 2.4, seed: sdd, p, j: 0.4 });
-    Pen.shape(up, { w: 2.6, seed: sdd + 1, p, j: 0.4 });
+    Pen.shape(up, { w: 2.6, col: OL(COL.dad), seed: sdd + 1, p, j: 0.4 });
     Pen.hatch(up, { gap: 3.6, w: 1.4, col: COL.dad, seed: sdd + 2, p, al: 0.85 });
     Pen.hatch(up, { gap: 5, w: 1.2, col: COL.dad, seed: sdd + 3, p, slant: -0.9, al: 0.5 });
     Pen.line([j[0] - 4, j[1] - 2, j[0] + 4, j[1] + 2.5], { w: 2.2, seed: sdd + 4, p }); // the roll
@@ -1266,7 +1272,7 @@ function drawDad(a) {
   }
   // the shirt: red flannel, untucked at the back, a belly it has given up arguing with
   const shirt = [-16, -47, 14, -48, 20, -35 - br * 0.3, 23.5 + br * 0.4, -17, 20, 1, -17, 2, -19, -22];
-  Pen.shape(shirt, { w: 3.1, seed: sd + 4, p });
+  Pen.shape(shirt, { w: 3.1, col: OL(COL.dad), seed: sd + 4, p });
   Pen.hatch(shirt, { gap: 4, w: 1.6, col: COL.dad, seed: sd + 5, p, al: 0.85 });
   Pen.hatch(shirt, { gap: 6, w: 1.4, col: COL.dad, seed: sd + 6, p, slant: -0.9, al: 0.55 });
   Pen.line([6, -46, 12, -32, 15.5, -16, 14, 1], { w: 1.3, seed: sd + 7, p, al: 0.7 });
