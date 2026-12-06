@@ -38,7 +38,7 @@ function newGame() {
     viewW: W / KB,
     zoom: 1,
     view: null,
-    S: {},
+    S: URLQ.has('rain') ? { rain: 1 } : {}, // ?rain: a preview of rain, from the start (G.S.rain, 0..1)
     said: [],
     target: null,
     stopX: null,
@@ -381,6 +381,7 @@ function update(dt) {
     stepWorld(dt);
   }
   stepCam(dt);
+  if (G.S.rain) RainSnd.step(G.S.rain, drainNear()); // the rain, and the drain trickling when one is near (only once sound is running)
   // bits
   G.sparks = G.sparks.filter(s => RT - s.t < s.life);
   G.fx = G.fx.filter(f => RT - f.t0 < 1.3);

@@ -422,14 +422,19 @@ function fHead(x, y, r, f, p, sd, al) {
 }
 // a body from the shoulders down: shoulder line at y, half width sw, down to y1 (below the sill, clipped). lean: the top moves sideways
 function fBody(x, y, sw, y1, lean, p, sd, al) {
-  fBlob([x - sw + lean, y + 3, x - sw * 0.7 + lean, y - 1, x + sw * 0.7 + lean, y - 1, x + sw + lean, y + 3, x + sw * 0.86, y1, x - sw * 0.86, y1], p, sd, al);
+  fBlob(
+    [x - sw + lean, y + 3, x - sw * 0.7 + lean, y - 1, x + sw * 0.7 + lean, y - 1, x + sw + lean, y + 3, x + sw * 0.86, y1, x - sw * 0.86, y1],
+    p,
+    sd,
+    al
+  );
 }
 // an arm: shoulder, elbow, hand. the elbow bends out (side: -1 / 1)
 function fArm(sx0, sy0, hx, hy, len, side, p, w, sd, al) {
   const dx = hx - sx0,
     dy = hy - sy0,
     d = Math.hypot(dx, dy) || 1,
-    k = Math.sqrt(Math.max(0, len * len - d * d / 4)),
+    k = Math.sqrt(Math.max(0, len * len - (d * d) / 4)),
     ex = (sx0 + hx) / 2 - (dy / d) * k * side,
     ey = (sy0 + hy) / 2 + (dx / d) * k * side;
   fLimb([sx0, sy0, ex, ey, hx, hy], p, w, sd, al);
@@ -1831,7 +1836,14 @@ function wetGround() {
         py = proj(0, 0, z).y,
         r = (1.2 + u * 5) * s;
       if (Math.abs(z - Z.kerb) < 4) continue; // not on the kerb's edge
-      Pen.line(Pen.arc(px, py, r, r * 0.3, 0, TAU, 10), { kind: 'pencil', close: true, w: 0.9 * s, col: '#c8cedb', seed: i + 300, al: (1 - u) * 0.42 });
+      Pen.line(Pen.arc(px, py, r, r * 0.3, 0, TAU, 10), {
+        kind: 'pencil',
+        close: true,
+        w: 0.9 * s,
+        col: '#c8cedb',
+        seed: i + 300,
+        al: (1 - u) * 0.42
+      });
     }
   }
   // the gutter: a thin line of water, and bits drifting along it to the drains
@@ -1889,7 +1901,14 @@ function wetGround() {
       const f = (RT * 0.55 + i / 4) % 1,
         rr = (1 - f) * 11 * s,
         a = -RT * 2.4 + i * (TAU / 4) + f * 3;
-      Pen.line(Pen.arc(cxy.x, cxy.y, rr, rr * 0.32, a, a + 1, 4), { kind: 'pencil', w: 1.1, col: '#d6dbe6', seed: D + 20 + i, j: 0.2, al: 0.5 * R * Math.min(1, (1 - f) * 2.5) });
+      Pen.line(Pen.arc(cxy.x, cxy.y, rr, rr * 0.32, a, a + 1, 4), {
+        kind: 'pencil',
+        w: 1.1,
+        col: '#d6dbe6',
+        seed: D + 20 + i,
+        j: 0.2,
+        al: 0.5 * R * Math.min(1, (1 - f) * 2.5)
+      });
     }
   }
 }
