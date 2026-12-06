@@ -902,9 +902,11 @@ function sneaker(a, key, cr, sd) {
     pts = shoeShape(cr);
   Pen.shape(pts, { w: 2.4, seed: sd, j: 0.35, p });
   Pen.fill(pts, COL.dark, p);
-  Pen.fill(pts, COL.chalk, 0.42 * p); // old white canvas sneakers, not very white any more
+  Pen.fill(pts, COL.chalk, 0.14 * p);
+  Pen.hatch(pts, { gap: 2.8, w: 1.2, seed: sd + 6, p, slant: 0.4, al: 0.55 }); // old white canvas sneakers, not very white any more
   Pen.hatch([10, 5, 10, -3.6, 16, 2, 16, 5], { gap: 2, w: 1.2, seed: sd + 1, p, al: 0.85 }); // the toe cap
   Pen.line([-7.6, 5.4, 16.6, 5.2], { w: 3, seed: sd + 2, j: 0.3, p }); // the sole
+  Pen.line([-6.5, 2.6, 15.2, 2.4], { w: 1.4, col: COL.blue, seed: sd + 7, j: 0.25, p }); // and the stripe round it
   if (cr > 0.3) Pen.line([-7, lerp(-6, 1.5, cr) + 0.5, -2, lerp(-7.5, 0, cr) + 1.5], { w: 1.2, seed: sd + 3, p, al: 0.7 }); // the trodden heel, folded
   rope(a, key + 'l1', 4, -6.5, 4, 3.2, { seed: sd + 4, col: COL.chalk });
   rope(a, key + 'l2', 6.5, -7, 3, 3.2, { seed: sd + 5, col: COL.chalk });
@@ -978,7 +980,7 @@ function jessCap(a, x, y, rot, k, worn) {
     Pen.fill(s2, COL.dark, Math.min(1, p * 1.6));
     Pen.fill(s2, COL.chalk, 0.1 * p);
   }
-  Pen.hatch(dome, { gap: 3.6, w: 1.2, seed: sd, p, slant: 0.9, al: 0.4 }); // an old grey cap. the jacket is the only blue on her
+  Pen.hatch(dome, { gap: 3.2, w: 1.4, col: COL.blue, seed: sd, p, slant: 0.9, al: 0.75 }); // blue, like the flannel. the tee between them is white
   Pen.line(brim, { close: true, w: 2.3, seed: sd + 1, p, j: 0.35 });
   Pen.line(dome, { close: true, w: 2.6, seed: sd + 2, p, j: 0.35 });
   const gap = Pen.arc(10, -8, 4.2, 4.4, Math.PI, TAU, 6);
@@ -1046,7 +1048,8 @@ function drawJess(a) {
       uy = -(j[0] - sh[0]) / 15;
     Pen.shape(fa, { w: 2, seed: sdd + 6, p, j: 0.3 });
     Pen.shape(t, { w: 2.4, seed: sdd, p, j: 0.4 });
-    Pen.fill(t, COL.chalk, 0.2 * p);
+    Pen.fill(t, COL.chalk, 0.1 * p);
+    Pen.hatch(t, { gap: 3.2, w: 1.3, seed: sdd + 1, p, al: 0.7 });
     Pen.line([mx - ux * 4.3 - uy * 1.6, my - uy * 4.3 + ux * 1.6, mx + ux * 4.3 - uy * 1.6, my + uy * 4.3 + ux * 1.6], {
       w: 2,
       col: COL.blue,
@@ -1081,6 +1084,14 @@ function drawJess(a) {
       kn = ik(hx, H[1], ax, ay, 21, 20, 1);
     Pen.shape(tube([hx, H[1] - 2, kn[0], kn[1], kn[2], kn[3]], [11.5, 10, 12]), { w: 2.6, seed: sdd, p, j: 0.5 });
     Pen.line([kn[0] - 2, kn[1] - 3, kn[0] + 2, kn[1] + 3], { w: 1.2, seed: sdd + 1, p, al: 0.5 }); // a crease
+    {
+      const cu = tube(
+        [kn[2] + (kn[0] - kn[2]) * 0.52, kn[3] + (kn[1] - kn[3]) * 0.52, kn[2] + (kn[0] - kn[2]) * 0.2, kn[3] + (kn[1] - kn[3]) * 0.2],
+        [12, 13]
+      );
+      Pen.shape(cu, { w: 2, seed: sdd + 3, p, j: 0.35 });
+      Pen.hatch(cu, { gap: 3, w: 1.1, seed: sdd + 4, p, slant: -0.5, al: 0.45 });
+    } // turned up, twice, the pale inside of the denim showing
     jessFoot(a, k, kn[2], kn[3], ang, sdd + 2);
   };
   arm('B', T(-7, -31), hB, sd + 70);
@@ -1091,11 +1102,11 @@ function drawJess(a) {
   c.translate(H[0], H[1]);
   c.rotate(lean);
   const body = [-12, -34, 12, -34, 13.5, -2, -13.5, -2],
-    plaid = (pts, s2) => {
+    plaid = (pts, s2, lw) => {
       Pen.fill(pts, COL.dark, Math.min(1, p * 1.6));
       Pen.hatch(pts, { gap: 3.6, w: 1.4, col: COL.blue, seed: sd + s2, p, slant: 0.9, al: 0.8 });
       Pen.hatch(pts, { gap: 4.4, w: 1.1, col: COL.blue, seed: sd + s2 + 1, p, slant: -0.9, al: 0.55 });
-      Pen.line(pts, { close: true, w: 2.3, seed: sd + s2 + 2, p, j: 0.4 });
+      Pen.line(pts, { close: true, w: lw || 2.3, seed: sd + s2 + 2, p, j: 0.4 });
     };
   {
     const q = trail(a, 'tail', -12, 18, 0, 0, 60, 0.2, 7, 18),
@@ -1108,19 +1119,17 @@ function drawJess(a) {
   }
   if (a.cap === 'pocket') jessCap(a, -13, 4, -0.9, 0.5); // her cap, stuffed in her back pocket
   Pen.shape(body, { w: 2.8, seed: sd + 5, p });
-  Pen.fill(body, COL.chalk, 0.12 * p);
-  Pen.hatch(body, { gap: 4.2, w: 1.1, seed: sd + 14, p, slant: 0.5, al: 0.3 }); // white, once
-  Pen.line([-5.5, -33.4, 0, -29, 5.5, -33.4], { w: 2.2, col: COL.blue, seed: sd + 11, p, j: 0.3 }); // the ring at the collar
-  Pen.line([-9, -24, -9.5, -12], { w: 1.1, seed: sd + 12, p, j: 0.3, al: 0.4 });
-  Pen.line([6, -20, 5, -9], { w: 1.1, seed: sd + 13, p, j: 0.3, al: 0.4 }); // it's a size too big
+  Pen.fill(body, COL.chalk, 0.1 * p);
+  Pen.hatch(body, { gap: 3.2, w: 1.4, seed: sd + 14, p, al: 0.72 }); // white, in chalk strokes, the brightest thing on her
+  Pen.line([-6, -33.6, 0, -28.5, 6, -33.6], { w: 2.8, col: COL.blue, seed: sd + 11, p, j: 0.3 }); // the ring at the collar
   plaid([-14.5, -6.5, 14.5, -6.5, 15.5, 1.5, -15.5, 1.5], 114);
   {
     const q = trail(a, 'knot', 13, 12, 0, 0, 90, 0.22, 5, 14),
       wx = q.x - 13,
       wy = q.y - 12;
-    plaid([9.5, -1, 13.5, -1.5, 15 + wx, 11 + wy, 10.5 + wx, 11.5 + wy], 118);
-    plaid([13, -1.5, 17, -1, 19.5 + wx * 1.2, 8.5 + wy, 15.5 + wx * 1.2, 9.5 + wy], 122); // the sleeves, hanging from the knot
-    plaid(Pen.oval(13.5, -2.5, 3.6, 3.2, 8, sd + 126, 0.12), 127);
+    plaid([10, -1, 13.5, -1.5, 14.5 + wx, 8.5 + wy, 11 + wx, 9], 118, 1.7);
+    plaid([13.5, -1.5, 16.5, -1, 18.5 + wx * 1.2, 6.5 + wy, 15.5 + wx * 1.2, 7.5 + wy], 122, 1.7); // the sleeves, hanging from the knot
+    plaid(Pen.oval(13.5, -2.5, 3.2, 2.9, 8, sd + 126, 0.12), 127, 1.9);
   }
   // her head, and all of her hair. it trails behind when she moves and keeps going when she stops
   c.translate(2 + P.hx + a.lookX, -49 + P.hy);
