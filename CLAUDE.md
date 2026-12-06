@@ -11,7 +11,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 
 ## The people
 
-- **Cleo** (lead, sage green). Curious, and careful about it: she has to know things, watches first, makes a plan, wants it done properly. The brain. Not a tomboy, not a dreamer.
+- **Cleo** (lead, sage green). Slightly shorter than Jess, the same age. Curious, and careful about it: she has to know things, watches first, makes a plan, wants it done properly. The brain. Not a tomboy, not a dreamer.
 - **Jess** (blue). Laid back, outgoing, tomboyish, overconfident, and that gets her into trouble. Hears half the plan and goes. The nerve. The owner's reference is Chloe from Life is Strange, for the attitude only. She wears a backwards grey cap and has dusty blonde hair (the jacket is the only strong colour on her: a blue cap plus yellow hair felt "too coloured" to the owner) in a choppy jaw-length cut drawn as separate overlapping locks (short at the nape, a long pointed piece in front of her ear, a fringe swept forward; the owner's reference was Chloe's haircut, and two attempts drawn as one filled shape were rejected because they read as a bowl), shoved-up sleeves, and slouches with her hands in her pockets (`slouch` is her idle pose).
 - Both girls are about 13 (my suggestion; the owner had not picked an age and did not object).
 - Their friction: Cleo wants it done right, Jess wants it done now.
@@ -46,6 +46,7 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 
 ## Lessons that each cost a round
 
+- **Cleo's body.** She was a big head on a bell-shaped smock with stick legs, and read as about seven next to Jess. She was rebuilt on a taller frame: a smaller head, real sleeves with elbows, longer legs, a backpack worn on both shoulders (she is the prepared one), long brushed hair drawn as locks with one side tucked behind her ear, and a green clip in her fringe. Her face was kept.
 - **Cleo's look.** A bun, grey hair and a forward head made her read as an old woman. She has brown hair worn down with side bangs, an upright head, light brows, the green hoodie. A lid line on every face made her look glum; it belongs only on heavy-lidded faces.
 - **Texture.** Speckle or stucco fills look computer-generated. If something needs tone, hatch it by hand, or leave it as line.
 - **Two people close together** merge into one blob of white outline. Keep air between heads and use a straight arm for a lean.

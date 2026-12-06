@@ -649,14 +649,22 @@ function flyer(w, h, o) {
 
 // ---------- CLEO: an ordinary kid, a bit of a tomboy. a sage green hoodie a size too big, sleeves over her hands ----------
 // a sleeve: shoulder, elbow, cuff. the cuff hides in the pocket when that's where the hand is
+// cleo's arm: a hoodie sleeve with an elbow in it, a ribbed cuff, a hand. in her pocket, the hand is in her pocket
 function sleeve(a, sx, sy, tx, ty, seed, side, reach) {
-  const l = 12.5 * (reach || 1),
-    j = ik(sx, sy, tx, ty, l, l, side || 2);
-  Pen.line([sx, sy, j[0], j[1], j[2], j[3]], { w: 3.4 * (reach || 1), seed, p: a.p });
-  if (!(j[2] > -9 && j[2] < 10 && j[3] > -47 && j[3] < -37)) {
-    const f = reach > 1 ? 1.3 : 1;
-    Pen.shape(Pen.oval(j[2], j[3] + 0.6, 3.2 * f, 2.7 * f, 7, seed + 20, 0.1), { w: 2, seed: seed + 21, p: a.p });
-  } // a cuff. thrown out at full stretch it's a fist in there
+  const l = 14 * (reach || 1),
+    j = ik(sx, sy, tx, ty, l, l, side || 2),
+    t = tube([sx, sy, j[0], j[1], j[2], j[3]], [6.6, 6, 5.6]),
+    ux = (j[3] - j[1]) / l,
+    uy = -(j[2] - j[0]) / l,
+    cx = j[0] + (j[2] - j[0]) * 0.82,
+    cy = j[1] + (j[3] - j[1]) * 0.82;
+  Pen.shape(t, { w: 2.3, seed, p: a.p, j: 0.4 });
+  Pen.hatch(t, { gap: 3.2, w: 1.3, col: COL.green, seed: seed + 1, p: a.p, al: 0.7 });
+  Pen.line([cx - ux * 3, cy - uy * 3, cx + ux * 3, cy + uy * 3], { w: 1.3, seed: seed + 2, p: a.p, j: 0.3, al: 0.7 });
+  if (!(j[2] > -10 && j[2] < 11 && j[3] > -51 && j[3] < -39)) {
+    const f = reach > 1 ? 1.25 : 1;
+    Pen.shape(Pen.oval(j[2] + uy * -1.5, j[3] + ux * 1.5, 3.1 * f, 2.8 * f, 7, seed + 20, 0.1), { w: 2, seed: seed + 21, p: a.p });
+  } // thrown out at full stretch it's a fist
 }
 function drawCleo(a) {
   const F = FACES[a.face] || FACES.flat,
@@ -665,68 +673,81 @@ function drawCleo(a) {
     bob = mv ? Math.abs(Math.sin(a.ph)) * 2.6 : Math.sin(RT * 1.7) * 0.5,
     sd = a.seed,
     p = a.p,
-    cr = P.cr;
+    cr = P.cr,
+    HIP = 38;
   begin(a);
-  // straight jeans, a bit long at the ankle, and plain sneakers with green laces
-  const L = legs(a, 5.5, -30 + cr, 30 - cr, { w: 2.6, bend: cr * 0.9, st: P.st, ff: P.ff, fb: P.fb });
+  // straight jeans, turned up once at the ankle, and plain sneakers with green laces, tied
+  const L = legs(a, 4.8, -HIP + cr, HIP - cr, { w: 2.6, bend: cr * 0.9, st: P.st, ff: P.ff, fb: P.fb });
   for (const l of L) {
     const s = l.hx > 0 ? 1 : -1;
-    Pen.shape([l.hx - 4.2, -31 + cr, l.hx + 4.2, -31 + cr, l.kx + 4, l.ky, l.fx + 4.4, l.fy - 5.5, l.fx - 4.4, l.fy - 5.5, l.kx - 4, l.ky], {
-      w: 2.5,
-      seed: sd + 40 + s,
-      p,
-      j: 0.45
-    });
-    Pen.line([l.fx - 4, l.fy - 8.5, l.fx + 4, l.fy - 8.2], { w: 1.2, seed: sd + 42 + s, p, al: 0.55 });
-  } // the rolled hem
-  shoe(a, L[0], 14, 6, { lace: COL.green });
-  shoe(a, L[1], 14, 6, { lace: COL.green });
+    Pen.shape(
+      [l.hx - 4.8, -HIP - 1 + cr, l.hx + 4.8, -HIP - 1 + cr, l.kx + 4.3, l.ky, l.fx + 4.3, l.fy - 6, l.fx - 4.3, l.fy - 6, l.kx - 4.3, l.ky],
+      {
+        w: 2.5,
+        seed: sd + 40 + s,
+        p,
+        j: 0.45
+      }
+    );
+    Pen.line([l.fx - 4, l.fy - 9.5, l.fx + 4, l.fy - 9.2], { w: 1.2, seed: sd + 42 + s, p, al: 0.55 });
+  } // the turn-up
+  shoe(a, L[0], 17, 7.2, { lace: COL.green });
+  shoe(a, L[1], 17, 7.2, { lace: COL.green });
   const c = Pen.c;
   c.translate(0, -bob + cr);
   const wn = windX(),
     wl = wn * a.f;
-  c.translate(0, -30);
+  c.translate(0, -HIP);
   c.rotate(P.lean + (mv ? 0 : Math.sin(RT * 0.9 + 1) * 0.018) - wl * 0.06 + Math.sin(RT * 47) * 0.012 * Math.abs(wn));
-  c.translate(0, 30); // she leans from the hips, and shifts her weight when she stands. into the wind, holding it, a tremble
+  c.translate(0, HIP); // she leans from the hips, and shifts her weight when she stands. into the wind, holding it, a tremble
   const sway = mv ? Math.sin(a.ph) * 1.2 : 0,
     sl = a.face === 'sad' ? 2 : 0,
     wag = Math.sin(RT * 15) * P.wag * 3.5;
-  // the hood, bunched up behind her neck
-  Pen.shape([-14, -58 + sl, -17, -66 + sl, -10, -71 + sl, -2, -68 + sl, -4, -61 + sl], { w: 2.6, seed: sd + 22, p, j: 0.4 });
-  sleeve(a, -10, -60 + sl, P.hBx - sway * 0.6, P.hBy, sd + 3, P.ak > 0.5 ? -1 : 2); // back arm. on her hip, the elbow sticks out behind
-  // the hoodie: boxy, sage green (her colour), a front pocket, a ribbed hem
+  sleeve(a, -7.5, -66 + sl, P.hBx - sway * 0.6, P.hBy, sd + 3, P.ak > 0.5 ? -1 : 2); // back arm. on her hip, the elbow sticks out behind
+  // her backpack, on both shoulders, done up. she packed it
+  {
+    const bp = [-9, -68 + sl, -18, -67.5 + sl, -22.5, -62, -23.5, -47, -20.5, -42.5, -9, -42.5];
+    Pen.shape(bp, { w: 2.5, seed: sd + 90, p, j: 0.35 });
+    Pen.hatch(bp, { gap: 3.8, w: 1.1, seed: sd + 91, p, slant: 0.6, al: 0.32 });
+    Pen.line([-22.8, -54, -10, -54.5], { w: 1.4, seed: sd + 92, p, j: 0.3, al: 0.75 });
+    Pen.line([-19, -50.5, -19.6, -47], { w: 1.5, col: COL.green, seed: sd + 93, p, j: 0.2 }); // a zip pull
+  }
+  // the hood, bunched up behind her neck, over the top of the pack
+  Pen.shape([-11, -66 + sl, -14.5, -72.5 + sl, -8.5, -77 + sl, -1.5, -74 + sl, -3, -68 + sl], { w: 2.5, seed: sd + 22, p, j: 0.4 });
+  // the hoodie: sage green (her colour), a front pocket, a ribbed hem
   const ar = P.arch || 0,
     fl = Math.abs(wn),
     body = [
-      -13 - ar * 2,
-      -64 + sl,
-      12 + ar * 2,
-      -64 + sl,
-      15 + ar * 6,
-      -47,
-      15 + ar * 1.5,
-      -27,
-      5,
-      -27 + Math.sin(RT * 29) * 1.6 * fl,
-      -5,
-      -27 + Math.sin(RT * 33 + 1) * 2.2 * fl,
-      -15.5 + wl * 4 + Math.sin(RT * 37) * 1.2 * fl,
-      -27 - fl * 2.5,
-      -14.5 + ar * 3,
-      -46
+      -10.5 - ar * 2,
+      -70 + sl,
+      9.5 + ar * 2,
+      -70 + sl,
+      12.5 + ar * 6,
+      -54,
+      12.5 + ar * 1.5,
+      -35,
+      4,
+      -35 + Math.sin(RT * 29) * 1.6 * fl,
+      -4,
+      -35 + Math.sin(RT * 33 + 1) * 2.2 * fl,
+      -13 + wl * 4 + Math.sin(RT * 37) * 1.2 * fl,
+      -35 - fl * 2.5,
+      -12.5 + ar * 3,
+      -54
     ]; // chest out when she arches. the hem flaps in the wind
-  Pen.shape(body, { w: 3.1, seed: sd + 4, p });
+  Pen.shape(body, { w: 3, seed: sd + 4, p });
   Pen.hatch(body, { gap: 3.2, w: 1.4, col: COL.green, seed: sd + 5, p, al: 0.8 });
-  Pen.line([-15, -30.5, 14.6, -30.8], { w: 1.4, seed: sd + 25, p, al: 0.7 });
-  Pen.line([-8, -38, -6, -46, 7, -46, 9, -38], { w: 1.6, seed: sd + 26, p, j: 0.3 });
+  Pen.line([-12.6, -38.6, 12.3, -38.9], { w: 1.4, seed: sd + 25, p, al: 0.7 });
+  Pen.line([-6.5, -42.5, -5, -49.5, 6, -49.5, 7.5, -42.5], { w: 1.6, seed: sd + 26, p, j: 0.3 });
+  Pen.line([-5, -70 + sl, -9, -62, -10.2, -52], { w: 2.2, seed: sd + 94, p, j: 0.3, al: 0.9 }); // a strap
   {
-    const q = trail(a, 'strings', 3, -54, 0, 0, 150, 0.2, 4, 22),
+    const q = trail(a, 'strings', 3, -60, 0, 0, 150, 0.2, 4, 22),
       dx = q.x - 3,
-      dy = q.y + 54;
-    Pen.line([1.5, -63 + sl, 1 + dx, -53 + dy], { w: 1.5, seed: sd + 27, j: 0.3, p });
-    Pen.line([5, -63 + sl, 5.8 + dx * 1.2, -54.5 + dy], { w: 1.5, seed: sd + 28, j: 0.3, p });
-  } // the drawstrings, chewed. they swing
-  sleeve(a, 10, -60 + sl, P.hFx + sway * 0.4 + wag, P.hFy - Math.abs(wag) * 0.3, sd + 7, 2, 1 + (P.arch || 0) * 0.3); // front arm. thrown out, it stretches all the way
+      dy = q.y + 60;
+    Pen.line([1.5, -69 + sl, 1 + dx, -60 + dy], { w: 1.5, seed: sd + 27, j: 0.3, p });
+    Pen.line([4.5, -69 + sl, 5.3 + dx * 1.2, -61.5 + dy], { w: 1.5, seed: sd + 28, j: 0.3, p });
+  } // the drawstrings, the same length. they swing
+  sleeve(a, 8, -66 + sl, P.hFx + sway * 0.4 + wag, P.hFy - Math.abs(wag) * 0.3, sd + 7, 2, 1 + (P.arch || 0) * 0.3); // front arm. thrown out, it stretches all the way
   if (a.flyer) {
     c.save();
     c.translate(P.hFx + 6, P.hFy - 9);
@@ -734,22 +755,23 @@ function drawCleo(a) {
     flyer(24, 27, { wet: 1, sd: sd + 80, p });
     c.restore();
   } // the flyer, held away from her a bit, by a corner
-  c.translate(3, -64);
+  c.translate(2, -70);
   c.rotate(P.ht);
-  c.translate(-3, 64); // her head turns on her neck
+  c.translate(-2, 70); // her head turns on her neck
   {
     c.save();
-    c.translate(3, -80);
+    c.translate(2.5, -86);
     a.headM = streetM();
     c.restore();
   }
   // head
   const hx = 1.5 + a.lookX * 1,
-    hy = -80 + (a.face === 'sad' ? 2 : 0),
+    hy = -85.5 + (a.face === 'sad' ? 2 : 0),
     tiltH = -0.03 + (a.face === 'sad' ? 0.1 : 0) + (mv ? Math.sin(a.ph) * 0.025 : 0) + a.lookY * 0.05;
   c.save();
   c.translate(hx, hy);
   c.rotate(tiltH);
+  c.scale(0.87, 0.87); // a head the size a thirteen year old has
   const hw = trail(a, 'hw', -14, 6, 0, 0, 85, 0.2, 2, 24),
     wdx = clamp(hw.x + 14, -27, 20),
     wdy = clamp(hw.y - 6, -12, 6); // the wind in her hair. when it drops, the hair swings back past where it was, and settles
@@ -757,80 +779,58 @@ function drawCleo(a) {
     up = (mv ? Math.abs(Math.cos(a.ph)) * 2.2 : 0) - wdy * 1.4,
     tq = P.tq || 0,
     fx = -2.2 * tq;
-  // her hair is down: it falls behind her neck to her shoulders and flicks out at the ends. brown, never brushed
+  // her hair is down and brushed: long behind her shoulders, one side tucked behind her ear, the fringe swept across and held with a clip
   const HC = '#b98a5e',
     hp = Math.min(1, p * 1.6);
-  const back = [
-    -8,
-    -18,
-    -18,
-    -12,
-    -21.5,
-    0,
-    -21 + lag * 0.3,
-    11,
-    -24 + lag,
-    19.5 - up * 0.4,
-    -19 + lag * 0.8,
-    22.5,
-    -12 + lag * 0.4,
-    21,
-    -7,
-    17,
-    -5,
-    6
-  ];
-  Pen.fill(back, COL.dark, hp);
-  Pen.fill(back, HC, 0.34 * hp);
-  Pen.hatch(back, { gap: 2.8, w: 1.4, col: HC, seed: sd + 32, p, slant: 0.18, al: 0.75 });
-  Pen.line(back, { close: true, w: 2.4, seed: sd + 33, p });
+  const tone = (pts, s2, slant) => {
+    Pen.fill(pts, COL.dark, hp);
+    Pen.fill(pts, HC, 0.3 * hp);
+    Pen.hatch(pts, { gap: 3, w: 1.3, col: HC, seed: sd + s2, p, slant, al: 0.78 });
+    Pen.line(pts, { close: true, w: 2.3, seed: sd + s2 + 1, p, j: 0.35 });
+  };
+  const sw = (mv ? Math.sin(a.ph * 2 + 0.6) * 0.7 : Math.sin(RT * 1.1) * 0.25) + wdx * 0.16;
+  // behind her: straight down past her shoulders, cut level
+  tone(
+    [
+      -5,
+      -19.5,
+      -15,
+      -16,
+      -20.5,
+      -7,
+      -22,
+      5,
+      -22 + lag * 0.3,
+      17,
+      -24 + lag,
+      29 - up * 0.4,
+      -19.5 + lag * 0.9,
+      31,
+      -13 + lag * 0.7,
+      30.5,
+      -9 + lag * 0.4,
+      27,
+      -6,
+      18,
+      -4,
+      6
+    ],
+    32,
+    0.12
+  );
   const head = Pen.oval(0, 0.5, 18.5, 17.5, 16, sd + 9, 0.04);
   Pen.shape(head, { w: 3, seed: sd + 10, p });
-  // her hair: parted at the back, the fringe swept across her forehead to one side, ending in a point. a tuft that never lies flat
-  const sw = (mv ? Math.sin(a.ph * 2 + 0.6) * 0.7 : Math.sin(RT * 1.1) * 0.25) + wdx * 0.16;
-  const hair = [
-    -12.5,
-    11.5,
-    -18.5,
-    4,
-    -19.6,
-    -4,
-    -17,
-    -12.5,
-    -9,
-    -18.6,
-    2,
-    -19.6,
-    11,
-    -17,
-    17,
-    -11.5,
-    20 + sw * 0.4,
-    -7,
-    19.8 + sw,
-    -0.4,
-    15,
-    -6,
-    10.6,
-    -8.2,
-    9.2 + sw * 0.5,
-    -4.8,
-    5.5,
-    -8.4,
-    0,
-    -9.8,
-    -6,
-    -8.6,
-    -7.8,
-    1,
-    -8.8,
-    8
-  ];
-  Pen.fill(hair, COL.dark, hp);
-  Pen.fill(hair, HC, 0.34 * hp);
-  Pen.hatch(hair, { gap: 2.6, w: 1.4, col: HC, seed: sd + 14, p, slant: -0.6, al: 0.8 });
-  Pen.line(hair, { close: true, w: 2.3, seed: sd + 15, p });
-  Pen.line([-3.5, -19, -1.5 + sw * 1.5, -24.5 - up * 0.4, 2.5 + sw * 2, -22], { w: 2.3, seed: sd + 36, p, j: 0.35 }); // the tuft
+  // the side, combed back and tucked behind her ear
+  tone([0, -20, -11, -18.5, -18, -11, -20, 0, -18.5 + lag * 0.2, 12, -13, 15.5, -10.5, 7.5, -11.5, 0.5, -8.5, -6, -3, -10], 14, 0.5);
+  Pen.line(Pen.arc(-8.6, 3.4, 2.3, 3.2, -1.7, 1.5, 6), { w: 1.5, seed: sd + 37, p, j: 0.2, al: 0.75 }); // her ear
+  // the fringe: swept across her forehead to a point
+  tone(
+    [-5, -20, 5, -20.3, 12, -17.5, 17.5, -11.5, 20.3 + sw * 0.4, -6.5, 20 + sw, 0.2, 15.2, -6, 10.5, -8.8, 5, -9.3, 0, -10.6, -4, -10.2],
+    34,
+    -0.6
+  );
+  Pen.line([10.2, -13.2, 14.6, -9.4], { w: 2.4, col: COL.green, seed: sd + 38, p, j: 0.15 });
+  Pen.line([11.6, -14.6, 16, -10.8], { w: 1.2, col: COL.green, seed: sd + 39, p, j: 0.15, al: 0.8 }); // a clip
   // her eyes sit low and big, a little apart; thin short brows; a small mouth; cheeks that are always a bit pink
   const rest = a.face === 'flat' || !a.face,
     ly = F[0] === 'h' ? 'h' : F[0] >= 1 ? 1 : a.face === 'dead' ? 0.78 : rest || F[0] < 0.3 ? 0 : F[0] * 0.45,
