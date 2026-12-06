@@ -38,7 +38,7 @@ function newGame() {
     viewW: W / KB,
     zoom: 1,
     view: null,
-    S: {},
+    S: URLQ.has('rain') ? { rain: 1 } : {}, // ?rain: a preview of rain, from the start (G.S.rain, 0..1)
     said: [],
     target: null,
     stopX: null,
@@ -381,6 +381,7 @@ function update(dt) {
     stepWorld(dt);
   }
   stepCam(dt);
+  if (G.S.rain) RainSnd.step(G.S.rain, drainNear()); // the rain, and the drain trickling when one is near (only once sound is running)
   // bits
   G.sparks = G.sparks.filter(s => RT - s.t < s.life);
   G.fx = G.fx.filter(f => RT - f.t0 < 1.3);
@@ -460,6 +461,7 @@ function worldT() {
   ctx.setTransform(DPR * K, 0, 0, DPR * K, -G.cam * K * DPR, GY * DPR);
   Pen.k = Pen.k0 = DPR * K;
   Pen.fade = 1;
+  Pen.z = 0;
   Pen.world = Pen.base = ctx.getTransform();
   Pen.worldInv = Pen.baseInv = Pen.base.inverse();
 }
@@ -477,6 +479,7 @@ function planeT(z) {
   c.scale(s, s);
   Pen.k = Pen.k0 * s;
   Pen.fade = clamp(1 - z / 700, 0.55, 1);
+  Pen.z = z;
   Pen.base = c.getTransform();
   Pen.baseInv = Pen.base.inverse();
 }
@@ -520,9 +523,14 @@ function render() {
   if (G.flung) L.push({ z: G.flung.z || 0, flung: G.flung });
   if (G.car) L.push({ z: G.car.z, car: G.car });
   for (const l of G.leaves) if (RT >= l.t0) L.push({ z: l.mode === 'hat' ? -1 : l.z, leaf: l });
+  if (G.S.rain > 0) L.push({ z: 5000, fn: wetGround }, { z: 300, fn: rainFar }, { z: 70, fn: rainMid }); // rain (?rain): the wet ground, and drops behind people
   L.sort((p, q) => q.z - p.z);
   Pen.boil = Math.floor(RT * 2.5);
   for (const e of L) {
+    if (e.fn) {
+      e.fn();
+      continue;
+    }
     if (e.it) {
       if (e.it.flat) worldT();
       else planeT(e.it.z);
@@ -584,6 +592,10 @@ function render() {
       al: (1 - t) * 0.8
     });
   } // a puff of dust
+  if (G.S.rain > 0) {
+    rainNear();
+    worldT();
+  } // and the nearest drops, in front of everyone
   Pen.boil = Math.floor(RT * 6);
   // the edges of the page fall into the evening
   screenT();
