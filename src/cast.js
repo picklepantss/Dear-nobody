@@ -1168,7 +1168,7 @@ function drawJess(a) {
     tx = tq.x + Math.sin(RT * 38) * 5 * rf,
     ty = tq.y + 20 - rf * 2;
   const HC = '#c2aa80', // dusty blonde, quieter than the jacket. cut by somebody who was in a hurry (her)
-    capOn = a.cap == null || a.cap === 'on',
+    capOn = a.cap === 'on', // she has no cap now: the owner found she looks better without. the drawing is kept
     hp = Math.min(1, p * 1.6);
   // her hair, in pieces: short at the nape, longest by her jaw in front, a heavy fringe swept forward. each lock is its own shape, and the ends swing
   const tone = (pts, s2, slant) => {

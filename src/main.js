@@ -117,12 +117,10 @@ function skipTo(w) {
   if (w === 'door') {
     Object.assign(j, { inside: false, x: X.door + 32, y: HOUSE.dn, z: Z.house - 2, f: -1 });
     j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'hand' } };
-    j.cap = 'pocket';
   }
   if (w === 'bye') {
     Object.assign(j, { born: true, inside: false, x: v.x - 34, y: 0, z: 0, f: 1, p: 1 });
     j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
-    j.cap = 'pocket';
     pose(j, 'slouch', { snap: true });
     v.f = -1;
     S.door = { a: 1.25 };
@@ -131,7 +129,6 @@ function skipTo(w) {
   if (w === 'story') {
     Object.assign(j, { born: true, inside: false, x: x - 40, y: 0, z: 0, f: 1, p: 1, follow: true, hold: false });
     j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
-    j.cap = 'on';
     pose(j, 'slouch', { snap: true });
     S.door = { a: 1.25 };
     S.sash = 1;

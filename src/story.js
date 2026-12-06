@@ -430,7 +430,6 @@ function* yellBeat() {
   yield secs(0.35);
   Object.assign(j, { inside: true, x: wx + 4, y: HOUSE.up + 80, z: Z.house, f: -1, p: 1, gaze: { who: v } });
   j.shoes = { B: { st: 'off' }, F: { st: 'off' } };
-  j.cap = 'pocket';
   pose(j, 'yell', { snap: true });
   j.face = 'wide';
   tween(S, 'sash', 1, 0.22, 'back');
@@ -465,7 +464,6 @@ function* runBeat() {
     j = G.jess,
     S = G.S;
   j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'hand' } }; // one on already. that's most of the way
-  j.cap = 'pocket';
   pose(j, 'stand', { snap: true });
   j.face = 'grin';
   Object.assign(j, { inside: true, p: 1, x: 1540, y: HOUSE.up, z: Z.house, f: -1, moving: true, vx: -200, hop: 0, hv: 0, gl: null });
@@ -736,7 +734,7 @@ function* byeBeat() {
   v.face = 'flat';
   j.face = 'grin';
   act(d, dadPickUp);
-  yield* capOn();
+  yield* ruffle();
   yield until(() => RT - G.zt.t0 >= G.zt.dur); // the camera is home before her feet are yours again
   G.lock = false;
   G.view = null;
@@ -763,40 +761,26 @@ function* dadPickUp() {
   yield* dadWork();
 }
 // the cap comes out of her back pocket. first the hair gets what it deserves, then the cap goes on, backwards, and gets one tug
-function* capOn() {
+function* ruffle() {
   const v = G.cleo,
     j = G.jess;
   if (j.x > v.x - 66) {
     jump(j, 60);
     glide(j, v.x - 66, 0.3, 'out');
     yield secs(0.34);
-  } // a step of room first: her elbows are about to be everywhere
+  } // a step of room first: her elbow is about to be everywhere
   j.gaze = spot(j, 30, -20);
-  nudge(j, { pk: 0, hBx: -15, hBy: -40, lean: 0.06 }, { k: 200, z: 0.5 }); // a hand goes back for it
-  yield secs(0.28);
-  j.cap = 'hand';
-  Snd.sfx('step');
   pose(j, 'ruffle', { k: 170, z: 0.42 });
+  nudge(j, { hBx: -9, hBy: -43 }, { k: 170, z: 0.5 }); // the other hand stays in its pocket
   j.face = 'happy';
   v.gaze = { who: j };
-  yield secs(0.22);
+  yield secs(0.26);
   j.ruf = RT;
   for (let i = 0; i < 6; i++) {
     nudge(j, { hFx: i % 2 ? 11 : -3, hFy: i % 2 ? -99 : -101, ht: i % 2 ? 0.3 : 0.16, hx: i % 2 ? 1.5 : -1.5 }, { k: 520, z: 0.45 });
     yield secs(0.11);
   } // a hand through her hair, hard, both ways
-  j.face = 'effort';
-  pose(j, 'capUp', { k: 150, z: 0.6 }); // she ducks under it...
-  yield secs(0.3);
-  pose(j, 'capSet', { k: 420, z: 0.4 }); // ...and it's on
-  j.cap = 'on';
-  j.capT = RT;
-  kick(j, -0.16);
-  Snd.sfx('step');
-  yield secs(0.26);
   j.face = 'grin';
-  pose(j, 'capTug', { k: 260, z: 0.38 }); // one tug on the brim, behind
-  yield secs(0.34);
   j.gaze = { who: v, until: RT + 1 };
   pose(j, 'slouch', { k: 110, z: 0.45 });
   yield secs(0.5);
