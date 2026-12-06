@@ -101,6 +101,12 @@ const POSES = {
     reach: { lean: 0.42, ht: 0.2, cr: 6, fBx: -3, fFx: 17, fFy: -24, fFa: 0.15, hFx: 21, hFy: -32, hBx: 15, hBy: -30 }, // front foot up, both hands bring the shoe to it
     wobF: { lean: 0.62, ht: 0.3, cr: 7, fBx: -2, fFx: 13, fFy: -16, fFa: -0.2, hFx: 32, hFy: -46, hBx: -18, hBy: -78 }, // tipping forward, one arm windmills
     wobB: { lean: -0.3, ht: -0.25, cr: 4, fBx: -1, fFx: 22, fFy: -19, fFa: 0.4, hFx: 10, hFy: -84, hBx: -26, hBy: -66 }, // tipping back
+    // hopping down the steps and the path on her shod foot (B), the half-on one (F) held up off the ground, arms out for balance
+    hopC: { lean: 0.3, ht: 0.14, cr: 11, fBx: -2, fFx: 12, fFy: -13, fFa: -0.15, hFx: 27, hFy: -52, hBx: -24, hBy: -56 }, // the crouch before a hop
+    hopAir: { lean: 0.1, ht: -0.06, cr: -2, fBx: -1, fBy: -2, fBa: 0.15, fFx: 14, fFy: -18, fFa: -0.25, hFx: 31, hFy: -70, hBx: -29, hBy: -76 }, // up, stretched, arms out
+    hopLand: { lean: 0.24, ht: 0.12, cr: 8, fBx: -2, fFx: 13, fFy: -11, fFa: -0.1, hFx: 32, hFy: -60, hBx: -30, hBy: -58 }, // down, knee giving
+    stumble: { lean: 0.7, ht: 0.34, cr: 10, fBx: -4, fFx: 17, fFy: -5, fFa: -0.3, hFx: 36, hFy: -40, hBx: -22, hBy: -92 }, // pitching forward, one arm windmilling
+    hopFix: { lean: 0.4, ht: 0.32, cr: 9, fBx: -2, fFx: 15, fFy: -27, fFa: 0.25, hFx: 18, hFy: -30, hBx: 13, hBy: -28 }, // mid-hop, both hands down at the heel: nearly
     lean: { lean: 0.2, ht: -0.05, cr: 5, fBx: -4, fFx: 14, fFy: -22, fFa: 0.1, hFx: 30, hFy: -50, hBx: 13, hBy: -30 }, // a hand on the mailbox, the other on the shoe
     tug: { lean: 0.3, ht: 0.25, cr: 8, fBx: -4, fFx: 13, fFy: -15, fFa: 0.05, hFx: 30, hFy: -50, hBx: 9, hBy: -22 }, // pulling the heel up
     tug2: { lean: 0.22, ht: 0.12, cr: 5, fBx: -4, fFx: 13, fFy: -20, fFa: 0.1, hFx: 30, hFy: -52, hBx: 10, hBy: -36 },
