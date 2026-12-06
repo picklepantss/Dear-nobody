@@ -674,7 +674,14 @@ function* doorBeat() {
   j.face = 'smug';
   nudge(j, { lean: -0.18, ht: -0.1 }, { k: 110 });
   say(j, 'anyway');
-  yield held(1.4, 0.7);
+  yield held(1.1, 0.3);
+  // and she steps off the path onto the pavement, where cleo is
+  jump(j, 80);
+  glide(j, j.x + 4, 0.34, 'out', 0, 0);
+  yield secs(0.36);
+  Snd.sfx('step');
+  puff(j.x, 2, 0);
+  yield secs(0.4);
   pose(v, 'pocket', { k: 100 });
 }
 // bye to the dad. he doesn't look up

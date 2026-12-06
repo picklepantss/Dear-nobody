@@ -963,7 +963,7 @@ function heldShoe(a, k, hx, hy, sd) {
   c.restore();
 }
 function jessCap(a, x, y, rot, k, worn) {
-  // a ball cap, drawn as it sits on her head backwards: the brim behind, the strap and its gap on her forehead
+  // her beanie (the code still calls it a cap): worn pushed back off her forehead, slouching behind, the cuff turned up once
   const c = Pen.c,
     p = a.p,
     sd = a.seed + 300;
@@ -971,21 +971,23 @@ function jessCap(a, x, y, rot, k, worn) {
   c.translate(x, y);
   c.rotate(rot);
   c.scale(k, k);
-  if (!worn) c.translate(0, 14);
-  const brim = [-15.5, -11, -26, -9.5, -30.5, -6.5, -29.5, -4.2, -16.5, -5],
-    dome = [16.5, -8, 15, -14, 8, -20.5, -2, -22.5, -11.5, -20, -16.5, -13.5, -17.5, -5.5, -6, -7.2, 6, -7.8];
-  for (const s2 of [brim, dome]) {
+  if (!worn) c.translate(0, 13);
+  const dome = [16, -11.5, 13.5, -17.5, 6.5, -22.5, -3.5, -25, -13, -24.5, -20.5, -20, -24, -12.5, -22.5, -5, -19.5, -1.5, -8, -6.5, 4, -9.5],
+    cuff = [16.6, -12.2, 17.6, -7.2, 5, -4.4, -8, -1.2, -19.2, 3.8, -20.6, -2, -8.4, -7, 4, -10];
+  for (const s2 of [dome, cuff]) {
     Pen.fill(s2, COL.dark, Math.min(1, p * 1.6));
     Pen.fill(s2, COL.chalk, 0.1 * p);
   }
-  Pen.hatch(dome, { gap: 3.6, w: 1.2, seed: sd, p, slant: 0.9, al: 0.4 }); // an old grey cap. the jacket is the only blue on her
-  Pen.line(brim, { close: true, w: 2.3, seed: sd + 1, p, j: 0.35 });
-  Pen.line(dome, { close: true, w: 2.6, seed: sd + 2, p, j: 0.35 });
-  const gap = Pen.arc(10, -8, 4.2, 4.4, Math.PI, TAU, 6);
-  Pen.fill(gap, COL.dark, Math.min(1, p * 1.6));
-  Pen.line(gap, { w: 1.8, seed: sd + 3, p, j: 0.25 }); // the gap over the strap
-  Pen.line([-3, -22.5, -1.5, -15, -1, -7.5], { w: 1.1, seed: sd + 4, p, j: 0.3, al: 0.5 }); // a seam
-  Pen.dot(-2.5, -23, 1.3, COL.chalk, p); // the button on top
+  Pen.hatch(dome, { gap: 3.4, w: 1.2, seed: sd, p, slant: 1.3, al: 0.42 }); // grey wool. the jacket is the only blue on her
+  Pen.line(dome, { close: true, w: 2.5, seed: sd + 2, p, j: 0.4 });
+  Pen.line(cuff, { close: true, w: 2.2, seed: sd + 1, p, j: 0.35 });
+  for (let i = 0; i < 6; i++) {
+    const t = (i + 0.5) / 6,
+      bx = lerp(15, -18.5, t),
+      by = lerp(-11.2, -1.4, t) + Math.sin(t * Math.PI) * -1.2;
+    Pen.line([bx, by, bx + 0.9, by + 4.4], { w: 1.1, seed: sd + 5 + i, p, j: 0.2, al: 0.6 });
+  } // the ribbing
+  Pen.line([-18, -19.5, -21, -13.5], { w: 1.1, seed: sd + 12, p, j: 0.3, al: 0.5 }); // where it folds over itself
   c.restore();
 }
 const TALKY = { stand: 1, slouch: 1, talk: 1, proud: 1, done: 1, skid: 1 };
@@ -1091,7 +1093,7 @@ function drawJess(a) {
   c.translate(H[0], H[1]);
   c.rotate(lean);
   const body = [-13, -34, 13, -34, 15.5, 3, -15.5, 3];
-  if (a.cap === 'pocket') jessCap(a, -12, 1, -0.75, 0.5); // her cap, stuffed in her back pocket
+  if (a.cap === 'pocket') jessCap(a, -12, 2, -0.9, 0.5); // her beanie, stuffed in her back pocket
   Pen.shape(body, { w: 2.8, seed: sd + 5, p });
   Pen.hatch([-13, -34, -3, -34, -4, 3, -15.5, 3], { gap: 3.4, w: 1.5, col: COL.blue, seed: sd + 6, p, al: 0.8 });
   Pen.hatch([4, -34, 13, -34, 15.5, 3, 5, 3], { gap: 3.4, w: 1.5, col: COL.blue, seed: sd + 7, p, al: 0.8 });
