@@ -904,7 +904,7 @@ function sleeve(a, sx, sy, tx, ty, seed, side, reach, watch, fore) {
 }
 const CLEO_TORCH = 0;
 // her eyes: r (was 4.7, a mascot's), pupil (was .62 of it, with a shine), brow width (times r) and height
-const CLEO_EYE = { r: 3.4, pupil: 0.55, shine: 1, browW: 1.08, browY: -2.4 }; // smaller than they were (4.7), with the shine kept: the owner chose this over the big eyes and over no shine
+const CLEO_EYE = { r: 3.5, pupil: 0.7, shine: 1, browW: 1.08, browY: -2.0 }; // smaller than they were (4.7), the shine kept. a small pupil in a lot of white under high brows read as frightened: so a big pupil, and brows that sit easy
 const CLEO_WIDE = { wide: 1.2, panic: 1.25, yell: 1.15 }; // faces that open her eyes wider than that
 // freckles over her nose and the top of her cheeks, placed by hand: x, y, size, strength (in her head's units)
 const CLEO_FRECKLES = [
@@ -1291,7 +1291,7 @@ function drawCleo(a) {
   drawEye(a, 2.9 + fx * 0.9, 4.4, CLEO_EYE.r * wd, ly, bt, Object.assign({ sd: 1 }, EO));
   drawEye(a, 12.4 + fx * 1.1, 4.6, CLEO_EYE.r * wd * 0.92 + tq * 0.3, ly, bt == null ? null : -bt, Object.assign({ sd: 5 }, EO));
   if (rest)
-    drawMouth(a, 9.3 + fx, 12.6, 2.5, 'flat'); // her resting face is nothing in particular
+    drawMouth(a, 9 + fx, 12.3, 2.5, 'smile'); // her resting face: easy, the corners just up. a flat line with these eyes read as scared
   else drawMouth(a, 8.4 + fx, 12.4, 3, F[2]);
   for (const [x, y, r, k] of CLEO_FRECKLES) Pen.dot(x + fx * 0.9, y, r, '#d8b48e', k * p);
   if (a.blush) {
