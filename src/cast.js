@@ -32,8 +32,8 @@ let FDT = 1 / 60; // how much time this frame covers (main.js sets it). hair and
 const RIG = {
   cleo: { lean: 0, ht: 0, cr: 0, hFx: 5, hFy: -42, hBx: -3, hBy: -42, wag: 0, tq: 0, st: 0, ff: 0, fb: 0, arch: 0, ak: 0, lf: 0, lb: 0 }, // lf/lb: front/back foot lifted (a rung, a step). tq: her face turned three-quarters to you. st: feet planted wide. ff/fb: front foot forward, back foot back. arch: chest out. ak: back hand on her hip, elbow out
   jess: {
-    lean: -0.05,
-    ht: -0.04,
+    lean: -0.02,
+    ht: -0.02,
     cr: 0,
     hip: 0,
     fBx: -6,
@@ -97,14 +97,14 @@ const POSES = {
   },
   jess: {
     stand: {},
-    slouch: { lean: -0.12, ht: 0.09, hip: -4, cr: 0, fBx: -6, fFx: 16, fFa: 0, hFx: 8, hFy: -44, hBx: -9, hBy: -43, hx: 1.5, pk: 1 }, // her weight on the back leg, hands in her jacket pockets. in no hurry
+    slouch: { lean: -0.03, ht: 0.12, hip: 1, cr: 1, fBx: -5, fFx: 6, fFa: 0, hFx: 8, hFy: -43, hBx: -8, hBy: -42, hx: 2.5, pk: 1 }, // feet under her, a knee soft, head a little forward, hands in her pockets. in no hurry. (she used to lean back with her feet out in front, and the owner said nobody stands like that)
     ruffle: { lean: 0.08, ht: 0.22, cr: 2, hFx: 4, hFy: -100, hBx: -25, hBy: -64 }, // head down, a hand in her hair, the cap held out behind
     capUp: { lean: 0.06, ht: 0.3, cr: 6, hFx: 13, hFy: -90, hBx: -13, hBy: -98 }, // ducking under the cap as it comes over
     capSet: { lean: -0.05, ht: -0.06, cr: 3, hFx: 14, hFy: -95, hBx: -12, hBy: -97 }, // both hands press it on
     capTug: { lean: -0.12, ht: -0.16, cr: 0, hip: -2, hFx: 9, hFy: -46, hBx: -22, hBy: -93 }, // one tug on the brim, behind her
     burst: { lean: 0.32, ht: 0.1, cr: 3, fBx: -16, fBy: -9, fBa: 0.5, fFx: 12, fFy: -6, fFa: -0.2, hFx: 24, hFy: -88, hBx: -6, hBy: -92 }, // out of the door, both shoes up
     skid: { lean: -0.22, ht: -0.16, cr: 7, fBx: -12, fBy: 0, fFx: 15, fFy: 0, fFa: -0.3, hFx: 26, hFy: -70, hBx: -25, hBy: -62 }, // brakes, arms out
-    talk: { lean: -0.08, ht: -0.06, fBx: -7, fFx: 8, hFx: 18, hFy: -58, hBx: -16, hBy: -50 },
+    talk: { lean: -0.04, ht: -0.04, fBx: -6, fFx: 7, hFx: 18, hFy: -58, hBx: -16, hBy: -50 },
     reach: { lean: 0.42, ht: 0.2, cr: 6, fBx: -3, fFx: 17, fFy: -24, fFa: 0.15, hFx: 21, hFy: -32, hBx: 15, hBy: -30 }, // front foot up, both hands bring the shoe to it
     wobF: { lean: 0.62, ht: 0.3, cr: 7, fBx: -2, fFx: 13, fFy: -16, fFa: -0.2, hFx: 32, hFy: -46, hBx: -18, hBy: -78 }, // tipping forward, one arm windmills
     wobB: { lean: -0.3, ht: -0.25, cr: 4, fBx: -1, fFx: 22, fFy: -19, fFa: 0.4, hFx: 10, hFy: -84, hBx: -26, hBy: -66 }, // tipping back
@@ -124,12 +124,12 @@ const POSES = {
     shoulder: { lean: 0.16, ht: 0.1, cr: 4, fBx: -16, fBy: -20, fBa: 0.7, fFx: 3, hFx: 30, hFy: -70, hBx: -12, hBy: -32 }, // a hand on cleo's shoulder, the back foot up behind her
     cram: { lean: 0.3, ht: 0.22, cr: 8, fBx: -14, fBy: -26, fBa: 1.1, fFx: 4, hFx: 30, hFy: -70, hBx: -10, hBy: -36 }, // reaching back to cram it on
     poke: { lean: 0.36, ht: 0.3, cr: 9, fBx: -12, fBy: -18, fBa: 1, fFx: 4, hFx: 30, hFy: -68, hBx: -12, hBy: -25 },
-    done: { lean: -0.1, ht: -0.08, fBx: -8, fFx: 8, hFx: 22, hFy: -62, hBx: -13, hBy: -50 }, // dusts her hands. done. perfect
+    done: { lean: -0.05, ht: -0.06, fBx: -8, fFx: 8, hFx: 22, hFy: -62, hBx: -13, hBy: -50 }, // dusts her hands. done. perfect
     yell: { lean: 0.18, ht: -0.12, hFx: 14, hFy: -66, hBx: -12, hBy: -52 },
     wave: { lean: -0.05, ht: -0.08, hFx: 22, hFy: -96, hBx: -13, hBy: -44 },
     tease: { lean: 0.24, ht: -0.14, cr: 2, hFx: 20, hFy: -54, hBx: -12, hBy: -40 }, // in her space, chin out
     shove: { lean: 0.3, ht: 0.12, cr: 3, fBx: -14, fFx: 10, hFx: 33, hFy: -64, hBx: -16, hBy: -52 }, // a shoulder, shoved
-    wow: { lean: -0.12, ht: -0.12, fBx: -8, fFx: 8, hFx: 14, hFy: -50, hBx: -16, hBy: -46 }, // whoa. okay. that's cool
+    wow: { lean: -0.07, ht: -0.12, fBx: -8, fFx: 8, hFx: 14, hFy: -50, hBx: -16, hBy: -46 }, // whoa. okay. that's cool
     lip: { lean: 0.04, ht: 0.1, hFx: 13, hFy: -80, hBx: -13, hBy: -42 }, // a fist at her mouth. not laughing
     peek: { lean: 0.22, ht: 0.1, cr: 3, fBx: -9, fFx: 12, hFx: 40, hFy: -84, hBx: -14, hBy: -46 }, // a corner, lifted, read
     bump: { lean: 0.2, ht: 0.04, cr: 2, hip: 4, fBx: -9, fFx: 9, hFx: 22, hFy: -50, hBx: -15, hBy: -44 }, // hip to hip
@@ -137,8 +137,8 @@ const POSES = {
     canBack: { lean: 0.06, ht: 0.06, hip: -2, fBx: -6, fFx: 9, hFx: 10, hFy: -46, hBx: -15, hBy: -40 }, // a hand into her back pocket. something cold in there
     canUp: { lean: -0.04, ht: 0.14, fBx: -6, fFx: 9, hFx: 14, hFy: -56, hBx: 9, hBy: -58 }, // it comes round to the front. hand to hand
     canOpen: { lean: 0.02, ht: 0.2, cr: 1, fBx: -6, fFx: 9, hFx: 15, hFy: -55, hBx: 13, hBy: -66 }, // a thumbnail under the tab
-    canHold: { lean: -0.1, ht: 0.04, hip: -3, fBx: -6, fFx: 13, hFx: 16, hFy: -54, hBx: -10, hBy: -43 }, // the can in front of her, the other hand at her side. easy
-    sip: { lean: -0.16, ht: -0.38, hip: -2, fBx: -6, fFx: 12, hFx: 14, hFy: -82, hBx: -11, hBy: -44, ct: -1.25 }, // head back, can up
+    canHold: { lean: -0.03, ht: 0.06, hip: 0, fBx: -5, fFx: 7, hFx: 16, hFy: -54, hBx: -10, hBy: -43 }, // the can in front of her, the other hand at her side. easy
+    sip: { lean: -0.07, ht: -0.4, hip: 0, fBx: -5, fFx: 7, hFx: 14, hFy: -82, hBx: -11, hBy: -44, ct: -1.25 }, // head back, can up
     scheme: { lean: -0.02, ht: -0.1, cr: 1, fBx: -7, fFx: 10, hFx: 22, hFy: -64, hBx: -12, hBy: -44, ct: -0.15 }, // leaning in with an idea, the can pointing the way
     nudge: { lean: 0.04, ht: -0.1, cr: 1, fBx: -9, fFx: 10, hFx: 33, hFy: -60, hBx: -11, hBy: -45 }, // the can, held out at the door: come on
     flinch: { lean: 0.18, ht: 0.24, cr: 8, fBx: -6, fFx: 7, hFx: 12, hFy: -60, hBx: 5, hBy: -58 },
@@ -1090,12 +1090,14 @@ function sock(a, striped, sd) {
     c.globalAlpha = 1;
   } // a hole at the big toe
 }
+const SHOE = 0.78; // her sneakers, against how they were first drawn: the owner found them comically big
 function jessFoot(a, k, ax, ay, ang, sd) {
   const c = Pen.c,
     S = a.shoes[k];
   c.save();
   c.translate(ax, ay);
   c.rotate(-ang);
+  c.scale(SHOE, SHOE);
   sock(a, k === 'B', sd);
   if (S.st === 'foot') {
     const off = 1 - S.on;
@@ -1119,6 +1121,7 @@ function heldShoe(a, k, hx, hy, sd) {
   c.save();
   c.translate(hx, hy);
   c.rotate(Math.atan2(vy, vx) - Math.atan2(7, 8));
+  c.scale(SHOE, SHOE);
   c.translate(4, 7);
   sneaker(a, 'h' + k, 0, sd);
   c.restore();
@@ -1249,21 +1252,27 @@ function drawJess(a) {
       }); // a scrunchie on her wrist. her hair is not in it
   };
   const leg = (k, fp, ang, sdd) => {
-    const hx = H[0] + (k === 'F' ? 3 : -3),
+    // baggy jeans: wide all the way down, and the hem sits on top of the shoe
+    const hx = H[0] + (k === 'F' ? 4.5 : -4.5),
       ax = fp[0],
       ay = fp[1] - 4,
-      kn = ik(hx, H[1], ax, ay, 21, 20, 1);
-    Pen.shape(tube([hx, H[1] - 2, kn[0], kn[1], kn[2], kn[3]], [11.5, 10, 12]), { w: 2.6, seed: sdd, p, j: 0.5, fill: COL.jean });
-    Pen.line([kn[0] - 2, kn[1] - 3, kn[0] + 2, kn[1] + 3], { w: 1.2, seed: sdd + 1, p, al: 0.5 }); // a crease
-    {
-      const cu = tube(
-        [kn[2] + (kn[0] - kn[2]) * 0.52, kn[3] + (kn[1] - kn[3]) * 0.52, kn[2] + (kn[0] - kn[2]) * 0.2, kn[3] + (kn[1] - kn[3]) * 0.2],
-        [12, 13]
-      );
-      Pen.shape(cu, { w: 2, seed: sdd + 3, p, j: 0.35, fill: COL.jean });
-      Pen.hatch(cu, { gap: 3, w: 1.1, seed: sdd + 4, p, slant: -0.5, al: 0.45 });
-    } // turned up, twice, the pale inside of the denim showing
+      kn = ik(hx, H[1], ax, ay, 20.5, 19, 1), // a little shorter than they were, so a standing leg is nearly straight
+      ex = kn[0] + (kn[2] - kn[0]) * 0.86,
+      ey = kn[1] + (kn[3] - kn[1]) * 0.86;
     jessFoot(a, k, kn[2], kn[3], ang, sdd + 2);
+    Pen.shape(tube([hx, H[1] - 2, kn[0], kn[1], ex, ey], [15, 14.5, 15.5]), { w: 2.6, seed: sdd, p, j: 0.5, fill: COL.jean });
+    Pen.line([kn[0] - 3, kn[1] - 3, kn[0] + 3, kn[1] + 3], { w: 1.2, seed: sdd + 1, p, al: 0.5 }); // a crease
+    Pen.line([kn[0] + (ex - kn[0]) * 0.55 - 4, kn[1] + (ey - kn[1]) * 0.55 + 1, kn[0] + (ex - kn[0]) * 0.55 + 4, kn[1] + (ey - kn[1]) * 0.55 - 1], {
+      w: 1.1,
+      seed: sdd + 5,
+      p,
+      al: 0.4
+    }); // and the cloth bunching above the hem
+    {
+      const cu = tube([kn[0] + (ex - kn[0]) * 0.8, kn[1] + (ey - kn[1]) * 0.8, ex, ey], [15.5, 16.5]);
+      Pen.shape(cu, { w: 2, seed: sdd + 3, p, j: 0.35, fill: COL.jean });
+      Pen.hatch(cu, { gap: 3.4, w: 1, seed: sdd + 4, p, slant: -0.5, al: 0.3 });
+    } // turned up, the pale inside of the denim showing
   };
   arm('B', T(-7, -31), hB, sd + 70);
   leg('B', fB, P.fBa, sd + 40);
