@@ -804,19 +804,62 @@ function sleeve(a, sx, sy, tx, ty, seed, side, reach, watch) {
     cy = j[1] + (j[3] - j[1]) * 0.82;
   Pen.shape(t, { w: 2.3, col: OL(COL.green), fill: UN(COL.green), seed, p: a.p, j: 0.4 });
   Pen.hatch(t, { gap: 3.2, w: 1.3, col: COL.green, seed: seed + 1, p: a.p, al: HA(0.7) });
-  Pen.line([cx - ux * 3, cy - uy * 3, cx + ux * 3, cy + uy * 3], { w: 1.3, seed: seed + 2, p: a.p, j: 0.3, al: 0.7 });
-  if (watch) {
-    const wx = j[0] + (j[2] - j[0]) * 0.94,
-      wy = j[1] + (j[3] - j[1]) * 0.94;
-    Pen.line([wx - ux * 2.6, wy - uy * 2.6, wx + ux * 2.6, wy + uy * 2.6], { w: 1.2, seed: seed + 3, p: a.p, j: 0.2, al: 0.8 });
-    Pen.shape(Pen.oval(wx - ux * 2.4, wy - uy * 2.4, 1.7, 1.7, 6, seed + 4, 0.1), { w: 1, seed: seed + 5, p: a.p, fill: COL.dark });
-  } // her watch, the sleeve pushed back off it
+  // the ribbed cuff: a band, a few ticks across it
+  {
+    const vx = (j[2] - j[0]) / l,
+      vy = (j[3] - j[1]) / l,
+      c0x = watch ? j[0] + vx * l * 0.62 : cx,
+      c0y = watch ? j[1] + vy * l * 0.62 : cy; // pushed back, the cuff is bunched up the forearm
+    Pen.line([c0x - ux * 3.2, c0y - uy * 3.2, c0x + ux * 3.2, c0y + uy * 3.2], { w: 1.4, seed: seed + 2, p: a.p, j: 0.3, al: 0.8 });
+    for (let i = 1; i < 4; i++) {
+      const tx = c0x + vx * 0.7 * i - ux * (2.4 - i * 1.2),
+        ty = c0y + vy * 0.7 * i - uy * (2.4 - i * 1.2);
+      Pen.line([tx - vx * 0.4, ty - vy * 0.4, tx + vx * 1.6, ty + vy * 1.6], { w: 0.9, seed: seed + 10 + i, p: a.p, j: 0.1, al: 0.6 });
+    }
+  }
+  if (!(j[2] > -10 && j[2] < 11 && j[3] > -51 && j[3] < -39) && watch != null) {
+    // her watch: a digital one, a black strap, a square face. pushed back for a look, it's the biggest thing on her arm
+    const vx = (j[2] - j[0]) / l,
+      vy = (j[3] - j[1]) / l,
+      t = watch ? 0.8 : 0.93,
+      wx = j[0] + (j[2] - j[0]) * t,
+      wy = j[1] + (j[3] - j[1]) * t,
+      k = watch ? 1.7 : 1,
+      fx = -ux * 1.2,
+      fy = -uy * 1.2; // the face sits on top of the wrist
+    if (watch) {
+      const arm = tube([j[0] + vx * l * 0.66, j[1] + vy * l * 0.66, j[2], j[3]], [5.2, 4.8]);
+      Pen.shape(arm, { w: 2, seed: seed + 30, p: a.p, j: 0.3, fill: COL.skin });
+    } // the bare wrist
+    Pen.line([wx - ux * 2.8, wy - uy * 2.8, wx + ux * 2.8, wy + uy * 2.8], { w: 2.4, col: COL.pencil, seed: seed + 3, p: a.p, j: 0.15, al: 0.8 });
+    const f = [
+      wx + fx - vx * 2 * k - ux * 1.6 * k,
+      wy + fy - vy * 2 * k - uy * 1.6 * k,
+      wx + fx + vx * 2 * k - ux * 1.6 * k,
+      wy + fy + vy * 2 * k - uy * 1.6 * k,
+      wx + fx + vx * 2 * k + ux * 1.4 * k,
+      wy + fy + vy * 2 * k + uy * 1.4 * k,
+      wx + fx - vx * 2 * k + ux * 1.4 * k,
+      wy + fy - vy * 2 * k + uy * 1.4 * k
+    ];
+    Pen.shape(f, { w: 1.3, seed: seed + 4, p: a.p, j: 0.1, fill: COL.dark });
+    if (watch)
+      Pen.line([wx + fx - vx * 1.1, wy + fy - vy * 1.1, wx + fx + vx * 1.1, wy + fy + vy * 1.1], {
+        w: 1,
+        col: COL.green,
+        seed: seed + 5,
+        p: a.p,
+        j: 0.1,
+        al: 0.9
+      }); // the digits, lit faintly green
+  }
   if (!(j[2] > -10 && j[2] < 11 && j[3] > -51 && j[3] < -39)) {
     const f = reach > 1 ? 1.25 : 1;
     Pen.shape(Pen.oval(j[2] + uy * -1.5, j[3] + ux * 1.5, 3.1 * f, 2.8 * f, 7, seed + 20, 0.1), { w: 2, seed: seed + 21, p: a.p, fill: COL.skin });
   } // thrown out at full stretch it's a fist
   return j;
 }
+const CLEO_TORCH = 0;
 function drawCleo(a) {
   const F = FACES[a.face] || FACES.flat,
     P = a.P,
@@ -827,23 +870,53 @@ function drawCleo(a) {
     cr = P.cr,
     HIP = 38;
   begin(a);
-  // straight jeans, turned up once at the ankle, and plain sneakers with green laces, tied
+  // high-waisted straight jeans, a little loose, turned up once above the ankle; white socks pushed down, and clean low sneakers with a green stripe
   const L = legs(a, 4.8, -HIP + cr, HIP - cr, { w: 2.6, bend: cr * 0.9, st: P.st, ff: P.ff, fb: P.fb, lf: P.lf, lb: P.lb });
   for (const l of L) {
-    const s = l.hx > 0 ? 1 : -1;
-    Pen.shape(
-      [l.hx - 4.8, -HIP - 1 + cr, l.hx + 4.8, -HIP - 1 + cr, l.kx + 4.3, l.ky, l.fx + 4.3, l.fy - 6, l.fx - 4.3, l.fy - 6, l.kx - 4.3, l.ky],
-      {
-        w: 2.5,
-        seed: sd + 40 + s,
-        p,
-        j: 0.45
-      }
-    );
-    Pen.line([l.fx - 4, l.fy - 9.5, l.fx + 4, l.fy - 9.2], { w: 1.2, seed: sd + 42 + s, p, al: 0.55 });
-  } // the turn-up
-  shoe(a, L[0], 17, 7.2, { lace: COL.green });
-  shoe(a, L[1], 17, 7.2, { lace: COL.green });
+    const s = l.hx > 0 ? 1 : -1,
+      ax = l.fx,
+      ay = l.fy - 5.5, // the ankle
+      sx = ax - l.kx,
+      sy = ay - l.ky,
+      sl = Math.hypot(sx, sy) || 1,
+      ux = sx / sl,
+      uy = sy / sl, // down the shin
+      at = d => [ax - ux * d, ay - uy * d], // d above the ankle, on the shin
+      hem = at(6.5),
+      cu = at(9.5);
+    // the sock: white, bunched, a green stripe
+    const so = tube([hem[0], hem[1], ax + ux * 1.5, ay + uy * 1.5], [6.6, 6.2]);
+    Pen.shape(so, { w: 2, seed: sd + 44 + s, p, j: 0.35 });
+    Pen.hatch(so, { gap: 1.9, w: 1.2, seed: sd + 45 + s, p, slant: 0.3, al: 0.85 });
+    const nx = -uy,
+      ny = ux,
+      b1 = at(2.2),
+      b2 = at(4);
+    Pen.line([b1[0] - nx * 3, b1[1] - ny * 3, b1[0], b1[1] + 0.9, b1[0] + nx * 3, b1[1] + ny * 3], {
+      w: 1.1,
+      col: COL.dark,
+      seed: sd + 46 + s,
+      p,
+      j: 0.3
+    });
+    Pen.line([b2[0] - nx * 3.2, b2[1] - ny * 3.2, b2[0] + nx * 3.2, b2[1] + ny * 3.2], { w: 1.6, col: COL.green, seed: sd + 47 + s, p, j: 0.3 });
+    // the jeans, down to the cuff
+    const jn = tube([l.hx, -HIP - 1 + cr, l.kx, l.ky, cu[0], cu[1]], [10.6, 9.8, 10]);
+    Pen.shape(jn, { w: 2.5, seed: sd + 40 + s, p, j: 0.45 });
+    Pen.hatch(jn, { gap: 4.2, w: 1.1, seed: sd + 41 + s, p, slant: 0.5, al: 0.3 });
+    // the turn-up: a rolled band, a little wider, its two edges
+    const tu = tube([cu[0], cu[1], hem[0], hem[1]], [11.4, 11.6]);
+    Pen.shape(tu, { w: 2.2, seed: sd + 42 + s, p, j: 0.35 });
+    Pen.hatch(tu, { gap: 2.6, w: 1, seed: sd + 43 + s, p, slant: -0.6, al: 0.45 });
+  }
+  for (const l of L) {
+    const x = l.fx - 17 * 0.32,
+      y = l.fy;
+    shoe(a, l, 17, 7.2, { lace: COL.chalk, toe: 1 });
+    Pen.hatch([x + 1, y - 0.5, x + 1.5, y - 6.6, x + 8.5, y - 7.4, x + 9, y - 0.5], { gap: 3, w: 1, seed: sd + 48, p, slant: 0.5, al: 0.4 }); // white leather, a bit scuffed
+    Pen.line([x + 2, y - 2.6, x + 7, y - 4.6, x + 12.5, y - 2.2], { w: 1.6, col: COL.green, seed: sd + 49 + (l.hx > 0 ? 2 : 0), p, j: 0.25 }); // the stripe
+    Pen.line([x - 0.4, y + 0.2, x + 17.4, y + 0.2], { w: 2.8, seed: sd + 50, p, j: 0.3 }); // the sole
+  }
   const c = Pen.c;
   c.translate(0, -bob + cr);
   const wn = windX(),
@@ -860,8 +933,40 @@ function drawCleo(a) {
     const bp = [-9, -68 + sl, -18, -67.5 + sl, -22.5, -62, -23.5, -47, -20.5, -42.5, -9, -42.5];
     Pen.shape(bp, { w: 2.5, seed: sd + 90, p, j: 0.35 });
     Pen.hatch(bp, { gap: 3.8, w: 1.1, seed: sd + 91, p, slant: 0.6, al: 0.32 });
-    Pen.line([-22.8, -54, -10, -54.5], { w: 1.4, seed: sd + 92, p, j: 0.3, al: 0.75 });
-    Pen.line([-19, -50.5, -19.6, -47], { w: 1.5, col: COL.green, seed: sd + 93, p, j: 0.2 }); // a zip pull
+    Pen.line([-20.8, -45.5, -9.5, -45.8], { w: 1.3, seed: sd + 92, p, j: 0.3, al: 0.7 }); // the bottom panel
+    // the front pocket, bulging out behind her, zipped round in an arc
+    const fp = [-22.5, -58, -26, -55.5, -27, -49, -25.5, -44, -21.5, -43];
+    Pen.shape(fp, { w: 2.2, seed: sd + 95, p, j: 0.3 });
+    Pen.hatch(fp, { gap: 3, w: 1, seed: sd + 96, p, slant: -0.5, al: 0.3 });
+    Pen.line(Pen.arc(-22.8, -50.5, 2.6, 6, Math.PI * 0.55, Math.PI * 1.45, 6), { w: 1.1, seed: sd + 97, p, j: 0.15, al: 0.8 }); // the zip
+    // the keyring on the zip: a ring and a little green tag. it swings
+    {
+      const q = trail(a, 'keys', -25.3, -54, 0, 5, 110, 0.12, 4, 10),
+        kx = q.x,
+        ky = q.y;
+      Pen.line([-25.3, -54, kx, ky], { w: 1.1, seed: sd + 98, p, j: 0.1 });
+      const tg = Pen.oval(kx, ky + 1.6, 1.4, 2, 6, sd + 99, 0.1);
+      Pen.shape(tg, { w: 1.2, col: COL.green, seed: sd + 99, p, j: 0.1 });
+    }
+    // a big torch, hanging by its wrist strap from a loop under the pack. off (CLEO_TORCH): it read as a bunch of keys
+    if (CLEO_TORCH) {
+      const ax = -19.5,
+        ay = -43,
+        q = trail(a, 'torch', ax, ay, 0, 9, 70, 0.14, 7, 8),
+        an = Math.atan2(q.y - ay, q.x - ax) - Math.PI / 2;
+      c.save();
+      c.translate(ax, ay);
+      c.rotate(clamp(an, -0.9, 0.9));
+      Pen.line([-1.2, 0, -1.6, 2.6, 0, 3.4, 1.6, 2.6, 1.2, 0], { w: 1, seed: sd + 100, p, j: 0.1, al: 0.85 }); // the strap
+      const br = [-2.4, 3, 2.4, 3, 2.5, 10.5, -2.5, 10.5],
+        hd = [-2.6, 10.2, 2.6, 10.2, 4.3, 15.2, -4.3, 15.2];
+      Pen.shape(br, { w: 1.7, seed: sd + 101, p, j: 0.15 });
+      Pen.hatch(br, { gap: 1.8, w: 0.9, col: COL.pencil, seed: sd + 102, p, slant: 0, al: 0.5 }); // ridged grip
+      Pen.shape(hd, { w: 1.9, seed: sd + 103, p, j: 0.15 });
+      Pen.line([-4, 14.8, 4, 14.8], { w: 1.4, col: COL.pencil, seed: sd + 104, p, j: 0.1 }); // the glass, dark
+      Pen.line([0.6, 5.2, 0.6, 7], { w: 1.4, col: COL.green, seed: sd + 105, p, j: 0.1 }); // the switch
+      c.restore();
+    }
   }
   // the hood, bunched up behind her neck, over the top of the pack
   Pen.shape([-11, -66 + sl, -14.5, -72.5 + sl, -8.5, -77 + sl, -1.5, -74 + sl, -3, -68 + sl], {
@@ -880,23 +985,35 @@ function drawCleo(a) {
       -70 + sl,
       9.5 + ar * 2,
       -70 + sl,
-      12.5 + ar * 6,
+      13.5 + ar * 6,
       -54,
+      13.5 + ar * 1.5,
+      -38,
       12.5 + ar * 1.5,
-      -35,
+      -33.5,
       4,
-      -35 + Math.sin(RT * 29) * 1.6 * fl,
+      -33.5 + Math.sin(RT * 29) * 1.6 * fl,
       -4,
-      -35 + Math.sin(RT * 33 + 1) * 2.2 * fl,
-      -13 + wl * 4 + Math.sin(RT * 37) * 1.2 * fl,
-      -35 - fl * 2.5,
-      -12.5 + ar * 3,
+      -33.5 + Math.sin(RT * 33 + 1) * 2.2 * fl,
+      -13.5 + wl * 4 + Math.sin(RT * 37) * 1.2 * fl,
+      -33.5 - fl * 2.5,
+      -14 + wl * 2,
+      -38,
+      -13.5 + ar * 3,
       -54
-    ]; // chest out when she arches. the hem flaps in the wind
+    ]; // a size too big, the way sweatshirts were: chest out when she arches. the hem flaps in the wind
   Pen.shape(body, { w: 3, col: OL(COL.green), fill: UN(COL.green), seed: sd + 4, p });
   Pen.hatch(body, { gap: 3.2, w: 1.4, col: COL.green, seed: sd + 5, p, al: HA(0.8) });
-  Pen.line([-12.6, -38.6, 12.3, -38.9], { w: 1.4, seed: sd + 25, p, al: 0.7 });
-  Pen.line([-6.5, -42.5, -5, -49.5, 6, -49.5, 7.5, -42.5], { w: 1.6, seed: sd + 26, p, j: 0.3 });
+  // the ribbed band at the hem: it gathers in a little at her hip
+  Pen.line([-13.8, -38.2, 13.3, -38.5], { w: 1.6, seed: sd + 25, p, al: 0.85 });
+  for (let i = 0; i < 9; i++) {
+    const x = -11.5 + i * 3;
+    Pen.line([x, -37.4, x + 0.2, -34.6], { w: 1, seed: sd + 120 + i, p, j: 0.15, al: 0.7 });
+  }
+  // the kangaroo pocket: a band across, the two openings slanting in
+  Pen.line([-7.5, -39.5, -5.5, -48.5, 6, -48.5, 8.5, -39.5], { w: 1.8, seed: sd + 26, p, j: 0.3 });
+  Pen.line([-5.5, -48.5, -9, -44], { w: 1.3, seed: sd + 29, p, j: 0.2, al: 0.7 });
+  Pen.line([6, -48.5, 9.8, -44], { w: 1.3, seed: sd + 30, p, j: 0.2, al: 0.7 });
   Pen.line([-5, -70 + sl, -9, -62, -10.2, -52], { w: 2.2, seed: sd + 94, p, j: 0.3, al: 0.9 }); // a strap
   {
     const q = trail(a, 'strings', 3, -60, 0, 0, 150, 0.2, 4, 22),
@@ -904,8 +1021,10 @@ function drawCleo(a) {
       dy = q.y + 60;
     Pen.line([1.5, -69 + sl, 1 + dx, -60 + dy], { w: 1.5, seed: sd + 27, j: 0.3, p });
     Pen.line([4.5, -69 + sl, 5.3 + dx * 1.2, -61.5 + dy], { w: 1.5, seed: sd + 28, j: 0.3, p });
-  } // the drawstrings, the same length. they swing
-  const hj = sleeve(a, 8, -66 + sl, P.hFx + sway * 0.4 + wag, P.hFy - Math.abs(wag) * 0.3, sd + 7, 2, 1 + (P.arch || 0) * 0.3, a.watch); // front arm. thrown out, it stretches all the way
+    Pen.dot(1 + dx, -59.6 + dy, 1, COL.chalk, p);
+    Pen.dot(5.3 + dx * 1.2, -61.1 + dy, 1, COL.chalk, p);
+  } // the drawstrings, the same length, tipped. they swing
+  const hj = sleeve(a, 8, -66 + sl, P.hFx + sway * 0.4 + wag, P.hFy - Math.abs(wag) * 0.3, sd + 7, 2, 1 + (P.arch || 0) * 0.3, !!a.watch); // front arm. thrown out, it stretches all the way
   if (a.ball) heldBall(a, hj[2] + 1.5, hj[3] + 4.5); // the dog's ball, between two fingers, a little away from her
   if (a.flyer) {
     c.save();
@@ -1152,6 +1271,8 @@ function jessCap(a, x, y, rot, k, worn) {
   Pen.dot(-2.5, -23, 1.3, COL.chalk, p); // the button on top
   c.restore();
 }
+const JESS_PLASTER = 0; // a plaster on her forearm: read as a wristwatch, off
+const JESS_PHONES = 0; // walkman headphones round her neck, the player on her waistband. 0: without, to compare
 const TALKY = { stand: 1, slouch: 1, talk: 1, proud: 1, done: 1, skid: 1 };
 function drawJess(a) {
   const P = a.P,
@@ -1210,6 +1331,21 @@ function drawJess(a) {
       ux = (j[1] - sh[1]) / 15,
       uy = -(j[0] - sh[0]) / 15;
     Pen.shape(fa, { w: 2, seed: sdd + 6, p, j: 0.3, fill: COL.skin });
+    if (JESS_PLASTER && k === 'F') {
+      // a plaster on her forearm, a bit peeled
+      const fx = j[2] - j[0],
+        fy = j[3] - j[1],
+        fl = Math.hypot(fx, fy) || 1,
+        vx = fx / fl,
+        vy = fy / fl,
+        cx = j[0] + fx * 0.4,
+        cy = j[1] + fy * 0.4,
+        Q2 = (u, v) => [cx + vx * u - vy * v, cy + vy * u + vx * v],
+        pl = [].concat(Q2(-2.6, -2.9), Q2(2.6, -2.9), Q2(2.6, 2.9), Q2(-2.6, 2.9)),
+        pd = [].concat(Q2(-1, -2.4), Q2(1, -2.4), Q2(1, 2.4), Q2(-1, 2.4));
+      Pen.shape(pl, { w: 1.3, col: '#e8d6c0', seed: sdd + 9, p, j: 0.15 });
+      Pen.hatch(pd, { gap: 1.2, w: 0.9, col: '#e8d6c0', seed: sdd + 10, p, slant: 0, al: 0.75 });
+    }
     Pen.shape(t, { w: 2.4, seed: sdd, p, j: 0.4, fill: UN(COL.chalk) });
     Pen.fill(t, COL.chalk, 0.1 * p);
     Pen.hatch(t, { gap: 3.2, w: 1.3, seed: sdd + 1, p, al: 0.7 });
@@ -1261,7 +1397,43 @@ function drawJess(a) {
       ey = kn[1] + (kn[3] - kn[1]) * 0.86;
     jessFoot(a, k, kn[2], kn[3], ang, sdd + 2);
     Pen.shape(tube([hx, H[1] - 2, kn[0], kn[1], ex, ey], [15, 14.5, 15.5]), { w: 2.6, seed: sdd, p, j: 0.5, fill: COL.jean });
-    Pen.line([kn[0] - 3, kn[1] - 3, kn[0] + 3, kn[1] + 3], { w: 1.2, seed: sdd + 1, p, al: 0.5 }); // a crease
+    if (k === 'F') {
+      // a rip across the knee, a few threads hanging over it
+      const t1x = kn[0] - hx,
+        t1y = kn[1] - H[1],
+        t2x = ex - kn[0],
+        t2y = ey - kn[1],
+        l1 = Math.hypot(t1x, t1y) || 1,
+        l2 = Math.hypot(t2x, t2y) || 1,
+        dx = t1x / l1 + t2x / l2,
+        dy = t1y / l1 + t2y / l2,
+        dl = Math.hypot(dx, dy) || 1,
+        vx = dx / dl,
+        vy = dy / dl, // along the leg at the knee
+        nx = -vy,
+        ny = vx, // across it
+        cx = kn[0] + vx * 0.5 + nx * 0.8,
+        cy = kn[1] + vy * 0.5 + ny * 0.8,
+        P2 = (u, v) => [cx + nx * u + vx * v, cy + ny * u + vy * v],
+        rip = [].concat(
+          P2(-5.2, 0),
+          P2(-3, -1.3),
+          P2(-1, -0.7),
+          P2(1.2, -1.8),
+          P2(3.4, -0.9),
+          P2(5.2, 0.2),
+          P2(2.6, 1.6),
+          P2(0.4, 0.9),
+          P2(-2.2, 1.7)
+        );
+      Pen.line(rip, { close: true, w: 1.6, seed: sdd + 1, p, j: 0.25 });
+      for (let i = 0; i < 3; i++) {
+        const u = -3 + i * 3,
+          a0 = P2(u, -1.6),
+          a1 = P2(u + 0.4, 1.4 + (i % 2) * 0.9);
+        Pen.line([a0[0], a0[1], a1[0], a1[1]], { w: 0.9, seed: sdd + 8 + i, p, j: 0.2, al: 0.8 });
+      }
+    } else Pen.line([kn[0] - 3, kn[1] - 3, kn[0] + 3, kn[1] + 3], { w: 1.2, seed: sdd + 1, p, al: 0.5 }); // a crease
     Pen.line([kn[0] + (ex - kn[0]) * 0.55 - 4, kn[1] + (ey - kn[1]) * 0.55 + 1, kn[0] + (ex - kn[0]) * 0.55 + 4, kn[1] + (ey - kn[1]) * 0.55 - 1], {
       w: 1.1,
       seed: sdd + 5,
@@ -1310,6 +1482,21 @@ function drawJess(a) {
     plaid([10, -1, 13.5, -1.5, 14.5 + wx, 8.5 + wy, 11 + wx, 9], 118, 1.7);
     plaid([13.5, -1.5, 16.5, -1, 18.5 + wx * 1.2, 6.5 + wy, 15.5 + wx * 1.2, 7.5 + wy], 122, 1.7); // the sleeves, hanging from the knot
     plaid(Pen.oval(13.5, -2.5, 3.2, 2.9, 8, sd + 126, 0.12), 127, 1.9);
+  }
+  if (JESS_PHONES) {
+    // walkman headphones, round her neck: the band behind, the foam pads on her collarbone, a cord down to the player on her waistband
+    const PC = COL.toby,
+      q = trail(a, 'cord', -2, -14, 0, 0, 80, 0.2, 4, 10),
+      cx = q.x + 2,
+      cy = q.y + 14;
+    Pen.line([13.5, -26, 11.5, -19, 2 + cx, -13.5 + cy, -4, -9.5], { w: 1.2, col: COL.pencil, seed: sd + 140, p, j: 0.3, al: 0.9 }); // the cord, slack
+    // the player, clipped to her jeans at the hip, over the knot of the flannel's sleeve
+    const wk = [-10.5, -11.5, -2.5, -11.8, -2.2, -1.5, -10.2, -1.2];
+    Pen.shape(wk, { w: 1.8, seed: sd + 141, p, j: 0.2 });
+    Pen.line([-9.2, -9.8, -3.6, -10], { w: 1.1, col: COL.pencil, seed: sd + 142, p, j: 0.1, al: 0.8 }); // the buttons along the top
+    Pen.line(Pen.oval(-8.3, -5.6, 1.4, 1.4, 6, sd + 143, 0.1), { close: true, w: 1.1, seed: sd + 143, p, j: 0.1 });
+    Pen.line(Pen.oval(-4.6, -5.7, 1.4, 1.4, 6, sd + 144, 0.1), { close: true, w: 1.1, seed: sd + 144, p, j: 0.1 }); // the reels
+    Pen.line([-9.5, -36.6, -4, -35.4], { w: 1.6, col: COL.pencil, seed: sd + 145, p, j: 0.2 }); // the band, behind her neck, under her hair
   }
   // her head, and all of her hair. it trails behind when she moves and keeps going when she stops
   c.translate(2 + P.hx + a.lookX, -49 + P.hy);
@@ -1387,6 +1574,22 @@ function drawJess(a) {
         al: 0.7 * Math.min(1, a.wet)
       });
     } // and down her tee
+  if (JESS_PHONES) {
+    // the foam pads, resting on her collarbone under her chin: the far one peeks out past the near one
+    c.save();
+    c.translate(H[0], H[1]);
+    c.rotate(lean);
+    for (const [x, y, r, s2] of [
+      [16.2, -30.6, 2.5, 146],
+      [13.2, -28.6, 3.3, 148]
+    ]) {
+      const o = Pen.oval(x, y, r * 0.9, r, 8, sd + s2, 0.12);
+      Pen.shape(o, { w: 1.6, seed: sd + s2, p, j: 0.2 });
+      Pen.hatch(o, { gap: 1.5, w: 1, col: COL.toby, seed: sd + s2 + 1, p, slant: 0.6, al: HA(0.9) });
+    }
+    Pen.line([12.4, -31.6, 10.5, -34.5], { w: 1.5, col: COL.pencil, seed: sd + 150, p, j: 0.15 }); // the band, going back round her neck
+    c.restore();
+  }
   arm('F', T(8, -31), hF, sd + 80);
   c.restore();
 }
@@ -1412,7 +1615,9 @@ function drawDad(a) {
       fx = (i ? 10 : -9) + (a.moving ? Math.sin(a.ph) * g * strideFor(a, 6, 14) : 0),
       fy = -Math.max(0, q) * 5,
       k = ik(hx, H[1], fx, fy - 7, 23, 22, 1);
-    Pen.shape(tube([hx, H[1] - 2, k[0], k[1], k[2], k[3]], [14, 12, 13]), { w: 2.8, seed: sd + 40 + i, p, j: 0.5, fill: COL.jean });
+    const jl = tube([hx, H[1] - 2, k[0], k[1], k[2], k[3]], [14, 12, 13]);
+    Pen.shape(jl, { w: 2.8, seed: sd + 40 + i, p, j: 0.5, fill: COL.jean });
+    Pen.hatch(jl, { gap: 4.4, w: 1.1, seed: sd + 42 + i, p, slant: 0.5, al: 0.28 }); // old dad jeans
     shoe(a, { fx: fx + 2, fy, hx: i ? 1 : -1 }, 19, 8, { toe: 1 });
   } // walking: the lifted boot swings forward, the planted one stays put
   const arm = (sh, hd, sdd, tool) => {
@@ -1424,7 +1629,13 @@ function drawDad(a) {
     Pen.shape(up, { w: 2.6, col: OL(COL.dad), fill: UN(COL.dad), seed: sdd + 1, p, j: 0.4 });
     Pen.hatch(up, { gap: 3.6, w: 1.4, col: COL.dad, seed: sdd + 2, p, al: 0.85 });
     Pen.hatch(up, { gap: 5, w: 1.2, col: COL.dad, seed: sdd + 3, p, slant: -0.9, al: 0.5 });
-    Pen.line([j[0] - 4, j[1] - 2, j[0] + 4, j[1] + 2.5], { w: 2.2, seed: sdd + 4, p }); // the roll
+    {
+      const vx = (j[0] - sh[0]) / 17,
+        vy = (j[1] - sh[1]) / 17,
+        rl = tube([j[0] - vx * 3.6, j[1] - vy * 3.6, j[0] + vx * 0.6, j[1] + vy * 0.6], [12.4, 12.4]);
+      Pen.shape(rl, { w: 2.2, col: OL(COL.dad), fill: UN(COL.dad), seed: sdd + 4, p, j: 0.3 });
+      Pen.hatch(rl, { gap: 2.4, w: 1.1, col: COL.dad, seed: sdd + 9, p, slant: -0.4, al: 0.6 });
+    } // rolled to the elbow, the cuff turned over twice
     if (tool) {
       const an = Math.atan2(j[3] - j[1], j[2] - j[0]) + P.wr;
       c.save();
@@ -1449,13 +1660,44 @@ function drawDad(a) {
     Pen.shape(rag, { w: 1.8, seed: sd + 20, p, j: 0.4 });
     Pen.hatch(rag, { gap: 2.6, w: 1.2, col: COL.blue, seed: sd + 21, p, al: 0.7 });
   }
-  // the shirt: red flannel, untucked at the back, a belly it has given up arguing with
-  const shirt = [-16, -47, 14, -48, 20, -35 - br * 0.3, 23.5 + br * 0.4, -17, 20, 1, -17, 2, -19, -22];
+  // the jeans come up high, to his belly: the seat and the waistband, under the belt
+  const seat = [-16.5, -6, 18.5, -6, 14.5, 4, -14.5, 4];
+  Pen.fill(seat, COL.jean, Math.min(1, p * 1.6));
+  Pen.hatch(seat, { gap: 4.4, w: 1.1, seed: sd + 31, p, slant: 0.5, al: 0.28 });
+  Pen.line([-16.5, -6, -14.5, 4], { w: 2.6, seed: sd + 30, p, j: 0.3 });
+  Pen.line([18.5, -6, 14.5, 4], { w: 2.6, seed: sd + 29, p, j: 0.3 });
+  // the shirt: a red work shirt, tucked in, sleeves rolled. a belly it has given up arguing with
+  const shirt = [-16, -47, 14, -48, 20, -35 - br * 0.3, 23.5 + br * 0.4, -18, 22.5 + br * 0.3, -8, 19.5, -4.5, -16.5, -4.5, -19, -22];
   Pen.shape(shirt, { w: 3.1, col: OL(COL.dad), fill: UN(COL.dad), seed: sd + 4, p });
   Pen.hatch(shirt, { gap: 4, w: 1.6, col: COL.dad, seed: sd + 5, p, al: 0.85 });
   Pen.hatch(shirt, { gap: 6, w: 1.4, col: COL.dad, seed: sd + 6, p, slant: -0.9, al: 0.55 });
-  Pen.line([6, -46, 12, -32, 15.5, -16, 14, 1], { w: 1.3, seed: sd + 7, p, al: 0.7 });
-  for (let i = 0; i < 3; i++) Pen.dot(8.5 + i * 3, -40 + i * 12, 1, COL.chalk, 0.8 * p); // buttons
+  Pen.line([7.8, -40, 14, -30, 18, -17, 17, -5], { w: 1.3, seed: sd + 7, p, al: 0.7 }); // the placket
+  for (let i = 0; i < 3; i++) Pen.dot(12.6 + i * 2.4, -32 + i * 9.5, 1, COL.chalk, 0.8 * p); // buttons
+  // the collar, open at the neck: a V of him, and the two points
+  {
+    const v = [3, -47.6, 11.5, -48, 7.8, -39.5];
+    Pen.shape(v, { w: 2, seed: sd + 32, p, j: 0.2, fill: COL.skin });
+    Pen.line([2, -48, 4.5, -42, 7.8, -39.5], { w: 1.8, seed: sd + 33, p, j: 0.2 });
+    Pen.line([12.5, -48.2, 12.6, -42.5, 7.8, -39.5], { w: 1.8, seed: sd + 34, p, j: 0.2 });
+  }
+  // the breast pocket, a pencil in it
+  {
+    const pk = [1, -37, 9, -37.3, 9.3, -29, 5.1, -27.6, 1.1, -29];
+    Pen.line([4.3, -37, 5.1, -43.5], { w: 1.8, col: '#e6c86e', seed: sd + 35, p, j: 0.1 });
+    Pen.line([5.1, -43.5, 5.3, -45], { w: 1.1, seed: sd + 36, p, j: 0.1 });
+    Pen.shape(pk, { w: 1.7, col: OL(COL.dad), fill: UN(COL.dad), seed: sd + 37, p, j: 0.2 });
+    Pen.hatch(pk, { gap: 3, w: 1.2, col: COL.dad, seed: sd + 38, p, slant: -0.9, al: 0.75 });
+    Pen.line([1.1, -34.8, 9.1, -35], { w: 1.1, seed: sd + 39, p, j: 0.1, al: 0.7 }); // the flap
+  }
+  // the belt, and its buckle, under the belly
+  {
+    const bt = [-16.8, -5.2, 19.8, -5.2, 19.2, -1.2, -16.2, -1.2];
+    Pen.shape(bt, { w: 1.9, seed: sd + 23, p, j: 0.25 });
+    Pen.line([-12, -3.2, 12, -3.2], { w: 0.9, col: COL.pencil, seed: sd + 24, p, j: 0.2, al: 0.5 });
+    const bk = [14.2, -6.2, 19.4, -6.2, 19.4, -0.2, 14.2, -0.2];
+    Pen.shape(bk, { w: 1.7, seed: sd + 25, p, j: 0.1 });
+    Pen.line([16.8, -4.6, 16.8, -1.8], { w: 1.2, seed: sd + 26, p, j: 0.1 });
+  }
   // his head
   c.translate(5 + P.hx + a.lookX, -64 + br * 0.3);
   c.rotate(P.ht + a.lookY * 0.04);
@@ -1480,12 +1722,16 @@ function drawDad(a) {
   drawEye(a, 4.5, 1, 2.9, F[0], F[1], { sd: 1, browW: 1.6, browT: 3.2, browY: -0.5 });
   drawEye(a, 13.5, 1.3, 2.8, F[3] == null ? F[0] : F[3], F[1] == null ? null : -F[1], { sd: 5, browW: 1.6, browT: 3.2, browY: -0.5 });
   Pen.shape(Pen.oval(17.5, 5, 4.4, 3.8, 9, sd + 19, 0.1), { w: 2.2, seed: sd + 19, p, fill: COL.skin }); // the nose
-  drawMouth(a, 12, 15.5, 3.4, F[2]);
   const tw = talking(a) ? Math.sin(RT * 22) * 0.9 : 0,
-    mo = [3.5, 12.5 + tw * 0.5, 7, 9 + tw, 12, 9.4, 16, 9 + tw, 20.5, 11.5 + tw * 0.5, 19, 13.5, 16, 12.6, 12, 14, 8, 12.8, 5, 14.5];
-  Pen.fill(mo, COL.dark, p);
-  Pen.hatch(mo, { gap: 1.8, w: 1.2, seed: sd + 21, p, slant: 0.3, al: 0.7 });
-  Pen.line(mo, { close: true, w: 2.2, seed: sd + 22, p, j: 0.3 }); // the moustache. it does most of the talking
+    mx = [];
+  // the moustache: a big 80s one, chalk like his brows, in strokes combed out from the middle and drooping at the ends. it does most of the talking
+  for (let i = 0; i < 4; i++) {
+    const y = 8.6 + i * 1.5 + tw * (1 - i * 0.2);
+    mx.push([12, y, 7.5, y - 0.4, 4.4 - i * 0.2, y + 1.6 + i * 0.6, 3.4 - i * 0.3, y + 3 + i * 0.5]);
+    mx.push([12.4, y, 17, y - 0.4, 20.4 + i * 0.2, y + 1.4 + i * 0.6, 21.6 + i * 0.3, y + 2.8 + i * 0.5]);
+  }
+  mx.forEach((m, i) => Pen.line(m, { w: i < 6 ? 2.2 : 1.6, col: '#c2aa80', seed: sd + 160 + i, p, j: 0.3, al: 0.95 })); // sandy, like his daughter's hair: in white chalk it made him a grandfather
+  drawMouth(a, 12.5, 16.4, 3.4, F[2]); // under it
   c.restore();
   arm(T(11, -45), [P.hFx, P.hFy], sd + 80, a.tool);
   c.restore();
@@ -1528,16 +1774,54 @@ function drawToby(a) {
     const sh = tube([hx, H[1] - 2, lerp(hx, kn[0], 0.85), lerp(H[1], kn[1], 0.85)], [10.5, 11]);
     Pen.shape(sh, { w: 2.3, seed: sdd + 1, p, j: 0.4, fill: COL.dark });
     Pen.hatch(sh, { gap: 3.4, w: 1.1, col: COL.pencil, seed: sdd + 2, p, slant: -0.6, al: 0.55 }); // grey shorts
-    if (k === 'F')
-      Pen.line([kn[0] - 2, kn[1] + 1.5, kn[0] + 2.2, kn[1] + 0.5, kn[0] + 2.6, kn[1] + 3, kn[0] - 1.6, kn[1] + 4, kn[0] - 2, kn[1] + 1.5], {
-        w: 1.1,
+    if (k === 'F') {
+      const pl = [kn[0] - 2.6, kn[1] + 0.2, kn[0] + 2.4, kn[1] - 0.8, kn[0] + 2.9, kn[1] + 2.8, kn[0] - 2.1, kn[1] + 3.8];
+      Pen.shape(pl, { w: 1.2, col: '#e8d6c0', seed: sdd + 3, p, j: 0.15 });
+      Pen.hatch([kn[0] - 0.8, kn[1] - 0.2, kn[0] + 0.9, kn[1] - 0.5, kn[0] + 1.2, kn[1] + 3.1, kn[0] - 0.5, kn[1] + 3.4], {
+        gap: 1.1,
+        w: 0.8,
         col: '#e8d6c0',
-        seed: sdd + 3,
+        seed: sdd + 9,
         p,
-        j: 0.2
-      }); // a plaster on his knee. there is always a plaster on his knee
-    Pen.line([kn[2] - 2.2, kn[3] - 3, kn[2] + 2.4, kn[3] - 3.2], { w: 1.3, seed: sdd + 4, p, al: 0.8 }); // the top of his sock
-    shoe(a, { fx: kn[2] + 1.5, fy: fp[1], hx: k === 'F' ? 1 : -1 }, 15, 7, { lace: TC });
+        slant: 0,
+        al: 0.8
+      });
+    } // a plaster on his knee. there is always a plaster on his knee
+    {
+      // tube socks, up to his calf, two orange stripes at the top. the back one has given up and fallen down
+      const fall = k === 'B',
+        t0 = fall ? 0.62 : 0.3,
+        sx0 = lerp(kn[0], kn[2], t0),
+        sy0 = lerp(kn[1], kn[3], t0),
+        so = tube([sx0, sy0, kn[2], kn[3] + 1], [fall ? 7.4 : 6.8, 6.4]),
+        vx = kn[2] - kn[0],
+        vy = kn[3] - kn[1],
+        vl = Math.hypot(vx, vy) || 1,
+        ux = vx / vl,
+        uy = vy / vl,
+        st = (d, s2, w) => {
+          const x0 = sx0 + ux * d,
+            y0 = sy0 + uy * d;
+          Pen.line([x0 + uy * w, y0 - ux * w + (fall ? 0.6 : 0), x0 - uy * w, y0 + ux * w], { w: 1.5, col: TC, seed: sdd + s2, p, j: 0.25 });
+        };
+      Pen.shape(so, { w: 1.9, seed: sdd + 4, p, j: 0.35 });
+      Pen.hatch(so, { gap: 1.6, w: 1.1, seed: sdd + 5, p, slant: 0.4, al: 0.85 });
+      st(1.5, 6, 3.2);
+      st(3.4, 7, 3.2);
+      if (fall)
+        Pen.line(
+          [
+            sx0 + ux * 4.8 + uy * 2.6,
+            sy0 + uy * 4.8 - ux * 2.6,
+            sx0 + ux * 5.6,
+            sy0 + uy * 5.6 + 0.5,
+            sx0 + ux * 4.8 - uy * 2.6,
+            sy0 + uy * 4.8 + ux * 2.6
+          ],
+          { w: 1, seed: sdd + 8, p, j: 0.2, al: 0.8 }
+        ); // wrinkled
+    }
+    shoe(a, { fx: kn[2] + 1.5, fy: fp[1], hx: k === 'F' ? 1 : -1 }, 15, 7, { lace: COL.chalk });
   };
   leg('B', fB, sd + 40);
   leg('F', fF, sd + 50);
