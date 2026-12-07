@@ -399,39 +399,29 @@ function update(dt) {
   if (G.drawCleo) v.p = clamp((RT - G.drawCleo) / 2.2, 0, 1);
   // keys walk her too
   const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0) || (Math.abs(G.joy || 0) > 0.25 ? Math.sign(G.joy) : 0);
-  // up: a hop (a quick dip first, then off the ground). down: she lowers herself and stays down for as long as it's held
-  {
-    const jy = G.joyY || 0,
-      upK = KEYS.ArrowUp || KEYS.KeyW || jy < -0.6,
-      dnK = KEYS.ArrowDown || KEYS.KeyS || jy > 0.6,
-      free = !G.lock && !G.route && !G.throwWait,
-      grounded = !(v.hop > 0) && !(v.hv > 0);
-    if (G.pj && RT >= G.pj) {
-      G.pj = 0;
-      pose(v, G.pjBack || 'pocket', { k: 200, z: 0.45 });
-      jump(v, 215);
-      G.inAir = true;
-    } else if (G.inAir && grounded && !G.pj) {
-      G.inAir = false;
-      G.landT = RT;
-      Snd.sfx('step');
-    }
-    if (free && upK && grounded && !G.pj && !G.duck && RT - (G.landT || 0) > 0.14) {
-      G.pjBack = v.pose;
-      pose(v, 'crouch', { k: 420, z: 0.6 });
-      G.pj = RT + 0.1;
-    }
-    if (free && dnK && grounded && !G.pj && !G.duck) {
-      G.duck = true;
-      G.duckBack = v.pose;
-      G.target = null;
-      pose(v, 'crouch', { k: 240, z: 0.5 });
-    } else if (G.duck && (!dnK || !free)) {
-      G.duck = false;
-      if (v.pose === 'crouch') pose(v, G.duckBack || 'pocket', { k: 200, z: 0.4 });
-    }
+  // up and down on the stick (or the keys): she walks back toward the houses, or down toward the road. depth does the rest: further back she is smaller and higher
+  const kz = (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0) || (Math.abs(G.joyY || 0) > 0.35 ? -Math.sign(G.joyY) : 0);
+  let zmove = false;
+  if (!G.route && !v.gl) {
+    if (kz && !G.lock && !G.throwWait) {
+      const nz = clamp(v.z + kz * 58 * dt, Z.kerb + 8, zMax(v.x));
+      if (nz !== v.z && !barAt(v.x, nz)) {
+        v.z = nz;
+        zmove = G.freeZ = G.jessZ = true;
+      }
+    } else if (G.lock && G.freeZ) {
+      // the story has her: back to the pavement first, on her own feet
+      const d = -v.z;
+      if (Math.abs(d) < 1.5) {
+        v.z = 0;
+        G.freeZ = false;
+      } else {
+        v.z += Math.sign(d) * Math.min(Math.abs(d), 110 * dt);
+        zmove = true;
+      }
+    } else if (G.freeZ && Math.abs(v.z) < 0.01) G.freeZ = false;
   }
-  if (kd && !G.lock && !G.duck) G.target = v.x + kd * 80;
+  if (kd && !G.lock) G.target = v.x + kd * 80;
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
   // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
   if (G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
@@ -443,17 +433,23 @@ function update(dt) {
     const blocked = G.stopX != null && tx > G.stopX;
     if (blocked) tx = Math.max(v.x, G.stopX);
     const dx = tx - v.x;
-    if (Math.abs(dx) > 2.5) {
+    if (Math.abs(dx) > 2.5 && barAt(v.x + Math.sign(dx) * 66 * dt, v.z))
+      G.target = null; // a fence or a hedge in the way
+    else if (Math.abs(dx) > 2.5) {
       const sp = Math.abs(G.target - v.x) > 190 ? 82 : 66;
       v.vx = Math.sign(dx) * sp;
       v.x += v.vx * dt;
       v.f = Math.sign(dx);
       moving = true;
+      if (v.z > zMax(v.x)) v.z = Math.max(zMax(v.x), v.z - 110 * dt);
     } else if (!blocked && !G.ptr && !kd) G.target = null;
   }
+  if (zmove && !moving) {
+    moving = true;
+    v.vx = (v.f || 1) * 46; // her feet keep time with it
+  } else if (!moving) v.vx = 0;
   if (moving && !v.moving) kick(v, -0.05);
   v.moving = moving;
-  if (!moving) v.vx = 0;
   if (moving) {
     const st = Math.floor(v.ph / Math.PI);
     if (st !== v.st) {
@@ -462,6 +458,20 @@ function update(dt) {
     }
   }
   if (j.follow) follow(j, j.gap || 40, dt);
+  if (G.jessZ && j.follow && !j.hold && !j.gl) {
+    // jess comes up the lawn after her
+    const d = v.z - j.z;
+    if (Math.abs(d) > 2) {
+      j.z += Math.sign(d) * Math.min(Math.abs(d), 62 * dt);
+      if (!j.moving) {
+        j.moving = true;
+        j.vx = (j.f || 1) * 46;
+      }
+    } else if (!G.freeZ) {
+      j.z = v.z;
+      G.jessZ = false;
+    }
+  }
   for (const a of [v, j, d, G.toby]) {
     if (!a.born && !a.inside) continue;
     a.pj = proj(a.x, a.y, a.inside ? Z.house : a.z);
@@ -935,6 +945,25 @@ function renderEnd() {
 // ---------- go ----------
 let last = 0;
 // ---------- the stick: a chalk ring and a knob, bottom left, for a thumb. a try-out the owner asked for (?nostick hides it, ?stick shows it without a touch screen) ----------
+// where she can't go when the player walks her in depth: the fences and hedges along the pavement, toby's bush, and how far back each stretch lets her
+const BARS = [
+  [-380, -296, Z.fence],
+  [40, 136, Z.fence],
+  [214, 370, Z.fence],
+  [424, 490, Z.fence],
+  [552, 712, Z.fence],
+  [1424, 1516, Z.fence],
+  [X.dogF[0], X.dogF[1], Z.fence - 10],
+  [2404, 2500, Z.fence],
+  [X.bush - 70, X.bush + 70, Z.bush]
+];
+function barAt(x, z) {
+  for (const [x0, x1, zb] of BARS) if (x > x0 - 8 && x < x1 + 8 && Math.abs(z - zb) < 7) return true;
+  return false;
+}
+function zMax(x) {
+  return x > X.kStop - 240 ? 14 : Z.steps - 14; // mrs. klein's lot is a wall and a raised yard: the pavement only. elsewhere, up to the foot of the porch steps
+}
 function stickAt() {
   return [SAFE.l + 78, H - SAFE.b - 96];
 }
