@@ -797,11 +797,37 @@ function sodaCan(p, sd, o) {
 function sleeve(a, sx, sy, tx, ty, seed, side, reach, watch) {
   const l = 14 * (reach || 1),
     j = ik(sx, sy, tx, ty, l, l, side || 2),
-    t = tube([sx, sy, j[0], j[1], j[2], j[3]], [6.6, 6, 5.6]),
+    ex = watch ? 0 : 2, // the sleeves are a bit long for her: they run on past the wrist and bunch there
+    ox = ((j[2] - j[0]) / l) * ex,
+    oy = ((j[3] - j[1]) / l) * ex,
+    t = tube([sx, sy, j[0], j[1], j[2] + ox, j[3] + oy], [6.6, 6.2, watch ? 5.6 : 6.6]),
     ux = (j[3] - j[1]) / l,
     uy = -(j[2] - j[0]) / l,
-    cx = j[0] + (j[2] - j[0]) * 0.82,
-    cy = j[1] + (j[3] - j[1]) * 0.82;
+    cx = j[0] + (j[2] - j[0]) * 0.93,
+    cy = j[1] + (j[3] - j[1]) * 0.93,
+    out = !(j[2] > -10 && j[2] < 11 && j[3] > -51 && j[3] < -39),
+    hand = () => {
+      const f = reach > 1 ? 1.25 : 1,
+        o = watch ? 0 : 2.6;
+      Pen.shape(
+        Pen.oval(
+          j[2] + ox + uy * -1.5 + (ox / (ex || 1)) * o * 0.5,
+          j[3] + oy + ux * 1.5 + (oy / (ex || 1)) * o * 0.5,
+          3.1 * f,
+          2.8 * f,
+          7,
+          seed + 20,
+          0.1
+        ),
+        {
+          w: 2,
+          seed: seed + 21,
+          p: a.p,
+          fill: COL.skin
+        }
+      );
+    }; // thrown out at full stretch it's a fist
+  if (out && !watch) hand(); // under the sleeve: only her fingers show
   Pen.shape(t, { w: 2.3, col: OL(COL.green), fill: UN(COL.green), seed, p: a.p, j: 0.4 });
   Pen.hatch(t, { gap: 3.2, w: 1.3, col: COL.green, seed: seed + 1, p: a.p, al: HA(0.7) });
   // the ribbed cuff: a band, a few ticks across it
@@ -811,13 +837,26 @@ function sleeve(a, sx, sy, tx, ty, seed, side, reach, watch) {
       c0x = watch ? j[0] + vx * l * 0.62 : cx,
       c0y = watch ? j[1] + vy * l * 0.62 : cy; // pushed back, the cuff is bunched up the forearm
     Pen.line([c0x - ux * 3.2, c0y - uy * 3.2, c0x + ux * 3.2, c0y + uy * 3.2], { w: 1.4, seed: seed + 2, p: a.p, j: 0.3, al: 0.8 });
+    if (!watch)
+      for (let i = 0; i < 2; i++) {
+        const bx = j[0] + vx * l * (0.66 + i * 0.13),
+          by = j[1] + vy * l * (0.66 + i * 0.13),
+          sg = i ? 1 : -1;
+        Pen.line([bx - ux * 3 * sg, by - uy * 3 * sg, bx + vx * 0.9, by + vy * 0.9, bx + ux * 1.2 * sg, by + uy * 1.2 * sg], {
+          w: 1.1,
+          seed: seed + 14 + i,
+          p: a.p,
+          j: 0.25,
+          al: 0.7
+        });
+      } // bunched
     for (let i = 1; i < 4; i++) {
       const tx = c0x + vx * 0.7 * i - ux * (2.4 - i * 1.2),
         ty = c0y + vy * 0.7 * i - uy * (2.4 - i * 1.2);
       Pen.line([tx - vx * 0.4, ty - vy * 0.4, tx + vx * 1.6, ty + vy * 1.6], { w: 0.9, seed: seed + 10 + i, p: a.p, j: 0.1, al: 0.6 });
     }
   }
-  if (!(j[2] > -10 && j[2] < 11 && j[3] > -51 && j[3] < -39) && watch != null) {
+  if (out && watch) {
     // her watch: a digital one, a black strap, a square face. pushed back for a look, it's the biggest thing on her arm
     const vx = (j[2] - j[0]) / l,
       vy = (j[3] - j[1]) / l,
@@ -853,10 +892,7 @@ function sleeve(a, sx, sy, tx, ty, seed, side, reach, watch) {
         al: 0.9
       }); // the digits, lit faintly green
   }
-  if (!(j[2] > -10 && j[2] < 11 && j[3] > -51 && j[3] < -39)) {
-    const f = reach > 1 ? 1.25 : 1;
-    Pen.shape(Pen.oval(j[2] + uy * -1.5, j[3] + ux * 1.5, 3.1 * f, 2.8 * f, 7, seed + 20, 0.1), { w: 2, seed: seed + 21, p: a.p, fill: COL.skin });
-  } // thrown out at full stretch it's a fist
+  if (out && watch) hand();
   return j;
 }
 const CLEO_TORCH = 0;
@@ -882,16 +918,19 @@ function drawCleo(a) {
       ux = sx / sl,
       uy = sy / sl, // down the shin
       at = d => [ax - ux * d, ay - uy * d], // d above the ankle, on the shin
-      hem = at(6.5),
-      cu = at(9.5);
+      hem = at(7.2),
+      cu = at(10.2),
+      dn = s > 0, // one sock has slipped down round her ankle since this morning. the other is still where she put it
+      top = dn ? at(2.3) : hem;
+    if (dn) Pen.shape(tube([hem[0], hem[1], top[0], top[1]], [4.6, 4.4]), { w: 1.8, seed: sd + 38, p, j: 0.25, fill: COL.skin });
     // the sock: white, bunched, a green stripe
-    const so = tube([hem[0], hem[1], ax + ux * 1.5, ay + uy * 1.5], [6.6, 6.2]);
+    const so = tube([top[0], top[1], ax + ux * 1.5, ay + uy * 1.5], dn ? [8.6, 7.4] : [6.6, 6.2]);
     Pen.shape(so, { w: 2, seed: sd + 44 + s, p, j: 0.35 });
     Pen.hatch(so, { gap: 1.9, w: 1.2, seed: sd + 45 + s, p, slant: 0.3, al: 0.85 });
     const nx = -uy,
       ny = ux,
-      b1 = at(2.2),
-      b2 = at(4);
+      b1 = at(dn ? 0.7 : 2.2),
+      b2 = at(dn ? 1.7 : 4);
     Pen.line([b1[0] - nx * 3, b1[1] - ny * 3, b1[0], b1[1] + 0.9, b1[0] + nx * 3, b1[1] + ny * 3], {
       w: 1.1,
       col: COL.dark,
@@ -1109,6 +1148,10 @@ function drawCleo(a) {
   );
   Pen.line([10.2, -13.2, 14.6, -9.4], { w: 2.4, col: COL.green, seed: sd + 38, p, j: 0.15 });
   Pen.line([11.6, -14.6, 16, -10.8], { w: 1.2, col: COL.green, seed: sd + 39, p, j: 0.15, al: 0.8 }); // a clip
+  // brushed this morning. by now a few hairs have got loose
+  Pen.line([-3, -19.6, -6 + lag * 0.2, -23.6 - up * 0.3, -10.5 + lag * 0.4, -24.2 - up * 0.3], { w: 1.1, seed: sd + 140, p, j: 0.2, al: 0.85 });
+  Pen.line([2, -19.8, 1 + lag * 0.15, -23 - up * 0.3, -2 + lag * 0.3, -25 - up * 0.3], { w: 1, seed: sd + 141, p, j: 0.2, al: 0.7 });
+  Pen.line([-21.5, 6, -25 + lag * 0.5, 11, -27 + lag * 0.9, 17.5 - up * 0.3], { w: 1.1, seed: sd + 142, p, j: 0.2, al: 0.8 });
   // her eyes sit low and big, a little apart; thin short brows; a small mouth; cheeks that are always a bit pink
   const rest = a.face === 'flat' || !a.face,
     ly = F[0] === 'h' ? 'h' : F[0] >= 1 ? 1 : a.face === 'dead' ? 0.78 : rest || F[0] < 0.3 ? 0 : F[0] * 0.45,
