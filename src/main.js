@@ -275,6 +275,7 @@ function down(sx, sy, id) {
     if (Math.hypot(sx - jx, sy - jy) < 72) {
       G.joyPtr = id;
       G.joy = clamp((sx - jx) / 30, -1, 1);
+      G.joyY = clamp((sy - jy) / 30, -1, 1);
       return;
     }
   } // the chalk stick: a thumb on it walks her, and nothing else happens
@@ -292,6 +293,7 @@ function down(sx, sy, id) {
 function move(sx, sy, id) {
   if (G && G.joyPtr === id) {
     G.joy = clamp((sx - stickAt()[0]) / 30, -1, 1);
+    G.joyY = clamp((sy - stickAt()[1]) / 30, -1, 1);
     return;
   }
   const p = G && G.ptr;
@@ -305,7 +307,7 @@ function move(sx, sy, id) {
 function up(id) {
   if (G && G.joyPtr === id) {
     G.joyPtr = null;
-    G.joy = 0;
+    G.joy = G.joyY = 0;
     if (!G.lock) G.target = null;
     return;
   }
@@ -397,7 +399,39 @@ function update(dt) {
   if (G.drawCleo) v.p = clamp((RT - G.drawCleo) / 2.2, 0, 1);
   // keys walk her too
   const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0) || (Math.abs(G.joy || 0) > 0.25 ? Math.sign(G.joy) : 0);
-  if (kd && !G.lock) G.target = v.x + kd * 80;
+  // up: a hop (a quick dip first, then off the ground). down: she lowers herself and stays down for as long as it's held
+  {
+    const jy = G.joyY || 0,
+      upK = KEYS.ArrowUp || KEYS.KeyW || jy < -0.6,
+      dnK = KEYS.ArrowDown || KEYS.KeyS || jy > 0.6,
+      free = !G.lock && !G.route && !G.throwWait,
+      grounded = !(v.hop > 0) && !(v.hv > 0);
+    if (G.pj && RT >= G.pj) {
+      G.pj = 0;
+      pose(v, G.pjBack || 'pocket', { k: 200, z: 0.45 });
+      jump(v, 215);
+      G.inAir = true;
+    } else if (G.inAir && grounded && !G.pj) {
+      G.inAir = false;
+      G.landT = RT;
+      Snd.sfx('step');
+    }
+    if (free && upK && grounded && !G.pj && !G.duck && RT - (G.landT || 0) > 0.14) {
+      G.pjBack = v.pose;
+      pose(v, 'crouch', { k: 420, z: 0.6 });
+      G.pj = RT + 0.1;
+    }
+    if (free && dnK && grounded && !G.pj && !G.duck) {
+      G.duck = true;
+      G.duckBack = v.pose;
+      G.target = null;
+      pose(v, 'crouch', { k: 240, z: 0.5 });
+    } else if (G.duck && (!dnK || !free)) {
+      G.duck = false;
+      if (v.pose === 'crouch') pose(v, G.duckBack || 'pocket', { k: 200, z: 0.4 });
+    }
+  }
+  if (kd && !G.lock && !G.duck) G.target = v.x + kd * 80;
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
   // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
   if (G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
@@ -912,7 +946,8 @@ function drawStick() {
   G.joyAl = (G.joyAl == null ? 0 : G.joyAl) + (want - (G.joyAl || 0)) * Math.min(1, FDT * 5);
   G.joyK = (G.joyK || 0) + ((G.joy || 0) - (G.joyK || 0)) * Math.min(1, FDT * 18);
   const al = G.joyAl,
-    kx = x + G.joyK * 24;
+    kx = x + G.joyK * 24,
+    ky = y + (G.joyKY = (G.joyKY || 0) + ((G.joyY || 0) - (G.joyKY || 0)) * Math.min(1, FDT * 18)) * 24;
   c.save();
   Pen.k = DPR;
   Pen.base = c.getTransform();
@@ -920,7 +955,9 @@ function drawStick() {
   Pen.line(Pen.oval(x, y, 41, 39, 16, 901, 0.05), { close: true, w: 2.2, seed: 901, j: 0.5, al });
   Pen.line([x - 51, y - 7, x - 59, y, x - 51, y + 7], { w: 2, seed: 902, j: 0.3, al: al * 0.8 });
   Pen.line([x + 51, y - 7, x + 59, y, x + 51, y + 7], { w: 2, seed: 903, j: 0.3, al: al * 0.8 });
-  const kn = Pen.oval(kx, y, 17, 16, 12, 904, 0.06);
+  Pen.line([x - 7, y - 51, x, y - 59, x + 7, y - 51], { w: 2, seed: 906, j: 0.3, al: al * 0.8 });
+  Pen.line([x - 7, y + 51, x, y + 59, x + 7, y + 51], { w: 2, seed: 907, j: 0.3, al: al * 0.8 });
+  const kn = Pen.oval(kx, ky, 17, 16, 12, 904, 0.06);
   Pen.shape(kn, { w: 2.6, seed: 904, j: 0.4, fill: COL.dark, al });
   Pen.hatch(kn, { gap: 4.2, w: 1.2, seed: 905, slant: 0.5, al: al * 0.6 });
   c.restore();
