@@ -661,8 +661,14 @@ function legs(a, hipW, hipY, len, o) {
     const s = i ? 1 : -1,
       fx = s * (hipW + (o.st || 0)) + (i ? o.ff || 0 : -(o.fb || 0)) + sw * stride * -s,
       lift = Math.max(0, cw * -s) * (len * 0.16) + (i ? o.lf || 0 : o.lb || 0),
-      kx = (s * hipW + fx) / 2 + (mv ? 2.2 : 0) + (lift > 0 ? 2 : 0) + (o.bend || 0);
-    out.push({ hx: s * hipW, fx, fy: -lift, kx: kx + (i ? (o.ff || 0) * 0.45 : 0), ky: hipY + (len - lift) * 0.52 - (i ? (o.ff || 0) * 0.25 : 0) }); // a lunge: the front knee bends forward
+      kx = (s * hipW + fx) / 2 + (mv ? 2.2 : 0) + (lift > 0 ? 2 : 0) + (o.bend || 0) + (i ? o.kF || 0 : o.kB || 0) + (o.hs || 0) * 0.5; // kF/kB: one knee a little soft. hs: the hips shifted over one foot
+    out.push({
+      hx: s * hipW + (o.hs || 0),
+      fx,
+      fy: -lift,
+      kx: kx + (i ? (o.ff || 0) * 0.45 : 0),
+      ky: hipY + (len - lift) * 0.52 - (i ? (o.ff || 0) * 0.25 : 0) + (i ? o.kF || 0 : o.kB || 0) * 0.25
+    }); // a lunge: the front knee bends forward
   }
   for (const L of out)
     Pen.line([L.hx, hipY, L.kx, L.ky, L.fx, L.fy - (o.shoeH || 5)], { w: o.w || 3.2, seed: a.seed + 11 + (L.hx > 0 ? 3 : 0), j: 0.5, p: a.p });
@@ -794,9 +800,10 @@ function sodaCan(p, sd, o) {
 // ---------- CLEO: an ordinary kid, a bit of a tomboy. a sage green hoodie a size too big, sleeves over her hands ----------
 // a sleeve: shoulder, elbow, cuff. the cuff hides in the pocket when that's where the hand is
 // cleo's arm: a hoodie sleeve with an elbow in it, a ribbed cuff, a hand. in her pocket, the hand is in her pocket
-function sleeve(a, sx, sy, tx, ty, seed, side, reach, watch) {
-  const l = 14 * (reach || 1),
-    j = ik(sx, sy, tx, ty, l, l, side || 2),
+function sleeve(a, sx, sy, tx, ty, seed, side, reach, watch, fore) {
+  const l1 = 14 * (reach || 1),
+    l = l1 * (fore || 1), // fore: the forearm shorter than the upper arm, coming toward you
+    j = ik(sx, sy, tx, ty, l1, l, side || 2),
     ex = watch ? 0 : 2, // the sleeves are a bit long for her: they run on past the wrist and bunch there
     ox = ((j[2] - j[0]) / l) * ex,
     oy = ((j[3] - j[1]) / l) * ex,
@@ -896,6 +903,33 @@ function sleeve(a, sx, sy, tx, ty, seed, side, reach, watch) {
   return j;
 }
 const CLEO_TORCH = 0;
+// her eyes: r (was 4.7, a mascot's), pupil (was .62 of it, with a shine), brow width (times r) and height
+const CLEO_EYE = { r: 3.4, pupil: 0.55, shine: 0, browW: 1.08, browY: -2.4 };
+const CLEO_WIDE = { wide: 1.2, panic: 1.25, yell: 1.15 }; // faces that open her eyes wider than that
+// freckles over her nose and the top of her cheeks, placed by hand: x, y, size, strength (in her head's units)
+const CLEO_FRECKLES = [
+  [-1.4, 9.6, 0.5, 0.6],
+  [0.8, 10.5, 0.45, 0.5],
+  [-0.1, 11.9, 0.4, 0.45],
+  [6.4, 8.6, 0.5, 0.55],
+  [8.2, 7.7, 0.42, 0.5],
+  [7.7, 9.6, 0.38, 0.45],
+  [15, 9.9, 0.45, 0.5]
+];
+// a number that springs toward t (and overshoots a little), kept on a: a[key], a[key + 'V']
+function spring1(a, key, t, k, z, dt) {
+  let x = a[key] || 0,
+    v = a[key + 'V'] || 0;
+  const n = Math.max(1, Math.ceil(dt / 0.005)),
+    h = dt / n,
+    c = 2 * z * Math.sqrt(k);
+  for (let i = 0; i < n; i++) {
+    v += (k * (t - x) - c * v) * h;
+    x += v * h;
+  }
+  a[key] = x;
+  a[key + 'V'] = v;
+}
 function drawCleo(a) {
   const F = FACES[a.face] || FACES.flat,
     P = a.P,
@@ -905,9 +939,44 @@ function drawCleo(a) {
     p = a.p,
     cr = P.cr,
     HIP = 38;
+  // standing about with nothing asked of her (her 'pocket' pose, still for a moment) she stands the way kids do: the weight on one leg,
+  // the other knee soft, a thumb hooked under a strap of her pack, the other hand in her pocket. now and then, at no set rhythm, she
+  // shifts her weight or tugs the strap. idK: how far into that she is (a spring), idW: where her weight is (+1 the back leg, -1 the front)
+  const dt = Math.min(FDT, 0.05);
+  a.stillT = mv || a.hop > 0 || a.pose !== 'pocket' ? 0 : (a.stillT || 0) + dt;
+  spring1(a, 'idK', a.stillT > 1.1 ? 1 : 0, a.stillT > 1.1 ? 70 : 160, 0.62, dt);
+  if (a.idWT == null) {
+    a.idWT = 1;
+    a.idW = 1;
+    a.fidT = 2 + Math.random() * 3;
+  }
+  if (a.idK > 0.8) {
+    a.fidT -= dt;
+    if (a.fidT <= 0) {
+      if (Math.random() < 0.55)
+        a.idWT = a.idWT > 0 ? -0.45 : 0.8 + Math.random() * 0.3; // onto the other foot, and back again later
+      else a.tugT = RT; // a tug on the strap
+      a.fidT = 3.2 + Math.random() * 5.5;
+    }
+  }
+  spring1(a, 'idW', a.idWT, 22, 0.75, dt);
+  const id = clamp(a.idK, 0, 1.15),
+    tg = a.tugT != null && RT - a.tugT < 0.8 ? Math.sin((Math.PI * (RT - a.tugT)) / 0.8) : 0,
+    iw = a.idW * id;
   begin(a);
   // high-waisted straight jeans, a little loose, turned up once above the ankle; white socks pushed down, and clean low sneakers with a green stripe
-  const L = legs(a, 4.8, -HIP + cr, HIP - cr, { w: 2.6, bend: cr * 0.9, st: P.st, ff: P.ff, fb: P.fb, lf: P.lf, lb: P.lb });
+  const L = legs(a, 4.8, -HIP + cr, HIP - cr, {
+    w: 2.6,
+    bend: cr * 0.9,
+    st: P.st,
+    ff: P.ff,
+    fb: P.fb,
+    lf: P.lf,
+    lb: P.lb,
+    kF: Math.max(0, iw) * 2.6,
+    kB: Math.max(0, -iw) * 2.6,
+    hs: -iw * 1.3
+  });
   for (const l of L) {
     const s = l.hx > 0 ? 1 : -1,
       ax = l.fx,
@@ -960,11 +1029,11 @@ function drawCleo(a) {
   c.translate(0, -bob + cr);
   const wn = windX(),
     wl = wn * a.f;
-  c.translate(0, -HIP);
-  c.rotate(P.lean + (mv ? 0 : Math.sin(RT * 0.9 + 1) * 0.018) - wl * 0.06 + Math.sin(RT * 47) * 0.012 * Math.abs(wn));
+  c.translate(-iw * 1.3, -HIP); // her hips sit over the foot that has her weight
+  c.rotate(P.lean + id * 0.03 + (mv ? 0 : Math.sin(RT * 0.9 + 1) * 0.018) - wl * 0.06 + Math.sin(RT * 47) * 0.012 * Math.abs(wn));
   c.translate(0, HIP); // she leans from the hips, and shifts her weight when she stands. into the wind, holding it, a tremble
   const sway = mv ? Math.sin(a.ph) * 1.2 : 0,
-    sl = a.face === 'sad' ? 2 : 0,
+    sl = (a.face === 'sad' ? 2 : 0) + id * 0.9, // standing about, her shoulders round a little under the pack
     wag = Math.sin(RT * 15) * P.wag * 3.5;
   sleeve(a, -7.5, -66 + sl, P.hBx - sway * 0.6, P.hBy, sd + 3, P.ak > 0.5 ? -1 : 2); // back arm. on her hip, the elbow sticks out behind
   // her backpack, on both shoulders, done up. she packed it
@@ -1063,7 +1132,22 @@ function drawCleo(a) {
     Pen.dot(1 + dx, -59.6 + dy, 1, COL.chalk, p);
     Pen.dot(5.3 + dx * 1.2, -61.1 + dy, 1, COL.chalk, p);
   } // the drawstrings, the same length, tipped. they swing
-  const hj = sleeve(a, 8, -66 + sl, P.hFx + sway * 0.4 + wag, P.hFy - Math.abs(wag) * 0.3, sd + 7, 2, 1 + (P.arch || 0) * 0.3, !!a.watch); // front arm. thrown out, it stretches all the way
+  // the other strap, over her front shoulder. standing about, her thumb is hooked under it
+  const st = tube([5.2, -70.5 + sl, 8.8, -63, 11, -56, 11.4, -50], [2.8, 3, 3, 2.6]);
+  Pen.shape(st, { w: 1.5, seed: sd + 93, p, j: 0.25, fill: COL.dark });
+  const i1 = Math.min(1, id),
+    hj = sleeve(
+      a,
+      8,
+      -66 + sl,
+      lerp(P.hFx + sway * 0.4 + wag, 11.6, i1),
+      lerp(P.hFy - Math.abs(wag) * 0.3, -57 + tg * 2.4, i1),
+      sd + 7,
+      i1 > 0.02 ? 1 : 2,
+      1 + (P.arch || 0) * 0.3,
+      !!a.watch,
+      lerp(1, 0.55, i1)
+    ); // front arm. thrown out, it stretches all the way
   if (a.ball) heldBall(a, hj[2] + 1.5, hj[3] + 4.5); // the dog's ball, between two fingers, a little away from her
   if (a.flyer) {
     c.save();
@@ -1072,8 +1156,12 @@ function drawCleo(a) {
     flyer(24, 27, { wet: 1, sd: sd + 80, p });
     c.restore();
   } // the flyer, held away from her a bit, by a corner
+  if (i1 > 0.3) {
+    const sp = tube([9, -62 + tg * 1.2, 10.6, -57.6 + tg * 2], [3, 3]);
+    Pen.shape(sp, { w: 1.5, seed: sd + 96, p, j: 0.2, fill: COL.dark, al: Math.min(1, (i1 - 0.3) * 3) });
+  } // the strap, over her thumb
   c.translate(2, -70);
-  c.rotate(P.ht);
+  c.rotate(P.ht - id * 0.03); // her head stays up
   c.translate(-2, 70); // her head turns on her neck
   {
     c.save();
@@ -1106,76 +1194,113 @@ function drawCleo(a) {
     Pen.line(pts, { close: true, w: 2.3, col: OL(HC), seed: sd + s2 + 1, p, j: 0.35 });
   };
   const sw = (mv ? Math.sin(a.ph * 2 + 0.6) * 0.7 : Math.sin(RT * 1.1) * 0.25) + wdx * 0.16;
-  // behind her: straight down past her shoulders, cut level
+  // behind her: down to her shoulders, the ends not quite even: three locks, each its own length, under the main fall of it
+  const lockA = [-21.8, 6, -23.6 + lag * 0.6, 17, -25.5 + lag, 26.5 - up * 0.4, -21 + lag * 0.8, 24, -17.5 + lag * 0.5, 15],
+    lockB = [-18.5, 10, -18.6 + lag * 0.6, 21, -15.5 + lag * 0.85, 28.5 - up * 0.3, -13.2 + lag * 0.6, 23, -11.5, 13],
+    lockC = [-11.5, 10, -10.8 + lag * 0.4, 19, -7.6 + lag * 0.5, 24 - up * 0.2, -6.2 + lag * 0.3, 19, -5, 10];
+  tone(lockA, 32, 0.12);
+  tone(lockB, 30, 0.2);
+  tone([-5, -19.5, -15, -16, -20.5, -7, -22, 4, -21.5 + lag * 0.25, 15, -17 + lag * 0.4, 20.5, -11 + lag * 0.3, 19.5, -6.5, 14, -4.5, 5], 36, 0.12);
+  tone(lockC, 28, 0.05);
+  // her head: round on top, a little jaw and a chin, the way a kid's is
+  const head = [
+    0, -17, 8, -15.6, 14.2, -10.8, 17.8, -3.5, 18.4, 3.5, 17.4, 9.5, 14.6, 14, 9.6, 17.2, 5, 18.6, 0, 18.2, -6.5, 16, -12.5, 12.4, -16.8, 6.6, -18.6,
+    -0.5, -17.2, -8, -12.8, -13.8, -6.8, -16.6
+  ];
+  Pen.shape(head, { w: 3, seed: sd + 10, p, fill: COL.skin });
+  // the side, combed back and tucked behind her ear
+  tone(
+    [
+      0,
+      -20,
+      -11,
+      -18.5,
+      -18,
+      -11,
+      -20,
+      0,
+      -18.5 + lag * 0.2,
+      11.5,
+      -16 + lag * 0.3,
+      16.5,
+      -14.2,
+      13.8,
+      -12.6,
+      15.6,
+      -10.5,
+      7.5,
+      -11.5,
+      0.5,
+      -8.5,
+      -6,
+      -3,
+      -10
+    ],
+    14,
+    0.5
+  );
+  Pen.line(Pen.arc(-8.6, 3.4, 2.3, 3.2, -1.7, 1.5, 6), { w: 1.5, seed: sd + 37, p, j: 0.2, al: 0.75 }); // her ear
+  // the fringe: swept across her forehead, cut by somebody at home: the edge isn't quite straight
   tone(
     [
       -5,
-      -19.5,
-      -15,
-      -16,
-      -20.5,
-      -7,
-      -22,
+      -20,
       5,
-      -22 + lag * 0.3,
-      17,
-      -24 + lag,
-      29 - up * 0.4,
-      -19.5 + lag * 0.9,
-      31,
-      -13 + lag * 0.7,
-      30.5,
-      -9 + lag * 0.4,
-      27,
-      -6,
-      18,
+      -20.3,
+      12,
+      -17.5,
+      17.5,
+      -11.5,
+      20.3 + sw * 0.4,
+      -6.5,
+      20 + sw,
+      0.2,
+      16.2,
+      -5.2,
+      13.4,
+      -8.4,
+      11.6,
+      -7.2,
+      9.2,
+      -9.6,
+      5,
+      -8.9,
+      1.5,
+      -11,
       -4,
-      6
+      -10.2
     ],
-    32,
-    0.12
-  );
-  const head = Pen.oval(0, 0.5, 18.5, 17.5, 16, sd + 9, 0.04);
-  Pen.shape(head, { w: 3, seed: sd + 10, p, fill: COL.skin });
-  // the side, combed back and tucked behind her ear
-  tone([0, -20, -11, -18.5, -18, -11, -20, 0, -18.5 + lag * 0.2, 12, -13, 15.5, -10.5, 7.5, -11.5, 0.5, -8.5, -6, -3, -10], 14, 0.5);
-  Pen.line(Pen.arc(-8.6, 3.4, 2.3, 3.2, -1.7, 1.5, 6), { w: 1.5, seed: sd + 37, p, j: 0.2, al: 0.75 }); // her ear
-  // the fringe: swept across her forehead to a point
-  tone(
-    [-5, -20, 5, -20.3, 12, -17.5, 17.5, -11.5, 20.3 + sw * 0.4, -6.5, 20 + sw, 0.2, 15.2, -6, 10.5, -8.8, 5, -9.3, 0, -10.6, -4, -10.2],
     34,
     -0.6
   );
   Pen.line([10.2, -13.2, 14.6, -9.4], { w: 2.4, col: COL.green, seed: sd + 38, p, j: 0.15 });
   Pen.line([11.6, -14.6, 16, -10.8], { w: 1.2, col: COL.green, seed: sd + 39, p, j: 0.15, al: 0.8 }); // a clip
+  // one piece has got out from under the clip and hangs over her forehead
+  tone([0.2, -10.9, 3.8, -10.4, 3 + sw * 0.8 + lag * 0.1, -8, 1.6 + sw * 1.2 + lag * 0.15, -5.8 - up * 0.2, 1.2 + sw * 0.5, -8.6], 144, -0.4);
   // brushed this morning. by now a few hairs have got loose
   Pen.line([-3, -19.6, -6 + lag * 0.2, -23.6 - up * 0.3, -10.5 + lag * 0.4, -24.2 - up * 0.3], { w: 1.1, seed: sd + 140, p, j: 0.2, al: 0.85 });
   Pen.line([2, -19.8, 1 + lag * 0.15, -23 - up * 0.3, -2 + lag * 0.3, -25 - up * 0.3], { w: 1, seed: sd + 141, p, j: 0.2, al: 0.7 });
-  Pen.line([-21.5, 6, -25 + lag * 0.5, 11, -27 + lag * 0.9, 17.5 - up * 0.3], { w: 1.1, seed: sd + 142, p, j: 0.2, al: 0.8 });
-  // her eyes sit low and big, a little apart; thin short brows; a small mouth; cheeks that are always a bit pink
+  Pen.line([-21.5, 4, -24.5 + lag * 0.5, 9, -26 + lag * 0.9, 14 - up * 0.3], { w: 1.1, seed: sd + 142, p, j: 0.2, al: 0.8 });
+  // ordinary eyes, a bit apart, no shine; thin short brows; a plain mouth, a touch to one side; freckles over her nose
   const rest = a.face === 'flat' || !a.face,
     ly = F[0] === 'h' ? 'h' : F[0] >= 1 ? 1 : a.face === 'dead' ? 0.78 : rest || F[0] < 0.3 ? 0 : F[0] * 0.45,
-    bt = F[1] == null ? null : rest ? -0.14 : F[1] * 0.8; // at rest her eyes are open and her brows sit easy. a little lid is just a line across her eye, and that reads sleepy: so none
+    bt = F[1] == null ? null : rest ? -0.1 : F[1] * 0.8; // at rest her eyes are open and her brows sit easy. a little lid is just a line across her eye, and that reads glum: so none
   // turned three-quarters to you (tq): the face slides toward the middle of her head and both eyes come to the same size
-  drawEye(a, 2.6 + fx * 0.9, 4.2, 4.7, ly, bt, { sd: 1, pupil: 0.62, shine: 1, browW: 0.8, browT: 1.7, browY: -2.2 });
-  drawEye(a, 12.6 + fx * 1.1, 4.4, 4.3 + tq * 0.4, ly, bt == null ? null : -bt, {
-    sd: 5,
-    pupil: 0.62,
-    shine: 1,
-    browW: 0.8,
-    browT: 1.7,
-    browY: -2.2
-  });
-  if (rest) drawMouth(a, 8.4 + fx, 12, 3.4, 'smile');
-  else drawMouth(a, 8.2 + fx, 12.2, 3, F[2]); // her resting face is a small almost-smile
-  {
-    const ba = a.blush ? 0.95 : 0.5,
-      bc = '#e79a94';
+  const wd = CLEO_WIDE[a.face] || 1, // a fright or a shout opens her eyes right up: the only time they're big
+    EO = { pupil: CLEO_EYE.pupil / Math.sqrt(wd), shine: CLEO_EYE.shine, browW: CLEO_EYE.browW, browT: 1.7, browY: CLEO_EYE.browY };
+  drawEye(a, 2.9 + fx * 0.9, 4.4, CLEO_EYE.r * wd, ly, bt, Object.assign({ sd: 1 }, EO));
+  drawEye(a, 12.4 + fx * 1.1, 4.6, CLEO_EYE.r * wd * 0.92 + tq * 0.3, ly, bt == null ? null : -bt, Object.assign({ sd: 5 }, EO));
+  if (rest)
+    drawMouth(a, 9.3 + fx, 12.6, 2.5, 'flat'); // her resting face is nothing in particular
+  else drawMouth(a, 8.4 + fx, 12.4, 3, F[2]);
+  for (const [x, y, r, k] of CLEO_FRECKLES) Pen.dot(x + fx * 0.9, y, r, '#d8b48e', k * p);
+  if (a.blush) {
+    const bc = '#e79a94';
     for (let i = 0; i < 3; i++) {
-      Pen.line([-3.6 + i * 1.9 + fx * 0.8, 10.6, -2.4 + i * 1.9 + fx * 0.8, 8.6], { w: 1.2, col: bc, seed: sd + 60 + i, j: 0.2, al: ba, p });
-      if (i < 2) Pen.line([15 + i * 1.7 + fx * 1.1, 10.4, 16 + i * 1.7 + fx * 1.1, 8.6], { w: 1.2, col: bc, seed: sd + 64 + i, j: 0.2, al: ba, p });
+      Pen.line([-3.6 + i * 1.9 + fx * 0.8, 11.2, -2.4 + i * 1.9 + fx * 0.8, 9.2], { w: 1.2, col: bc, seed: sd + 60 + i, j: 0.2, al: 0.9, p });
+      if (i < 2) Pen.line([15 + i * 1.7 + fx * 1.1, 11, 16 + i * 1.7 + fx * 1.1, 9.2], { w: 1.2, col: bc, seed: sd + 64 + i, j: 0.2, al: 0.9, p });
     }
-  }
+  } // pink only when she's shy (a.blush)
   if (a.damp) {
     const k = a.damp;
     Pen.line([-3 + fx, -7, 19 + fx, -8, 18.5 + fx, 15, -2.5 + fx, 15.5], {
