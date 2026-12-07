@@ -80,6 +80,8 @@ A small hand-drawn browser game about two friends, Cleo and Jess, on their stree
 
 ## Open threads
 
+- **Looks are frozen until the game exists.** After several rounds on clothes and Cleo's face the owner felt "directionless"; shown the girls as solid shapes, they decided: "let's just keep them this way and figure it all out after we have the game". Do not start look or design changes unasked. Parked for that later pass (my findings from the solid shapes, which the owner saw): both girls are a ball on a post with the head nearly half their height; no arms show because hands are in pockets; a walking shape looks the same as a standing one because the legs barely part; my plan was a lankier Jess, a clearer neck and waist for Cleo, real strides and arm swing, and different walks for each (personality is behaviour, not clothes).
+
 - The owner has a story line and many small moments in mind and has not shared them yet. Ask for them before inventing.
 - What happens after Toby's scare. My old idea (he is still playing a hide and seek that ended hours ago) was never answered by the owner.
 - The owner said they have several fixes to discuss; so far they have named Jess's look. Ask for the rest.
