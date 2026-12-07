@@ -270,6 +270,14 @@ function down(sx, sy, id) {
     G.throwNow = true;
     return;
   } // the ball: a tap anywhere throws it
+  if (STICK) {
+    const [jx, jy] = stickAt();
+    if (Math.hypot(sx - jx, sy - jy) < 72) {
+      G.joyPtr = id;
+      G.joy = clamp((sx - jx) / 30, -1, 1);
+      return;
+    }
+  } // the chalk stick: a thumb on it walks her, and nothing else happens
   const [wx, wy] = toWorld(sx, sy);
   // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
   const a = personAt(wx, wy),
@@ -282,6 +290,10 @@ function down(sx, sy, id) {
   if (!air && !G.lock) G.target = wx;
 }
 function move(sx, sy, id) {
+  if (G && G.joyPtr === id) {
+    G.joy = clamp((sx - stickAt()[0]) / 30, -1, 1);
+    return;
+  }
   const p = G && G.ptr;
   if (!p || p.id !== id) return;
   const d = Math.hypot(sx - p.sx, sy - p.sy);
@@ -291,6 +303,12 @@ function move(sx, sy, id) {
   p.sy = sy;
 }
 function up(id) {
+  if (G && G.joyPtr === id) {
+    G.joyPtr = null;
+    G.joy = 0;
+    if (!G.lock) G.target = null;
+    return;
+  }
   const p = G && G.ptr;
   if (!p || p.id !== id) return;
   G.ptr = null;
@@ -378,7 +396,7 @@ function update(dt) {
     d = G.dad;
   if (G.drawCleo) v.p = clamp((RT - G.drawCleo) / 2.2, 0, 1);
   // keys walk her too
-  const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0);
+  const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0) || (Math.abs(G.joy || 0) > 0.25 ? Math.sign(G.joy) : 0);
   if (kd && !G.lock) G.target = v.x + kd * 80;
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
   // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
@@ -691,6 +709,7 @@ function render() {
   drawSaid();
   drawDiary();
   drawHint();
+  drawStick();
   c.globalAlpha = 0.5;
   Hand.write(c, Snd.on ? '♪' : '×', 20 + SAFE.l, 34 + SAFE.t, 24, null, { kind: 'pencil' });
   c.globalAlpha = 1;
@@ -881,7 +900,33 @@ function renderEnd() {
 
 // ---------- go ----------
 let last = 0;
+// ---------- the stick: a chalk ring and a knob, bottom left, for a thumb. a try-out the owner asked for (?nostick hides it, ?stick shows it without a touch screen) ----------
+function stickAt() {
+  return [SAFE.l + 78, H - SAFE.b - 96];
+}
+function drawStick() {
+  if (!STICK || state !== 'play' || !G) return;
+  const c = ctx,
+    [x, y] = stickAt(),
+    want = G.lock && !G.route ? 0.14 : G.joyPtr != null ? 0.95 : 0.6; // when the story has her, it fades: it would do nothing
+  G.joyAl = (G.joyAl == null ? 0 : G.joyAl) + (want - (G.joyAl || 0)) * Math.min(1, FDT * 5);
+  G.joyK = (G.joyK || 0) + ((G.joy || 0) - (G.joyK || 0)) * Math.min(1, FDT * 18);
+  const al = G.joyAl,
+    kx = x + G.joyK * 24;
+  c.save();
+  Pen.k = DPR;
+  Pen.base = c.getTransform();
+  Pen.baseInv = Pen.base.inverse();
+  Pen.line(Pen.oval(x, y, 41, 39, 16, 901, 0.05), { close: true, w: 2.2, seed: 901, j: 0.5, al });
+  Pen.line([x - 51, y - 7, x - 59, y, x - 51, y + 7], { w: 2, seed: 902, j: 0.3, al: al * 0.8 });
+  Pen.line([x + 51, y - 7, x + 59, y, x + 51, y + 7], { w: 2, seed: 903, j: 0.3, al: al * 0.8 });
+  const kn = Pen.oval(kx, y, 17, 16, 12, 904, 0.06);
+  Pen.shape(kn, { w: 2.6, seed: 904, j: 0.4, fill: COL.dark, al });
+  Pen.hatch(kn, { gap: 4.2, w: 1.2, seed: 905, slant: 0.5, al: al * 0.6 });
+  c.restore();
+}
 const URLQ = new URLSearchParams(location.search),
+  STICK = !URLQ.has('nostick') && (URLQ.has('stick') || (window.matchMedia && matchMedia('(pointer: coarse)').matches)),
   SPEED = Math.max(1, +URLQ.get('speed') || 1),
   MANUAL = URLQ.has('manual'); // ?speed=4 plays fast; ?manual steps only when told (tests)
 if (URLQ.has('look')) LOOK = +URLQ.get('look') || 0; // ?look=1 or ?look=2: the outline experiment (cast.js)
