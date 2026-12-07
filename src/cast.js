@@ -590,7 +590,9 @@ function drawMouth(a, x, y, w, kind) {
     Pen.line(pts, { close: true, w: 1.9, seed: sd, j: 0.25, p: a.p });
     return;
   }
-  if (kind === 'smile') Pen.line(Pen.arc(x, y - w * 0.3, w * 0.7, w * 0.6, 0.25, Math.PI - 0.25, 6), { w: 2.2, seed: sd, j: 0.25, p: a.p });
+  if (kind === 'easy')
+    Pen.line(Pen.arc(x, y - w * 0.05, w * 0.62, w * 0.16, 0.2, Math.PI - 0.2, 5), { w: 2, seed: sd, j: 0.2, p: a.p }); // a mouth at rest: nearly level, the corners only just up
+  else if (kind === 'smile') Pen.line(Pen.arc(x, y - w * 0.3, w * 0.7, w * 0.6, 0.25, Math.PI - 0.25, 6), { w: 2.2, seed: sd, j: 0.25, p: a.p });
   else if (kind === 'frown')
     Pen.line(Pen.arc(x, y + w * 0.55, w * 0.7, w * 0.55, Math.PI + 0.3, TAU - 0.3, 6), { w: 2.2, seed: sd, j: 0.25, p: a.p });
   else if (kind === 'grin') {
@@ -1291,7 +1293,7 @@ function drawCleo(a) {
   drawEye(a, 2.9 + fx * 0.9, 4.4, CLEO_EYE.r * wd, ly, bt, Object.assign({ sd: 1 }, EO));
   drawEye(a, 12.4 + fx * 1.1, 4.6, CLEO_EYE.r * wd * 0.92 + tq * 0.3, ly, bt == null ? null : -bt, Object.assign({ sd: 5 }, EO));
   if (rest)
-    drawMouth(a, 8.6 + fx, 12.2, 2.9, 'smile'); // her resting face: easy, the corners just up. a flat line with these eyes read as scared
+    drawMouth(a, 8.8 + fx, 12.4, 2.8, 'easy'); // her resting face: easy, the corners just up. a flat line with these eyes read as scared
   else drawMouth(a, 8.4 + fx, 12.4, 3, F[2]);
   for (const [x, y, r, k] of CLEO_FRECKLES) Pen.dot(x + fx * 0.9, y, r, '#d8b48e', k * p);
   if (a.blush) {
