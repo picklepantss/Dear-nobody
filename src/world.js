@@ -389,7 +389,7 @@ function litWindow(x, y, w, h, p, lit, o) {
     c.globalAlpha = 1;
     Pen.glow(x + w / 2, y + h / 2, w * 1.2, h * 1.2, 0.14 * f * p, '150,180,240');
   }
-  if (o.fig && lit) windowFig(o.fig, x, y, w, h, p);
+  if (o.fig && lit && (WINDOW_PEOPLE || o.fig === 'marking' || o.fig === 'kleinWin')) windowFig(o.fig, x, y, w, h, p); // only mrs. klein, who is in the story
   if (lit) glint(x + w / 2, y + h, 0.7 * lit * p, w);
   if (o.curtain) {
     const sw = Math.sin(RT * 0.8 + x) * 3 + Math.sin(RT * 2.1) * 1.2;
@@ -477,6 +477,7 @@ function fArm(sx0, sy0, hx, hy, len, side, p, w, sd, al) {
   fLimb([sx0, sy0, ex, ey, hx, hy], p, w, sd, al);
   Pen.dot(hx, hy, w * 0.55, FIG, 0.9 * p * (al || 1));
 }
+const WINDOW_PEOPLE = 0; // the people in lit windows along the street: the owner had them built, then took them out ("it looks better without them"). 1 brings them back
 function windowFig(kind, x, y, w, h, p) {
   const c = Pen.c;
   c.save();
