@@ -1,3 +1,89 @@
+# The night with Natalie (the direction now; part one)
+
+The owner, after working an outline through with another assistant: "I want to keep our 2 characters ... take this story and introduce Natalie ... this new plot and story is amazing immersive and atmospheric". So: Cleo and Jess, the street as built, and the outline's spine: a quiet girl sneaks out, they follow her, watch her at her machine through a window, get caught, and the machine really works. Lines below are Claude's; everything is to be reacted to.
+
+**Natalie.** In their class; never speaks there; Jess has not noticed her in two years. At her machine she is quick, bossy and funny, and cannot help showing it off. No lab coat and goggles: her dad's work coat with the sleeves rolled, a pencil in her hair, a packet of biscuits. She took the things off the street (the lights, the drum, the lead, the battery) and means to give them back.
+
+**What stays as built:** 1 Jess's house; 2 the dog and the shoe (first clue: the porch lights); the lights dipping; 3 the soda and Toby's scare; Toby's washing machine ("mum says it's the man in the quiet house."); the quiet house; the looking and Cleo's list; Jess going to Northfield on Monday and not saying so.
+
+## 4. The girl at the window (after Toby's news)
+
+A lit bedroom window opens across the way. A backpack drops out. A girl climbs out after it, down the porch roof, pulls a red wagon out from under a hedge and goes off along the street.
+
+- toby: "that's natalie."
+- jess: "who."
+- cleo: "natalie. she's in our class."
+- jess: "she is not."
+- cleo: "she sits behind you."
+- mum, far off: "TOBY ALAN MARSH!" / toby: "coming!" He goes, walking backwards: "tell me what she does."
+- jess: "come on." / cleo: "we are not following her." Jess is already following her.
+
+## 5. Following
+
+The player walks Cleo. Natalie is ahead with the wagon; it rattles. Now and then she stops and looks back, and the girls get behind whatever is nearest: a hedge, a parked car, and Jess behind a lamp post that hides none of her. Nobody can fail: caught in the open, Jess pulls Cleo down by her backpack. Hang back too far and the rattle gets fainter, and Jess says "she's getting away."
+
+What they see her do answers the list. She rubs out a chalk arrow with her shoe and draws a new one at the corner. The wheel tracks are her wagon's. At Mrs. Klein's back step she coils up an extension lead and puts it in the wagon.
+
+- cleo: "it's her."
+- jess: "what's her."
+- cleo: "the lights. the drum. all of it."
+- jess: "natalie." / cleo: "natalie." / jess: "who sits behind me."
+
+## 6. The quiet house, and past it
+
+Natalie goes along its railings and into the trees behind it as if it were any house. The dare as built ("dare you to touch the gate." / "why." / "because."), the gate, the light going out, "WHO'S THAT?". This time they run forward, into the trees after her.
+
+## 7. Beyond the trees
+
+No lamps. The street's glow behind them, the path up the hill, the two of them close together and not saying so. At the top, the old observatory: a small dome with a slot of light in it, the Christmas lights strung over the door, the aerial, the lead running in.
+
+## 8. The window
+
+They watch through a dusty window. Natalie in the coat, eating a biscuit, reading her own notebook and telling the machine off ("no. no. don't do that."). The washing machine drum is the middle of it. She puts a tennis ball in the drum and pulls a lever. Down the hill every light on the street dips (that is what the dips were). The ball is gone.
+
+- jess: "did you see that." / cleo: "yes." / jess: "DID you SEE that."
+
+A few seconds. The ball drops out of the drum: grey, bald, split. She weighs it, writes it down, eats another biscuit.
+
+## 9. Caught
+
+Jess sneezes. They duck. Nothing. They come up slowly: Natalie's face is on the other side of the glass.
+
+- natalie: "are you spying on me."
+- jess: "no." / cleo: "yes."
+- natalie: "you can't tell anyone."
+- jess: "tell them what. what IS it."
+- natalie, who has waited two years for somebody to ask: "do you want to see?"
+- Inside. natalie: "don't touch anything." Jess touches something. natalie: "that's anything."
+
+She shows them: a round frame, and through it the same hill, but the dome is painted and new, the trees are small, and there is a car outside with fins.
+
+- cleo: "that's here."
+- natalie: "that's here. it's just not now."
+
+## 10. Monday
+
+- natalie, to Jess, not looking up: "you won't see it finished. you're going to northfield."
+- cleo: "what."
+- jess: "i was gonna tell you." / cleo: "when." / jess: "monday." / cleo: "monday's when it starts." / jess: "...yeah."
+- natalie: "was that a secret?"
+
+Cleo walks out. The player walks her down the hill path alone; nobody follows. Inside, Jess does what Jess does and pulls the lever. "fzzt." Seen from the hill, the street below goes dark house by house. The stars. The small sounds on the path, coming nearer: the dog ("you're not allowed out."). Jess with the torch: "okay. that was me." / "whoa." The two of them on the grass of the hill, and the three small exchanges as written ("northfield's got a pool." ...).
+
+## 11. Two minutes
+
+Natalie comes out: "it's still on." Behind them the frame is open, the size of a door. Below, the street's lights come back, and there are fewer of them. From a long way off: dad: "JESS! NINE!"
+
+- jess: "two minutes."
+
+She goes through. cleo: "jess." Cleo goes through. Natalie picks up her notebook and the biscuits and goes through. "(part one.)"
+
+## Part two, not written yet
+
+The same street on a night about thirty years earlier (the game is set around 1990, so about 1960): small trees, houses missing, the observatory in use. They have to get back before morning. Who they meet there is open: the outline has Natalie's mother at thirteen, working at the same observatory; Claude's doubt is that it is Back to the Future and belongs to Natalie more than to our two, and that Mr. Pickett at thirteen may be the better meeting. Decide when part one is fun. The wagon, the things going back to each house, "nine on the dot." and the bike running for three seconds are the end of part two.
+
+---
+
 # The evening
 
 The direction the owner chose ("Ok let's do it and after I play it I'll see if we should expand it and make it longer and better"). About ten minutes. Rough it end to end first: plain poses, written lines, no voices. Lines are Claude's; the owner reacts after playing.
@@ -148,7 +234,15 @@ Decided by Claude when the owner said: "I'm not sure if I even know what wholene
 
 **Taking it back.** After "coming!": jess: "we should put it back." / cleo: "all of it?" / jess: "you've got the list." A short "(later.)", then the walk home with Wendell's red wagon, Jess pulling. One small stop at each house, a line crossed off each time: the lead coiled on Mrs. Klein's step; Toby carries the drum in ("night." / mum: "WHERE have you"); the lights left on the dog's porch, the dog asleep ("night, dog."); the battery set down by the garage. "nine on the dot." / "see you tomorrow." / "yeah." Jess goes in. Behind Cleo, Mr. Pickett tries the bike once more, and for three seconds it runs.
 
-**Build order:** the second half as first written (under way); then the dog and the shoe with note 1 and the looking; then the quiet house, the tree house's contents and the other notes; then the wagon home.
+**Lines added while building** (written by Claude, not in the first draft):
+
+- The dare at the quiet house: jess: "dare you to touch the gate." / cleo: "why." / jess: "because." The gate: "eeek." If the player waits after the shout: jess: "CLEO!"
+- The lights dip, twice, before the power cut. Between the soda and Toby's bush: "bzz." / cleo: "did you see that?" / jess: "see what." Once more at Mrs. Klein's pavement, with no line.
+- The dark, frightening first: after "...oops." small sounds come along the pavement toward Cleo ("tk tk tk", "hh. hh."), she backs off, and it is the dog, out under its fence the way the ball comes out. It drops the ball at her feet. cleo: "you're not allowed out." Then Jess's torch. The dog stays with them on the lawn and walks home with the wagon; at its house it goes back under the fence.
+- The bike at the end: "brrrrm", then "pt."
+- Only the things that were taken are struck off the list on the way home (lights, drum, lead, battery). The wheel tracks and the arrow stay on it.
+
+**Build order:** the second half as first written (live); the dog and the shoe with note 1 and the looking (live); the quiet house, the tree house's contents and the other notes (live); then the wagon home, with the lights dipping and the dog in the dark (being built).
 
 ---
 

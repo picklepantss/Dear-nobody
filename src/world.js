@@ -95,6 +95,7 @@ function stepWorld(dt) {
     Snd.sfx('hum');
   }
   const W = G.bike;
+  if (W.run) W.w = 17; // running: the battery's back in, the wheel going round by itself
   W.rot += W.w * dt;
   W.w *= Math.pow(0.55, dt); // the wheel, spun, slowing
   const ls = G.lsw || (G.lsw = { a: 0, v: 0 }),
@@ -873,6 +874,16 @@ function poolAt(x) {
 function powerAt(x) {
   const P = typeof G !== 'undefined' && G && G.pow;
   if (!P) return 1;
+  if (P.dip) {
+    // a dip: every light on the street sags to about half for a moment, all at once, a flicker in it, and comes back
+    const t = RT - P.t0;
+    if (t > P.dur) {
+      G.pow = null;
+      return 1;
+    }
+    const i = Math.floor(t / 0.05);
+    return t < 0.05 || t > P.dur - 0.05 ? 0.78 : hashN(i * 31 + ((x / 97) | 0)) % 5 === 0 ? 0.66 : P.lvl;
+  }
   if (!P.off && RT - P.t0 > (P.x0 + 600) / P.v + 1) {
     G.pow = null; // back on everywhere: done with
     return 1;
@@ -1398,6 +1409,7 @@ function buildWorld() {
   item(2520, 2960, p => porch(2724, 2816, p, 2525, { steps: [2746, 2790], mat: 1 }), 1, null, Z.porch);
   item(2860, 2920, p => bikeOnLawn(2890, p), 0.8, null, 120);
   item(X.bush - 60, X.bush + 60, p => drawBush(X.bush, p), 0.9, 'bush', Z.bush);
+  item(2740, 2812, p => tobyDoor(p), 1, null, Z.house - 1); // his front door, opened from inside (G.S.tDoor)
   item(WASH.x - 30, WASH.x + 30, p => washer(p), 0.9, 'washer', WASH.z);
   // the dog's: a low rail fence along the pavement, a lawn, a chewed-up house. the dog lives in the yard (G.dog, drawDog in cast.js)
   item(
@@ -1494,6 +1506,7 @@ function buildWorld() {
   item(KL.yard[0] - 20, KL.yard[1], p => kleinLead(p), 1.1, 'kLead', Z.house - 1);
   item(KL.yard[0], KL.yard[1], p => kleinTree(p), 1.2, 'kTree', KL.tz);
   item(KL.yard[0], KL.yard[1], p => treeHouse(p), 1.2, 'treeHouse', KL.tz - 4);
+  item(WPARK.x - 40, WPARK.x + 40, p => !G.S.wagonOut && drawWagon(WPARK, p), 1, null, WPARK.z); // wendell's wagon, parked in her yard
   item(KL.yard[1] + 10, KL.yard[1] + 100, p => hedge(KL.yard[1] + 14, KL.yard[1] + 96, p, 3580), 0.9, null, Z.fence);
   // the quiet house, at the end of the street: blinds down, no porch light, the grass long, a low iron gate that hangs open. the lamp outside it is out.
   // one window upstairs, dimly lit (G.S.qLit; G.S.qCur: its curtain moving)
@@ -1654,8 +1667,10 @@ function kleinTree(p) {
   const lp = [x - 18, y + 1, x - 16, y - 8];
   for (let ly = y - 20, i = 0; ly > KL.plat + 10; ly -= 22, i++) lp.push(x - 15.5 + Math.sin(i * 1.9) * 1.6, ly);
   lp.push(x - 14, KL.plat + 8);
-  PL(lp, p, { w: 1.8, seed: 3135, j: 0.4, al: 0.9 });
-  for (let i = 0; i < 5; i++) PL([x - 18, y - 46 - i * 26, x - 13, y - 46 - i * 26], p, { w: 0.9, seed: 3136 + i, al: 0.6 });
+  if (!G.S.stripped) {
+    PL(lp, p, { w: 1.8, seed: 3135, j: 0.4, al: 0.9 });
+    for (let i = 0; i < 5; i++) PL([x - 18, y - 46 - i * 26, x - 13, y - 46 - i * 26], p, { w: 0.9, seed: 3136 + i, al: 0.6 });
+  }
   // the rungs: short planks nailed across the trunk, a little crooked, a nail each end
   for (let k = 1; k * KL.rung < y - KL.plat + 8; k++) {
     const ry = y - k * KL.rung,
@@ -1748,6 +1763,7 @@ function treeJunk(x, y, x0, x1, h, p) {
   PL([tx, ty + 2, ax + 9, ay - 14, ax + 12, ay + 4, x1 + 6, y - h + 8, x1 - 4, y - h + 16], p, { w: 1, seed: 3254, al: 0.6, j: 0.6 });
   PL([x1 - 8, y + 7, x1 - 4, y + 26, x1 + 4, y + 34, x1 + 9, y + 27, x1 + 3, y + 22, x1 + 1, y + 44], p, { w: 1, seed: 3255, al: 0.55, j: 0.6 });
   PL([x0 + 4, y + 7, x0 + 1, y + 30, x0 + 4, y + 50, x - 15, y + 60], p, { w: 1, seed: 3256, al: 0.5, j: 0.6 }); // down the trunk, to who knows
+  if (S.stripped) return; // taken back: the drum, the battery and the lights are in wendell's wagon
   // toby's washing machine drum, wired to the aerial's pole like a dish: a round lid of holes, tipped up at the sky
   const dx = x1 + 22,
     dy = y - h + 8,
@@ -1981,6 +1997,7 @@ const LEAD = { x0: X.klein + 300, z0: Z.house + 16, x1: KL.trunk - 18, z1: KL.tz
 function kleinLead(p) {
   const L = LEAD,
     y = KL.yy;
+  if (G.S.stripped) return; // coiled up, in the wagon
   inWorld(() => {
     if (camC() > L.x0) {
       // the back door, in the side wall, and its step
@@ -2341,6 +2358,16 @@ function drawBike(p) {
     }
     Pen.dot(wx, y, 2.3, COL.pencil, p);
   }
+  // a headlamp on the bars, a lump of chalk. lit (B.lamp) when it runs: a pool of light on the garage floor
+  const lx = x1 + 9,
+    ly = -11,
+    la = clamp(B.lamp || 0, 0, 1) * Pen.pw;
+  if (la > 0.01) {
+    Pen.glow(lx, ly, 46, 30, 0.55 * la * p, COL.warm);
+    Pen.glow(lx + 40, 2, 70, 12, 0.35 * la * p, COL.warm);
+  }
+  Pen.shape(Pen.oval(lx, ly, 3.4, 4.2, 7, 1040, 0.1), { kind: 'pencil', w: 1.5, seed: 1041, p, fill: la > 0.3 ? '#f6e2b6' : '#2a2a2e', fal: p });
+  PL([x1 + 2, -6, lx - 2, ly + 1], p, { w: 1.2, seed: 1042 });
 }
 
 // ---------- jess's house. two floors, set back behind the lawn, windows lit. through them you see a bit of inside, and sometimes jess ----------
@@ -2743,4 +2770,126 @@ function drainNear() {
   let w = 0;
   for (const D of DRAINS) w = Math.max(w, clamp(1 - Math.abs(camC() - D) / 260, 0, 1));
   return w;
+}
+
+// ---------- wendell's wagon, and what was in it ----------
+// a child's pull wagon: a shallow box with red strokes on its side, four small wheels, a long handle. G.wagon: { x, y, z, hf (which way the
+// handle points), rot (the wheels), load (what's in it), hand (where the handle ends, on the pavement's plane: the hand pulling it) }
+const WAGC = '#c8503f';
+const WPARK = { x: 3592, y: KL.yy, z: 160, hf: 1, rot: 0.4, load: [] }; // in mrs. klein's yard, by the hedge, all the first half of the evening
+function drawWagon(w, p) {
+  const c = Pen.c,
+    hf = w.hf || -1,
+    sd = 4900,
+    rat = Math.sin(RT * 31) * 0.5 * clamp(Math.abs(w.vx || 0) / 40, 0, 1); // it rattles when it rolls
+  c.save();
+  c.translate(w.x, (w.y || 0) + rat * 0.4);
+  c.scale(-hf * 1.25, 1.25); // drawn with the handle end at -x, a bit bigger than its numbers
+  // the far wheels first, a little up and along, fainter
+  const wheel = (wx, wy, r, al, k) => {
+    PL(Pen.oval(wx, wy, r, r, 9, sd + k, 0.08), p, { close: true, w: 1.6, seed: sd + k, al });
+    const a = (w.rot || 0) * -hf;
+    PL([wx - Math.cos(a) * r * 0.8, wy - Math.sin(a) * r * 0.8, wx + Math.cos(a) * r * 0.8, wy + Math.sin(a) * r * 0.8], p, {
+      w: 1,
+      seed: sd + k + 1,
+      al: al * 0.8
+    });
+    Pen.dot(wx, wy, 1.1, WL, al * p);
+  };
+  wheel(-11, -7.5, 5, 0.55, 10);
+  wheel(19, -7.5, 5, 0.55, 12);
+  // what's in it, sticking up over the side
+  const L = w.load || [];
+  if (L.includes('battery')) drawProp1('battery', 12, -21, p);
+  if (L.includes('drum')) drawProp1('drum', -1, -29, p);
+  if (L.includes('lights')) drawProp1('lights', 2, -38, p);
+  if (L.includes('lead')) drawProp1('lead', -15, -22, p);
+  // the box: its inside showing a little at the top, the near side with red strokes along it
+  const rim = [-23, -21, -20, -25, 26, -25, 23, -21],
+    side = [-22, -9, -23, -21, 23, -21, 22, -9];
+  PL(rim, p, { close: true, w: 1.4, seed: sd + 20, al: 0.8 });
+  Pen.fill(side, COL.paper, p);
+  Pen.hatch(side, { gap: 3.2, w: 1.3, col: WAGC, seed: sd + 21, p, slant: 0.35, al: 0.75 });
+  PL(side, p, { close: true, w: 2, seed: sd + 22, j: 0.4 });
+  PL([-21, -19, 21, -19], p, { w: 1.2, col: WAGC, seed: sd + 23, al: 0.9 });
+  wheel(-14, -5, 5, 1, 14);
+  wheel(16, -5, 5, 1, 16);
+  // the handle: from the front, out to the hand pulling it (or lying on the ground)
+  let hx = -48,
+    hy = -2;
+  if (w.hand) {
+    hx = ((w.hand.x - w.x) * -hf) / 1.25;
+    hy = (w.hand.y - (w.y || 0)) / 1.25;
+  }
+  const L2 = Math.hypot(hx + 23, hy + 13) || 1,
+    ux = (hx + 23) / L2,
+    uy = (hy + 13) / L2,
+    ex = -23 + ux * Math.min(L2, 46),
+    ey = -13 + uy * Math.min(L2, 46);
+  PL([-23, -13, (ex - 23) / 2, (ey - 13) / 2 + 0.6, ex, ey], p, { w: 1.8, seed: sd + 24, j: 0.3 });
+  PL([ex - uy * 3, ey + ux * 3, ex + uy * 3, ey - ux * 3], p, { w: 1.6, seed: sd + 25 }); // the grip across its end
+  c.restore();
+}
+// the things, by themselves: drawn round (x, y). in the wagon, in a hand, or set down
+function drawProp(kind, x, y, p, sd) {
+  sd = sd || 4950;
+  const c = Pen.c;
+  c.save();
+  c.translate(x, y);
+  c.scale(1.35, 1.35); // a little bigger than life: they have to read from across the street
+  x = y = 0;
+  drawProp1(kind, x, y, p, sd);
+  c.restore();
+}
+function drawProp1(kind, x, y, p, sd) {
+  if (kind === 'drum') {
+    // the washing machine's drum: a round face of holes, a rim, the depth of it behind
+    const o = Pen.oval(x, y, 10, 10, 14, sd, 0.05);
+    Pen.fill([x, y - 10, x + 6, y - 10, x + 6, y + 10, x, y + 10], COL.paper, p);
+    PL([x, y - 10, x + 6, y - 9.5, x + 7, y, x + 6, y + 9.5, x, y + 10], p, { w: 1.4, seed: sd + 1, al: 0.75 });
+    Pen.fill(o, COL.paper, p);
+    PL(o, p, { close: true, w: 1.8, seed: sd + 2, j: 0.35 });
+    PL(Pen.oval(x, y, 6, 6, 10, sd + 3, 0.08), p, { close: true, w: 1, seed: sd + 3, al: 0.6 });
+    for (let i = 0; i < 8; i++) Pen.dot(x + Math.cos(i * 0.785) * 8, y + Math.sin(i * 0.785) * 8, 0.8, WL, 0.65 * p);
+  } else if (kind === 'battery') {
+    const b = [x - 9, y + 6, x - 9, y - 6, x + 9, y - 6, x + 9, y + 6];
+    Pen.fill(b, COL.paper, p);
+    shade(b, p, { gap: 5, seed: sd + 10, slant: 0.5, al: 0.3 * p });
+    PL(b, p, { close: true, w: 1.7, seed: sd + 11 });
+    PL([x - 6, y - 6, x - 6, y - 8.5, x - 3.5, y - 8.5, x - 3.5, y - 6], p, { w: 1.1, seed: sd + 12 });
+    PL([x + 3.5, y - 6, x + 3.5, y - 8.5, x + 6, y - 8.5, x + 6, y - 6], p, { w: 1.1, seed: sd + 13 });
+  } else if (kind === 'lights') {
+    // a loose coil of old christmas lights, the bulbs dark
+    for (let i = 0; i < 3; i++)
+      PL(Pen.oval(x + i * 1.5 - 1.5, y + i * 0.8, 9 - i, 4.5 - i * 0.4, 11, sd + 20 + i, 0.15), p, {
+        close: true,
+        w: 0.9,
+        seed: sd + 20 + i,
+        al: 0.6,
+        j: 0.5
+      });
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9 + 0.3;
+      Pen.dot(x + Math.cos(a) * 8, y + Math.sin(a) * 4 + 1, 1.2, XMAS[i % XMAS.length], 0.7 * p);
+    }
+  } else if (kind === 'lead') {
+    // the extension lead, coiled: fat loops of cable, the plug hanging off it
+    for (let i = 0; i < 3; i++)
+      PL(Pen.oval(x + i - 1, y + i * 0.7, 8 - i * 0.6, 4.6 - i * 0.3, 11, sd + 30 + i, 0.12), p, { close: true, w: 2.2, seed: sd + 30 + i, j: 0.4 });
+    PL([x + 7, y + 2, x + 11, y + 6, x + 12, y + 9], p, { w: 1.8, seed: sd + 34 });
+    PL([x + 10, y + 9, x + 14, y + 9, x + 14, y + 12, x + 10, y + 12], p, { close: true, w: 1.3, seed: sd + 35 });
+  }
+}
+// toby's front door, from inside: open (G.S.tDoor 0..1), a slab of warm hallway
+function tobyDoor(p) {
+  const a = clamp(G.S.tDoor || 0, 0, 1);
+  if (a < 0.02) return;
+  const x = X.toby + 110,
+    w = 52,
+    h = 140,
+    on = a * Pen.pw;
+  Pen.fill([x, 0, x, -h, x + w * a, -h, x + w * a, 0], '#e6c590', 0.5 * on * p);
+  Pen.glow(x + w * 0.5, -70, 70, 80, 0.3 * on * p, COL.warm);
+  Pen.glow(x + w * 0.5, 10, 80, 18, 0.25 * on * p, COL.warm);
+  PL([x + w * a, 0, x + w * a, -h], p, { w: 1.8, seed: 4990, al: 0.8 }); // the door's edge, swung in
 }

@@ -104,6 +104,7 @@ const POSES = {
     lie: { lean: 0, ht: -0.04, cr: 0, ff: 2, fb: -3, hFx: 9, hFy: -50, hBx: 7, hBy: -47 },
     lieArm: { lean: 0, ht: -0.04, cr: 0, ff: 2, fb: -3, hFx: 18, hFy: -86, hBx: 7, hBy: -47 }, // a hand up at the sky, the way you do: that one
     dash: { lean: 0.22, ht: 0.04, cr: 2, hFx: 14, hFy: -58, hBx: -8, hBy: -54 }, // running for it: leaning in, the arms out of her pocket at last
+    straps: { lean: -0.03, ht: 0.08, cr: 1, hFx: 11, hFy: -60, hBx: -7, hBy: -61 }, // both hands up at her backpack straps, holding on
     puff: { lean: 0.5, ht: 0.32, cr: 8, st: 2, ff: 3, fb: 2, hFx: 17, hFy: -27, hBx: 9, hBy: -28 } // bent over, hands on her knees, getting her breath
   },
   jess: {
@@ -193,6 +194,10 @@ const POSES = {
     lie: { lean: 0, ht: -0.05, cr: 0, fBx: -2, fFx: 9, fFy: -15, fFa: 0.3, hFx: -12, hFy: -100, hBx: -16, hBy: -98 },
     torch: { lean: 0, ht: 0.04, fBx: -6, fFx: 7, hFx: 20, hFy: -52, hBx: -8, hBy: -42, pk: 0 }, // the torch in her front hand, out in front of her
     puff: { lean: 0.5, ht: 0.28, cr: 8, fBx: -9, fFx: 10, hFx: 19, hFy: -30, hBx: 8, hBy: -31 }, // bent over, hands on her knees, out of breath
+    pull: { lean: 0.1, ht: 0.06, fBx: -6, fFx: 7, hFx: 10, hFy: -44, hBx: -16, hBy: -38, pk: 0 }, // the wagon's handle behind her in her back hand
+    set: { lean: 0.56, ht: 0.32, cr: 15, fBx: -9, fFx: 12, hFx: 26, hFy: -9, hBx: 18, hBy: -11 }, // down low, setting something on the ground
+    sneakJ: { lean: 0.16, ht: 0.12, cr: 3, fBx: -6, fFx: 8, hFx: 16, hFy: -48, hBx: -10, hBy: -44 }, // tiptoeing, a look over her shoulder at him
+    lob: { lean: 0.12, ht: 0.02, cr: 4, fBx: -10, fFx: 12, hFx: 30, hFy: -62, hBx: -14, hBy: -46 }, // an underarm toss, up and over
     laughB: { lean: -0.14, ht: -0.26, cr: 2, fBx: -8, fFx: 9, hFx: 12, hFy: -44, hBx: -9, hBy: -46 } // a laugh she can't stop: back, head up, arms round her middle
   },
   dad: {
@@ -204,7 +209,11 @@ const POSES = {
     wipe: { lean: -0.02, ht: -0.12, cr: 0, hFx: 20, hFy: -56, hBx: 18, hBy: -112, wr: 0.3 }, // wipes his brow with his wrist
     back: { lean: -0.14, ht: -0.1, cr: 0, hFx: 18, hFy: -54, hBx: -20, hBy: -40, wr: 0.3 }, // straightens up, a hand on his back
     wave: { lean: -0.08, ht: -0.12, hFx: 22, hFy: -122, hBx: -18, hBy: -44, wr: -0.6 }, // the wrench in the air
-    point: { lean: -0.04, ht: -0.04, hFx: 30, hFy: -96, hBx: -18, hBy: -46, wr: -0.3 } // points up with it: she's upstairs
+    point: { lean: -0.04, ht: -0.04, hFx: 30, hFy: -96, hBx: -18, hBy: -46, wr: -0.3 }, // points up with it: she's upstairs
+    stoop: { lean: 0.62, ht: 0.3, cr: 16, hFx: 24, hFy: -14, hBx: 16, hBy: -16, wr: 0 }, // down, for something on the ground
+    carry: { lean: -0.04, ht: 0.14, cr: 1, hFx: 18, hFy: -42, hBx: 14, hBy: -44, wr: 0 }, // something heavy, held in front of him
+    arms: { lean: -0.14, ht: -0.3, cr: 0, hFx: 24, hFy: -128, hBx: -18, hBy: -126, wr: -0.6 }, // both arms up. it goes
+    stare: { lean: 0.04, ht: 0.12, cr: 1, hFx: 20, hFy: -60, hBx: -16, hBy: -58, wr: 0 } // it's stopped. arms half down, looking at it
   },
   toby: {
     stand: {},
@@ -222,6 +231,7 @@ const POSES = {
     beckon2: { lean: 0.02, ht: -0.1, fBx: -6, fFx: 8, hFx: 13, hFy: -52, hBx: -9, hBy: -30 }, // ...come on
     climb: { lean: 0.04, ht: -0.16, fBx: 2, fFx: 6, hFx: 10, hFy: -66, hBx: 8, hBy: -54 }, // on the ladder
     puff: { lean: 0.45, ht: 0.24, cr: 9, fBx: -7, fFx: 8, hFx: 12, hFy: -14, hBx: 5, hBy: -15 }, // bent over, hands on his knees, puffing
+    carry: { lean: -0.1, ht: 0.06, cr: 1, fBx: -5, fFx: 7, hFx: 14, hFy: -40, hBx: 9, hBy: -42 }, // the drum in both arms, leaning back under it
     laugh: { lean: -0.2, ht: -0.24, fBx: -6, fFx: 9, hFx: 13, hFy: -30, hBx: -10, hBy: -32 } // head back, laughing, holding his middle
   }
 };
@@ -1589,7 +1599,7 @@ const JL = 1, // legs. at 1.35 she stood a head over cleo and read as an older g
   JUA = 18.5, // upper arm: long arms
   JFA = 18; // forearm
 const JESS_MAIL = { lean: 1, tug: 1, tug2: 1, stampUp: 1, stamp: 1 }; // her front hand is on the mailbox: where it really is, not stretched
-const JESS_SWING = { stand: 1, slouch: 1, canHold: 1, hold: 1, talk: 1, done: 1, torch: 1 }; // poses she walks in: a free hand swings
+const JESS_SWING = { stand: 1, slouch: 1, canHold: 1, hold: 1, talk: 1, done: 1, torch: 1, pull: 1 }; // poses she walks in: a free hand swings
 function drawJess(a) {
   const P = a.P,
     F = FACES[a.face] || FACES.grin,
@@ -1612,7 +1622,12 @@ function drawJess(a) {
     em = clamp(gs / 62, 0, 1.6) - a.wm,
     lunge = 0.1 * Math.abs(em) * (a.moving ? Math.sign(em) : -Math.sign(em)), // forward into the first step, and over the last, then back
     busy = k =>
-      (k === 'F' && a.torch) || a.ball === k || (a.shoes[k] && a.shoes[k].st === 'hand') || (k === 'F' && a.flyer) || (k === 'B' && a.cap === 'hand'),
+      (k === 'F' && a.torch) ||
+      (k === 'B' && a.pull) ||
+      a.ball === k ||
+      (a.shoes[k] && a.shoes[k].st === 'hand') ||
+      (k === 'F' && a.flyer) ||
+      (k === 'B' && a.cap === 'hand'),
     free = k => (JESS_SWING[a.pose] && !busy(k) ? (a.can && a.can.in === k ? 0.25 : 1) : 0); // the hand with the can swings a little: it's full
   let fB = [jx(P.fBx), jy(P.fBy)],
     fF = [jx(P.fFx), jy(P.fFy)],
@@ -1733,6 +1748,8 @@ function drawJess(a) {
       j: 0.3
     }); // the ring on the sleeve
     heldShoe(a, k, j[2], j[3] + 2, sdd + 5);
+    if (!a.hW) a.hW = {};
+    a.hW[k] = streetM().transformPoint(new DOMPoint(j[2], j[3])); // where each hand is, on the pavement's plane (the wagon's handle ends in one)
     if (a.ball === k) heldBall(a, j[2] + 1, j[3] - 1.5);
     if (a.can && a.can.in === k) {
       // the soda, in her fist. a.can: { in: 'F' | 'B', open, sq (squeezed) }. P.ct tips it
@@ -2385,6 +2402,22 @@ function drawDog(d) {
     mv = d.moving,
     run = mv ? clamp(Math.abs(d.vx) / 150, 0.3, 1) : 0,
     bob = mv ? -Math.abs(Math.sin(d.ph)) * 3 * run : Math.sin(RT * 2.2) * 0.4;
+  const vis = d.vis == null ? 1 : clamp(d.vis, 0, 1); // in the dark, coming: not there yet (vis 0), only its eyes (d.glint)
+  if (vis < 0.03) {
+    if (d.glint > 0) {
+      c.save();
+      c.translate(d.x, d.y - d.hop + (mv ? -Math.abs(Math.sin(d.ph)) * 2 : 0));
+      c.scale(d.f, 1);
+      const g = clamp(d.glint, 0, 1) * (0.75 + 0.25 * Math.sin(RT * 3.3));
+      Pen.glow(26.5, -41.7, 9, 5, 0.18 * g, '242,234,210');
+      Pen.dot(24.2, -41.5, 1.9, '#f6efd8', g);
+      Pen.dot(28.8, -41.9, 1.7, '#f6efd8', g * 0.9);
+      c.restore();
+    }
+    return;
+  }
+  const fd0 = Pen.fade;
+  Pen.fade *= vis; // coming out of the dark: its lines first, faint
   c.save();
   c.translate(d.x, d.y - d.hop);
   c.scale(d.f, 1);
@@ -2506,6 +2539,12 @@ function drawDog(d) {
     Pen.shape(Pen.oval(3.6, -2.4, 1.9, 2, 7, sd + 54, 0.1), { w: 1.2, seed: sd + 55, p, fill: COL.chalk, fal: 0.9 * p });
     Pen.dot(4.1 + (d.lookX || 0) * 0.5, -2.2, 1.05, COL.dark, p);
   }
+  if (d.glint > 0 && vis < 1) {
+    // its eyes, catching what light there is, till the rest of it is there
+    const g = clamp(d.glint, 0, 1) * (1 - vis);
+    Pen.dot(4.4, -2.6, 1.3, '#f2ead2', g);
+    Pen.dot(8.6, -2.9, 1.1, '#f2ead2', g * 0.85);
+  }
   if (d.ball) drawBall(13.5, 5.5, 5, p, 0, 4620); // the ball, in its mouth. always
   if (d.shoe) {
     // jess's sneaker, by the heel, hanging out of its mouth and swinging when it moves
@@ -2526,6 +2565,7 @@ function drawDog(d) {
   c.restore();
   c.restore();
   c.restore();
+  Pen.fade = fd0;
 }
 
 const DRAW = { cleo: drawCleo, jess: drawJess, dad: drawDad, toby: drawToby };
