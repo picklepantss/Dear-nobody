@@ -96,6 +96,8 @@ const POSES = {
     lob2: { lean: 0.08, ht: -0.12, hFx: 26, hFy: -70, hBx: -4, hBy: -46 }, // ...and a flick. that's all it gets
     fling: { lean: 0.28, ht: -0.06, cr: 3, st: 3, ff: 9, fb: 5, hFx: 30, hFy: -82, hBx: -14, hBy: -48 }, // a real throw: over, and through, all of her behind it (the wind-up to it is WIND in story.js)
     climb: { lean: 0.04, ht: -0.16, hFx: 14, hFy: -88, hBx: 10, hBy: -72 }, // on the ladder: both hands on the rungs
+    gazeUp: { lean: -0.04, ht: -0.2, cr: -0.5 }, // looking at something up high, properly, hands in her pocket
+    note: { lean: 0.06, ht: 0.3, cr: 1, hFx: 15, hFy: -60, hBx: 13, hBy: -63 }, // her notebook out, head down, writing it down
     // on the grass. sitG: sat down, knees up, hands on the ground behind her. lie: on her back (the whole figure is turned over, a.tilt,
     // by lieTo in story.js: the rig can't lie down by itself), her hands folded on her middle, legs straight, one foot over the other
     sitG: { lean: -0.12, ht: -0.06, cr: 31, sit: 1, ff: 25, fb: -19, hFx: 12, hFy: -42, hBx: -17, hBy: -33 },
@@ -173,6 +175,17 @@ const POSES = {
     throw: { lean: 0.26, ht: -0.08, cr: 3, fBx: -12, fFx: 13, hFx: 30, hFy: -86, hBx: -16, hBy: -52 }, // and over
     wipe: { lean: 0.02, ht: 0.12, fBx: -7, fFx: 9, hFx: 9, hFy: -34, hBx: -9, hBy: -43 }, // the wet hand down her jeans
     climb: { lean: 0.04, ht: -0.16, fBx: 2, fFx: 7, hFx: 12, hFy: -86, hBx: 9, hBy: -70 }, // on the ladder
+    // the dog and the shoe. she drops the ball and boots it: the leg back, arms out...
+    kickBack: { lean: 0.14, ht: 0.22, cr: 4, fBx: 1, fFx: -16, fFy: -15, fFa: 0.9, hFx: 20, hFy: -62, hBx: -24, hBy: -66 },
+    // ...and through, high, leaning back. the loose shoe goes with it
+    kick: { lean: -0.26, ht: -0.14, cr: 2, fBx: -6, fFx: 25, fFy: -31, fFa: -0.55, hFx: -14, hFy: -64, hBx: 26, hBy: -72 },
+    oneLeg: { lean: 0.14, ht: 0.36, cr: 3, fBx: -3, fFx: 11, fFy: -13, fFa: 0.25, hFx: 24, hFy: -60, hBx: -22, hBy: -62 }, // on one leg, looking at her sock
+    fence: { lean: 0.42, ht: 0.18, cr: 9, fBx: -9, fFx: 4, hFx: 15, hFy: -19, hBx: 4, hBy: -19 }, // both hands on the top rail
+    vault: { lean: 0.3, ht: 0.06, cr: 4, fBx: -3, fBy: -15, fBa: 0.5, fFx: 13, fFy: -21, fFa: -0.3, hFx: 13, hFy: -20, hBx: 2, hBy: -21 }, // up, the knees tucked, over
+    ready: { lean: 0.3, ht: 0.06, cr: 8, fBx: -12, fFx: 11, hFx: 21, hFy: -42, hBx: 10, hBy: -44 }, // bent over, arms out low: come here
+    grab: { lean: 0.52, ht: 0.12, cr: 11, fBx: -15, fFx: 18, hFx: 37, hFy: -34, hBx: 25, hBy: -38 }, // a lunge, both hands at it
+    pinch: { lean: -0.05, ht: 0.14, fBx: -7, fFx: 9, hFx: 27, hFy: -60, hBx: -10, hBy: -43 }, // the shoe held out away from her, two fingers
+    lookUp: { lean: -0.06, ht: -0.3, fBx: -7, fFx: 9, hFx: 27, hFy: -58, hBx: -10, hBy: -43 }, // still holding it, looking up at the porch
     // on the grass. sitG: sat with her knees up, propped on her hands behind her. lie: on her back (turned over whole, a.tilt), hands behind her head, a knee up
     sitG: { lean: -0.2, ht: -0.08, cr: 34, sit: 1, fBx: 16, fFx: 23, fBy: 0, fFy: 0, hFx: -16, hFy: -1, hBx: -22, hBy: -1 },
     lie: { lean: 0, ht: -0.05, cr: 0, fBx: -2, fFx: 9, fFy: -15, fFa: 0.3, hFx: -12, hFy: -100, hBx: -16, hBy: -98 },
@@ -885,6 +898,27 @@ function sodaCan(p, sd, o) {
   } else Pen.line([-1.2, -5.1, 0.9, -5.2], { w: 1.1, seed: sd + 5, j: 0.15, p }); // the tab, flat
 }
 
+// cleo's little notebook, open in her front hand, and the pencil going in the other (a.book: how far out it is, 0..1; a.writing: since when)
+function notebook(a, hf, hb) {
+  const c = Pen.c,
+    p = a.p * clamp(a.book, 0, 1),
+    sd = a.seed + 700;
+  c.save();
+  c.translate(hf[2] + 2, hf[3] - 2);
+  c.rotate(-0.35);
+  const pg = [-1, -6, 9, -7, 10, 1, 0, 2];
+  Pen.shape(pg, { w: 1.5, seed: sd, p, j: 0.3, fill: '#d8d2c4' });
+  Pen.line([0, -6.5, 0.5, 1.5], { w: 1.2, col: COL.dark, seed: sd + 1, p, j: 0.2 }); // the spine, spiral-bound
+  for (let i = 0; i < 3; i++) Pen.line([2, -4 + i * 2, 8, -4.4 + i * 2], { w: 0.8, col: '#6a6a72', seed: sd + 2 + i, p, j: 0.4, al: 0.8 }); // lines on the page
+  c.restore();
+  // the pencil: from her other hand to the page, scribbling while she writes
+  const wr = a.writing != null && RT - a.writing < 2.2 ? 1 : 0,
+    wx = hf[2] + 6 + Math.sin(RT * 23) * 1.6 * wr,
+    wy = hf[3] - 5 + Math.sin(RT * 7.3) * 0.8 * wr;
+  Pen.line([wx + 1.5, wy - 6.5, wx, wy], { w: 1.8, col: '#d9b25a', seed: sd + 6, p, j: 0.15 });
+  Pen.dot(wx, wy, 0.8, COL.dark, p);
+  Pen.shape(Pen.oval(wx + 2.4, wy - 7.5, 2.6, 2.4, 7, sd + 7, 0.1), { w: 1.6, seed: sd + 8, p, fill: COL.skin }); // her fingers on it
+}
 // ---------- CLEO: an ordinary kid, a bit of a tomboy. a sage green hoodie a size too big, sleeves over her hands ----------
 // a sleeve: shoulder, elbow, cuff. the cuff hides in the pocket when that's where the hand is
 // cleo's arm: a hoodie sleeve with an elbow in it, a ribbed cuff, a hand. in her pocket, the hand is in her pocket
@@ -1125,7 +1159,7 @@ function drawCleo(a) {
   const sway = mv ? Math.sin(a.ph) * 1.2 : 0,
     sl = (a.face === 'sad' ? 2 : 0) + id * 0.9, // standing about, her shoulders round a little under the pack
     wag = Math.sin(RT * 15) * P.wag * 3.5;
-  sleeve(a, -7.5, -66 + sl, P.hBx - sway * 0.6, P.hBy, sd + 3, P.ak > 0.5 ? -1 : 2); // back arm. on her hip, the elbow sticks out behind
+  const hbk = sleeve(a, -7.5, -66 + sl, P.hBx - sway * 0.6, P.hBy, sd + 3, P.ak > 0.5 ? -1 : 2); // back arm. on her hip, the elbow sticks out behind
   // her backpack, on both shoulders, done up. she packed it
   {
     const bp = [-9, -68 + sl, -18, -67.5 + sl, -22.5, -62, -23.5, -47, -20.5, -42.5, -9, -42.5];
@@ -1239,6 +1273,7 @@ function drawCleo(a) {
       lerp(1, 0.55, i1)
     ); // front arm. thrown out, it stretches all the way
   if (a.ball) heldBall(a, hj[2] + 1.5, hj[3] + 4.5); // the dog's ball, between two fingers, a little away from her
+  if (a.book > 0) notebook(a, hj, hbk);
   if (a.flyer) {
     c.save();
     c.translate(P.hFx + 6, P.hFy - 9);
@@ -1447,12 +1482,16 @@ function sneaker(a, key, cr, sd) {
   rope(a, key + 'l1', 4, -6.5, 4, 3.2, { seed: sd + 4, col: COL.chalk });
   rope(a, key + 'l2', 6.5, -7, 3, 3.2, { seed: sd + 5, col: COL.chalk });
 }
-function sock(a, striped, sd) {
-  // a sock, in the foot's own space (ankle at 0,0, sole at y 5)
+function sock(a, striped, sd, bare) {
+  // a sock, in the foot's own space (ankle at 0,0, sole at y 5). bare: no shoe over it, so it shows, white, with a grubby sole
   const p = a.p,
     pts = [-4.5, -7, -6.5, -1, -5.5, 4, 10, 4.6, 13.5, 3, 12.5, -0.5, 6, -1.5, 2.5, -3.5, 2, -8];
   Pen.fill(pts, COL.dark, Math.min(1, p * 1.6));
-  Pen.fill(pts, COL.chalk, 0.28 * p);
+  Pen.fill(pts, COL.chalk, (bare ? 0.42 : 0.28) * p);
+  if (bare) {
+    Pen.hatch(pts, { gap: 2.2, w: 1.2, seed: sd + 3, p, slant: -0.5, al: 0.8 });
+    Pen.line([-5.5, 4.6, 10, 5, 13.2, 3.4], { w: 1.6, col: '#8a8478', seed: sd + 4, j: 0.4, p, al: 0.9 }); // the sole, grey from the pavement
+  }
   Pen.line(pts, { close: true, w: 2.2, seed: sd, j: 0.35, p });
   if (striped) {
     Pen.line([-5.4, -4.5, 2.3, -5.4], { w: 1.6, col: COL.blue, seed: sd + 1, j: 0.3, p });
@@ -1475,8 +1514,8 @@ function jessFoot(a, k, ax, ay, ang, sd, sc) {
   c.translate(ax, ay);
   c.rotate(-ang);
   c.scale(SHOE * (sc || 1), SHOE * (sc || 1));
-  sock(a, k === 'B', sd);
-  if (S.st === 'foot') {
+  sock(a, k === 'B', sd, a.sock === k);
+  if (S.st === 'foot' && a.sock !== k) {
     const off = 1 - S.on;
     c.save();
     c.translate(-off * 3, off * 3.5);
@@ -2280,6 +2319,17 @@ function drawBall(x, y, r, p, rot, sd) {
   Pen.line(Pen.arc(-r * 0.9, 0, r * 0.7, r * 0.8, -1.1, 1.1, 6), { w: 1, seed: (sd || 4600) + 3, p, j: 0.2, al: 0.85 });
   c.restore();
 }
+// a sneaker by itself (G.shoe, story.js): in the air, tumbling, or lying in the grass. its middle is h over the ground at x on its own plane
+function drawLooseShoe(o) {
+  const c = Pen.c;
+  c.save();
+  c.translate(o.x, -o.h - 5);
+  c.rotate(o.rot || 0);
+  c.scale(SHOE, SHOE);
+  c.translate(-4.5, 1.5);
+  sneaker(o, 'ls', 1, 4650);
+  c.restore();
+}
 // in somebody's hand: drawn there, and where it is on the pavement's plane kept (a.handW), so a throw starts from the hand
 function heldBall(a, x, y) {
   drawBall(x, y, 5, a.p, RT * 0.2, 4610);
@@ -2303,6 +2353,10 @@ function mkDog(x, z) {
     hop: 0,
     hv: 0,
     ball: true,
+    shoe: false,
+    p: 1,
+    ropes: {},
+    lags: {},
     P: { bow: 0, sit: 1, nose: 0, up: 0, lie: 0 },
     T: { bow: 0, sit: 1, nose: 0, up: 0, lie: 0 }
   };
@@ -2447,6 +2501,16 @@ function drawDog(d) {
     Pen.dot(4.1 + (d.lookX || 0) * 0.5, -2.2, 1.05, COL.dark, p);
   }
   if (d.ball) drawBall(13.5, 5.5, 5, p, 0, 4620); // the ball, in its mouth. always
+  if (d.shoe) {
+    // jess's sneaker, by the heel, hanging out of its mouth and swinging when it moves
+    c.save();
+    c.translate(12, 6);
+    c.rotate(1.15 + Math.sin(mv ? d.ph * 2 : RT * 2) * (mv ? 0.18 : 0.05));
+    c.scale(SHOE * 0.95, SHOE * 0.95);
+    c.translate(6, -4);
+    sneaker(d, 'ds', 1, 4660);
+    c.restore();
+  }
   // the ear: a soft flap off the back of its head, hanging, swinging
   c.save();
   c.translate(-2, -6);

@@ -40,6 +40,11 @@ function newGame() {
     toby: mkActor('toby', X.bush - 14, { f: 1, z: Z.bush + 10, pose: 'hide', face: 'smug' }), // in the bush. he's been there a while
     dog: Object.assign(mkDog(1850, 120), { f: -1 }), // the dog next door, in its yard, with its ball
     ball: null,
+    shoe: null,
+    clues: mkClues(),
+    list: [],
+    look: null,
+    stopL: null,
     route: null,
     drops: [],
     flung: null,
@@ -110,6 +115,12 @@ function skipTo(w) {
   G.play = G.aim = null;
   v.ball = j.ball = null;
   j.run = null;
+  G.shoe = G.look = G.stopL = null;
+  G.clues = mkClues();
+  G.list = [];
+  G.dog.shoe = false;
+  j.sock = null;
+  v.book = 0;
   fresh();
   const walk = w === 'dog' || w === 'soda' || w === 'toby',
     later = ['tree', 'alone', 'dark', 'lawn', 'home'].includes(w),
@@ -363,6 +374,7 @@ function down(sx, sy, id) {
       return;
     }
   } // the chalk stick: a thumb on it walks her, and nothing else happens
+  if (lookPress(sx, sy)) return; // a "?" over something odd: she looks. it wins over the ball and doesn't walk her
   if (aimDown(id)) return; // the dog's ball at her feet: a press anywhere else picks it up, and holding winds her up
   const [wx, wy] = toWorld(sx, sy);
   // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
@@ -424,7 +436,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (state !== 'play') down(W / 2, H / 2, -1);
-    else if (G) aimDown('key');
+    else if (G && !lookKey()) aimDown('key');
   }
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
 });
@@ -520,8 +532,9 @@ function update(dt) {
   if (G.route) moving = routeInput(dt, kd);
   else if (G.target != null && !aimStill()) {
     let tx = clamp(G.target, -170, X.edge - 70);
-    const blocked = G.stopX != null && tx > G.stopX;
-    if (blocked) tx = Math.max(v.x, G.stopX);
+    const blocked = (G.stopX != null && tx > G.stopX) || (G.stopL != null && tx < G.stopL);
+    if (G.stopX != null && tx > G.stopX) tx = Math.max(v.x, G.stopX);
+    if (G.stopL != null && tx < G.stopL) tx = Math.min(v.x, G.stopL); // the other way too (the dog's yard: she won't leave jess in it)
     const dx = tx - v.x;
     if (Math.abs(dx) > 2.5 && barAt(v.x + Math.sign(dx) * 66 * dt, v.z))
       G.target = null; // a fence or a hedge in the way
@@ -533,6 +546,12 @@ function update(dt) {
       moving = true;
       if (v.z > zMax(v.x)) v.z = Math.max(zMax(v.x), v.z - 110 * dt);
     } else if (!blocked && !G.ptr && !kd) G.target = null;
+    if (blocked && G.play && G.play.shoe && Math.abs(dx) <= 2.5 && RT > (G.stallT || 0)) {
+      // pushed against the end of the dog's fence: she stops, and turns round to look back at jess in the yard
+      G.stallT = RT + 4;
+      if (Math.abs(j.x - v.x) > 6) v.f = Math.sign(j.x - v.x);
+      v.gaze = { who: j, keep: true, until: RT + 1.6 };
+    }
   }
   if (zmove && !moving) {
     moving = true;
@@ -576,6 +595,7 @@ function update(dt) {
   }
   stepTriggers();
   stepStory();
+  stepLook();
   stepTweens();
   stepStreet(dt);
   if (G.dog) stepDog(G.dog, dt);
@@ -727,6 +747,7 @@ function render() {
   if (G.flung) L.push({ z: G.flung.z || 0, flung: G.flung });
   if (G.dog && Math.abs(proj(G.dog.x, 0, G.dog.z).x - camC()) < G.viewW) L.push({ z: G.dog.z + 0.02, dog: G.dog });
   if (G.ball) L.push({ z: G.ball.z - 0.02, ball: G.ball });
+  if (G.shoe) L.push({ z: G.shoe.z - 0.03, shoe: G.shoe });
   if (G.car) L.push({ z: G.car.z, car: G.car });
   for (const l of G.leaves) if (RT >= l.t0) L.push({ z: l.mode === 'hat' ? -1 : l.z, leaf: l });
   if (G.S.rain > 0) L.push({ z: 5000, fn: wetGround }, { z: 300, fn: rainFar }, { z: 70, fn: rainMid }); // rain (?rain): the wet ground, and drops behind people
@@ -760,6 +781,11 @@ function render() {
       Pen.boil = Math.floor(RT * 6);
       drawDog(e.dog);
       Pen.boil = Math.floor(RT * 2.5);
+      continue;
+    }
+    if (e.shoe) {
+      planeT(e.shoe.z);
+      drawLooseShoe(e.shoe);
       continue;
     }
     if (e.ball) {
@@ -848,6 +874,7 @@ function render() {
     Pen.glow(W, GY - 230 * K, W * 0.55, H * 0.45, 0.32 * f, '226,232,255');
   } // the flash, from the tree behind her
   drawFx();
+  drawClues();
   drawSaid();
   drawDiary();
   drawHint();
@@ -906,13 +933,14 @@ function drawDiary() {
     L = LAY;
   Pen.boil = Math.floor(RT * 2.5);
   for (const r of D.rows) {
-    const fade = r.fade == null ? 1 : 1 - clamp((RT - r.fade) / 0.3, 0, 1),
+    const top = r.sky && L.tall ? SAFE.t + 98 : L.top, // her notes: up in the sky on a phone, clear of the street and the chalk stick
+      fade = r.fade == null ? 1 : 1 - clamp((RT - r.fade) / 0.3, 0, 1),
       n = ((RT - r.t0) / r.dur) * r.len,
       sz = (r.kind === 'pencil' ? L.sz * 0.84 : L.sz) * (r.big || 1),
       bx = r.blow && r.fade != null ? -Math.pow(RT - r.fade, 1.6) * 1400 : 0; // blown off the page
     let done = 0;
     r.lines.forEach((ln, i) => {
-      const y = L.top + (r.y + i) * L.rowH * (r.big || 1) + sz * 0.8,
+      const y = top + (r.y + i) * L.rowH * (r.big || 1) + sz * 0.8,
         nn = clamp(n - done, 0, 1e9);
       c.save();
       c.shadowColor = 'rgba(24,24,28,.95)';
@@ -1017,6 +1045,81 @@ function drawFx() {
     Hand.write(c, f.text, 0, 0, sz * (1 + 0.25 * Math.max(0, 0.1 - t) * 10), null, { align: 'center', al });
     c.restore();
   }
+}
+// the "?" over an odd thing in reach (a press on it and she looks), and the tick once she has: chalk marks, drawn by hand, on screen
+const clueXY = k => {
+  const q = proj(k.x, k.y, k.z);
+  return [sx(q.x), sy(q.y) - 30 + Math.sin(RT * 2.1 + k.x) * 2.5];
+};
+function lookPress(px, py) {
+  if (state !== 'play' || !G || !canLook()) return false;
+  const k = clueNear();
+  if (!k) return false;
+  const [x, y] = clueXY(k);
+  if (Math.hypot(px - x, py - (y + 2)) > 46) return false;
+  return lookAt(k.id);
+}
+// space or enter: she looks, if there's a "?" in reach and the ball isn't lying at her feet (then it's the ball)
+function lookKey() {
+  if (state !== 'play' || !G || !canLook() || (G.play && !G.play.leaving && ballNear(G.cleo))) return false;
+  const k = clueNear();
+  return !!k && lookAt(k.id);
+}
+function drawClues() {
+  if (!G.clues) return;
+  const c = ctx,
+    near = clueNear();
+  c.save();
+  Pen.k = DPR;
+  Pen.base = c.getTransform();
+  Pen.baseInv = Pen.base.inverse();
+  Pen.boil = Math.floor(RT * 3);
+  for (const id in G.clues) {
+    const k = G.clues[id];
+    if (k.st === 'hidden') continue;
+    const want = k.st === 'open' && k === near ? (canLook() ? 1 : 0.35) : 0;
+    k.al = approach(k.al || 0, want, FDT * (want > k.al ? 2.5 : 1.5));
+    const [x, y] = clueXY(k),
+      wob = Math.sin(RT * 1.7 + k.x) * 0.09,
+      R = (u, v) => [x + 1.9 * (u * Math.cos(wob) - v * Math.sin(wob)), y + 1.9 * (u * Math.sin(wob) + v * Math.cos(wob))],
+      P = pts => pts.reduce((o, _, i) => (i % 2 ? o : o.concat(R(pts[i], pts[i + 1]))), []);
+    if (k.al > 0.01) {
+      // the hook of the "?", then its dot. a little dark under it so it reads over a roof
+      Pen.line(P([-6.5, -9, -5.5, -14.5, -0.5, -17.5, 5.5, -15.5, 7, -10, 4.5, -6, 0.5, -3.5, 0, 2.5]), {
+        w: 6,
+        col: COL.paper,
+        seed: 931,
+        j: 0.3,
+        al: k.al * 0.5
+      });
+      Pen.line(P([-6.5, -9, -5.5, -14.5, -0.5, -17.5, 5.5, -15.5, 7, -10, 4.5, -6, 0.5, -3.5, 0, 2.5]), { w: 2.8, seed: 932, j: 0.45, al: k.al });
+      const d = R(0.2, 8.5);
+      Pen.line([d[0] - 1.2, d[1] - 0.6, d[0] + 1.3, d[1] + 0.8], { w: 3.4, seed: 933, j: 0.3, al: k.al });
+    }
+    if (k.st === 'found' && k.found != null) {
+      // a tick, where the "?" was, and it fades
+      const t = RT - k.found,
+        al = clamp(t / 0.3, 0, 1) * clamp((2.6 - t) / 1, 0, 1);
+      if (al > 0.01) {
+        const n = clamp(t / 0.25, 0, 1),
+          a = R(-7, -5),
+          b = R(-2.5, 1.5),
+          e = R(8, -13);
+        Pen.line(
+          n < 0.4
+            ? [a[0], a[1], lerp(a[0], b[0], n / 0.4), lerp(a[1], b[1], n / 0.4)]
+            : [a[0], a[1], b[0], b[1], lerp(b[0], e[0], (n - 0.4) / 0.6), lerp(b[1], e[1], (n - 0.4) / 0.6)],
+          {
+            w: 2.8,
+            seed: 934,
+            j: 0.4,
+            al
+          }
+        );
+      }
+    }
+  }
+  c.restore();
 }
 function drawHint() {
   const h = G.hint;

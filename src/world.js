@@ -1428,7 +1428,17 @@ function buildWorld() {
     null,
     Z.house
   );
-  item(1640, 2000, p => porch(1760, 1838, p, 1645, { steps: [1780, 1818], rail: false }), 1, null, Z.porch);
+  item(
+    1640,
+    2000,
+    p => {
+      porch(1760, 1838, p, 1645, { steps: [1780, 1818], rail: false });
+      porchHooks(1756, 1842, p, 1660);
+    },
+    1,
+    null,
+    Z.porch
+  );
   item(1620, 1660, p => lamp(1630, p, 1), 0.9, null, Z.lamp);
   item(X.dogF[0] - 10, X.dogF[1] + 10, p => railFence(X.dogF[0], X.dogF[1], p, 1650), 0.9, 'dogFence', Z.fence - 10);
   item(1700, 1740, p => dogBowl(1718, p), 0.8, null, 150);
@@ -1485,6 +1495,32 @@ function railFence(x0, x1, p, seed) {
   for (let x = x0, i = 0; x <= x1 + 1; x += 40, i++) PL([x, 1, x - 0.5, -27], p, { w: 1.8, seed: seed + i, al: 0.85 });
   PL([x0 - 3, -25, x1 + 3, -25], p, { w: 1.6, seed: seed + 97, al: 0.85 });
   PL([x0 - 3, -12, x1 + 3, -12], p, { w: 1.4, seed: seed + 98, al: 0.8 });
+}
+// along the front of a porch roof, the little hooks the christmas lights hung from. the lights are gone; two or three hooks still have a twist of wire
+function porchHooks(x0, x1, p, seed) {
+  const zf = Z.porch - 6,
+    y = -196,
+    r = mulberry(seed);
+  inWorld(() => {
+    for (let x = x0 + 3, i = 0; x < x1 - 2; x += 8 + r() * 3, i++) {
+      const hx = x + (r() - 0.5) * 1.5,
+        dy = (r() - 0.5) * 1.2;
+      // a small hook: down from the beam, curling back up
+      L3([hx, y + 0.5 + dy, zf, hx + 0.2, y + 6 + dy, zf, hx + 2, y + 8 + dy, zf, hx + 3.8, y + 6 + dy, zf], p, {
+        w: 1.4,
+        seed: seed + i,
+        j: 0.35,
+        al: 0.95
+      });
+      if (i === 2 || i === 6 || i === 7)
+        L3([hx + 2, y + 8 + dy, zf, hx + 0.8 + (i % 2) * 2.5, y + 12 + dy, zf, hx + 2.4 - (i % 2), y + 15 + dy, zf], p, {
+          w: 1.1,
+          seed: seed + 40 + i,
+          j: 0.6,
+          al: 0.7
+        }); // a twist of wire left on it
+    }
+  });
 }
 // the dog's water bowl, on its side. it has been on its side since june
 function dogBowl(x, p) {
