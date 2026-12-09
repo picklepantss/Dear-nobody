@@ -1391,7 +1391,7 @@ function* dogBeat() {
   G.lock = true;
   G.target = X.dogStop; // she walks herself to the fence and stops
   G.view = VIEW.dog;
-  const xJ = X.dogStop - 92,
+  const xJ = X.dogStop - 112,
     xB = xJ + 19; // where jess will stand (room between them for the dog to show), and the ball in front of her
   // it has seen them. it's up, and at the fence before they are, the ball in its mouth
   side(function* () {
@@ -1510,8 +1510,13 @@ function* dogPlay(xJ) {
       P.to = toC ? 'cleo' : 'jess';
       P.at = RT;
       d.T.up = 0.5;
-      if (!(yield* task(dogTo(d.x - 12 * f, 46, 90), playGone))) break; // a step back from the fence, to wait
-      d.f = f;
+      // a step back from the fence, to wait: beside her and clear of them both, where you can see it
+      const o = toC ? j : v,
+        sd = a.x >= o.x ? 1 : -1,
+        w1 = a.x + 78 * sd,
+        wx = Math.abs(a.x - o.x) >= 140 ? (a.x + o.x) / 2 : w1 > X.dogF[0] + 24 && w1 < X.dogF[1] - 24 ? w1 : a.x - 78 * sd; // between the two of them if there's room: the middle of the picture
+      if (!(yield* task(dogTo(wx, 48, 110), playGone))) break;
+      d.f = a.x >= d.x ? 1 : -1;
       d.T.bow = 1;
       d.wag = 1;
       jump(d, 60);
@@ -1876,7 +1881,7 @@ function* dogLeave() {
   j.face = 'grin';
   pose(j, 'slouch', { k: 110 });
   say(j, 'byeDog');
-  yield held(0.5, 0.2);
+  yield secs(0.3); // said as she turns to go: you're already walking
   // and off after cleo, on the pavement
   if (Math.abs(j.z) > 1) {
     j.f = v.x >= j.x ? 1 : -1;
@@ -1890,7 +1895,7 @@ function* dogLeave() {
   G.play = null;
   act(j, jessWipe);
   // she jogs to catch her up, so the walk on (and the can in her pocket) has the two of them together
-  j.run = 190;
+  j.run = 240;
   {
     const t0 = RT;
     yield until(() => Math.abs(j.x - v.x) < 70 || RT - t0 > 6);
@@ -1988,7 +1993,7 @@ function* secretBeat() {
       [
         [X.tStop - 100, 0, 18],
         [X.tStop + 60, 0, 18],
-        [X.kStop + 48, 0, 4]
+        [X.kStop + 62, 0, 4]
       ],
       135
     );
@@ -2069,9 +2074,9 @@ function* kleinBeat() {
   G.target = null;
   G.view = VIEW.klein;
   j.follow = false;
-  if (Math.abs(j.x - (X.kStop - 52)) > 3) {
-    j.f = j.x < X.kStop - 52 ? 1 : -1;
-    yield* walkTo(j, X.kStop - 52, 0, 0.5);
+  if (Math.abs(j.x - (X.kStop - 64)) > 3) {
+    j.f = j.x < X.kStop - 64 ? 1 : -1;
+    yield* walkTo(j, X.kStop - 64, 0, 0.5);
   }
   j.z = 0;
   run(kleinTalk, true);
@@ -2292,8 +2297,7 @@ function* yardBeat() {
   // the yard, the tree house lit, the rain, the wet street
   yield secs(5);
   yield* kleinNotices(); // the director's idea, not the owner's: delete this line and it's gone
-  pencil(T.tbc);
-  yield secs(2.4);
+  yield secs(1.6);
   G.endT = RT;
   Snd.sfx('page');
 }

@@ -459,7 +459,7 @@ function update(dt) {
       if (Snd.a && Snd.on) Snd.noise(0.05, 0.028, 240 + Math.random() * 80, 1.4);
     }
   }
-  if (j.follow) follow(j, j.gap || 40, dt);
+  if (j.follow) follow(j, j.gap || 54, dt); // far enough back that the two of them never run together into one shape
   if (G.jessZ && j.follow && !j.hold && !j.gl) {
     // jess comes up the lawn after her
     const d = v.z - j.z;
@@ -962,9 +962,11 @@ const BARS = [
 function barAt(x, z) {
   if (x > X.dogF[0] - 8 && x < X.dogF[1] + 8 && z > Z.fence - 17) return true; // the dog's yard is fenced at the sides too: no walking into it off the next lawn
   for (const [x0, x1, zb] of BARS) if (x > x0 - 8 && x < x1 + 8 && Math.abs(z - zb) < 7) return true;
+  if (z > zMax(x) + 0.5) return true; // too far back for the stretch she's walking into (the garage, mrs. klein's wall): she goes round
   return false;
 }
 function zMax(x) {
+  if (x > X.garage - 14 && x < X.garage + X.gW + 14) return 112; // up the drive, but not into the garage: that's his
   return x > X.kStop - 240 ? 14 : Z.steps - 14; // mrs. klein's lot is a wall and a raised yard: the pavement only. elsewhere, up to the foot of the porch steps
 }
 function stickAt() {
