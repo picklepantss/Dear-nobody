@@ -1747,8 +1747,10 @@ function drawMoon(al, vw, top) {
     }); // its seas
   return x;
 }
-function drawSky(al) {
+function drawSky(al0) {
   POOLS.length = 0; // a new frame: the warm pools get counted again as they're drawn
+  const wet = (G.S && G.S.rain) || 0;
+  let al = al0 * (1 - 0.9 * clamp(wet * 1.6, 0, 1)); // it clouds over as the rain comes in: the stars go first
   const c = Pen.c,
     vw = W / K,
     top = -GY / K,
@@ -1779,34 +1781,39 @@ function drawSky(al) {
     }
     Pen.line(q, { w: 0.8, col: COL.pencil, seed: (390 + ox * 10) | 0, j: 0.3, al: al * 0.22, still: true });
   }
-  const mx = drawMoon(al, vw, top);
+  const mx = drawMoon(al0 * (1 - 0.55 * wet), vw, top);
+  al = al0;
   // a thin cloud or two, line only, drifting. the edge nearest the moon catches it
-  for (let i = 0; i < 2; i++) {
+  // when it rains there are more of them, bigger, and they come in over the moon
+  for (let i = 0; i < 6; i++) {
+    const big = i > 1,
+      ca = big ? al0 * clamp(wet * 3 - (i - 2) * 0.45, 0, 1) : al0;
+    if (ca < 0.02) continue;
     const span = vw + 320,
-      cx = ((((i * 520 + 60 + RT * (2 + i * 0.8) - G.cam * (0.06 + i * 0.03)) % span) + span) % span) - 160,
-      cy = top + 120 + i * 46,
-      cw = 90 + i * 30,
-      ch = 16 + i * 5;
+      cx = ((((i * 520 + 60 + RT * (2 + (i % 3) * 0.8) - G.cam * (0.06 + (i % 2) * 0.03)) % span) + span) % span) - 160,
+      cy = big ? top + 52 + (i - 2) * 30 : top + 120 + i * 46,
+      cw = big ? 170 + (i - 2) * 22 : 90 + i * 30,
+      ch = big ? 24 + (i % 2) * 6 : 16 + i * 5;
     const tp = [];
     for (let k = 0; k <= 8; k++) {
       const t = k / 8;
       tp.push(cx - cw / 2 + cw * t, cy - ch * (0.35 + 0.65 * Math.sin(t * Math.PI)) * (1 + 0.25 * Math.sin(k * 2.3 + i)));
     }
     const pts = tp.concat([cx + cw / 2, cy, cx - cw / 2, cy]);
-    Pen.fill(pts, COL.paper, al * 0.9);
-    Pen.line(tp, { w: 1.4, col: WL, seed: 970 + i, al: al * 0.55, still: true });
-    Pen.line([cx - cw / 2 + 6, cy, cx + cw / 2 - 6, cy + 0.5], { w: 1.1, col: WL, seed: 980 + i, j: 0.6, al: al * 0.35, still: true });
+    Pen.fill(pts, COL.paper, ca * 0.9);
+    Pen.line(tp, { w: 1.4, col: WL, seed: 970 + i, al: ca * 0.55, still: true });
+    Pen.line([cx - cw / 2 + 6, cy, cx + cw / 2 - 6, cy + 0.5], { w: 1.1, col: WL, seed: 980 + i, j: 0.6, al: ca * 0.35, still: true });
     Pen.hatch([cx - cw * 0.3, cy - ch * 0.5, cx + cw * 0.1, cy - ch * 0.7, cx + cw * 0.15, cy - 2, cx - cw * 0.3, cy - 2], {
       gap: 5,
       w: 1,
       col: WL,
       seed: 985 + i,
-      al: al * 0.22,
+      al: ca * 0.22,
       still: true,
       slant: 0.7
     });
     const sd = cx < mx ? 1 : -1;
-    Pen.line(tp.slice(sd > 0 ? 8 : 0, sd > 0 ? 18 : 10), { w: 1.3, col: COOL, seed: 990 + i, al: al * 0.5, still: true }); // the moon side
+    Pen.line(tp.slice(sd > 0 ? 8 : 0, sd > 0 ? 18 : 10), { w: 1.3, col: COOL, seed: 990 + i, al: ca * 0.5, still: true }); // the moon side
   }
 }
 // far away: a low line of hills, roofs and trees, no outlines, just a little darker than the board. far windows lit
