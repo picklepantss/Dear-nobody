@@ -394,6 +394,7 @@ function autoGaze(a) {
     a.gaze = { x: h.x, y: h.y, auto: true };
   } else a.gaze = a === G.cleo ? null : { x: G.cleo.x, y: -80, auto: true };
 }
+const DIAG = 0.72; // 66 along and 58 in depth at once would be 88: cut back, it's about 66
 function update(dt) {
   const v = G.cleo,
     j = G.jess,
@@ -404,9 +405,11 @@ function update(dt) {
   // up and down on the stick (or the keys): she walks back toward the houses, or down toward the road. depth does the rest: further back she is smaller and higher
   const kz = (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0) || (Math.abs(G.joyY || 0) > 0.35 ? -Math.sign(G.joyY) : 0);
   let zmove = false;
+  // on a diagonal she goes no faster than straight: both parts are cut back (DIAG)
+  const diag = kz && !G.lock && !G.route && (kd || (G.target != null && Math.abs(G.target - v.x) > 2.5)) ? DIAG : 1;
   if (!G.route && !v.gl) {
     if (kz && !G.lock && !aimStill()) {
-      const nz = clamp(v.z + kz * 58 * dt, Z.kerb + 8, zMax(v.x));
+      const nz = clamp(v.z + kz * 58 * diag * dt, Z.kerb + 8, zMax(v.x));
       if (nz !== v.z && !barAt(v.x, nz)) {
         v.z = nz;
         zmove = G.freeZ = G.jessZ = true;
@@ -438,7 +441,7 @@ function update(dt) {
     if (Math.abs(dx) > 2.5 && barAt(v.x + Math.sign(dx) * 66 * dt, v.z))
       G.target = null; // a fence or a hedge in the way
     else if (Math.abs(dx) > 2.5) {
-      const sp = Math.abs(G.target - v.x) > 190 ? 82 : 66;
+      const sp = (Math.abs(G.target - v.x) > 190 ? 82 : 66) * diag;
       v.vx = Math.sign(dx) * sp;
       v.x += v.vx * dt;
       v.f = Math.sign(dx);
