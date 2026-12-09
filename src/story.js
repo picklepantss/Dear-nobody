@@ -416,7 +416,7 @@ function* yellBeat() {
   tween(S, 'sash', 1, 0.22, 'back');
   Snd.sfx('swish');
   yield secs(0.1);
-  glide(j, wx + 2, 0.3, 'back', HOUSE.up);
+  glide(j, wx + 2, 0.3, 'back', HOUSE.up + 16); // standing a little lower than the floor: she's tall now, and the window shows her from the waist
   yield secs(0.3);
   j.face = 'yell';
   nudge(j, { lean: 0.3, ht: 0.1 }, { k: 200, z: 0.4 });
@@ -425,7 +425,7 @@ function* yellBeat() {
   yield say(j, 'coming', { at: [wx, r[1] - 6, Z.house] });
   // gone: up a little, and down out of sight
   j.face = 'wide';
-  glide(j, wx + 2, 0.1, 'out', HOUSE.up - 5);
+  glide(j, wx + 2, 0.1, 'out', HOUSE.up + 11);
   yield secs(0.12);
   glide(j, wx + 14, 0.2, 'in', HOUSE.up + 100);
   v.face = 'flat';
@@ -2198,7 +2198,7 @@ function* climb(a, dt0) {
     st = dt0 || 0.4,
     feet = a.id === 'cleo' ? ['lf', 'lb'] : ['fFy', 'fBy'],
     fs = a.id === 'cleo' ? 1 : -1, // cleo's lifts go up; the others' foot heights are negative up
-    hi = a.id === 'toby' ? -64 : -80,
+    hi = a.id === 'toby' ? -64 : a.id === 'jess' ? -112 : -80, // hands on the rungs above the head (jess is taller: two rungs higher)
     set = (k, v) => {
       a.P[k] = a.PT[k] = v;
       a.PV[k] = 0;

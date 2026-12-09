@@ -355,7 +355,17 @@ function stepActor(a, dt) {
     a.z = lerp(g.z0, g.z1, e);
     if (k >= 1) a.gl = null;
   }
-  if (a.moving) a.ph += dt * ((7.2 * Math.abs(a.vx)) / 62 + 1.5);
+  // how fast they really cover the ground, along the street and in depth together (a.gvx, a.gvz), whoever moved them
+  if (dt > 0) {
+    const mx = (a.x - (a._px == null ? a.x : a._px)) / dt,
+      mz = ((a.z || 0) - (a._pz == null ? a.z || 0 : a._pz)) / dt,
+      cut = Math.hypot(mx, mz) > 420, // a cut, not a walk
+      kf = 1 - Math.exp(-dt * 14);
+    a.gvx = (a.gvx || 0) + ((cut ? 0 : mx) - (a.gvx || 0)) * kf;
+    a.gvz = (a.gvz || 0) + ((cut ? 0 : mz) - (a.gvz || 0)) * kf;
+  }
+  walkRate(a);
+  if (a.moving) a.ph += dt * a.rate;
   else a.ph = approach(a.ph % TAU, a.ph % TAU > Math.PI ? TAU : Math.PI * Math.round((a.ph % TAU) / Math.PI), dt * 9);
   let lx = 0,
     ly = 0;
@@ -371,6 +381,52 @@ function stepActor(a, dt) {
   a.lookX = approach(a.lookX, lx, dt * 7);
   a.lookY = approach(a.lookY, ly, dt * 7);
   stepPose(a, dt);
+  a._px = a.x;
+  a._pz = a.z || 0;
+}
+// ---------- walking: the ground speed, the way they're going, and how fast the feet cycle ----------
+// a.gs: speed over the ground (x and z together). a.dcx, a.dcz: the way they're going. a.rate: the walk phase, radians a second.
+// a step in depth looks longer than one across (the street is seen from above), so steps toward or away from us are shorter and quicker (ZSTEP)
+const ZSTEP = 0.6;
+function walkRate(a) {
+  const m = Math.hypot(a.gvx || 0, a.gvz || 0),
+    real = m > 4;
+  a.gs = a.moving ? (real ? m : Math.abs(a.vx) || 55) : 0;
+  a.dcx = real ? a.gvx / m : Math.sign(a.vx) || a.f || 1;
+  a.dcz = real ? a.gvz / m : 0;
+  const dk = Math.hypot(a.dcx, a.dcz * ZSTEP) || 1;
+  if (a.id === 'jess') {
+    const g = jessGait(a.gs, dk);
+    a.rate = g.rate;
+    a.gA = g.A;
+    a.gD = g.d;
+  } else a.rate = ((7.2 * a.gs) / 62 + 1.5) / dk;
+}
+// jess: long, lazy steps. a foot is down (stance) for the fraction d of a cycle and slides back under her at exactly her speed, then swings
+// forward in the rest. A is how far a foot reaches in front of her hip (and behind): a step is 2A. rate follows from them, so nothing slides
+function jessGait(gs, dk) {
+  const rk = clamp((gs - 70) / 70, 0, 1),
+    d = lerp(0.6, 0.42, rk), // walking: both feet down for a moment each step. running: both off the ground
+    Am = lerp(17, 22, rk) * dk,
+    rate = Math.max(3.4, (gs * d * Math.PI) / Am);
+  return { d, rate, A: (gs * d * Math.PI) / rate };
+}
+// where one foot is in its cycle (u 0..1): x along the way she's going, y its lift, ang its tilt (+ toe up), heel: heel off the ground
+function gaitFoot(u, d, A, li) {
+  u = ((u % 1) + 1) % 1;
+  if (u < d) {
+    const w = u / d,
+      heel = clamp((w - 0.7) / 0.3, 0, 1); // the back foot pushes off: heel up, toe down
+    return { x: A - 2 * A * w, y: -heel * 2.6, ang: Math.max(0, 0.14 - w) * 2 - heel * 0.5 };
+  }
+  const w = (u - d) / (1 - d),
+    e = w * w * (3 - 2 * w);
+  return { x: -A + 2 * A * e, y: -Math.sin(Math.PI * Math.pow(w, 0.8)) * li, ang: lerp(-0.5, 0.3, Math.min(1, w * 1.3)) }; // toe down as it leaves, toe up to land on the heel
+}
+// a foot dz further back than her body is (in depth), drawn on her plane: where it shows (ox, oy) and how much smaller (sc)
+function footZ(a, dz) {
+  const k = DEPTH.F + (a.z || 0) + dz;
+  return { ox: (-(a.x - camC()) * dz * (a.f || 1)) / k, oy: (DEPTH.HZ * dz) / k, sc: (DEPTH.F + (a.z || 0)) / k };
 }
 
 // ---------- bones, tubes, and things that trail ----------
@@ -649,8 +705,8 @@ const FACES = {
 // how far a foot swings so the planted one keeps still on the ground: it slides back under the body exactly as fast as the body goes forward
 // (the phase runs at 7.2·speed/62 + 1.5 a second, see stepActor; a sine stride covers .64 of its swing on average over a step)
 const strideFor = (a, lo, hi) => {
-  const v = Math.abs(a.vx) || 55;
-  return clamp(v / (((7.2 * v) / 62 + 1.5) * 0.64), lo, hi);
+  const v = a.gs || Math.abs(a.vx) || 55;
+  return clamp(v / ((a.rate || (7.2 * v) / 62 + 1.5) * 0.64), lo, hi);
 };
 // ----- legs and shoes, shared -----
 function legs(a, hipW, hipY, len, o) {
@@ -662,8 +718,10 @@ function legs(a, hipW, hipY, len, o) {
   const out = [];
   for (let i = 0; i < 2; i++) {
     const s = i ? 1 : -1,
-      fx = s * (hipW + (o.st || 0)) + (i ? o.ff || 0 : -(o.fb || 0)) + sw * stride * -s,
-      lift = Math.max(0, cw * -s) * (len * 0.16) + (i ? o.lf || 0 : o.lb || 0),
+      u = sw * stride * -s, // how far this foot is ahead of her, along the way she's going
+      fz = mv && a.dcz ? footZ(a, u * a.dcz) : null, // and so how far back or forward in depth
+      fx = s * (hipW + (o.st || 0)) + (i ? o.ff || 0 : -(o.fb || 0)) + u * (mv && a.dcx != null ? a.dcx * (a.f || 1) : 1) + (fz ? fz.ox : 0),
+      lift = Math.max(0, cw * -s) * (len * 0.16) + (i ? o.lf || 0 : o.lb || 0) - (fz ? fz.oy : 0),
       kx = (s * hipW + fx) / 2 + (mv ? 2.2 : 0) + (lift > 0 ? 2 : 0) + (o.bend || 0) + (i ? o.kF || 0 : o.kB || 0) + (o.hs || 0) * 0.5; // kF/kB: one knee a little soft. hs: the hips shifted over one foot
     out.push({
       hx: s * hipW + (o.hs || 0),
@@ -1381,13 +1439,13 @@ function sock(a, striped, sd) {
   } // a hole at the big toe
 }
 const SHOE = 0.78; // her sneakers, against how they were first drawn: the owner found them comically big
-function jessFoot(a, k, ax, ay, ang, sd) {
+function jessFoot(a, k, ax, ay, ang, sd, sc) {
   const c = Pen.c,
     S = a.shoes[k];
   c.save();
   c.translate(ax, ay);
   c.rotate(-ang);
-  c.scale(SHOE, SHOE);
+  c.scale(SHOE * (sc || 1), SHOE * (sc || 1));
   sock(a, k === 'B', sd);
   if (S.st === 'foot') {
     const off = 1 - S.on;
@@ -1445,6 +1503,19 @@ function jessCap(a, x, y, rot, k, worn) {
 const JESS_PLASTER = 0; // a plaster on her forearm: read as a wristwatch, off
 const JESS_PHONES = 0; // walkman headphones round her neck, the player on her waistband. 0: without, to compare
 const TALKY = { stand: 1, slouch: 1, talk: 1, proud: 1, done: 1, skid: 1 };
+// her frame. she is lanky: legs a third longer than they were drawn first, the body a touch longer and narrower, the head a little smaller,
+// so a short neck shows. the poses were made for the old frame, so their hand and foot heights are stretched to fit (jessY)
+const JL = 1.35, // legs
+  JT = 1.05, // the body, from hips to shoulders
+  JW = 0.94, // and how wide it is
+  JHD = 0.9, // her head
+  JHIP = 54, // hips over the ground, standing
+  JTH = 27.7, // thigh
+  JSH = 25.6, // shin
+  JUA = 18.5, // upper arm: long arms
+  JFA = 18; // forearm
+const JESS_MAIL = { lean: 1, tug: 1, tug2: 1, stampUp: 1, stamp: 1 }; // her front hand is on the mailbox: where it really is, not stretched
+const JESS_SWING = { stand: 1, slouch: 1, canHold: 1, hold: 1, talk: 1, done: 1 }; // poses she walks in: a free hand swings
 function drawJess(a) {
   const P = a.P,
     F = FACES[a.face] || FACES.grin,
@@ -1453,17 +1524,36 @@ function drawJess(a) {
     c = Pen.c;
   if (!a.shoes) a.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1 } };
   begin(a);
-  // walking or running: feet and arms cycle on top of the pose
-  const sp = a.moving ? Math.abs(a.vx) : 0,
-    rk = clamp((sp - 60) / 120, 0, 1),
-    s = Math.sin(a.ph),
-    q = Math.cos(a.ph);
-  let fB = [P.fBx, P.fBy],
-    fF = [P.fFx, P.fFy],
-    hB = [P.hBx, P.hBy],
-    hF = [P.hFx, P.hFy],
-    bob = Math.sin(RT * 1.6 + 2) * 0.5,
-    lean = P.lean;
+  const dt = Math.min(FDT, 0.05),
+    gs = a.moving ? a.gs || Math.abs(a.vx) || 55 : 0,
+    rk = clamp((gs - 70) / 70, 0, 1),
+    clb = a.pose === 'climb', // on the ladder her hands and feet are on the rungs, exactly where the pose puts them
+    mail = !clb && JESS_MAIL[a.pose],
+    jy = y => (clb ? y : y >= -40 ? y * JL : y >= -74 ? -JHIP + (y + 40) * JT : -JHIP - 34 * JT + (y + 74) * 1.17), // a pose's height, on her frame
+    jx = x => (clb ? x : x * 1.15);
+  // the walk comes and goes on a spring (wk): she leans into the first step, and after the last one she settles. wm: her speed, a beat behind
+  spring1(a, 'wk', a.moving ? 1 : 0, a.moving ? 80 : 110, 0.6, dt);
+  spring1(a, 'wm', clamp(gs / 62, 0, 1.6), 60, 0.45, dt);
+  const lw = clamp(a.wk, 0, 1),
+    em = clamp(gs / 62, 0, 1.6) - a.wm,
+    lunge = 0.1 * Math.abs(em) * (a.moving ? Math.sign(em) : -Math.sign(em)), // forward into the first step, and over the last, then back
+    busy = k => a.ball === k || (a.shoes[k] && a.shoes[k].st === 'hand') || (k === 'F' && a.flyer) || (k === 'B' && a.cap === 'hand'),
+    free = k => (JESS_SWING[a.pose] && !busy(k) ? (a.can && a.can.in === k ? 0.25 : 1) : 0); // the hand with the can swings a little: it's full
+  let fB = [jx(P.fBx), jy(P.fBy)],
+    fF = [jx(P.fFx), jy(P.fFy)],
+    hB = [P.hBx, jy(P.hBy)],
+    hF = [P.hFx, mail ? P.hFy : jy(P.hFy)],
+    aB = P.fBa,
+    aF = P.fFa,
+    scB = 1,
+    scF = 1,
+    dzB = 0,
+    dzF = 0,
+    bob = Math.sin(RT * 1.6 + 2) * 0.5 * (1 - lw),
+    hd = 0,
+    lean = P.lean + lunge,
+    uB = a.ph / TAU,
+    sw = 0;
   if (!a.moving) {
     lean += Math.sin(RT * 1.1 + 2) * 0.025; // never quite still
     if (talking(a) && TALKY[a.pose]) {
@@ -1473,34 +1563,74 @@ function drawJess(a) {
       hB = [hB[0], hB[1] - Math.abs(Math.sin(g * 3.7 + 1)) * 3 * tk];
     }
   } // she talks with her hands
-  // a foot moves forward only while it's off the ground; the planted one slides back under her
-  if (a.moving) {
-    const st = strideFor(a, 8, 16),
-      li = lerp(3.5, 9, rk),
-      ar = lerp(5, 12, rk);
-    fB = [s * st, -Math.max(0, q) * li];
-    fF = [-s * st, -Math.max(0, -q) * li];
-    const cf = a.can && a.can.in === 'F' ? 0.35 : 1; // the hand with the can in it swings less: it's full
-    hB[0] -= s * ar * (1 - P.pk * 0.8);
-    hF[0] += s * ar * (1 - P.pk * 0.8) * cf;
-    hB[1] -= Math.max(0, -s) * ar * 0.6 * (1 - P.pk);
-    hF[1] -= Math.max(0, s) * ar * 0.6 * (1 - P.pk);
-    bob = -Math.abs(q) * lerp(1.5, 3.5, rk);
-    lean += rk * 0.2;
+  // the walk: a foot moves forward only while it's off the ground; the planted one goes back under her exactly as fast as she goes on,
+  // along the street and in depth (a foot further back shows higher, and a touch smaller). heel down in front, the back toe pushing off
+  if (lw > 0.01) {
+    const A = a.gA || 16,
+      d = a.gD || 0.6,
+      li = lerp(8, 17, rk),
+      cx = a.dcx == null ? 1 : a.dcx * (a.f || 1),
+      cz = a.dcz || 0,
+      gB = gaitFoot(uB, d, A, li),
+      gF = gaitFoot(uB + 0.5, d, A, li),
+      place = (base, g, sep) => {
+        const fz = cz ? footZ(a, g.x * cz) : null;
+        return {
+          p: [lerp(base[0], g.x * cx + sep + (fz ? fz.ox : 0), lw), lerp(base[1], g.y + (fz ? fz.oy : 0), lw)],
+          sc: fz ? lerp(1, fz.sc, lw) : 1,
+          dz: g.x * cz
+        };
+      },
+      qB = place(fB, gB, -2.5 - Math.abs(cz) * 3), // walking toward us or away, her feet are further apart across, or they'd stack
+      qF = place(fF, gF, 3 + Math.abs(cz) * 3);
+    fB = qB.p;
+    fF = qF.p;
+    aB = lerp(aB, gB.ang, lw);
+    aF = lerp(aF, gF.ang, lw);
+    scB = qB.sc;
+    scF = qF.sc;
+    dzB = qB.dz;
+    dzF = qF.dz;
+    // the hips are lowest when her feet are furthest apart and highest as one leg passes under her; the head follows a beat late
+    const low = u => {
+      const x1 = gaitFoot(u, d, A, li).x,
+        x2 = gaitFoot(u + 0.5, d, A, li).x;
+      return Math.pow(Math.max(Math.abs(x1), Math.abs(x2)) / Math.max(A, 1), 2);
+    };
+    const dr = lerp(3.2, 5, rk) * lw;
+    bob += (low(uB) * dr + 1.6 * lw) * Math.min(1, gs / 30);
+    hd = (low(uB - 0.09) - low(uB)) * dr * 0.8;
+    lean += lw * (0.045 + rk * 0.16);
+    sw = lw * Math.min(1, gs / 50) * (0.62 + rk * 0.3);
   }
-  const H = [P.hip, -40 + P.cr + bob],
+  const H = [P.hip, -JHIP + P.cr * JL + bob],
     cs = Math.cos(lean),
     sn = Math.sin(lean),
     T = (x, y) => [H[0] + x * cs - y * sn, H[1] + x * sn + y * cs];
-  const arm = (k, sh, hd, sdd) => {
-    // a bare arm out of a short tee sleeve, a hand, and maybe a shoe in it
-    const j = ik(sh[0], sh[1], hd[0], hd[1], 15, 15, 2),
-      mx = sh[0] + (j[0] - sh[0]) * 0.62,
-      my = sh[1] + (j[1] - sh[1]) * 0.62,
-      t = tube([sh[0], sh[1], mx, my], [8.6, 8.2]),
-      fa = tube([mx, my, j[0], j[1], j[2], j[3]], [5, 4.6, 4.2]),
-      ux = (j[1] - sh[1]) / 15,
-      uy = -(j[0] - sh[0]) / 15;
+  // shoulders: they turn a little against the hips. arms: out of her pockets, swinging loose and long, opposite to the legs, a beat behind
+  const ca = Math.cos(TAU * (uB - 0.06)),
+    shB = T(-7 * JW + ca * 1.6 * lw, -31 * JT),
+    shF = T(8 * JW - ca * 1.6 * lw, -31 * JT),
+    swing = (sh, h, ang, k) => {
+      const f = free(k) * lw;
+      if (f < 0.01) return h;
+      const R = (JUA + JFA) * (lerp(0.94, 0.72, rk) - Math.max(0, ang) * 0.12),
+        t = [sh[0] + Math.sin(ang) * R, sh[1] + Math.cos(ang) * R];
+      return [lerp(h[0], t[0], f), lerp(h[1], t[1], f)];
+    };
+  hB = swing(shB, hB, -ca * sw, 'B');
+  hF = swing(shF, hF, ca * sw, 'F');
+  const pkB = P.pk * (1 - free('B') * lw),
+    pkF = P.pk * (1 - free('F') * lw);
+  const arm = (k, sh, hd, sdd, pk) => {
+    // a bare arm out of a short tee sleeve, a hand, and maybe a shoe in it. swinging, the elbow is behind and soft
+    const j = ik(sh[0], sh[1], hd[0], hd[1], JUA, JFA, free(k) * lw > 0.3 ? -1 : 2),
+      mx = sh[0] + (j[0] - sh[0]) * 0.56,
+      my = sh[1] + (j[1] - sh[1]) * 0.56,
+      t = tube([sh[0], sh[1], mx, my], [8.2, 7.8]),
+      fa = tube([mx, my, j[0], j[1], j[2], j[3]], [4.8, 4.4, 4]),
+      ux = (j[1] - sh[1]) / JUA,
+      uy = -(j[0] - sh[0]) / JUA;
     Pen.shape(fa, { w: 2, seed: sdd + 6, p, j: 0.3, fill: COL.skin });
     if (JESS_PLASTER && k === 'F') {
       // a plaster on her forearm, a bit peeled
@@ -1547,8 +1677,8 @@ function drawJess(a) {
       flyer(22, 25, { sd: 910, p });
       c.restore();
     } // the flyer. hers now
-    if (P.pk < 0.5) Pen.shape(Pen.oval(j[2], j[3] + 3, 3.3, 3, 7, sdd + 2, 0.12), { w: 2, seed: sdd + 3, p, fill: COL.skin });
-    if (k === 'F' && P.pk < 0.5)
+    if (pk < 0.5) Pen.shape(Pen.oval(j[2], j[3] + 3, 3.3, 3, 7, sdd + 2, 0.12), { w: 2, seed: sdd + 3, p, fill: COL.skin });
+    if (k === 'F' && pk < 0.5)
       Pen.line(Pen.arc(j[0] + (j[2] - j[0]) * 0.78, j[1] + (j[3] - j[1]) * 0.78, 3.6, 2, 0, TAU, 7), {
         w: 1.6,
         col: COL.blue,
@@ -1558,15 +1688,16 @@ function drawJess(a) {
         close: true
       }); // a scrunchie on her wrist. her hair is not in it
   };
-  const leg = (k, fp, ang, sdd) => {
+  const leg = (k, fp, ang, sdd, sc) => {
     // baggy jeans: wide all the way down, and the hem sits on top of the shoe
-    const hx = H[0] + (k === 'F' ? 4.5 : -4.5),
+    const hx = H[0] + (k === 'F' ? 4.3 : -4.3),
       ax = fp[0],
-      ay = fp[1] - 4,
-      kn = ik(hx, H[1], ax, ay, 20.5, 19, 1), // a little shorter than they were, so a standing leg is nearly straight
-      ex = kn[0] + (kn[2] - kn[0]) * 0.86,
-      ey = kn[1] + (kn[3] - kn[1]) * 0.86;
-    jessFoot(a, k, kn[2], kn[3], ang, sdd + 2);
+      ay = fp[1] - 4 * sc,
+      st = Math.max(1, Math.hypot(ax - hx, ay - H[1]) / (JTH + JSH - 0.6)), // a foot stepping toward us shows further down than a leg can reach on her plane: the leg is longer there
+      kn = ik(hx, H[1], ax, ay, JTH * st, JSH * st, 1), // standing, the knee is just soft
+      ex = kn[0] + (kn[2] - kn[0]) * 0.88,
+      ey = kn[1] + (kn[3] - kn[1]) * 0.88;
+    jessFoot(a, k, kn[2], kn[3], ang, sdd + 2, sc);
     Pen.shape(tube([hx, H[1] - 2, kn[0], kn[1], ex, ey], [15, 14.5, 15.5]), { w: 2.6, seed: sdd, p, j: 0.5, fill: COL.jean });
     if (k === 'F') {
       // a rip across the knee, a few threads hanging over it
@@ -1617,13 +1748,26 @@ function drawJess(a) {
       Pen.hatch(cu, { gap: 3.4, w: 1, seed: sdd + 4, p, slant: -0.5, al: 0.3 });
     } // turned up, the pale inside of the denim showing
   };
-  arm('B', T(-7, -31), hB, sd + 70);
-  leg('B', fB, P.fBa, sd + 40);
-  leg('F', fF, P.fFa, sd + 50);
+  arm('B', shB, hB, sd + 70, pkB);
+  // the leg further back goes behind (walking toward us or away, that can be either)
+  if (dzF > dzB + 0.5) {
+    leg('F', fF, aF, sd + 50, scF);
+    leg('B', fB, aB, sd + 40, scB);
+  } else {
+    leg('B', fB, aB, sd + 40, scB);
+    leg('F', fF, aF, sd + 50, scF);
+  }
   // a white ringer tee, and a blue plaid flannel shirt tied round her waist by its sleeves. the tail hangs behind and swings
   c.save();
   c.translate(H[0], H[1]);
   c.rotate(lean);
+  {
+    const nx = 2 + P.hx * 0.6 + a.lookX * 0.5,
+      nk = tube([1.2, -31 * JT, nx, -45 * JT], [7.4, 6.8]);
+    Pen.shape(nk, { w: 2.2, seed: sd + 8, p, j: 0.3, fill: COL.skin });
+  } // a short neck, between the collar and her jaw
+  c.save();
+  c.scale(JW, JT); // the tee and the flannel were drawn for a wider, shorter body
   const body = [-12, -34, 12, -34, 13.5, -2, -13.5, -2],
     plaid = (pts, s2, lw) => {
       Pen.fill(pts, UN(COL.blue), Math.min(1, p * 1.6));
@@ -1669,9 +1813,11 @@ function drawJess(a) {
     Pen.line(Pen.oval(-4.6, -5.7, 1.4, 1.4, 6, sd + 144, 0.1), { close: true, w: 1.1, seed: sd + 144, p, j: 0.1 }); // the reels
     Pen.line([-9.5, -36.6, -4, -35.4], { w: 1.6, col: COL.pencil, seed: sd + 145, p, j: 0.2 }); // the band, behind her neck, under her hair
   }
-  // her head, and all of her hair. it trails behind when she moves and keeps going when she stops
-  c.translate(2 + P.hx + a.lookX, -49 + P.hy);
+  c.restore();
+  // her head, and all of her hair. it trails behind when she moves and keeps going when she stops (a beat after her hips, hd)
+  c.translate(2 + P.hx + a.lookX, -34 * JT - 18.6 + P.hy + hd);
   c.rotate(P.ht + a.lookY * 0.05);
+  c.scale(JHD, JHD);
   a.headM = streetM();
   const hq = trail(a, 'hair', -15, 15, 0, 0, 75, 0.22, 9, 16),
     dx = hq.x + 15,
@@ -1735,7 +1881,7 @@ function drawJess(a) {
   c.restore();
   if (a.wet)
     for (let i = 0; i < 6; i++) {
-      const pt = T(-9 + i * 3.4, -28 + ((i * 5) % 4) * 4);
+      const pt = T((-9 + i * 3.4) * JW, (-28 + ((i * 5) % 4) * 4) * JT);
       Pen.line([pt[0], pt[1], pt[0] + 0.5, pt[1] + 4 + (i % 3) * 2], {
         w: 1.4,
         col: SODA,
@@ -1761,7 +1907,7 @@ function drawJess(a) {
     Pen.line([12.4, -31.6, 10.5, -34.5], { w: 1.5, col: COL.pencil, seed: sd + 150, p, j: 0.15 }); // the band, going back round her neck
     c.restore();
   }
-  arm('F', T(8, -31), hF, sd + 80);
+  arm('F', shF, hF, sd + 80, pkF);
   c.restore();
 }
 
