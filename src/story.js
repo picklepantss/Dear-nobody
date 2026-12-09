@@ -416,7 +416,7 @@ function* yellBeat() {
   tween(S, 'sash', 1, 0.22, 'back');
   Snd.sfx('swish');
   yield secs(0.1);
-  glide(j, wx + 2, 0.3, 'back', HOUSE.up);
+  glide(j, wx + 2, 0.3, 'back', HOUSE.up + 16); // standing a little lower than the floor: she's tall now, and the window shows her from the waist
   yield secs(0.3);
   j.face = 'yell';
   nudge(j, { lean: 0.3, ht: 0.1 }, { k: 200, z: 0.4 });
@@ -425,7 +425,7 @@ function* yellBeat() {
   yield say(j, 'coming', { at: [wx, r[1] - 6, Z.house] });
   // gone: up a little, and down out of sight
   j.face = 'wide';
-  glide(j, wx + 2, 0.1, 'out', HOUSE.up - 5);
+  glide(j, wx + 2, 0.1, 'out', HOUSE.up + 11);
   yield secs(0.12);
   glide(j, wx + 14, 0.2, 'in', HOUSE.up + 100);
   v.face = 'flat';
