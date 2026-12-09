@@ -28,7 +28,7 @@ const VIEW = {
   klein: { at: X.kStop + 20 }, // the foot of mrs. klein's side path: her window, the tree house up behind
   yard: { x0: 3270, x1: 3490, top: 300, zin: 1.3 }, // up in her yard: in a little, on the tree, the tree house and her windows
   dadHome: { at: 1072 }, // home again: the dad at the bike, cleo, and jess by her path
-  home: { x0: 1080, x1: 1400, top: 330 }, // jess goes up her path and in: the door and her bedroom window, and cleo still in it
+  home: { x0: 1030, x1: 1400, top: 330 }, // jess goes up her path and in: the door and her bedroom window, and cleo (at HOME_X) whole in it, not at the edge
   lawn: { x0: 2650, x1: 2995, top: 430 } // the two of them on the grass, low in the picture, and all that sky (set by lawnBeat to where they are)
 }; // the bye pans across to him for his line and leans in a little, he's small way up the drive, then back
 
@@ -258,7 +258,7 @@ function skipLate(w) {
     S.stars = 1;
     Object.assign(j, { born: true, inside: false, p: 1, f: 1, z: LAWN.jz, x: LAWN.jx, y: 0, hold: false });
     Object.assign(v, { f: -1, z: LAWN.cz, x: LAWN.cx, y: 0 });
-    j.torch = { on: 1, ang: -0.15 };
+    j.torch = { on: 0, ang: -0.15 };
     j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
     for (const [a, h] of [
       [v, -38],
