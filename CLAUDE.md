@@ -121,7 +121,7 @@ python3 -m http.server 8811     # from the repo root; voice clips need a server
 ```
 
 - `?speed=3` plays fast. `?manual` stops the clock: `adv(seconds)` steps it.
-- `skipTo('house' | 'yell' | 'run' | 'door' | 'bye' | 'dog' | 'soda' | 'toby' | 'klein' | 'yard')` in the console jumps to a moment.
+- `skipTo('house' | 'yell' | 'run' | 'door' | 'bye' | 'dog' | 'soda' | 'toby' | 'klein' | 'yard' | 'tree' | 'alone' | 'dark' | 'lawn' | 'home')` in the console jumps to a moment.
 - Check changes with Playwright screenshots at phone size (390x844) and desktop (1280x720), and look at the frames. Sound, touch and real-phone frame rate can't be checked this way: say so.
 - With voices, check timing at real speed (not `?speed`): no line should start while another is playing unless it is meant to. `held(seconds, air)` in `src/story.js` is the pause that waits for a spoken line.
 

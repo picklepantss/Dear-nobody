@@ -888,7 +888,14 @@ function porchLight(x, y, p, seed) {
   Pen.glow(x - 20, -14, 90, 26, 0.24 * p, COL.warm);
   POOLS.push([x - 20, 90, Pen.pw]);
   glint(x, y, 0.6 * p, 16);
-  Pen.shape(Pen.oval(x, y, 5.5, 7.5, 8, seed + 40, 0.1), { kind: 'pencil', w: 1.6, seed: seed + 41, p, fill: Pen.pw > 0.5 ? '#fbe4b4' : '#2a2a2e', fal: p });
+  Pen.shape(Pen.oval(x, y, 5.5, 7.5, 8, seed + 40, 0.1), {
+    kind: 'pencil',
+    w: 1.6,
+    seed: seed + 41,
+    p,
+    fill: Pen.pw > 0.5 ? '#fbe4b4' : '#2a2a2e',
+    fal: p
+  });
   for (let i = 0; i < 3; i++) {
     const t = RT * (2.2 + i * 0.7) + i * 2.1 + seed,
       r = 12 + i * 5;

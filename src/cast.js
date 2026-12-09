@@ -1566,7 +1566,8 @@ function drawJess(a) {
   const lw = clamp(a.wk, 0, 1),
     em = clamp(gs / 62, 0, 1.6) - a.wm,
     lunge = 0.1 * Math.abs(em) * (a.moving ? Math.sign(em) : -Math.sign(em)), // forward into the first step, and over the last, then back
-    busy = k => (k === 'F' && a.torch) || a.ball === k || (a.shoes[k] && a.shoes[k].st === 'hand') || (k === 'F' && a.flyer) || (k === 'B' && a.cap === 'hand'),
+    busy = k =>
+      (k === 'F' && a.torch) || a.ball === k || (a.shoes[k] && a.shoes[k].st === 'hand') || (k === 'F' && a.flyer) || (k === 'B' && a.cap === 'hand'),
     free = k => (JESS_SWING[a.pose] && !busy(k) ? (a.can && a.can.in === k ? 0.25 : 1) : 0); // the hand with the can swings a little: it's full
   let fB = [jx(P.fBx), jy(P.fBy)],
     fF = [jx(P.fFx), jy(P.fFy)],
@@ -2439,7 +2440,8 @@ function drawDog(d) {
   Pen.hatch([-6, 3, -7, -3, -3, -7, 3, -7, 5, -3, 2, 3], { gap: 2.8, w: 1.1, col: DOGC, seed: sd + 52, p, slant: -0.6, al: 0.6 }); // a patch round its eye
   Pen.dot(16.2, 1.4, 1.9, COL.chalk, p * 0.9); // nose
   Pen.line([16, 5, 11, 5.6, 8, 4.8], { w: 1.1, seed: sd + 53, p, j: 0.3, al: 0.75 }); // mouth
-  if (d.sleep) Pen.line([1.6, -2, 3.6, -1.2, 5.6, -2.1], { w: 1.2, seed: sd + 55, p, j: 0.2 }); // asleep: the eye shut
+  if (d.sleep)
+    Pen.line([1.6, -2, 3.6, -1.2, 5.6, -2.1], { w: 1.2, seed: sd + 55, p, j: 0.2 }); // asleep: the eye shut
   else {
     Pen.shape(Pen.oval(3.6, -2.4, 1.9, 2, 7, sd + 54, 0.1), { w: 1.2, seed: sd + 55, p, fill: COL.chalk, fal: 0.9 * p });
     Pen.dot(4.1 + (d.lookX || 0) * 0.5, -2.2, 1.05, COL.dark, p);

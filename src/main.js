@@ -114,7 +114,9 @@ function skipTo(w) {
   const walk = w === 'dog' || w === 'soda' || w === 'toby',
     later = ['tree', 'alone', 'dark', 'lawn', 'home'].includes(w),
     late = w === 'klein' || w === 'yard' || later,
-    x = { house: X.garage - 230, dog: X.dogStop - 200, soda: X.soda - 90, toby: X.tStop - 190, klein: X.kStop, yard: X.kStop }[w] || (later ? X.kStop : X.yard);
+    x =
+      { house: X.garage - 230, dog: X.dogStop - 200, soda: X.soda - 90, toby: X.tStop - 190, klein: X.kStop, yard: X.kStop }[w] ||
+      (later ? X.kStop : X.yard);
   G.pow = null;
   Object.assign(S, { stars: 0, flash: 0, xmas: 0, torch: 0, heads: 0, hf: null, hd: null });
   for (const a of [v, j, G.toby]) Object.assign(a, { tilt: 0, clipY: null, torch: null });

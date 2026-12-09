@@ -2176,7 +2176,15 @@ function* kleinTalk() {
   j.gaze = null;
   side(function* () {
     // not by the path: straight up the lawn behind cleo, well back, and a hop up the side of the yard (she doesn't do paths)
-    yield* walkRoute(j, [[X.kStop - 80, 0, 60], [X.kStop - 76, 0, 212], [3288, 0, 212]], 74);
+    yield* walkRoute(
+      j,
+      [
+        [X.kStop - 80, 0, 60],
+        [X.kStop - 76, 0, 212],
+        [3288, 0, 212]
+      ],
+      74
+    );
     yield* hop1(j, 3310, KL.yy, 210, 170, { wait: 0.08 });
     pose(j, 'slouch', { k: 120 });
     yield* walkRoute(j, [ROUTE.jess[ROUTE.jess.length - 1]], 70);
@@ -2595,7 +2603,14 @@ function* darkBeat() {
   j.face = 'flat';
   pose(j, 'torch', { k: 80 });
   G.view = VIEW.lawn; // the camera eases back: the two of them, low, and all that sky
-  yield* walkRoute(j, [[LAWN.jx - 10, 0, 22], [LAWN.jx, 0, LAWN.jz]], 50);
+  yield* walkRoute(
+    j,
+    [
+      [LAWN.jx - 10, 0, 22],
+      [LAWN.jx, 0, LAWN.jz]
+    ],
+    50
+  );
   j.f = 1;
   yield secs(0.25);
   yield* lieTo(j, -Math.PI / 2, 0.5, 'lie', { hy: -11, e: 'in', k: 140 });
@@ -2610,7 +2625,14 @@ function* darkBeat() {
   v.face = 'flat';
   yield secs(0.8);
   pose(v, 'pocket', { k: 80 });
-  yield* walkRoute(v, [[LAWN.cx + 6, 0, 18], [LAWN.cx, 0, LAWN.cz]], 40);
+  yield* walkRoute(
+    v,
+    [
+      [LAWN.cx + 6, 0, 18],
+      [LAWN.cx, 0, LAWN.cz]
+    ],
+    40
+  );
   v.f = -1;
   v.gaze = { x: v.x - 60, y: -20 };
   yield secs(0.4);
@@ -2744,7 +2766,8 @@ function* lawnLife() {
   for (let n = 0; v.tilt && j.tilt; n++) {
     yield secs(2.2 + (n % 3) * 0.9);
     if (!v.tilt || !j.tilt) return;
-    if (n % 2) nudge(j, { fFx: 9 + (n % 4 === 1 ? 4 : -2) }, { k: 30, z: 0.8 }); // the knee rocks
+    if (n % 2)
+      nudge(j, { fFx: 9 + (n % 4 === 1 ? 4 : -2) }, { k: 30, z: 0.8 }); // the knee rocks
     else nudge(v, { ff: n % 4 === 0 ? 5 : 1, fb: n % 4 === 0 ? -6 : -3 }, { k: 30, z: 0.8 }); // feet crossed, uncrossed
   }
 }
