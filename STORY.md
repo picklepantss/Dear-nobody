@@ -1,4 +1,131 @@
-# The whole story (a first draft)
+# The evening
+
+The direction the owner chose ("Ok let's do it and after I play it I'll see if we should expand it and make it longer and better"). About ten minutes. Rough it end to end first: plain poses, written lines, no voices. Lines are Claude's; the owner reacts after playing.
+
+What it is about: Jess is going to a different school (Northfield) on Monday and has not told Cleo. That is why she stops at everything tonight. Nobody says how they feel.
+
+## 1. Jess's house (built, voiced, unchanged)
+
+## 2. The dog and the shoe (rework of the dog stop; do after the second half exists)
+
+"oh, hi." / "jess. we don't have time." / "one throw." She doesn't throw it, she boots it, and her loose shoe goes over the fence with the ball. The dog leaves the ball and takes the shoe.
+
+- jess: "hey. HEY."
+- cleo: "okay. we need a"
+- Jess is already over the fence.
+
+You throw the ball (hold, then let go) far up the yard. A short throw and the dog keeps the shoe; a long one and it drops it and goes. Jess grabs the shoe and comes back over.
+
+- jess: "it's wet."
+- cleo: "is it on?"
+- jess: "it's on enough." (the opening's line again)
+
+Then fetch is there for as long as you like, as now.
+
+## 3. The soda and Toby (built, voiced, unchanged), then "wanna see something?" / "what." / "it's a secret."
+
+## 4. Mrs. Klein's pavement
+
+- cleo: "that's mrs. klein's house."
+- toby: "she's got a tree house."
+- cleo: "she's our teacher."
+- toby: "not jess's."
+
+A beat. Cleo looks at Toby, then at Jess.
+
+- jess: "come on."
+
+Jess goes up the side path first, quickly. Toby tiptoes after her. Cleo is left on the pavement; the player walks her up. No rain tonight: the sky has to be clear.
+
+## 5. The tree house
+
+Toby and Jess climb. A torch comes on inside, and a string of old Christmas lights round the tree house flickers on: somebody has been building something up here. Cleo climbs. Three heads in the window. We stay outside, in the yard; the words come from the window.
+
+- toby: "it's wendell's. he's building a spaceship."
+- jess: "it's a washing machine."
+
+A pause.
+
+- cleo: "what did he mean. not yours."
+- jess: "nothing."
+- toby: "she's going to northfield. my mum said."
+
+A long pause.
+
+- jess: "i was gonna tell you."
+- cleo: "when."
+- jess: "monday."
+- cleo: "monday's when it starts."
+- jess: "...yeah."
+- toby: "was that a secret?"
+
+Cleo's head goes from the window. She climbs down and walks out of the yard by herself.
+
+## 6. Alone, and the power cut
+
+The player walks Cleo back the way they came. For the first time nobody is following. Nobody speaks.
+
+Somewhere before Toby's house: a fizz and a flash from the tree behind her, and the lights go out, house by house, lamps too, sweeping past her down the street. Far off, small:
+
+- jess: "...oops."
+
+Dark. Only the chalk lines and the moon. Cleo stops and looks about, then up. The stars come out, far more than before. Hold it.
+
+A torch beam swings in from behind. Jess runs up and stops a little short of her.
+
+- jess: "okay. that was me."
+
+Cleo doesn't answer. She is looking up. Jess looks up too.
+
+- jess: "whoa."
+
+Jess walks onto the nearest lawn and flops down on her back. After a moment Cleo goes and sits, then lies back, with room between them. The torch clicks off. Quiet for a few seconds.
+
+- jess: "northfield's got a pool."
+- cleo: "you can't swim."
+- jess: "i can swim."
+- cleo: "you can not."
+
+A pause.
+
+- jess: "who's gonna tell me the plan."
+- cleo: "you never listen to the plan."
+- jess: "i listen to half."
+
+A pause.
+
+- cleo: "we missed the truck."
+- jess: "it's there tomorrow."
+- cleo: "...yeah."
+
+## 7. Nine
+
+The lights come back, house by house. Far off, a mum: "TOBY ALAN MARSH!" and a small "coming!" from the tree. Then Mr. Pickett, from down the street: "JESS! NINE!"
+
+- jess: "coming!"
+
+They get up. The player walks them home, Jess behind as always. At its corner the dog is asleep.
+
+- jess: "night, dog." (its tail thumps once)
+
+At Jess's house Mr. Pickett is still at the bike.
+
+- dad: "nine on the dot."
+- jess: "see you tomorrow."
+- cleo: "yeah."
+
+Jess goes up her path and in. Her bedroom window lights. The player walks Cleo on toward her own house for a few seconds, and it ends: "(the end. for now.)"
+
+## What the player does
+
+- Walks, with the stick or a tap; up and down the lawns too.
+- Hold, then let go: the ball, to save the shoe and for fetch.
+- Chooses to stay at things or walk on.
+- Walks alone for a while; walks home.
+
+---
+
+# Parked: the two-part adventure (an earlier draft)
 
 Written by Claude at the owner's request ("find a complete story", inspired by 80s and 90s kids' films and shows). The owner has not confirmed any of it. The two-part shape (our street, then a street on another planet) is theirs; so are the dog, the soda, Toby in the bush, the strange kid climbing out of a window, the nerdy friend with a tree house and a machine, and the bikes. The names Wendell and "the Kevins" are placeholders.
 

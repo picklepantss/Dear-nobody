@@ -2198,7 +2198,7 @@ function* climb(a, dt0) {
     st = dt0 || 0.4,
     feet = a.id === 'cleo' ? ['lf', 'lb'] : ['fFy', 'fBy'],
     fs = a.id === 'cleo' ? 1 : -1, // cleo's lifts go up; the others' foot heights are negative up
-    hi = a.id === 'toby' ? -64 : -80,
+    hi = a.id === 'toby' ? -64 : a.id === 'jess' ? -112 : -80, // hands on the rungs above the head (jess is taller: two rungs higher)
     set = (k, v) => {
       a.P[k] = a.PT[k] = v;
       a.PV[k] = 0;
