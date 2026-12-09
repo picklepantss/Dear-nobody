@@ -2528,7 +2528,7 @@ function dogDone() {
 // near), 'found' (on her list). G.clues holds them by id; G.list is the ids in the order she wrote them down (later scenes cross them off).
 // a press on the "?" (or Space/Enter with one in reach) and she looks properly: she turns to it, the notebook comes out, one plain line.
 const CLUES = [{ id: 'lights', x: HOOKS.x, y: HOOKS.y, z: HOOKS.z, note: 'porch lights. gone. the hooks are still there.' }];
-const LOOK_R = 220; // how near she has to be (along the street, on the pavement's plane)
+const LOOK_R = 220; // how near she has to be, along the street
 function mkClues() {
   const o = {};
   for (const c of CLUES) o[c.id] = Object.assign({ st: 'hidden', al: 0 }, c);
@@ -2548,7 +2548,7 @@ function clueNear() {
   for (const id in G.clues) {
     const c = G.clues[id];
     if (c.st !== 'open') continue;
-    const dd = Math.abs(proj(c.x, c.y, c.z).x - ax(G.cleo));
+    const dd = Math.abs(c.x - G.cleo.x); // along the street, the same however the camera stands
     if (dd < bd) {
       bd = dd;
       best = c;
