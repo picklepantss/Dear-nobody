@@ -233,6 +233,11 @@ function held(s, air) {
   const t = Math.max(RT + s, SAID ? SAID + (air || 0.22) : 0);
   return () => RT >= t;
 } // air: how long the line hangs there before anyone answers
+// till everything said has faded off the screen (its time, then 0.4 s of fading out: see the speech drawing in main.js), and gap more
+function cleared(gap) {
+  const t = G.said.reduce((m, s) => Math.max(m, s.t0 + s.dur + 0.4), RT) + (gap || 0);
+  return () => RT >= t;
+}
 // a noise, written where it happened
 function noise(text, x, y, o) {
   G.fx.push(Object.assign({ text, x, y, t0: RT, rot: (Math.random() - 0.5) * 0.3 }, o || {}));
@@ -2586,7 +2591,8 @@ function* darkBeat() {
   j.torch = { on: 1, ang: 0.6 };
   j.face = 'flat';
   j.gaze = { who: v };
-  yield* runIn(j, v.x + 92);
+  G.view = { at: v.x + 60 }; // the camera eases over to hold the two of them
+  yield* runIn(j, v.x + 120);
   yield secs(0.7);
   j.face = 'flat';
   say(j, 'thatWasMe');
@@ -2613,6 +2619,11 @@ function* darkBeat() {
   );
   j.f = 1;
   yield secs(0.25);
+  // the torch clicks off before she goes down
+  Snd.sfx('flick');
+  j.torch.on = 0;
+  kick(j, 0.04);
+  yield secs(0.45);
   yield* lieTo(j, -Math.PI / 2, 0.5, 'lie', { hy: -11, e: 'in', k: 140 });
   Snd.sfx('thump');
   kick(j, -0.15);
@@ -2706,6 +2717,28 @@ function* lieTo(a, th1, dur, poseName, o) {
     });
   }
 }
+// up off her back: the chin tucks (pre), then she sits up quickly (dur) into sitG. quick, so the turn of the whole figure is
+// over in a few frames and reads as sitting up, not as falling. a bump as she lands on her seat
+function* sitUp(a, pre, dur, hy) {
+  nudge(a, { ht: 0.28 }, { k: 90, z: 0.7 });
+  yield secs(pre);
+  yield* lieTo(a, 0, dur, 'sitG', { hy, e: 'out', k: 260 });
+  kick(a, -0.1);
+}
+// from sitting: weight forward over the feet, a hand pushing on the grass, then up onto her feet (and a little bounce)
+const PUSH = {
+  cleo: { lean: 0.32, ht: 0.18, cr: 24, sit: 1, ff: 9, fb: -5, hFx: 16, hFy: -2, hBx: -6, hBy: -30 },
+  jess: { lean: 0.3, ht: 0.14, cr: 27, sit: 1, fBx: 4, fFx: 10, fBy: 0, fFy: 0, hFx: 18, hFy: -40, hBx: 12, hBy: -2 } // the torch stays in her front hand
+};
+function* getUp(a, name, hop) {
+  nudge(a, PUSH[a.id], { k: 130, z: 0.6 });
+  yield secs(0.32);
+  kick(a, -0.06);
+  yield secs(0.08);
+  pose(a, name, { k: 150, z: 0.45 });
+  jump(a, hop);
+  yield secs(0.45);
+}
 // three little exchanges, lying on the grass, with the pauses. they look up; now and then a head turns a little toward the other and back
 function* lawnTalk() {
   const v = G.cleo,
@@ -2724,39 +2757,44 @@ function* lawnTalk() {
   j.gaze = sky(j);
   side(lawnLife);
   yield secs(1.4);
-  // the torch clicks off
-  Snd.sfx('flick');
-  j.torch.on = 0;
+  if (j.torch && j.torch.on) {
+    Snd.sfx('flick');
+    j.torch.on = 0;
+  } // (it went off before she lay down)
   yield secs(3.2);
+  // every line waits till the one before has gone from the screen (cleared): quick comebacks 0.3 after, a look first 0.6 to 0.8
   say(j, 'pool');
-  yield held(0.6, 0.25);
-  look(v, j, 1.4);
+  yield cleared(0.1);
+  look(v, j, 1.8);
+  yield secs(0.6);
   say(v, 'cantSwim');
-  yield held(0.3, 0.2);
+  yield cleared(0.3);
   look(j, v, 1.2);
   say(j, 'canSwim');
-  yield held(0.3, 0.2);
+  yield cleared(0.3);
   say(v, 'canNot');
-  yield held(1.7, 0.3);
+  yield cleared(0.9);
   // a pause
   say(j, 'plan');
-  yield held(0.8, 0.3);
+  yield cleared(0.1);
   nudge(v, { hFx: 14, hFy: -70 }, { k: 60 }); // a hand comes up off her middle
+  yield secs(0.6);
   say(v, 'neverListen');
-  yield held(0.4, 0.25);
+  yield cleared(0.3);
   look(j, v, 1.0);
   say(j, 'half');
-  yield held(0.6, 0.2);
+  yield cleared(0.2);
   pose(v, 'lie', { k: 50 });
-  yield secs(1.4);
+  yield secs(1.0);
   // a pause
   say(v, 'missed');
-  yield held(0.5, 0.25);
+  yield cleared(0.3);
   say(j, 'tomorrow');
-  yield held(1.4, 0.3); // a stubborn silence
+  yield cleared(0.9); // a stubborn silence
   look(v, j, 1.6);
+  yield secs(0.3);
   say(v, 'yeahC');
-  yield held(2.4, 0.4);
+  yield cleared(1.0);
   run(nineBeat, true);
 }
 // lying there: breathing, a foot moving, the knee up rocking. nobody is still, nobody is busy
@@ -2792,29 +2830,28 @@ function* nineBeat() {
   j.gaze = { x: j.x - 20, y: -500 };
   yield secs(0.8);
   say(MUM, 'marsh', { edge: 1, small: true, ey: -220 });
-  yield secs(1.6 + 0.6);
+  yield secs(1.6 + 0.8);
   say(G.toby, 'tComing', { edge: 1, small: true, ey: -150 });
   yield secs(1.4 + 1.2);
   // the dad, from down the street
   say(G.dad, 'nine', { edge: -1, small: true, ey: -170 });
   j.gaze = { x: G.cam, y: -120 };
   yield secs(1.5);
-  // she sits up to shout it
-  yield* lieTo(j, 0, 0.45, 'sitG', { hy: -8, k: 140 });
+  // she sits bolt upright to shout it
+  yield* sitUp(j, 0.2, 0.22, -8);
   j.face = 'yell';
   say(j, 'jComing');
   v.gaze = { who: j };
   yield held(0.5, 0.2);
   j.face = 'flat';
-  // up: jess first, quickly. then cleo
-  pose(j, 'torch', { k: 120, z: 0.55 });
-  jump(j, 70);
-  yield secs(0.5);
+  // up: jess first, quickly. then cleo, by way of sitting
+  yield* getUp(j, 'torch', 70);
   j.gaze = { who: v };
-  yield* lieTo(v, 0, 1.0, 'sitG', { hy: -7, k: 80 });
+  yield secs(0.2);
+  yield* sitUp(v, 0.4, 0.3, -7);
+  yield secs(0.6);
+  yield* getUp(v, 'pocket', 45);
   yield secs(0.4);
-  pose(v, 'pocket', { k: 70, z: 0.7 });
-  yield secs(0.8);
   // both back to the pavement, on their own feet
   G.view = null;
   side(function* () {
@@ -2850,6 +2887,7 @@ function* homeBeat() {
   pose(v, 'pocket', { k: 90 });
   pose(j, 'torch', { k: 90 });
   j.follow = true;
+  j.gap = 82; // the torch out in front of her: further back than usual, or the two of them run together
   j.hold = false;
   G.view = null;
   G.stopX = null;
@@ -2870,6 +2908,7 @@ function* homeBeat() {
   yield until(() => (!v.moving && Math.abs(v.x - HOME_X) < 4) || false);
   G.target = null;
   j.follow = false;
+  j.gap = null;
   v.f = 1;
   if (Math.abs(j.x - JESS_HOME) > 3) {
     j.f = j.x < JESS_HOME ? 1 : -1;
@@ -2882,13 +2921,14 @@ function* homeBeat() {
   // mr. pickett, still at the bike
   G.dad.gaze = { x: X.garage + 177, y: -60, z: Z.house };
   say(G.dad, 'onDot');
-  yield held(0.7, 0.3);
+  yield cleared(0.2);
   j.face = 'smile';
+  yield secs(0.5);
   say(j, 'seeYou');
-  yield held(0.5, 0.25);
+  yield cleared(0.5);
   v.face = 'soft';
   say(v, 'yeahBye');
-  yield held(0.6, 0.2);
+  yield cleared(0.2);
   // up her path and in. small steps, the way she came down, without the hopping
   G.view = VIEW.home;
   j.gaze = null;
