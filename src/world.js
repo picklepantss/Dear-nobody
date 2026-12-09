@@ -46,6 +46,20 @@ const KL = {
   plat: -184, // the tree house floor, on the tree's plane
   rung: 16
 };
+// natalie's: a narrow two-storey house squeezed in before toby's, her window upstairs over a low porch roof. she climbs out of it.
+// win: her window on the house's plane [x, y, w, h]; top: the porch roof's front edge (lower than the others); wag: where the wagon waits, under the hedge
+const NAT = {
+  x: 2424,
+  w: 194,
+  h: 300,
+  roof: 100,
+  porch: [2446, 2556],
+  steps: [2484, 2520],
+  top: -150,
+  win: [2472, -234, 56, 48],
+  hedge: [2404, 2492],
+  wag: { x: 2452, z: 40 }
+};
 const Z = { bush: 30, house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
 // jess's house, on its own plane: windows [x, y, w, h], her two floors, the front door
 const HOUSE = {
@@ -922,7 +936,7 @@ function porch(x0, x1, p, seed, o) {
   const z = Z.house,
     zf = Z.porch,
     ph = -24,
-    top = -196,
+    top = o.top || -196,
     s0 = o.steps[0],
     s1 = o.steps[1];
   inWorld(() => {
@@ -1366,7 +1380,41 @@ function buildWorld() {
   );
   item(2080, 2380, p => porchSwing(2215, p), 1, null, Z.porch + 10);
   item(2240, 2280, p => lamp(2250, p, 1), 0.9, null, Z.lamp);
-  item(2400, 2510, p => fence(2404, 2500, p, 2400), 0.9, null, Z.fence);
+  // natalie's: narrow, two floors, her window upstairs over the porch roof (lit: she's up). a hedge along the front with the wagon under it
+  item(
+    NAT.x - 20,
+    NAT.x + NAT.w,
+    p => {
+      lawn(2404, 2512, p, 2410);
+      groundStrip(NAT.steps[0], NAT.steps[1], Z.steps, NAT.steps[0], NAT.steps[1], Z.edge, p, 2411, 6);
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(
+    NAT.x - 20,
+    NAT.x + NAT.w + 20,
+    p =>
+      house(NAT.x, NAT.w, NAT.h, NAT.roof, p, {
+        door: [70, 44, 120],
+        win: [
+          [140, -150, 46, 62, 0.45, { curtain: 1 }],
+          [12, -150, 40, 62, 0],
+          [140, -236, 44, 50, 0]
+        ],
+        peak: 0.5,
+        doorCol: '#9a7f8c',
+        beds: [[130, 190]]
+      }),
+    1.1,
+    null,
+    Z.house
+  );
+  item(NAT.x - 20, NAT.x + NAT.w + 20, p => natWindow(p), 1.1, 'natWin', Z.house - 0.3);
+  item(NAT.x - 20, NAT.x + NAT.w + 20, p => porch(NAT.porch[0], NAT.porch[1], p, 2430, { steps: NAT.steps, top: NAT.top }), 1, null, Z.house - 0.5); // drawn just in front of the wall: she climbs over its roof
+  item(NAT.hedge[0] - 10, NAT.hedge[1] + 10, p => thickHedge(NAT.hedge[0], NAT.hedge[1], p, 2440, 40), 0.9, null, Z.fence);
   item(2470, 2520, p => lamp(2490, p, 0.97 + 0.03 * Math.sin(RT * 19)), 0.9, null, Z.lamp);
   // toby's: a tidy house, a doorbell that works, and a big bush by the pavement that he has been inside since half past five
   item(
@@ -1409,6 +1457,7 @@ function buildWorld() {
   item(2520, 2960, p => porch(2724, 2816, p, 2525, { steps: [2746, 2790], mat: 1 }), 1, null, Z.porch);
   item(2860, 2920, p => bikeOnLawn(2890, p), 0.8, null, 120);
   item(X.bush - 60, X.bush + 60, p => drawBush(X.bush, p), 0.9, 'bush', Z.bush);
+  item(COVER.hedgeT[0] - 10, COVER.hedgeT[1] + 10, p => thickHedge(COVER.hedgeT[0], COVER.hedgeT[1], p, 2820, 54), 0.9, null, Z.fence); // a low hedge along the front of toby's lawn
   item(2740, 2812, p => tobyDoor(p), 1, null, Z.house - 1); // his front door, opened from inside (G.S.tDoor)
   item(WASH.x - 30, WASH.x + 30, p => washer(p), 0.9, 'washer', WASH.z);
   // the dog's: a low rail fence along the pavement, a lawn, a chewed-up house. the dog lives in the yard (G.dog, drawDog in cast.js)
@@ -1500,14 +1549,14 @@ function buildWorld() {
     Z.house
   );
   item(X.klein - 10, KL.yard[0], p => porch(3056, 3132, p, 3005, { steps: [3074, 3112], mat: 1 }), 1, null, Z.porch);
+  item(COVER.mailK - 20, COVER.mailK + 20, p => mailbox(COVER.mailK, p, 3040), 0.8, null, Z.mail); // mrs. klein's mailbox, by the kerb end of her lawn
   item(KL.yard[0] - 40, KL.yard[0] + 40, p => kleinLamp(p), 1, null, Z.house - 2);
   item(3610, 3650, p => lamp(3620, p, 0.96 + 0.04 * Math.sin(RT * 17)), 0.9, null, Z.lamp);
-  item(ARROW.x - 30, ARROW.x + 30, p => chalkArrow(p), 0.7, null, 0, true);
+  item(ARROW.x0 - 30, ARROW.nx + 30, p => chalkArrow(p), 0.7, null, 0, true);
   item(KL.yard[0] - 20, KL.yard[1], p => kleinLead(p), 1.1, 'kLead', Z.house - 1);
   item(KL.yard[0], KL.yard[1], p => kleinTree(p), 1.2, 'kTree', KL.tz);
   item(KL.yard[0], KL.yard[1], p => treeHouse(p), 1.2, 'treeHouse', KL.tz - 4);
-  item(WPARK.x - 40, WPARK.x + 40, p => !G.S.wagonOut && drawWagon(WPARK, p), 1, null, WPARK.z); // wendell's wagon, parked in her yard
-  item(KL.yard[1] + 10, KL.yard[1] + 100, p => hedge(KL.yard[1] + 14, KL.yard[1] + 96, p, 3580), 0.9, null, Z.fence);
+  item(KL.yard[1] + 10, KL.yard[1] + 100, p => thickHedge(COVER.hedgeK[0], COVER.hedgeK[1], p, 3580, 54), 0.9, null, Z.fence);
   // the quiet house, at the end of the street: blinds down, no porch light, the grass long, a low iron gate that hangs open. the lamp outside it is out.
   // one window upstairs, dimly lit (G.S.qLit; G.S.qCur: its curtain moving)
   item(
@@ -1531,6 +1580,51 @@ function buildWorld() {
   item(4120, 4300, p => hedge(4124, 4290, p, 4120), 0.9, null, Z.fence);
   item(4150, 4280, p => tree(4210, 230, 72, p, 4210), 1.1, null, 170);
 }
+// natalie's window, upstairs over the porch roof: lit (G.S.natLit, 0..1), and the bottom half slides up (G.S.natSash, 0..1)
+function natWindow(p) {
+  const [x, y, w, h] = NAT.win,
+    S = G.S,
+    lit = S.natLit == null ? 1 : S.natLit,
+    o = clamp(S.natSash || 0, 0, 1),
+    c = Pen.c;
+  litWindow(x, y, w, h, p, lit, { curtain: 1 });
+  if (o > 0.01) {
+    // the bottom sash goes up over the top one: an opening under it, the room's warm light straight out of it
+    const oy = y + h * 0.5 * (1 - o),
+      gap = [x + 2, y + h - 1, x + 2, y + h - h * 0.5 * o, x + w - 2, y + h - h * 0.5 * o, x + w - 2, y + h - 1];
+    Pen.fill(gap, '#f6d9a4', 0.55 * p * lit * Pen.pw);
+    Pen.glow(x + w / 2, y + h * 0.8, w * 1.2, h * 0.9, 0.3 * p * lit * Pen.pw, COL.warm);
+    c.globalAlpha = 1;
+    PL([x + 1, oy + h * 0.5, x + w - 1, oy + h * 0.5], p, { w: 2.4, seed: 2471 });
+    PL([x + w / 2, oy, x + w / 2, oy + h * 0.5], p, { w: 1.3, seed: 2472, al: 0.8 });
+  }
+}
+// a hedge you could hide behind: a lumpy top, filled with the board so what's behind it is hidden, a few leaf strokes. h: how tall
+function thickHedge(x0, x1, p, seed, h) {
+  const r = mulberry(seed),
+    top = [];
+  for (let x = x0; x <= x1 + 0.1; x += 10) top.push(x, -h + r() * 9 - (x === x0 || x + 10 > x1 ? -8 : 0));
+  const sh = [x0 + 2, 0].concat(top, [x1 - 2, 0]);
+  Pen.fill(sh, COL.paper, p);
+  PL(top, p, { w: 1.8, seed, j: 1.4, col: '#a8c49a', al: 0.75 });
+  PL([x0, -6, x0 + 2, 0, x1 - 2, 0, x1, -6], p, { w: 1.2, seed: seed + 9, col: '#a8c49a', al: 0.45 });
+  for (let i = 0; i < (x1 - x0) / 12; i++)
+    PL(Pen.arc(x0 + 8 + i * 12 + (i % 3) * 2, -h * 0.4 - (i % 2) * h * 0.25, 6, 4, Math.PI * 1.1, Math.PI * 1.9, 5), p, {
+      w: 1,
+      col: '#a8c49a',
+      seed: seed + i,
+      al: 0.45
+    });
+}
+// a mailbox on a post, by the kerb end of a lawn
+function mailbox(x, p, seed) {
+  PL([x, 0, x + 0.5, -40], p, { w: 3, seed });
+  Pen.fill([x - 10, -40, x - 10, -50, x - 6, -55, x + 6, -55, x + 10, -50, x + 10, -40], COL.paper, p);
+  PL([x - 10, -40, x - 10, -50, x - 6, -55, x + 6, -55, x + 10, -50, x + 10, -40, x - 10, -40], p, { w: 2.2, seed: seed + 1 });
+  PL([x + 10, -46, x + 13, -46, x + 13, -54, x + 17, -52.5, x + 13, -51], p, { w: 1.6, col: '#a8c49a', seed: seed + 2, al: 0.8 });
+}
+// where to hide while following natalie: toby's hedge, mrs. klein's mailbox, the lamp post (and the hedge) before the quiet house
+const COVER = { hedgeT: [2822, 2906], mailK: 3046, lamp: 3620, hedgeK: [3584, 3666] };
 // a low fence along the pavement: posts and two rails, with a gap under the bottom one a ball fits through. the dog can see out
 function railFence(x0, x1, p, seed) {
   for (let x = x0, i = 0; x <= x1 + 1; x += 40, i++) PL([x, 1, x - 0.5, -27], p, { w: 1.8, seed: seed + i, al: 0.85 });
@@ -1667,7 +1761,7 @@ function kleinTree(p) {
   const lp = [x - 18, y + 1, x - 16, y - 8];
   for (let ly = y - 20, i = 0; ly > KL.plat + 10; ly -= 22, i++) lp.push(x - 15.5 + Math.sin(i * 1.9) * 1.6, ly);
   lp.push(x - 14, KL.plat + 8);
-  if (!G.S.stripped) {
+  if (LEAD_TREE && !G.S.stripped) {
     PL(lp, p, { w: 1.8, seed: 3135, j: 0.4, al: 0.9 });
     for (let i = 0; i < 5; i++) PL([x - 18, y - 46 - i * 26, x - 13, y - 46 - i * 26], p, { w: 0.9, seed: 3136 + i, al: 0.6 });
   }
@@ -1981,18 +2075,35 @@ function wheelTracks(p) {
   }
 }
 // a child's chalk arrow on the pavement, pointing on along the street. a bit wonky, gone over twice
-const ARROW = { x: 3168, z: 6 };
+// ARROW.x0: where it was first. natalie rubs it out with her boot (ARROW.a: 1 drawn .. 0 gone, a smudge left) and draws a new one a few steps on
+// (ARROW.nx, ARROW.nk: how much of it is drawn so far). ARROW.x is where the clue is: the new one, once it's there
+const ARROW = { x: 3168, z: 6, x0: 3168, a: 1, nx: 3240, nk: 0 };
+function arrowAt(x, z, k, al, col, s0) {
+  const segs = [
+    [x - 24, 0, z, x + 14, 0, z - 1, 2.6, 0.9],
+    [x - 22, 0, z + 1, x + 15, 0, z, 1.3, 0.5],
+    [x + 3, 0, z - 8, x + 16, 0, z - 1, 2.6, 0.9],
+    [x + 16, 0, z - 1, x + 4, 0, z + 8, 2.6, 0.9]
+  ];
+  for (let i = 0; i < 4; i++) {
+    const u = clamp(k * 4 - i, 0, 1);
+    if (u <= 0) break;
+    const g = segs[i];
+    L3([g[0], 0, g[2], lerp(g[0], g[3], u), 0, lerp(g[2], g[5], u)], 1, { w: g[6], col, seed: s0 + i, j: 0.6, al: g[7] * al });
+  }
+}
 function chalkArrow(p) {
-  const x = ARROW.x,
-    z = ARROW.z,
+  const A = ARROW,
     col = '#f3efe4';
   inWorld(() => {
-    L3([x - 24, 0, z, x + 14, 0, z - 1], p, { w: 2.6, col, seed: 3880, j: 0.6, al: 0.9 });
-    L3([x - 22, 0, z + 1, x + 15, 0, z], p, { w: 1.3, col, seed: 3881, j: 0.8, al: 0.5 });
-    L3([x + 3, 0, z - 8, x + 16, 0, z - 1, x + 4, 0, z + 8], p, { w: 2.6, col, seed: 3882, j: 0.6, al: 0.9 });
+    if (A.a > 0.01) arrowAt(A.x0, A.z, p, A.a, col, 3880);
+    if (A.a < 0.99)
+      L3([A.x0 - 22, 0, A.z + 2, A.x0 - 4, 0, A.z - 2, A.x0 + 12, 0, A.z + 1], p, { w: 6, col, seed: 3886, j: 1.2, al: 0.12 * (1 - A.a) }); // the smudge
+    if (A.nk > 0) arrowAt(A.nx, A.z + 1, A.nk * p, 1, col, 3890);
   });
 }
 // the extension lead out of mrs. klein's back door (in the side of her house), across her yard to the tree. the bit up the trunk is in kleinTree
+const LEAD_TREE = 0; // the lead used to run up the trunk to the tree house. now natalie takes it from the back step
 const LEAD = { x0: X.klein + 300, z0: Z.house + 16, x1: KL.trunk - 18, z1: KL.tz + 2 };
 function kleinLead(p) {
   const L = LEAD,
@@ -2004,13 +2115,20 @@ function kleinLead(p) {
       L3([L.x0, y, Z.house + 6, L.x0, y - 82, Z.house + 6, L.x0, y - 82, Z.house + 28, L.x0, y, Z.house + 28], p, { w: 1.6, seed: 3890 });
       L3([L.x0 + 6, y, Z.house + 4, L.x0 + 6, y, Z.house + 30], p, { w: 1.2, seed: 3891, al: 0.6 });
     }
-    // out under the door, across the grass in kinks, to the foot of the trunk
-    const pts = [L.x0 + 1, y - 2, L.z0, L.x0 + 9, y, L.z0 - 2];
-    for (let i = 1; i <= 8; i++) {
-      const k = i / 8;
-      pts.push(lerp(L.x0 + 9, L.x1, k) + Math.sin(i * 2.3) * 4, y, lerp(L.z0 - 2, L.z1, k) + Math.sin(i * 1.7) * 6);
-    }
+    if (G.S.leadGone) return; // natalie has it: coiled up, in her wagon
+    // out under the door and along the grass in kinks to a loose heap of it (not up the tree any more: natalie comes for it). as she winds it in (G.S.leadK) it gets shorter
+    const k0 = clamp(G.S.leadK || 0, 0, 1),
+      n = Math.max(1, Math.round(8 * (1 - k0))),
+      pts = [L.x0 + 1, y - 2, L.z0, L.x0 + 9, y, L.z0 - 2];
+    for (let i = 1; i <= n; i++) pts.push(L.x0 + 9 + i * 8 + Math.sin(i * 2.3) * 4, y, L.z0 - 2 - i * 3 + Math.sin(i * 1.7) * 5);
     L3(pts, p, { w: 3, seed: 3892, j: 0.4, al: 1 });
+    if (n > 3) {
+      const e = pts.length - 3;
+      for (let i = 0; i < 2; i++) {
+        const q = proj(pts[e] + 4, y, pts[e + 2] - 2);
+        PL(Pen.oval(q.x + i * 2, q.y, 7 * q.s, 2.6 * q.s, 10, 3893 + i, 0.15), p, { close: true, w: 2 * q.s, seed: 3893 + i, j: 0.4 });
+      }
+    } // a loose heap at the end
   });
 }
 // the big bush. round, lumpy, darker than the board inside, a few leaf strokes. it shakes (G.S.bushT: when, G.S.bushA: how hard)

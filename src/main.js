@@ -16,7 +16,7 @@ let W = 0,
   SAFE = { t: 0, b: 0, l: 0, r: 0 };
 let G = null;
 const GLIT = [COL.chalk, COL.green, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
-const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad, toby: COL.toby, mum: COL.mum, man: COL.chalk };
+const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad, toby: COL.toby, mum: COL.mum, man: COL.chalk, nat: COL.nat };
 // what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
 const VIEW = {
   garage: { at: X.gStop + 40 },
@@ -41,6 +41,7 @@ function newGame() {
     dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
     toby: mkActor('toby', X.bush - 14, { f: 1, z: Z.bush + 10, pose: 'hide', face: 'smug' }), // in the bush. he's been there a while
     dog: Object.assign(mkDog(1850, 120), { f: -1 }), // the dog next door, in its yard, with its ball
+    nat: mkActor('nat', NAT.win[0], { f: 1, z: Z.house - 1, pose: 'stand' }), // natalie: up in her room till the window opens
     ball: null,
     shoe: null,
     clues: mkClues(),
@@ -83,6 +84,7 @@ function newGame() {
     camV: 0
   };
   G.cam = -G.viewW * 0.4;
+  natReset();
   G.triggers = mkTriggers();
   buildWorld();
   D.rows = [];
@@ -126,12 +128,23 @@ function skipTo(w) {
   j.sock = null;
   v.book = 0;
   fresh();
-  const walk = w === 'dog' || w === 'soda' || w === 'toby',
+  natReset();
+  const nat = w === 'window' || w === 'follow' || w === 'quiet',
+    walk = w === 'dog' || w === 'soda' || w === 'toby' || nat,
     later = ['tree', 'alone', 'dark', 'lawn', 'home', 'garage'].includes(w),
-    late = w === 'klein' || w === 'quiet' || w === 'yard' || later,
+    late = w === 'klein' || w === 'yard' || later,
     x =
-      { house: X.garage - 230, dog: X.dogStop - 200, soda: X.soda - 90, toby: X.tStop - 190, klein: X.kStop, quiet: X.kStop, yard: X.kStop }[w] ||
-      (later ? X.kStop : X.yard);
+      {
+        house: X.garage - 230,
+        dog: X.dogStop - 200,
+        soda: X.soda - 90,
+        toby: X.tStop - 190,
+        klein: X.kStop,
+        yard: X.kStop,
+        window: X.tStop,
+        follow: 2700,
+        quiet: 3640
+      }[w] || (later ? X.kStop : X.yard);
   G.pow = null;
   Object.assign(S, { stars: 0, flash: 0, xmas: 0, torch: 0, heads: 0, hf: null, hd: null, qLit: null, qCur: null, gateT: null });
   Object.assign(S, { stripped: false, wagonOut: false, tDoor: 0 });
@@ -201,7 +214,7 @@ function skipTo(w) {
       act(j, sodaSips);
     }
   } // walking them on, you holding the street ahead
-  if (w === 'soda' || w === 'toby' || late) dogDone();
+  if (w === 'soda' || w === 'toby' || late || nat) dogDone();
   if (!URLQ.has('rain')) S.rain = 0;
   G.route = null;
   if (late) {
@@ -246,8 +259,78 @@ function skipTo(w) {
       run(hideBeat);
     }
   }
+  if (nat) skipNat(w);
   for (const b of after) run(b);
   camNow();
+}
+// natalie's part, for skipTo: 'window' (the three at toby's, just before her window opens), 'follow' (the walk just handed back, natalie a little ahead
+// with the wagon), 'quiet' (the girls coming up to the quiet house, natalie gone on past it)
+function skipNat(w) {
+  const v = G.cleo,
+    j = G.jess,
+    t = G.toby,
+    n = G.nat,
+    S = G.S;
+  Object.assign(j, { follow: false, wet: 1, can: null, x: v.x - 69, z: 0, f: 1 });
+  act(j, null);
+  pose(j, 'slouch', { snap: true });
+  S.toby = true;
+  for (const id of ['drum', 'tracks', 'arrow']) openClue(id);
+  G.target = null;
+  if (w === 'window') {
+    Object.assign(t, { born: true, x: X.bush - 10, y: 0, z: 8, f: 1, gl: null, moving: false, act: null });
+    pose(t, 'stand', { snap: true });
+    t.face = 'flat';
+    G.view = VIEW.toby;
+    G.lock = true;
+    G.stopX = X.tStop;
+    v.x = X.tStop + 10;
+    j.x = X.tStop - 59;
+    run(windowBeat);
+    return;
+  }
+  t.born = false;
+  S.natSash = 1;
+  Object.assign(n, { born: true, p: 1, y: 0, z: 0, f: 1, pack: true, clipR: null, gl: null, moving: false, torch: { on: 1, len: 120, sp: 0.2 } });
+  G.wagon = { nat: true, x: 0, y: 0, z: 0, hf: 1, rot: 0, vx: 0, load: [], hand: null, puller: n };
+  pose(n, 'pull', { snap: true });
+  G.lock = false;
+  if (w === 'follow') {
+    n.x = 2960;
+    G.wagon.x = n.x - 52;
+    Object.assign(j, { x: v.x + 62, z: -20 });
+    pose(j, 'creep', { snap: true });
+    pose(v, 'creep', { snap: true });
+    G.natStage = 'gone';
+    run(followBeat);
+    return;
+  }
+  // quiet: she's done it all (the arrow, the lead) and gone on past the railings
+  n.x = 4020;
+  G.wagon.x = n.x - 52;
+  G.wagon.load = ['lead'];
+  ARROW.a = 0;
+  ARROW.nk = 1;
+  ARROW.x = ARROW.nx;
+  G.clues.arrow.x = ARROW.nx;
+  S.leadGone = true;
+  G.natStage = 'past';
+  Object.assign(j, { x: v.x + 62, z: -20 });
+  side(function* () {
+    yield* natTo(
+      [
+        [4200, 0, 0],
+        [4330, 0, 50],
+        [4440, 0, 190],
+        [4520, 0, 300]
+      ],
+      60
+    );
+    n.born = false;
+    G.wagon = null;
+  });
+  G.lock = true;
+  run(quiet2Beat);
 }
 // the second half of the evening, for skipTo: up the tree, alone, the dark, the lawn, home
 function skipLate(w) {
@@ -399,6 +482,7 @@ function down(sx, sy, id) {
   } // the chalk stick: a thumb on it walks her, and nothing else happens
   if (lookPress(sx, sy)) return; // a "?" over something odd: she looks. it wins over the ball and doesn't walk her
   if (aimDown(id)) return; // the dog's ball at her feet: a press anywhere else picks it up, and holding winds her up
+  if (duckDown(id)) return; // following natalie: a press anywhere (but the stick) is a duck, for as long as it's held
   const [wx, wy] = toWorld(sx, sy);
   // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
   const a = personAt(wx, wy),
@@ -426,6 +510,7 @@ function move(sx, sy, id) {
 }
 function up(id) {
   if (G && aimUp(id)) return; // let go: she throws
+  if (G && duckUp(id)) return; // let go: she stands
   if (G && G.joyPtr === id) {
     G.joyPtr = null;
     G.joy = G.joyY = 0;
@@ -459,13 +544,17 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (state !== 'play') down(W / 2, H / 2, -1);
+    else if (G && G.fol) G.duckKey = true;
     else if (G && !lookKey()) aimDown('key');
   }
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
 });
 addEventListener('keyup', e => {
   KEYS[e.code] = false;
-  if (G && state === 'play' && (e.code === 'Space' || e.code === 'Enter')) aimUp('key');
+  if (G && state === 'play' && (e.code === 'Space' || e.code === 'Enter')) {
+    G.duckKey = false;
+    aimUp('key');
+  }
   if (G && !G.lock && /Arrow|Key[AD]/.test(e.code)) G.target = null;
 });
 
@@ -523,7 +612,9 @@ function update(dt) {
   // keys walk her too
   const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0) || (Math.abs(G.joy || 0) > 0.25 ? Math.sign(G.joy) : 0);
   // up and down on the stick (or the keys): she walks back toward the houses, or down toward the road. depth does the rest: further back she is smaller and higher
-  const kz = (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0) || (Math.abs(G.joyY || 0) > 0.35 ? -Math.sign(G.joyY) : 0);
+  const kz0 = (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0) || (Math.abs(G.joyY || 0) > 0.35 ? -Math.sign(G.joyY) : 0),
+    kz = G.fol ? 0 : kz0; // following natalie: no walking up the lawns. down (the keys, the stick) ducks instead
+  G.duckKz = !!G.fol && (kz0 < 0 || ((KEYS.Space || KEYS.Enter) && G.duckKey));
   let zmove = false;
   // on a diagonal she goes no faster than straight: both parts are cut back (DIAG)
   const diag = kz && !G.lock && !G.route && (kd || (G.target != null && Math.abs(G.target - v.x) > 2.5)) ? DIAG : 1;
@@ -547,6 +638,7 @@ function update(dt) {
     } else if (G.freeZ && Math.abs(v.z) < 0.01) G.freeZ = false;
   }
   if (kd && !G.lock && !aimStill()) G.target = v.x + kd * 80;
+  if (G.fol && G.ptr && G.ptr.mode === 'walk') G.ptr = null; // following: a press is a duck, not a walk
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
   // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
   if (G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
@@ -604,11 +696,11 @@ function update(dt) {
       G.jessZ = false;
     }
   }
-  for (const a of [v, j, d, G.toby]) {
+  for (const a of [v, j, d, G.toby, G.nat]) {
     if (!a.born && !a.inside) continue;
     a.pj = proj(a.x, a.y, a.inside ? Z.house : a.z);
     if (a.gaze && a.gaze.until && RT > a.gaze.until) a.gaze = null;
-    autoGaze(a);
+    if (a !== G.nat) autoGaze(a); // natalie looks where she's going, and behind her. nobody else
     if (a.gaze && a.gaze.sx != null) {
       const w = toWorld(a.gaze.sx, a.gaze.sy);
       a.gaze.x = w[0];
@@ -622,6 +714,7 @@ function update(dt) {
   stepTweens();
   stepStreet(dt);
   if (G.dog) stepDog(G.dog, dt);
+  stepWagonN(dt); // natalie's wagon, after her hand
   stepBall(dt);
   if (G.worldOn) {
     G.worldAl = Math.min(1, G.worldAl + dt / 2.5);
@@ -766,7 +859,8 @@ function render() {
     }
     L.push({ z: it.flat ? 1e4 : it.z, it });
   } // ground too: a yard way off to the side isn't drawn
-  for (const a of [G.dad, G.cleo, G.jess, G.toby]) if (a.born && !a.inside) L.push({ z: a.z + 0.01, a });
+  for (const a of [G.dad, G.cleo, G.jess, G.toby, G.nat]) if (a.born && !a.inside) L.push({ z: a.z + 0.01, a });
+  if (G.natPack) L.push({ z: G.natPack.z, npack: G.natPack });
   if (G.flung) L.push({ z: G.flung.z || 0, flung: G.flung });
   if (G.dog && Math.abs(proj(G.dog.x, 0, G.dog.z).x - camC()) < G.viewW) L.push({ z: G.dog.z + 0.02, dog: G.dog });
   if (G.ball) L.push({ z: G.ball.z - 0.02, ball: G.ball });
@@ -820,6 +914,11 @@ function render() {
       drawProp(e.prop.kind, e.prop.x, e.prop.y, 1);
       continue;
     }
+    if (e.npack) {
+      planeT(e.npack.z);
+      drawNatPackAt(e.npack.x, e.npack.y, 1, e.npack.rot);
+      continue;
+    }
     if (e.shoe) {
       planeT(e.shoe.z);
       drawLooseShoe(e.shoe);
@@ -855,9 +954,16 @@ function render() {
       c.beginPath();
       c.rect(a.x - 500, a.clipY, 1000, 2000);
       c.clip();
-    } // going up through the tree house floor: what's above it is inside
+    }
+    if (a.clipR) {
+      c.save();
+      c.beginPath();
+      c.rect(a.clipR[0], a.clipR[1], a.clipR[2] - a.clipR[0], a.clipR[3] - a.clipR[1]);
+      c.clip();
+    } // in her window: only what shows through it // going up through the tree house floor: what's above it is inside
     drawActor(a);
     if (a.clipY != null) c.restore();
+    if (a.clipR) c.restore();
     if (a.torch && a.torch.on > 0 && a.born) torchBeam(a);
     Pen.boil = Math.floor(RT * 2.5);
     {
@@ -947,8 +1053,9 @@ function torchBeam(a) {
   const dl = Math.hypot(dx, dy) || 1;
   dx /= dl;
   dy /= dl;
-  const L = dy > 0.12 ? Math.min(260, (gy - p0.y) / dy) : 200,
-    sp = 0.3,
+  const Lm = a.torch.len || 260,
+    L = dy > 0.12 ? Math.min(Lm, (gy - p0.y) / dy) : Math.min(200, Lm),
+    sp = a.torch.sp || 0.3,
     e1 = [p0.x + (dx * Math.cos(sp) - dy * Math.sin(sp)) * L, p0.y + (dy * Math.cos(sp) + dx * Math.sin(sp)) * L],
     e2 = [p0.x + (dx * Math.cos(-sp) - dy * Math.sin(-sp)) * L, p0.y + (dy * Math.cos(-sp) + dx * Math.sin(-sp)) * L],
     hx = p0.x + dx * L,
@@ -971,7 +1078,7 @@ function torchBeam(a) {
   Pen.line([p0.x, p0.y, lerp(p0.x, e2[0], 0.5) - 1, lerp(p0.y, e2[1], 0.5), e2[0], e2[1]], { w: 1.1, col: LIT, seed: 5102, j: 0.6, al: 0.3 * on });
   Pen.line([p0.x + dx * 8, p0.y + dy * 8, hx, hy], { w: 0.9, col: LIT, seed: 5103, j: 0.8, al: 0.14 * on }); // a stroke down the middle, rubbed
   Pen.glow(p0.x + dx * 4, p0.y + dy * 4, 16, 16, 0.5 * on, COL.warm);
-  if (dy > 0.12 && L < 259) {
+  if (dy > 0.12 && L < Lm - 1) {
     const pw = Math.max(16, Math.abs(e1[0] - e2[0]) * 0.6 + 12);
     Pen.glow(hx, hy, pw, pw * 0.26, 0.5 * on, COL.warm); // the pool on the ground
     Pen.line(Pen.oval(hx, hy, pw * 0.7, pw * 0.16, 12, 5104, 0.12), { close: true, w: 1, col: LIT, seed: 5105, j: 0.5, al: 0.25 * on });
@@ -1100,7 +1207,7 @@ function drawFx() {
   Pen.boil = Math.floor(RT * 4);
   for (const f of G.fx) {
     const t = RT - f.t0,
-      al = clamp(t / 0.06, 0, 1) * clamp((1.3 - t) / 0.5, 0, 1),
+      al = clamp(t / 0.06, 0, 1) * clamp((1.3 - t) / 0.5, 0, 1) * (f.al == null ? 1 : f.al),
       sz = Math.round(LAY.sz * 0.8 * (f.sz || 1) * Math.min(1.2, G.zoom + 0.2));
     const q = proj(f.x, f.y, f.z);
     c.save();
@@ -1253,7 +1360,7 @@ function renderEnd() {
   if (k < 1) return;
   Pen.boil = Math.floor(RT * 2.5);
   const sz = LAY.sz;
-  Hand.write(c, T.tbc, W / 2, H * 0.44, sz, clamp((t - 2.1) * 22, 0, 99), { align: 'center', kind: 'pencil' });
+  Hand.write(c, G.endText || T.tbc, W / 2, H * 0.44, sz, clamp((t - 2.1) * 22, 0, 99), { align: 'center', kind: 'pencil' });
   if (t > 3.2)
     Hand.write(c, 'again?', W / 2, H * 0.44 + sz * 2, sz * 0.9, null, {
       align: 'center',
