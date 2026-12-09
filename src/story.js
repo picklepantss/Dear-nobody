@@ -1500,7 +1500,7 @@ function* dogPlay(xJ) {
         if (!(yield* task(dogGet(), playGone))) break;
       }
       // whose feet: the first time, yours. then whoever threw last, now and then the other one
-      const toC = P.brings === 0 || (P.last === 'cleo') !== Math.random() < 0.25,
+      const toC = P.brings === 0 || (P.last === 'jess' && P.to === 'jess') || (P.last === 'cleo') !== Math.random() < 0.25, // never to jess twice running: you always get another chance
         a = toC ? v : j;
       P.brings++;
       const bx = clamp(a.x + (toC ? 13 : 16) * (a.f || 1), X.dogF[0] + 24, X.dogF[1] - 24),
@@ -1558,7 +1558,7 @@ function* jessGo(mine) {
   if (mine) {
     j.gaze = { who: v, until: RT + 0.7, keep: true };
     j.face = 'smug';
-    say(j, 'myGo');
+    if ((P.myGo = (P.myGo || 0) + 1) < 3) say(j, 'myGo'); // said twice. after that she just takes it
     yield secs(0.35);
   }
   // already in reach: no steps. otherwise she comes at it from her side. if it's at cleo's feet she comes round the far side of it,
