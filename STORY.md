@@ -125,6 +125,33 @@ Jess goes up her path and in. Her bedroom window lights. The player walks Cleo o
 
 ---
 
+# The missing things (the layer that goes over "The evening")
+
+Decided by Claude when the owner said: "I'm not sure if I even know what wholeness is ... you're a better writer and game director than me so what do you think we should do?" Build it, let them play it, then listen.
+
+**The question that runs through the street:** things have been going missing all summer. The kids say the man in the quiet house takes them. The truth: Wendell, Mrs. Klein's grandson, borrowed them for the machine in the tree house, and went home last Sunday. Nobody ever sees him.
+
+**What the player does:** looks. Near something odd Cleo turns her head to it by herself and a small chalk "?" hangs over it; a press (the same press that picks up the ball) makes her look properly, and one plain line goes on her list in her handwriting. Plain notes, never jokes to the audience. Jess touches things; Cleo notices them.
+
+**The list**
+
+1. The dog's house: bare hooks along the porch. "porch lights. gone. the hooks are still there." (Jess, from inside the yard after the shoe: "hey. their lights are gone." / "what lights." / "the christmas lights. they've been up since i was six.")
+2. Toby's, told after the scare, in place of "wanna see something?": toby: "someone took the inside of our washing machine." / jess: "the inside." / toby: "the round bit. mum says it's the man in the quiet house." / cleo: "why would he want it." / toby: "he's got hundreds." Note: "washing machine drum. toby's."
+3. A lawn between Toby's and Mrs. Klein's: "wheel tracks. two. close together."
+4. The pavement before Mrs. Klein's: "an arrow. chalk."
+5. Mrs. Klein's yard: "a lead from her back door. it goes up the tree."
+6. Written last, at the garage on the way home: "battery. mr. pickett's."
+
+**The quiet house** (a new house past the tree, at the end of the street: dark, one light upstairs). After "not jess's." Jess says "come on." and heads for it, not for the side path: doing the dare so as not to talk. Toby: "that's the quiet house." Jess dares Cleo to touch the gate. The player walks her up to it. The upstairs light goes out. A long second. A man's voice: "WHO'S THAT?" They run (the player runs them back left) and duck up Mrs. Klein's side path to hide. That is how they end up under the tree. The man is never explained.
+
+**The tree house.** Toby: "up here!" Everything on the list is up there, wired together. In the window: toby: "it's all here." / cleo: "lights. the drum. the lead." / toby: "it's wendell's. he was building a spaceship. he went home sunday." / jess: "it's a washing machine." Then the rest as written in "The evening" (cleo: "what did he mean. not yours." and on).
+
+**Taking it back.** After "coming!": jess: "we should put it back." / cleo: "all of it?" / jess: "you've got the list." A short "(later.)", then the walk home with Wendell's red wagon, Jess pulling. One small stop at each house, a line crossed off each time: the lead coiled on Mrs. Klein's step; Toby carries the drum in ("night." / mum: "WHERE have you"); the lights left on the dog's porch, the dog asleep ("night, dog."); the battery set down by the garage. "nine on the dot." / "see you tomorrow." / "yeah." Jess goes in. Behind Cleo, Mr. Pickett tries the bike once more, and for three seconds it runs.
+
+**Build order:** the second half as first written (under way); then the dog and the shoe with note 1 and the looking; then the quiet house, the tree house's contents and the other notes; then the wagon home.
+
+---
+
 # Parked: the two-part adventure (an earlier draft)
 
 Written by Claude at the owner's request ("find a complete story", inspired by 80s and 90s kids' films and shows). The owner has not confirmed any of it. The two-part shape (our street, then a street on another planet) is theirs; so are the dog, the soda, Toby in the bush, the strange kid climbing out of a window, the nerdy friend with a tree house and a machine, and the bikes. The names Wendell and "the Kevins" are placeholders.

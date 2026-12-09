@@ -364,6 +364,7 @@ const LIT = '#f2c98c';
 function litWindow(x, y, w, h, p, lit, o) {
   const c = Pen.c;
   o = o || {};
+  lit *= Pen.pw; // the power
   if (lit) {
     Pen.glow(x + w / 2, y + h / 2, w * 1.7, h * 1.6, 0.26 * p * lit, COL.warm);
     c.globalAlpha = 0.7 * p * lit * Pen.fade;
@@ -379,9 +380,9 @@ function litWindow(x, y, w, h, p, lit, o) {
   } // dark glass, the moon in it
   if (lit && y + h > -170) {
     Pen.glow(x + w / 2, 10, w * 1.3, 30, 0.22 * p * lit, COL.warm);
-    POOLS.push([x + w / 2, w * 0.9]);
+    POOLS.push([x + w / 2, w * 0.9, Pen.pw]);
   } // a pool of it on the ground below
-  if (o.tv) {
+  if (o.tv && Pen.pw > 0.5) {
     const f = 0.5 + 0.3 * Math.sin(RT * 7.3) + 0.2 * Math.sin(RT * 17.1 + 1) + (Math.sin(RT * 1.7) > 0.9 ? 0.4 : 0);
     c.globalAlpha = 0.34 * p * f * Pen.fade;
     c.fillStyle = '#8fb0e8';
@@ -398,7 +399,7 @@ function litWindow(x, y, w, h, p, lit, o) {
       [x + w - 3, x + w - 14, 10]
     ]) {
       const cp = [a, y + 1, b + sw * 0.4, y + 1, b + sw, y + h - 1, a, y + h - 1];
-      Pen.fill(cp, '#c98a6a', 0.5 * p);
+      Pen.fill(cp, '#c98a6a', (lit ? 0.5 : 0.16) * p); // in a dark window you can hardly see it
       PL([b + sw * 0.4, y + 1, b + sw * 0.7, y + h * 0.5, b + sw, y + h - 1], p, { w: 1.6, seed: (x | 0) + sd });
     }
   }
@@ -858,16 +859,43 @@ function eaves(x, w, h, e, peak, roof, p, seed) {
 const POOLS = [];
 function poolAt(x) {
   let w = 0;
-  for (const q of POOLS) w = Math.max(w, 1 - Math.abs(x - q[0]) / q[1]);
+  for (const q of POOLS) w = Math.max(w, (q[2] == null ? 1 : q[2]) * (1 - Math.abs(x - q[0]) / q[1]));
   return w;
+}
+// ---------- the power: one value for the whole street ----------
+// G.pow = { t0, x0, v, off }: at t0 a front sets off from x0 and sweeps left down the street at v units a second. every light it has passed
+// is off (off: true) or back on (off: false); everything to the right of x0 has already gone. each light flickers a few times as the front
+// reaches it, a blink or two of its own, never a fade. no G.pow: everything is on. render sets Pen.pw from it for each thing it draws, and
+// every warm light (Pen.glow in COL.warm, lit glass, bulbs, the pools on the ground) is multiplied by it
+function powerAt(x) {
+  const P = typeof G !== 'undefined' && G && G.pow;
+  if (!P) return 1;
+  if (!P.off && RT - P.t0 > (P.x0 + 600) / P.v + 1) {
+    G.pow = null; // back on everywhere: done with
+    return 1;
+  }
+  const t = RT - P.t0 - (P.x0 - x) / P.v,
+    was = P.off ? 1 : 0;
+  if (t < 0) return was;
+  if (t > 0.4) return 1 - was;
+  const i = Math.floor(t / 0.05),
+    h = hashN(((x * 13) | 0) + i * 7919) % 100;
+  return i === 0 ? 1 - was : h < 45 ? was : 1 - was; // a blink or two, its own
 }
 // a porch light, its pool of light, and the moths that live in it
 function porchLight(x, y, p, seed) {
   Pen.glow(x, y, 70, 60, 0.5 * p, COL.warm);
   Pen.glow(x - 20, -14, 90, 26, 0.24 * p, COL.warm);
-  POOLS.push([x - 20, 90]);
+  POOLS.push([x - 20, 90, Pen.pw]);
   glint(x, y, 0.6 * p, 16);
-  Pen.shape(Pen.oval(x, y, 5.5, 7.5, 8, seed + 40, 0.1), { kind: 'pencil', w: 1.6, seed: seed + 41, p, fill: '#fbe4b4', fal: p });
+  Pen.shape(Pen.oval(x, y, 5.5, 7.5, 8, seed + 40, 0.1), {
+    kind: 'pencil',
+    w: 1.6,
+    seed: seed + 41,
+    p,
+    fill: Pen.pw > 0.5 ? '#fbe4b4' : '#2a2a2e',
+    fal: p
+  });
   for (let i = 0; i < 3; i++) {
     const t = RT * (2.2 + i * 0.7) + i * 2.1 + seed,
       r = 12 + i * 5;
@@ -1039,7 +1067,7 @@ const LAMPS = () => [
 ];
 function lampNear(x) {
   let w = 0;
-  for (const [lx, on] of LAMPS()) w = Math.max(w, on * clamp(1 - Math.abs(x - lx - 24) / 110, 0, 1));
+  for (const [lx, on] of LAMPS()) w = Math.max(w, on * powerAt(lx + 24) * clamp(1 - Math.abs(x - lx - 24) / 110, 0, 1));
   return w;
 }
 // a street lamp, on the kerb. on: 0 (off) .. 1
@@ -1050,7 +1078,7 @@ function lamp(x, p, on) {
   c.rotate(G.lsw ? G.lsw.a : 0);
   c.translate(-x, 0);
   PL([x, 0, x, -160, x + 6, -172, x + 24, -175], p, { w: 2.2, seed: x | 0 });
-  const a = on * clamp((p - 0.8) * 5, 0, 1);
+  const a = on * Pen.pw * clamp((p - 0.8) * 5, 0, 1);
   if (a > 0) {
     c.save();
     const g = c.createLinearGradient(0, -170, 0, 6);
@@ -1514,7 +1542,7 @@ function kleinYard(p) {
   if (S.kLamp > 0) {
     const q = proj(KL.path[1] + 10, y, 140);
     Pen.glow(q.x, q.y, 70, 14, 0.3 * S.kLamp * p, COL.warm);
-    POOLS.push([q.x, 60]);
+    POOLS.push([q.x, 60, Pen.pw]);
   } // her lamp, on the yard
   tufts(b + 4, x1 - 6, Z.edge + 4, zw - 4, 10, 3060, p);
   tufts(x0 + 6, x1 - 6, zw + 4, Z.house + 10, 34, 3061, p, y);
@@ -1599,6 +1627,8 @@ function treeHouse(p) {
     wy = y - h + 14,
     ww = 50,
     wh = 22;
+  const pw = Pen.pw;
+  Pen.pw = 1; // the torch is a torch: batteries
   if (lit > 0) {
     const fl2 = 0.85 + 0.15 * Math.sin(RT * 13) * Math.sin(RT * 5.3);
     Pen.glow(wx + ww / 2, wy + wh / 2, ww * 1.4, wh * 2, 0.32 * lit * fl2 * p, COL.warm);
@@ -1611,17 +1641,71 @@ function treeHouse(p) {
     c.clip();
     for (let i = 0; i < (S.heads || 0); i++) {
       const hx = wx + 9 + i * 16,
-        bob = Math.sin(RT * (1.3 + i * 0.4) + i * 2) * 1.2;
-      fHead(hx, wy + wh - 4 + bob, i === 0 ? 5.6 : 6.4, i === 1 ? 1 : i === 0 ? -1 : 0, p * lit, 3220 + i);
-      fBody(hx, wy + wh + 3 + bob, 8, wy + wh + 14, 0, p * lit, 3230 + i);
+        bob = Math.sin(RT * (1.3 + i * 0.4) + i * 2) * 1.2 + ((S.hd && S.hd[i]) || 0), // hd: a head that has gone down a little
+        hf = S.hf ? S.hf[i] : i === 1 ? 1 : i === 0 ? -1 : 0; // which way it's turned
+      fHead(hx + hf * 0.8, wy + wh - 4 + bob, i === 0 ? 5.6 : 6.4, hf, p * lit, 3220 + i);
+      fBody(hx, wy + wh + 3 + bob, 8, wy + wh + 14, hf * 0.6, p * lit, 3230 + i);
     }
     c.restore();
   } else Pen.fill([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], '#1e1e22', 0.9 * p);
+  Pen.pw = pw;
   PL([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], p, { close: true, w: 1.8, seed: 3208 });
+  treeJunk(x, y, x0, x1, h, p);
   PL([wx - 4, wy + wh + 2, wx + ww + 4, wy + wh + 2], p, { w: 2, seed: 3209 });
   // a sign on it, in a kid's capitals, half rubbed off
   PL([x1 - 24, y - 12, x1 - 6, y - 13], p, { w: 1, seed: 3240, al: 0.5 });
   PL([x1 - 22, y - 8, x1 - 9, y - 8.5], p, { w: 1, seed: 3241, al: 0.4 });
+}
+// the tree house window, on the tree's plane: [x, y, w, h, z] (speech keeps off it)
+const TH_WIN = [KL.trunk - 38, KL.plat - 42, 50, 22, KL.tz - 4];
+// what wendell has been building up here: an aerial made of a coat hanger and a broom handle, a wire or two down the boards,
+// and a string of old christmas lights round the roof and along the floor, some bulbs dead. G.S.xmas: 0 off .. 1 on (it flickers on).
+// they run off the house: they go with the power (Pen.pw), first of all
+const XMAS = ['#f2c98c', '#e8836e', '#a6d08e', '#f0dc84', '#e8836e', '#f2c98c', '#9cc0e6', '#f0dc84'];
+function treeJunk(x, y, x0, x1, h, p) {
+  const S = G.S;
+  // the aerial: a broom handle tied to the roof's high corner, a coat hanger bent into a diamond on top, a wire hanging off it
+  const ax = x1 - 6,
+    ay = y - h - 28,
+    sw = Math.sin(RT * 0.9) * 0.6 + windX() * 1.5;
+  PL([ax, ay + 2, ax + 1 + sw * 0.4, ay - 46], p, { w: 1.8, seed: 3250 });
+  PL([ax - 2, ay - 6, ax + 3, ay - 2], p, { w: 1.2, seed: 3251, al: 0.7 }); // the string round it
+  const tx = ax + 1 + sw,
+    ty = ay - 46;
+  PL([tx, ty, tx - 11, ty - 9, tx + 1, ty - 21, tx + 12, ty - 8, tx, ty], p, { w: 1.3, seed: 3252, j: 0.5 });
+  PL([tx + 1, ty - 21, tx + 2, ty - 27, tx - 1, ty - 29], p, { w: 1.1, seed: 3253, al: 0.8 }); // the hook
+  // a wire from the aerial down over the roof and in at the window, and one hanging from the floor in a loop
+  PL([tx, ty + 2, ax + 9, ay - 14, ax + 12, ay + 4, x1 + 6, y - h + 8, x1 - 4, y - h + 16], p, { w: 1, seed: 3254, al: 0.6, j: 0.6 });
+  PL([x1 - 8, y + 7, x1 - 4, y + 26, x1 + 4, y + 34, x1 + 9, y + 27, x1 + 3, y + 22, x1 + 1, y + 44], p, { w: 1, seed: 3255, al: 0.55, j: 0.6 });
+  PL([x0 + 4, y + 7, x0 + 1, y + 30, x0 + 4, y + 50, x - 15, y + 60], p, { w: 1, seed: 3256, al: 0.5, j: 0.6 }); // down the trunk, to who knows
+  // the christmas lights: a sagging string under the roof's edge, and another along the floor. the wire, then the bulbs
+  const on = clamp(S.xmas || 0, 0, 1),
+    run = (xa, ya, xb, yb, sag, n, sd) => {
+      const pts = [];
+      for (let i = 0; i <= 10; i++) {
+        const t = i / 10;
+        pts.push(lerp(xa, xb, t), lerp(ya, yb, t) + Math.sin(t * Math.PI) * sag + Math.sin(t * 19 + sd) * 0.8);
+      }
+      PL(pts, p, { w: 0.9, seed: sd, al: 0.55, j: 0.4 });
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5 + Math.sin(i * 3.7 + sd) * 0.18) / n,
+          bx = lerp(xa, xb, t),
+          by = lerp(ya, yb, t) + Math.sin(t * Math.PI) * sag + 2.2,
+          k = sd + i,
+          dead = hashN(k) % 7 === 0, // a couple of them have been dead for years
+          lv = dead ? 0 : on * Pen.pw * (hashN(k * 3 + Math.floor(RT * 1.3)) % 23 === 0 ? 0.55 : 1), // and one or two not quite making contact
+          col = XMAS[k % XMAS.length];
+        PL([bx, by - 2.2, bx + 0.3, by - 0.6], p, { w: 0.8, seed: k + 40, al: 0.5 });
+        if (lv > 0.05) {
+          const rgb = parseInt(col.slice(1), 16);
+          Pen.glow(bx, by + 1, 7, 7, 0.5 * lv * p, ((rgb >> 16) & 255) + ',' + ((rgb >> 8) & 255) + ',' + (rgb & 255));
+          Pen.dot(bx, by + 1, 1.5, col, (0.5 + 0.5 * lv) * p);
+        } else Pen.dot(bx, by + 1, 1.2, '#55525a', 0.8 * p);
+      }
+    };
+  run(x0 - 12, y - h + 4, x1 + 14, y - h + 3, 5, 9, 3260);
+  run(x0 - 9, y + 8, x1 + 9, y + 8, 7, 8, 3280);
+  if (on > 0 && Pen.pw > 0) Pen.glow(x, y - h * 0.5, 90, 70, 0.1 * on * Pen.pw, COL.warm); // all of it, a little warmth on the leaves
 }
 // a kid's bike, dropped on the lawn where he got off it
 function bikeOnLawn(x, p) {
@@ -1762,11 +1846,36 @@ function drawSky(al0) {
       big = r() < 0.15,
       s = big ? 2 + r() : 0.9 + r() * 0.8,
       tw = r() < 0.3 ? 0.55 + 0.45 * Math.sin(RT * (0.6 + r() * 0.8) + i * 2) : 1;
-    const a = Math.min(1, al * tw * (big ? 0.9 : 0.55 + r() * 0.3) * (1 + (G.starB || 0))); // a car goes by and for a second the stars are brighter. it's that kind of second
+    const a = Math.min(1, al * tw * (big ? 0.9 : 0.55 + r() * 0.3) * (1 + (G.starB || 0) + 0.8 * ((G.S && G.S.stars) || 0))); // a car goes by and for a second the stars are brighter. it's that kind of second. in the dark, they all are
     if (big) {
       Pen.line([sx0 - s, y, sx0 + s, y + 0.2], { w: 1.1, seed: 300 + i, j: 0.1, al: a, col: '#f4ecd8', still: true });
       Pen.line([sx0, y - s, sx0 + 0.2, y + s], { w: 1.1, seed: 360 + i, j: 0.1, al: a, col: '#f4ecd8', still: true });
     } else Pen.dot(sx0, y, s * 0.7, '#ece6d6', a);
+  }
+  // the power cut: every light out, and all the rest come out (G.S.stars, 0..1), one at a time, the faintest last, and a pale band of them across
+  const more = (G.S && G.S.stars) || 0;
+  if (more > 0.01) {
+    const r2 = mulberry(4243),
+      span = vw + 200,
+      sky = -205 - top;
+    for (let i = 0; i < 420; i++) {
+      const band = i < 190,
+        u = r2(),
+        sx0 = ((((u * span - G.cam * 0.02) % span) + span) % span) - 100,
+        g = (r2() + r2() + r2() - 1.5) * 0.5,
+        y = band ? top + sky * (0.1 + 0.55 * u) + g * 60 : top + 8 + Math.pow(r2(), 1.15) * (sky - 14),
+        th = r2(),
+        lum = band ? 0.3 + r2() * 0.4 : 0.4 + r2() * 0.6,
+        sz = band ? 0.45 + r2() * 0.45 : 0.55 + r2() * 0.8,
+        big = !band && r2() < 0.06,
+        tw = r2() < 0.35 ? 0.65 + 0.35 * Math.sin(RT * (0.8 + r2()) + i) : 1,
+        a = al * lum * tw * clamp((more * 1.3 - th * (band ? 1.1 : 1)) / 0.15, 0, 1);
+      if (y > -205 || a < 0.01) continue;
+      if (big) {
+        Pen.line([sx0 - 1.8, y, sx0 + 1.8, y + 0.2], { w: 1, seed: 4300 + i, j: 0.1, al: Math.min(1, a * 1.4), col: '#f4ecd8', still: true });
+        Pen.line([sx0, y - 1.8, sx0 + 0.2, y + 1.8], { w: 1, seed: 4700 + i, j: 0.1, al: Math.min(1, a * 1.4), col: '#f4ecd8', still: true });
+      } else Pen.dot(sx0, y, sz, '#ece6d6', a);
+    }
   }
   // two little constellations, dot to dot, very faint. somebody joined them up
   for (const [ox, oy, pts] of [
@@ -1847,7 +1956,9 @@ function drawFar(al) {
   for (let i = 0; i < 9; i++) {
     const x = i * 180 + 96 - G.cam * par + (i % 3) * 20,
       y = -206 + (i % 2) * 4;
+    Pen.pw = powerAt(G.cam + x);
     Pen.glow(x, y, 6, 4, 0.4 * al, COL.warm);
+    Pen.pw = 1;
   } // far windows, lit
 }
 
@@ -1874,14 +1985,14 @@ function drawGarage(p) {
     shade([x + w * 0.5, -h - 54, x + w * 0.75, -h - 31, x + w * 0.5, -h - 31], p, { gap: 6, seed: 1004, slant: -0.5 });
   }
   Pen.fill([x, 0, x, -h, x + w, -h, x + w, 0], '#221f20', p);
-  POOLS.push([x + w * 0.5, w * 0.7]);
+  POOLS.push([x + w * 0.5, w * 0.7, Pen.pw]);
   glint(x + w * 0.5, -90, 0.8 * p, w * 0.5);
   PL([x - 18, -h - 7, x + w * 0.5, -h - 62, x + w + 16, -h - 7], p, { w: 2.8, seed: 1001, j: 0.8, al: 0.95 });
   PL([x + w * 0.5 + 4, -h - 58, x + w * 0.86, -h - 26], p, { w: 1.3, col: COOL, seed: 1009, al: 0.45 });
   PL([x - 10, 0, x - 10, -h - 8], p, { w: 2, seed: 999 });
   PL([x + w + 8, 0, x + w + 8, -h - 8], p, { w: 2, seed: 998 });
   // inside: warm, and a bit of a mess
-  const on = clamp((p - 0.5) * 2, 0, 1),
+  const on = clamp((p - 0.5) * 2, 0, 1) * Pen.pw,
     m = 12;
   Pen.glow(x + w * 0.5, -90, 190, 120, 0.44 * on, COL.warm);
   c.globalAlpha = 0.34 * on * Pen.fade;
@@ -1900,7 +2011,7 @@ function drawGarage(p) {
     by = -h + 22 + Math.cos(sw) * 40;
   PL([x + 118, -h + 22, bx, by], p, { w: 1.3, seed: 1010 });
   Pen.glow(bx, by + 6, 54, 48, 0.5 * on, COL.warm);
-  Pen.shape(Pen.oval(bx, by + 6, 5.5, 7, 8, 1011, 0.1), { kind: 'pencil', w: 1.6, seed: 1012, p, fill: '#f6e2b6', fal: on });
+  Pen.shape(Pen.oval(bx, by + 6, 5.5, 7, 8, 1011, 0.1), { kind: 'pencil', w: 1.6, seed: 1012, p, fill: on > 0.3 ? '#f6e2b6' : '#2a2a2e', fal: p });
   drawBike(p);
   // the door, rolled up, and the frame
   PL([x, 0, x, -h, x + w, -h, x + w, 0], p, { w: 2.2, seed: 1013 });
@@ -1982,8 +2093,9 @@ function drawJessHouse(p) {
   PL([x - 4, 0, x + w + 4, 0], p, { w: 2, seed: 1146, al: 0.8 }); // where the floors meet, the ground
   bed(x + 140, x + 270, p, 1147);
   bed(x + 300, x + 420, p, 1148); // her mum's flowers
-  const on = clamp((p - 0.6) * 2.5, 0, 1);
-  if (on <= 0) return;
+  const on0 = clamp((p - 0.6) * 2.5, 0, 1),
+    on = on0 * Pen.pw; // the power
+  if (on0 <= 0) return;
   // the rooms, lit. the landing light comes on when somebody thunders down the stairs
   const W = [
     [HOUSE.bed, S.bedLit == null ? 0.8 : S.bedLit],
@@ -1995,6 +2107,9 @@ function drawJessHouse(p) {
     c.globalAlpha = Math.min(0.85, 0.66 * on * lit) * Pen.fade;
     c.fillStyle = LIT;
     c.fillRect(r[0], r[1], r[2], r[3]);
+    c.globalAlpha = 0.9 * on0 * (1 - Math.min(1, on * lit * 1.5)) * Pen.fade;
+    c.fillStyle = '#1e1e22';
+    c.fillRect(r[0], r[1], r[2], r[3]); // dark glass, when it's out
     c.globalAlpha = 1;
     glint(r[0] + r[2] / 2, r[1] + r[3], 0.7 * on * lit, r[2]);
   }
@@ -2058,7 +2173,7 @@ function drawJessHouse(p) {
     if (hw > 8) Pen.dot(dx + hw - 7, b - 66, 2, COL.pencil, p);
   }
   PL([dr[0] - 6, dr[1], dr[0] + dr[2] + 6, dr[1]], p, { w: 1.6, seed: 1164 }); // the frame
-  porchLight(dr[0] + dr[2] + 22, dr[1] + 10, on, 1170);
+  porchLight(dr[0] + dr[2] + 22, dr[1] + 10, on0, 1170);
 }
 // the mailbox, by the pavement. chalk, because people lean on it
 function drawMailbox(p) {
@@ -2091,6 +2206,7 @@ const rainK = () => (G && G.S.rain) || 0;
 // the lights that show in the wet road, gathered as they're drawn this frame and used the next: x, y, z (their plane), how bright, how wide (0: a street lamp)
 const GLINT = { now: [], last: [] };
 function glint(x, y, a, w) {
+  a *= Pen.pw;
   if (!rainK() || a <= 0.02) return;
   GLINT.now.push(x, y, Pen.z || 0, a, w);
 }

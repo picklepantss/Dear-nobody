@@ -30,7 +30,7 @@ let FDT = 1 / 60; // how much time this frame covers (main.js sets it). hair and
 // ---------- the rig: the rest pose of each person, and their key poses ----------
 // cleo: hands are where the sleeve cuffs go, in her own units. jess: feet (fB back, fF front) and hands, from her feet. dad: hands, wrench angle
 const RIG = {
-  cleo: { lean: 0, ht: 0, cr: 0, hFx: 5, hFy: -42, hBx: -3, hBy: -42, wag: 0, tq: 0, st: 0, ff: 0, fb: 0, arch: 0, ak: 0, lf: 0, lb: 0 }, // lf/lb: front/back foot lifted (a rung, a step). tq: her face turned three-quarters to you. st: feet planted wide. ff/fb: front foot forward, back foot back. arch: chest out. ak: back hand on her hip, elbow out
+  cleo: { lean: 0, ht: 0, cr: 0, hFx: 5, hFy: -42, hBx: -3, hBy: -42, wag: 0, tq: 0, st: 0, ff: 0, fb: 0, arch: 0, ak: 0, lf: 0, lb: 0, sit: 0 }, // sit: sitting on the ground, the knees up (her legs bend at the knee properly then) // lf/lb: front/back foot lifted (a rung, a step). tq: her face turned three-quarters to you. st: feet planted wide. ff/fb: front foot forward, back foot back. arch: chest out. ak: back hand on her hip, elbow out
   jess: {
     lean: -0.02,
     ht: -0.02,
@@ -49,7 +49,8 @@ const RIG = {
     hx: 0,
     hy: 0,
     pk: 0,
-    ct: 0
+    ct: 0,
+    sit: 0
   },
   toby: { lean: 0, ht: 0, cr: 0, hFx: 9, hFy: -30, hBx: -9, hBy: -30, fBx: -5, fBy: 0, fFx: 6, fFy: 0, hx: 0 }, // jess's rig, smaller. ct (jess): how far the can in her hand tips
   dad: { lean: 0, ht: 0, cr: 0, hFx: 16, hFy: -48, hBx: -15, hBy: -48, wr: 0, hx: 0 }
@@ -94,7 +95,12 @@ const POSES = {
     lob: { lean: -0.06, ht: -0.1, cr: 1, hFx: 20, hFy: -78, hBx: -6, hBy: -46 }, // a careful little throw: wrist up...
     lob2: { lean: 0.08, ht: -0.12, hFx: 26, hFy: -70, hBx: -4, hBy: -46 }, // ...and a flick. that's all it gets
     fling: { lean: 0.28, ht: -0.06, cr: 3, st: 3, ff: 9, fb: 5, hFx: 30, hFy: -82, hBx: -14, hBy: -48 }, // a real throw: over, and through, all of her behind it (the wind-up to it is WIND in story.js)
-    climb: { lean: 0.04, ht: -0.16, hFx: 14, hFy: -88, hBx: 10, hBy: -72 } // on the ladder: both hands on the rungs
+    climb: { lean: 0.04, ht: -0.16, hFx: 14, hFy: -88, hBx: 10, hBy: -72 }, // on the ladder: both hands on the rungs
+    // on the grass. sitG: sat down, knees up, hands on the ground behind her. lie: on her back (the whole figure is turned over, a.tilt,
+    // by lieTo in story.js: the rig can't lie down by itself), her hands folded on her middle, legs straight, one foot over the other
+    sitG: { lean: -0.12, ht: -0.06, cr: 31, sit: 1, ff: 25, fb: -19, hFx: 12, hFy: -42, hBx: -17, hBy: -33 },
+    lie: { lean: 0, ht: -0.04, cr: 0, ff: 2, fb: -3, hFx: 9, hFy: -50, hBx: 7, hBy: -47 },
+    lieArm: { lean: 0, ht: -0.04, cr: 0, ff: 2, fb: -3, hFx: 18, hFy: -86, hBx: 7, hBy: -47 } // a hand up at the sky, the way you do: that one
   },
   jess: {
     stand: {},
@@ -166,7 +172,11 @@ const POSES = {
     cock: { lean: -0.2, ht: -0.12, cr: 2, fBx: -10, fFx: 11, hFx: -14, hFy: -88, hBx: 14, hBy: -58 }, // the arm back, ready. come on, then
     throw: { lean: 0.26, ht: -0.08, cr: 3, fBx: -12, fFx: 13, hFx: 30, hFy: -86, hBx: -16, hBy: -52 }, // and over
     wipe: { lean: 0.02, ht: 0.12, fBx: -7, fFx: 9, hFx: 9, hFy: -34, hBx: -9, hBy: -43 }, // the wet hand down her jeans
-    climb: { lean: 0.04, ht: -0.16, fBx: 2, fFx: 7, hFx: 12, hFy: -86, hBx: 9, hBy: -70 } // on the ladder
+    climb: { lean: 0.04, ht: -0.16, fBx: 2, fFx: 7, hFx: 12, hFy: -86, hBx: 9, hBy: -70 }, // on the ladder
+    // on the grass. sitG: sat with her knees up, propped on her hands behind her. lie: on her back (turned over whole, a.tilt), hands behind her head, a knee up
+    sitG: { lean: -0.2, ht: -0.08, cr: 34, sit: 1, fBx: 16, fFx: 23, fBy: 0, fFy: 0, hFx: -16, hFy: -1, hBx: -22, hBy: -1 },
+    lie: { lean: 0, ht: -0.05, cr: 0, fBx: -2, fFx: 9, fFy: -15, fFa: 0.3, hFx: -12, hFy: -100, hBx: -16, hBy: -98 },
+    torch: { lean: 0, ht: 0.04, fBx: -6, fFx: 7, hFx: 20, hFy: -52, hBx: -8, hBy: -42, pk: 0 } // the torch in her front hand, out in front of her
   },
   dad: {
     stand: {},
@@ -372,8 +382,17 @@ function stepActor(a, dt) {
   if (a.gaze) {
     const q = gazePt(a.gaze),
       m = a.pj || { x: a.x, y: a.y, s: 1 },
-      dx = (q.x - m.x) * a.f,
+      hh = a.tilt ? headAt(a) : null; // turned over (lying down): from the head, and turned with her
+    let dx = (q.x - m.x) * a.f,
       dy = q.y - (m.y - 80 * m.s);
+    if (hh) {
+      const ux = (q.x - hh.x) * a.f,
+        uy = q.y - hh.y,
+        cs = Math.cos(a.tilt),
+        sn = Math.sin(a.tilt);
+      dx = ux * cs + uy * sn;
+      dy = -ux * sn + uy * cs;
+    }
     const d = Math.hypot(dx, dy) || 1;
     lx = clamp(dx / Math.max(40, d), -1, 1);
     ly = clamp(dy / Math.max(60, d), -1, 1);
@@ -446,7 +465,7 @@ function ik(ax, ay, tx, ty, l1, l2, side) {
     jy = my + dx * h;
   const kx = mx + dy * h,
     ky = my - dx * h;
-  if ((side === 1 && kx > jx) || (side === 2 && ky > jy) || (side === -1 && kx < jx)) {
+  if ((side === 1 && kx > jx) || (side === 2 && ky > jy) || (side === -1 && kx < jx) || (side === 3 && ky < jy)) {
     jx = kx;
     jy = ky;
   }
@@ -723,6 +742,14 @@ function legs(a, hipW, hipY, len, o) {
       fx = s * (hipW + (o.st || 0)) + (i ? o.ff || 0 : -(o.fb || 0)) + u * (mv && a.dcx != null ? a.dcx * (a.f || 1) : 1) + (fz ? fz.ox : 0),
       lift = Math.max(0, cw * -s) * (len * 0.16) + (i ? o.lf || 0 : o.lb || 0) - (fz ? fz.oy : 0),
       kx = (s * hipW + fx) / 2 + (mv ? 2.2 : 0) + (lift > 0 ? 2 : 0) + (o.bend || 0) + (i ? o.kF || 0 : o.kB || 0) + (o.hs || 0) * 0.5; // kF/kB: one knee a little soft. hs: the hips shifted over one foot
+    if (o.sit > 0.02) {
+      // sitting on the ground: a real knee, up, between the hip and the foot (o.L: the whole leg)
+      const kn = ik(s * hipW, hipY, fx, -lift - (o.shoeH || 5), o.L / 2, o.L / 2, 3),
+        k0x = kx + (i ? (o.ff || 0) * 0.45 : 0),
+        k0y = hipY + (len - lift) * 0.52 - (i ? (o.ff || 0) * 0.25 : 0);
+      out.push({ hx: s * hipW + (o.hs || 0), fx, fy: -lift, kx: lerp(k0x, kn[0], o.sit), ky: lerp(k0y, kn[1], o.sit) });
+      continue;
+    }
     out.push({
       hx: s * hipW + (o.hs || 0),
       fx,
@@ -752,7 +779,7 @@ function begin(a) {
   c.save();
   c.translate(a.x, a.y - a.hop);
   c.scale(a.f * (1 - a.sq * 0.5), 1 + a.sq);
-  if (a.tilt) c.rotate(a.tilt);
+  if (a.tilt) c.rotate(a.tilt); // turned over whole, about the feet (lying on the grass: lieTo in story.js keeps the hips where they are)
 }
 
 // the flyer: wet paper, a pizza doodled on it, "2 for 1". drawn w by h around (0,0). peel: its top back corner folded down. wrap: bent round a face
@@ -1027,6 +1054,8 @@ function drawCleo(a) {
   begin(a);
   // high-waisted straight jeans, a little loose, turned up once above the ankle; white socks pushed down, and clean low sneakers with a green stripe
   const L = legs(a, 4.8, -HIP + cr, HIP - cr, {
+    sit: clamp(P.sit, 0, 1),
+    L: HIP,
     w: 2.6,
     bend: cr * 0.9,
     st: P.st,
@@ -1515,7 +1544,7 @@ const JL = 1.35, // legs
   JUA = 18.5, // upper arm: long arms
   JFA = 18; // forearm
 const JESS_MAIL = { lean: 1, tug: 1, tug2: 1, stampUp: 1, stamp: 1 }; // her front hand is on the mailbox: where it really is, not stretched
-const JESS_SWING = { stand: 1, slouch: 1, canHold: 1, hold: 1, talk: 1, done: 1 }; // poses she walks in: a free hand swings
+const JESS_SWING = { stand: 1, slouch: 1, canHold: 1, hold: 1, talk: 1, done: 1, torch: 1 }; // poses she walks in: a free hand swings
 function drawJess(a) {
   const P = a.P,
     F = FACES[a.face] || FACES.grin,
@@ -1537,7 +1566,8 @@ function drawJess(a) {
   const lw = clamp(a.wk, 0, 1),
     em = clamp(gs / 62, 0, 1.6) - a.wm,
     lunge = 0.1 * Math.abs(em) * (a.moving ? Math.sign(em) : -Math.sign(em)), // forward into the first step, and over the last, then back
-    busy = k => a.ball === k || (a.shoes[k] && a.shoes[k].st === 'hand') || (k === 'F' && a.flyer) || (k === 'B' && a.cap === 'hand'),
+    busy = k =>
+      (k === 'F' && a.torch) || a.ball === k || (a.shoes[k] && a.shoes[k].st === 'hand') || (k === 'F' && a.flyer) || (k === 'B' && a.cap === 'hand'),
     free = k => (JESS_SWING[a.pose] && !busy(k) ? (a.can && a.can.in === k ? 0.25 : 1) : 0); // the hand with the can swings a little: it's full
   let fB = [jx(P.fBx), jy(P.fBy)],
     fF = [jx(P.fFx), jy(P.fFy)],
@@ -1669,6 +1699,16 @@ function drawJess(a) {
       a.canM = streetM();
       c.restore();
     }
+    if (k === 'F' && a.torch) {
+      // a hand torch, the big kind, out in front of her. the beam is drawn by render (torchBeam), from where this leaves it (a.torchM)
+      c.save();
+      c.translate(j[2], j[3] - 1);
+      c.rotate(a.torch.ang == null ? 0.5 : a.torch.ang);
+      Pen.shape([-4, -2.8, 9, -3.2, 9, 3.2, -4, 2.8], { w: 1.8, seed: sd + 420, p, j: 0.3, fill: COL.dark });
+      Pen.shape([9, -4.6, 12, -4.8, 12, 4.8, 9, 4.6], { w: 1.8, seed: sd + 421, p, j: 0.3, fill: a.torch.on > 0.5 ? '#f6e2b6' : COL.dark });
+      a.torchM = streetM();
+      c.restore();
+    }
     if (k === 'B' && a.cap === 'hand') jessCap(a, j[2] - 2, j[3], 0.25 + Math.sin(RT * 9) * 0.06, 0.9);
     if (k === 'F' && a.flyer) {
       c.save();
@@ -1694,7 +1734,7 @@ function drawJess(a) {
       ax = fp[0],
       ay = fp[1] - 4 * sc,
       st = Math.max(1, Math.hypot(ax - hx, ay - H[1]) / (JTH + JSH - 0.6)), // a foot stepping toward us shows further down than a leg can reach on her plane: the leg is longer there
-      kn = ik(hx, H[1], ax, ay, JTH * st, JSH * st, 1), // standing, the knee is just soft
+      kn = ik(hx, H[1], ax, ay, JTH * st, JSH * st, P.sit > 0.5 ? 3 : 1), // standing, the knee is just soft. sitting, it's up
       ex = kn[0] + (kn[2] - kn[0]) * 0.88,
       ey = kn[1] + (kn[3] - kn[1]) * 0.88;
     jessFoot(a, k, kn[2], kn[3], ang, sdd + 2, sc);
@@ -2263,14 +2303,14 @@ function mkDog(x, z) {
     hop: 0,
     hv: 0,
     ball: true,
-    P: { bow: 0, sit: 1, nose: 0, up: 0 },
-    T: { bow: 0, sit: 1, nose: 0, up: 0 }
+    P: { bow: 0, sit: 1, nose: 0, up: 0, lie: 0 },
+    T: { bow: 0, sit: 1, nose: 0, up: 0, lie: 0 }
   };
 }
 function stepDog(d, dt) {
   for (const k in d.T) d.P[k] = approach(d.P[k], d.T[k], dt * (k === 'nose' ? 5 : 3.5));
   if (d.moving) d.ph += dt * (Math.abs(d.vx) / 13 + 2);
-  d.wt += dt * (5 + 17 * d.wag); // the tail: faster the happier
+  d.wt += dt * (d.sleep ? 0 : 5 + 17 * d.wag); // the tail: faster the happier. asleep, it lies still
   if (d.hop > 0 || d.hv > 0) {
     d.hv -= 980 * dt;
     d.hop += d.hv * dt;
@@ -2289,8 +2329,11 @@ function drawDog(d) {
   c.translate(d.x, d.y - d.hop);
   c.scale(d.f, 1);
   // the spine: hip to shoulder. sitting drops the hip, a bow drops the shoulders
-  const hip = [-15 + P.sit * 4, -26 + P.sit * 17 - P.bow * 2 + bob],
-    sh = [13 - P.sit * 2, -27 - P.sit * 6 + P.bow * 13 + P.nose * 6 + bob],
+  const br = d.sleep ? Math.sin(RT * 1.6) * 0.7 : 0, // asleep: lying down (P.lie), breathing slowly
+    hip0 = [-15 + P.sit * 4, -26 + P.sit * 17 - P.bow * 2 + bob],
+    sh0 = [13 - P.sit * 2, -27 - P.sit * 6 + P.bow * 13 + P.nose * 6 + bob],
+    hip = [lerp(hip0[0], -14, P.lie), lerp(hip0[1], -10 - br, P.lie)],
+    sh = [lerp(sh0[0], 12, P.lie), lerp(sh0[1], -12 - br * 0.6, P.lie)],
     ang = Math.atan2(sh[1] - hip[1], sh[0] - hip[0]),
     mx = (hip[0] + sh[0]) / 2,
     my = (hip[1] + sh[1]) / 2,
@@ -2317,8 +2360,9 @@ function drawDog(d) {
   // front legs: in a bow, the forearms flat along the ground, reaching forward
   const fr = (dx, far, off) => {
       const r = [sh[0] + dx, sh[1] + 5],
-        ft = P.bow > 0.3 ? [sh[0] + 14 + dx, 0] : foot(sh[0] + dx - P.sit * 2, 0, off, far);
-      if (P.bow > 0.3)
+        flat = P.bow > 0.3 || P.lie > 0.5,
+        ft = flat ? [sh[0] + 14 + dx, 0] : foot(sh[0] + dx - P.sit * 2, 0, off, far);
+      if (flat)
         Pen.shape(tube([r[0], r[1], sh[0] + 4 + dx, -2.5, ft[0], -2], [6.5, 4.4, 3.8]), {
           w: 1.9,
           seed: sd + 10 + (far ? 1 : 0),
@@ -2331,7 +2375,7 @@ function drawDog(d) {
     },
     bk = (dx, far, off) => {
       const r = [hip[0] + dx, hip[1] + 4];
-      if (P.sit > 0.5) {
+      if (P.sit > 0.5 || P.lie > 0.5) {
         // folded under: the haunch, and a paw out in front of it
         const hp = Pen.oval(hip[0] + dx + 2, -7, 10, 7, 9, sd + 20 + (far ? 1 : 0), 0.1);
         Pen.shape(hp, { w: 1.9, seed: sd + 22 + (far ? 1 : 0), p, j: 0.5, fill: COL.dark, al: far ? 0.75 : 1 });
@@ -2342,12 +2386,13 @@ function drawDog(d) {
   bk(3, true, Math.PI * 0.5);
   // the tail: up and over, never still
   {
-    const w = Math.sin(d.wt) * (0.25 + 0.5 * d.wag),
+    const th = d.thump != null ? Math.max(0, Math.sin(clamp((RT - d.thump) / 0.35, 0, 1) * Math.PI)) : 0, // one thump: up, and down on the grass
+      w = Math.sin(d.wt) * (0.25 + 0.5 * d.wag) * (1 - P.lie) + P.lie * (-0.7 + th * 0.8),
       tb = [hip[0] - 3, hip[1] - 2],
       a0 = -2.35 + w + P.sit * 0.5,
       pts = [tb[0], tb[1]];
     for (let i = 1; i <= 4; i++) {
-      const a = a0 + i * 0.22 * (1 - P.sit * 0.6) + w * i * 0.15;
+      const a = a0 + i * 0.22 * (1 - P.sit * 0.6) * (1 - P.lie * 0.85) + w * i * 0.15 * (1 - P.lie);
       pts.push(pts[pts.length - 2] + Math.cos(a) * 4.5, pts[pts.length - 1] + Math.sin(a) * 4.5);
     }
     Pen.shape(tube(pts, [5, 4.6, 3.8, 2.8, 1.4]), { w: 1.8, seed: sd + 30, p, j: 0.6, fill: COL.dark });
@@ -2378,8 +2423,8 @@ function drawDog(d) {
   fr(-1, false, 0);
   bk(-1, false, Math.PI * 1.5);
   // the neck and head. nose: right down to the ground (pushing the ball). up: looking up at someone
-  const ha = P.nose * 1.15 - P.up * 0.45 + (mv ? Math.sin(d.ph * 2) * 0.05 : Math.sin(RT * 1.4) * 0.03),
-    hd = [sh[0] + 7 + P.nose * 5 - P.up * 2, sh[1] - 12 + P.nose * 16 - P.up * 3 + P.bow * 1];
+  const ha = P.nose * 1.15 - P.up * 0.45 + P.lie * 0.15 + (mv ? Math.sin(d.ph * 2) * 0.05 : Math.sin(RT * 1.4) * 0.03 * (1 - P.lie)),
+    hd = [sh[0] + 7 + P.nose * 5 - P.up * 2 + P.lie * 3, sh[1] - 12 + P.nose * 16 - P.up * 3 + P.bow * 1 + P.lie * 8]; // lying: the chin down on its paws
   Pen.shape(tube([sh[0] - 3, sh[1] + 2, (sh[0] + hd[0]) / 2, (sh[1] + hd[1]) / 2 + 1, hd[0], hd[1] + 2], [13, 10, 9]), {
     w: 2,
     seed: sd + 50,
@@ -2395,8 +2440,12 @@ function drawDog(d) {
   Pen.hatch([-6, 3, -7, -3, -3, -7, 3, -7, 5, -3, 2, 3], { gap: 2.8, w: 1.1, col: DOGC, seed: sd + 52, p, slant: -0.6, al: 0.6 }); // a patch round its eye
   Pen.dot(16.2, 1.4, 1.9, COL.chalk, p * 0.9); // nose
   Pen.line([16, 5, 11, 5.6, 8, 4.8], { w: 1.1, seed: sd + 53, p, j: 0.3, al: 0.75 }); // mouth
-  Pen.shape(Pen.oval(3.6, -2.4, 1.9, 2, 7, sd + 54, 0.1), { w: 1.2, seed: sd + 55, p, fill: COL.chalk, fal: 0.9 * p });
-  Pen.dot(4.1 + (d.lookX || 0) * 0.5, -2.2, 1.05, COL.dark, p);
+  if (d.sleep)
+    Pen.line([1.6, -2, 3.6, -1.2, 5.6, -2.1], { w: 1.2, seed: sd + 55, p, j: 0.2 }); // asleep: the eye shut
+  else {
+    Pen.shape(Pen.oval(3.6, -2.4, 1.9, 2, 7, sd + 54, 0.1), { w: 1.2, seed: sd + 55, p, fill: COL.chalk, fal: 0.9 * p });
+    Pen.dot(4.1 + (d.lookX || 0) * 0.5, -2.2, 1.05, COL.dark, p);
+  }
   if (d.ball) drawBall(13.5, 5.5, 5, p, 0, 4620); // the ball, in its mouth. always
   // the ear: a soft flap off the back of its head, hanging, swinging
   c.save();
