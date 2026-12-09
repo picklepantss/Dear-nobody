@@ -1581,8 +1581,8 @@ function drawJess(a) {
           dz: g.x * cz
         };
       },
-      qB = place(fB, gB, -2.5),
-      qF = place(fF, gF, 3);
+      qB = place(fB, gB, -2.5 - Math.abs(cz) * 3), // walking toward us or away, her feet are further apart across, or they'd stack
+      qF = place(fF, gF, 3 + Math.abs(cz) * 3);
     fB = qB.p;
     fF = qF.p;
     aB = lerp(aB, gB.ang, lw);
