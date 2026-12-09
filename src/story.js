@@ -2594,7 +2594,7 @@ function* lookBeat() {
   c.found = RT;
   G.list.push(c.id);
   fresh();
-  const r = pencil(G.list.length + '. ' + c.note, { sky: true });
+  const r = pencil(G.list.length + '. ' + c.note, { sky: true, big: 1.2 });
   v.writing = RT;
   side(function* () {
     yield secs(r.dur + 3);

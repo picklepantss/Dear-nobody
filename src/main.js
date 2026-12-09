@@ -1081,7 +1081,7 @@ function drawClues() {
     k.al = approach(k.al || 0, want, FDT * (want > k.al ? 2.5 : 1.5));
     const [x, y] = clueXY(k),
       wob = Math.sin(RT * 1.7 + k.x) * 0.09,
-      R = (u, v) => [x + 1.25 * (u * Math.cos(wob) - v * Math.sin(wob)), y + 1.25 * (u * Math.sin(wob) + v * Math.cos(wob))],
+      R = (u, v) => [x + 1.9 * (u * Math.cos(wob) - v * Math.sin(wob)), y + 1.9 * (u * Math.sin(wob) + v * Math.cos(wob))],
       P = pts => pts.reduce((o, _, i) => (i % 2 ? o : o.concat(R(pts[i], pts[i + 1]))), []);
     if (k.al > 0.01) {
       // the hook of the "?", then its dot. a little dark under it so it reads over a roof
