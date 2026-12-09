@@ -102,7 +102,9 @@ const POSES = {
     // by lieTo in story.js: the rig can't lie down by itself), her hands folded on her middle, legs straight, one foot over the other
     sitG: { lean: -0.12, ht: -0.06, cr: 31, sit: 1, ff: 25, fb: -19, hFx: 12, hFy: -42, hBx: -17, hBy: -33 },
     lie: { lean: 0, ht: -0.04, cr: 0, ff: 2, fb: -3, hFx: 9, hFy: -50, hBx: 7, hBy: -47 },
-    lieArm: { lean: 0, ht: -0.04, cr: 0, ff: 2, fb: -3, hFx: 18, hFy: -86, hBx: 7, hBy: -47 } // a hand up at the sky, the way you do: that one
+    lieArm: { lean: 0, ht: -0.04, cr: 0, ff: 2, fb: -3, hFx: 18, hFy: -86, hBx: 7, hBy: -47 }, // a hand up at the sky, the way you do: that one
+    dash: { lean: 0.22, ht: 0.04, cr: 2, hFx: 14, hFy: -58, hBx: -8, hBy: -54 }, // running for it: leaning in, the arms out of her pocket at last
+    puff: { lean: 0.5, ht: 0.32, cr: 8, st: 2, ff: 3, fb: 2, hFx: 17, hFy: -27, hBx: 9, hBy: -28 } // bent over, hands on her knees, getting her breath
   },
   jess: {
     stand: {},
@@ -189,7 +191,9 @@ const POSES = {
     // on the grass. sitG: sat with her knees up, propped on her hands behind her. lie: on her back (turned over whole, a.tilt), hands behind her head, a knee up
     sitG: { lean: -0.2, ht: -0.08, cr: 34, sit: 1, fBx: 16, fFx: 23, fBy: 0, fFy: 0, hFx: -16, hFy: -1, hBx: -22, hBy: -1 },
     lie: { lean: 0, ht: -0.05, cr: 0, fBx: -2, fFx: 9, fFy: -15, fFa: 0.3, hFx: -12, hFy: -100, hBx: -16, hBy: -98 },
-    torch: { lean: 0, ht: 0.04, fBx: -6, fFx: 7, hFx: 20, hFy: -52, hBx: -8, hBy: -42, pk: 0 } // the torch in her front hand, out in front of her
+    torch: { lean: 0, ht: 0.04, fBx: -6, fFx: 7, hFx: 20, hFy: -52, hBx: -8, hBy: -42, pk: 0 }, // the torch in her front hand, out in front of her
+    puff: { lean: 0.5, ht: 0.28, cr: 8, fBx: -9, fFx: 10, hFx: 19, hFy: -30, hBx: 8, hBy: -31 }, // bent over, hands on her knees, out of breath
+    laughB: { lean: -0.14, ht: -0.26, cr: 2, fBx: -8, fFx: 9, hFx: 12, hFy: -44, hBx: -9, hBy: -46 } // a laugh she can't stop: back, head up, arms round her middle
   },
   dad: {
     stand: {},
@@ -216,7 +220,9 @@ const POSES = {
     tiptoe: { lean: 0.2, ht: 0.12, cr: -2, fBx: -5, fFx: 6, hFx: 11, hFy: -42, hBx: 5, hBy: -44 }, // shoulders up, hands up by his chest, on his toes. very sneaky. very loud
     beckon: { lean: 0.05, ht: -0.08, fBx: -6, fFx: 8, hFx: 20, hFy: -44, hBx: -9, hBy: -30 }, // come on...
     beckon2: { lean: 0.02, ht: -0.1, fBx: -6, fFx: 8, hFx: 13, hFy: -52, hBx: -9, hBy: -30 }, // ...come on
-    climb: { lean: 0.04, ht: -0.16, fBx: 2, fFx: 6, hFx: 10, hFy: -66, hBx: 8, hBy: -54 } // on the ladder
+    climb: { lean: 0.04, ht: -0.16, fBx: 2, fFx: 6, hFx: 10, hFy: -66, hBx: 8, hBy: -54 }, // on the ladder
+    puff: { lean: 0.45, ht: 0.24, cr: 9, fBx: -7, fFx: 8, hFx: 12, hFy: -14, hBx: 5, hBy: -15 }, // bent over, hands on his knees, puffing
+    laugh: { lean: -0.2, ht: -0.24, fBx: -6, fFx: 9, hFx: 13, hFy: -30, hBx: -10, hBy: -32 } // head back, laughing, holding his middle
   }
 };
 

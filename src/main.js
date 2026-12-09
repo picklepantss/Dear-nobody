@@ -16,7 +16,7 @@ let W = 0,
   SAFE = { t: 0, b: 0, l: 0, r: 0 };
 let G = null;
 const GLIT = [COL.chalk, COL.green, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
-const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad, toby: COL.toby, mum: COL.mum };
+const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad, toby: COL.toby, mum: COL.mum, man: COL.chalk };
 // what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
 const VIEW = {
   garage: { at: X.gStop + 40 },
@@ -27,6 +27,8 @@ const VIEW = {
   dog: { at: X.dogStop - 20 }, // the dog's fence: the girls, the dog, and its yard behind
   klein: { at: X.kStop + 20 }, // the foot of mrs. klein's side path: her window, the tree house up behind
   yard: { x0: 3270, x1: 3490, top: 300, zin: 1.3 }, // up in her yard: in a little, on the tree, the tree house and her windows
+  dare: { x0: 3620, x1: 3950, top: 300 }, // the dare: toby back by the hedge, cleo, the gate, jess past it
+  gate: { x0: X.gate - 140, x1: X.gate + 90, top: 300, zin: 1.15 }, // the quiet house's gate, her hand on it: a little closer, his window in it
   dadHome: { at: 1072 }, // home again: the dad at the bike, cleo, and jess by her path
   home: { x0: 1030, x1: 1400, top: 330 }, // jess goes up her path and in: the door and her bedroom window, and cleo (at HOME_X) whole in it, not at the edge
   lawn: { x0: 2650, x1: 2995, top: 430 } // the two of them on the grass, low in the picture, and all that sky (set by lawnBeat to where they are)
@@ -96,7 +98,8 @@ function newGame() {
 
 // for testing, and for going straight back to a moment: 'house' (just before the garage), 'yell', 'run', 'door', 'bye',
 // 'dog' (walking off from jess's, before the dog's fence), 'soda' (past the dog, just before the can), 'toby' (on the way, the can open, just before toby's house),
-// 'klein' (stopped at the foot of mrs. klein's side path, the lines about to start), 'yard' (cleo nearly up in her yard, you walking her),
+// 'klein' (stopped at the foot of mrs. klein's side path, the lines about to start), 'quiet' (there, just before jess's "come on."),
+// 'yard' (the three of them under her tree, just run there from the quiet house, out of breath),
 // 'tree' (three heads in the tree house window, just before "it's wendell's."), 'alone' (cleo back on the pavement by herself, yours to walk),
 // 'dark' (walking alone, just before the fzzt), 'lawn' (both lying on the grass in the dark, before the first exchange), 'home' (up again, the walk home yours)
 function skipTo(w) {
@@ -124,12 +127,14 @@ function skipTo(w) {
   fresh();
   const walk = w === 'dog' || w === 'soda' || w === 'toby',
     later = ['tree', 'alone', 'dark', 'lawn', 'home'].includes(w),
-    late = w === 'klein' || w === 'yard' || later,
+    late = w === 'klein' || w === 'quiet' || w === 'yard' || later,
     x =
-      { house: X.garage - 230, dog: X.dogStop - 200, soda: X.soda - 90, toby: X.tStop - 190, klein: X.kStop, yard: X.kStop }[w] ||
+      { house: X.garage - 230, dog: X.dogStop - 200, soda: X.soda - 90, toby: X.tStop - 190, klein: X.kStop, quiet: X.kStop, yard: X.kStop }[w] ||
       (later ? X.kStop : X.yard);
   G.pow = null;
-  Object.assign(S, { stars: 0, flash: 0, xmas: 0, torch: 0, heads: 0, hf: null, hd: null });
+  Object.assign(S, { stars: 0, flash: 0, xmas: 0, torch: 0, heads: 0, hf: null, hd: null, qLit: null, qCur: null, gateT: null });
+  G.walkK = null;
+  G.noLook = false;
   for (const a of [v, j, G.toby]) Object.assign(a, { tilt: 0, clipY: null, torch: null });
   G.dog.sleep = false;
   G.dog.T.lie = G.dog.P.lie = 0;
@@ -202,23 +207,31 @@ function skipTo(w) {
     G.view = VIEW.klein;
     G.lock = true;
     v.f = 1;
+    for (const id of ['drum', 'tracks', 'arrow']) openClue(id); // past toby's: the machine, the tracks, the arrow are there to see
     if (w === 'klein') run(kleinTalk);
-    else if (later) skipLate(w);
+    else if (w === 'quiet') {
+      // the three of them on mrs. klein's pavement, toby's "not jess's." just said: cleo looking at jess
+      Object.assign(G.toby, { x: X.kStop + 62 });
+      v.gaze = { who: j };
+      G.toby.gaze = { who: v };
+      j.gaze = KTREE;
+      run(quietBeat);
+    } else if (later) skipLate(w);
     else {
-      // toby and jess are up already; cleo is on the steps, yours to walk on
-      const at = (a, R) => {
-        const q = R[R.length - 1];
-        Object.assign(a, { x: q[0], y: q[1], z: q[2], f: -1 });
-      };
-      at(G.toby, ROUTE.toby);
-      at(j, ROUTE.jess);
-      act(G.toby, tobyYard);
+      // under the tree, just got there from the quiet house, out of breath
       G.view = VIEW.yard;
-      Object.assign(v, { x: PC, y: -16, z: KL.steps + 11 });
-      pose(v, 'sneak', { snap: true });
-      startClimbUp();
-      G.route = mkRoute(v, ROUTE.cleo.slice(5), 40);
-      run(yardBeat);
+      for (const [a, k] of [
+        [v, 'cleo'],
+        [j, 'jess'],
+        [G.toby, 'toby']
+      ]) {
+        const q = HIDE[k];
+        Object.assign(a, { born: true, x: q[0], y: q[1], z: q[2] });
+        run2(a);
+        pose(a, 'puff', { snap: true });
+      }
+      S.qLit = 0;
+      run(hideBeat);
     }
   }
   for (const b of after) run(b);
@@ -233,6 +246,7 @@ function skipLate(w) {
   act(t, null);
   for (const a of [v, j, t]) Object.assign(a, { gl: null, moving: false, vx: 0, follow: false, gaze: null });
   t.born = false; // he stays up the tree
+  S.qLit = 0; // the quiet house went dark when she touched its gate
   S.torch = 1;
   S.xmas = 1;
   if (w === 'tree') {
@@ -539,7 +553,7 @@ function update(dt) {
     if (Math.abs(dx) > 2.5 && barAt(v.x + Math.sign(dx) * 66 * dt, v.z))
       G.target = null; // a fence or a hedge in the way
     else if (Math.abs(dx) > 2.5) {
-      const sp = (Math.abs(G.target - v.x) > 190 ? 82 : 66) * diag;
+      const sp = (Math.abs(G.target - v.x) > 190 ? 82 : 66) * diag * (G.walkK ? G.walkK(v, dx) : 1); // walkK: slower to the gate, a run away from it
       v.vx = Math.sign(dx) * sp;
       v.x += v.vx * dt;
       v.f = Math.sign(dx);
@@ -987,7 +1001,7 @@ function drawSaid() {
       ax = h.x,
       ay = s.at || s.edge ? h.y : h.y - 26,
       col = SAY_COL[a.id],
-      sz = s.small ? Math.round(sz0 * 0.74) : sz0, // somebody far off, out of the picture: small, at the edge it comes from
+      sz = s.small ? Math.round(sz0 * 0.74) : s.big ? Math.round(sz0 * 1.6) : sz0, // somebody far off, out of the picture: small, at the edge it comes from. big: a shout
       lh = sz * 0.95;
     const lines = Hand.wrap(c, s.text, sz, Math.min(230, W - 40));
     let w = 0;

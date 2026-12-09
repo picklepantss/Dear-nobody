@@ -27,7 +27,10 @@ const X = {
   tStop: 2680, // where they stop, on the pavement, and look at it
   klein: 3000, // mrs. klein's house (on its own plane). her side yard, the tree and the tree house are to its right
   kStop: 3300, // where they stop, at the foot of her side path
-  edge: 3800
+  quiet: 3760, // the quiet house, at the end of the street (on its own plane). nobody looks after it
+  gate: 3866, // its low iron gate, in the railings along the pavement: the latch side (the hinge is at X.gate + QG.w)
+  qLamp: 3984, // the street lamp outside it. it's out
+  edge: 4300
 };
 // mrs. klein's side yard: raised a few steps above the street. the path runs up from the pavement (x on its own plane), three steps, then on top
 const KL = {
@@ -914,7 +917,7 @@ function porch(x0, x1, p, seed, o) {
   inWorld(() => {
     const under = P3([x0 - 6, top, z, x1 + 6, top, z, x1 + 6, top, zf - 6, x0 - 6, top, zf - 6]);
     Pen.fill(under, COL.paper, p);
-    Pen.glow(...P3([(x0 + x1) / 2, top + 8, zf + 10]), 60, 14, 0.2 * p, COL.warm); // under its roof, lit
+    if (!o.dark) Pen.glow(...P3([(x0 + x1) / 2, top + 8, zf + 10]), 60, 14, 0.2 * p, COL.warm); // under its roof, lit
     const floor = P3([x0, ph, z, x1, ph, z, x1, ph, zf, x0, ph, zf]),
       face = P3([x0, 0, zf, x1, 0, zf, x1, ph, zf, x0, ph, zf]);
     Pen.fill(floor, COL.paper, p);
@@ -970,7 +973,7 @@ function lawn(x0, x1, p, seed) {
   tufts(x0 + 6, x1 - 6, Z.edge + 4, Z.house - 20, Math.round((x1 - x0) / 4.5), seed + 50, p);
 }
 // grass: a few tufts, never a carpet. they stir. flat: drawn on the ground at their own depth
-function tufts(x0, x1, z0, z1, n, seed, p, y) {
+function tufts(x0, x1, z0, z1, n, seed, p, y, hm) {
   const r = mulberry(seed);
   for (let i = 0; i < n; i++) {
     const x = lerp(x0, x1, r()),
@@ -979,7 +982,7 @@ function tufts(x0, x1, z0, z1, n, seed, p, y) {
       s = q.s,
       wn = windX(),
       sw = (Math.sin(RT * 1.3 + x * 0.05 + z * 0.02) * 1.6 + wn * (7 + Math.sin(RT * 21 + x) * 2)) * s,
-      h = (5 + r() * 5) * s * (1 - Math.abs(wn) * 0.5),
+      h = (5 + r() * 5) * (hm || 1) * s * (1 - Math.abs(wn) * 0.5),
       m = 2 + ((r() * 3) | 0); // the wind lays it flat
     const warm = poolAt(x) * clamp(1.3 - z / 200, 0, 1),
       B = TUFT[(warm > 0.25 ? 2 : 0) + (z < 90 ? 1 : 0)];
@@ -1395,6 +1398,7 @@ function buildWorld() {
   item(2520, 2960, p => porch(2724, 2816, p, 2525, { steps: [2746, 2790], mat: 1 }), 1, null, Z.porch);
   item(2860, 2920, p => bikeOnLawn(2890, p), 0.8, null, 120);
   item(X.bush - 60, X.bush + 60, p => drawBush(X.bush, p), 0.9, 'bush', Z.bush);
+  item(WASH.x - 30, WASH.x + 30, p => washer(p), 0.9, 'washer', WASH.z);
   // the dog's: a low rail fence along the pavement, a lawn, a chewed-up house. the dog lives in the yard (G.dog, drawDog in cast.js)
   item(
     1640,
@@ -1450,6 +1454,7 @@ function buildWorld() {
       lawn(X.klein - 10, KL.yard[1], p, 3001);
       groundStrip(3074, 3112, Z.steps, 3074, 3112, Z.edge, p, 3002, 7);
       kleinYard(p);
+      wheelTracks(p);
     },
     1.1,
     null,
@@ -1485,10 +1490,33 @@ function buildWorld() {
   item(X.klein - 10, KL.yard[0], p => porch(3056, 3132, p, 3005, { steps: [3074, 3112], mat: 1 }), 1, null, Z.porch);
   item(KL.yard[0] - 40, KL.yard[0] + 40, p => kleinLamp(p), 1, null, Z.house - 2);
   item(3610, 3650, p => lamp(3620, p, 0.96 + 0.04 * Math.sin(RT * 17)), 0.9, null, Z.lamp);
+  item(ARROW.x - 30, ARROW.x + 30, p => chalkArrow(p), 0.7, null, 0, true);
+  item(KL.yard[0] - 20, KL.yard[1], p => kleinLead(p), 1.1, 'kLead', Z.house - 1);
   item(KL.yard[0], KL.yard[1], p => kleinTree(p), 1.2, 'kTree', KL.tz);
   item(KL.yard[0], KL.yard[1], p => treeHouse(p), 1.2, 'treeHouse', KL.tz - 4);
   item(KL.yard[1] + 10, KL.yard[1] + 100, p => hedge(KL.yard[1] + 14, KL.yard[1] + 96, p, 3580), 0.9, null, Z.fence);
-  item(3640, 3760, p => tree(3700, 220, 70, p, 3700), 1.1, null, 150);
+  // the quiet house, at the end of the street: blinds down, no porch light, the grass long, a low iron gate that hangs open. the lamp outside it is out.
+  // one window upstairs, dimly lit (G.S.qLit; G.S.qCur: its curtain moving)
+  item(
+    3690,
+    4120,
+    p => {
+      lawn(3690, 4110, p, 3701);
+      groundStrip(3826, 3856, Z.steps, X.gate + 2, X.gate + QG.w - 2, Z.fence + 2, p, 3702, 0);
+      tufts(3700, 4100, Z.edge + 4, 220, 70, 3703, p, 0, 2.3);
+      tufts(3826, 3860, Z.fence + 6, Z.steps, 10, 3704, p, 0, 1.4); // up through the path, too
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(3690, 4120, p => quietHouse(p), 1.1, null, Z.house);
+  item(3690, 4120, p => porch(3806, 3876, p, 3720, { steps: [3826, 3856], rail: false, dark: true }), 1, null, Z.porch);
+  item(3690, 4120, p => quietRails(p), 0.9, 'qGate', Z.fence);
+  item(X.qLamp - 30, X.qLamp + 40, p => lamp(X.qLamp, p, 0), 0.9, null, Z.lamp);
+  item(4120, 4300, p => hedge(4124, 4290, p, 4120), 0.9, null, Z.fence);
+  item(4150, 4280, p => tree(4210, 230, 72, p, 4210), 1.1, null, 170);
 }
 // a low fence along the pavement: posts and two rails, with a gap under the bottom one a ball fits through. the dog can see out
 function railFence(x0, x1, p, seed) {
@@ -1622,6 +1650,12 @@ function kleinTree(p) {
   PL([x + 11, -244, x + 48, -284], p, { w: 2, seed: 3123 });
   shade([x + 2, y, x + 14, y - 30, x + 11, top + 40, x + 2, top + 40], p, { gap: 6, seed: 3124, slant: 0.3 });
   for (let i = 0; i < 4; i++) PL(Pen.arc(x - 4 + (i % 2) * 6, -60 - i * 50, 4, 2, 0.4, 2.8, 5), p, { w: 1, seed: 3130 + i, al: 0.5 }); // bark
+  // the extension lead from her back door, up the trunk to the tree house, stapled on here and there
+  const lp = [x - 18, y + 1, x - 16, y - 8];
+  for (let ly = y - 20, i = 0; ly > KL.plat + 10; ly -= 22, i++) lp.push(x - 15.5 + Math.sin(i * 1.9) * 1.6, ly);
+  lp.push(x - 14, KL.plat + 8);
+  PL(lp, p, { w: 1.8, seed: 3135, j: 0.4, al: 0.9 });
+  for (let i = 0; i < 5; i++) PL([x - 18, y - 46 - i * 26, x - 13, y - 46 - i * 26], p, { w: 0.9, seed: 3136 + i, al: 0.6 });
   // the rungs: short planks nailed across the trunk, a little crooked, a nail each end
   for (let k = 1; k * KL.rung < y - KL.plat + 8; k++) {
     const ry = y - k * KL.rung,
@@ -1714,6 +1748,28 @@ function treeJunk(x, y, x0, x1, h, p) {
   PL([tx, ty + 2, ax + 9, ay - 14, ax + 12, ay + 4, x1 + 6, y - h + 8, x1 - 4, y - h + 16], p, { w: 1, seed: 3254, al: 0.6, j: 0.6 });
   PL([x1 - 8, y + 7, x1 - 4, y + 26, x1 + 4, y + 34, x1 + 9, y + 27, x1 + 3, y + 22, x1 + 1, y + 44], p, { w: 1, seed: 3255, al: 0.55, j: 0.6 });
   PL([x0 + 4, y + 7, x0 + 1, y + 30, x0 + 4, y + 50, x - 15, y + 60], p, { w: 1, seed: 3256, al: 0.5, j: 0.6 }); // down the trunk, to who knows
+  // toby's washing machine drum, wired to the aerial's pole like a dish: a round lid of holes, tipped up at the sky
+  const dx = x1 + 22,
+    dy = y - h + 8,
+    tw = Math.sin(RT * 0.7) * 0.05;
+  PL([ax + 1, ay + 8, dx - 4, dy - 12], p, { w: 1, seed: 3290, al: 0.6 }); // the wire it hangs on
+  const rim = Pen.oval(dx, dy, 10, 15, 14, 3291, 0.06).map((v, i) => (i % 2 ? v : v + (v - dx) * tw));
+  Pen.fill(rim, COL.paper, p);
+  PL(rim, p, { close: true, w: 1.8, seed: 3292, j: 0.4 });
+  PL(Pen.oval(dx + 2, dy, 6, 10, 10, 3293, 0.08), p, { close: true, w: 1, seed: 3294, al: 0.6 });
+  for (let i = 0; i < 9; i++) Pen.dot(dx - 4 + (i % 3) * 3.5, dy - 7 + Math.floor(i / 3) * 6, 0.9, WL, 0.6 * p); // the holes
+  PL([dx - 9, dy + 4, x1 + 2, y - 26], p, { w: 1, seed: 3295, al: 0.55 }); // and a wire from it in at the side
+  // a car battery on the floor's edge, two wires off its terminals, one up to the window, one round the corner
+  const bx0 = x0 + 4,
+    by = y - 1;
+  const bat = [bx0, by, bx0, by - 13, bx0 + 22, by - 13, bx0 + 22, by];
+  Pen.fill(bat, COL.paper, p);
+  shade(bat, p, { gap: 6, seed: 3296, slant: 0.5, al: 0.3 * p });
+  PL(bat, p, { close: true, w: 1.8, seed: 3297 });
+  PL([bx0 + 4, by - 13, bx0 + 4, by - 16, bx0 + 7, by - 16, bx0 + 7, by - 13], p, { w: 1.1, seed: 3298 });
+  PL([bx0 + 15, by - 13, bx0 + 15, by - 16, bx0 + 18, by - 16, bx0 + 18, by - 13], p, { w: 1.1, seed: 3299 });
+  PL([bx0 + 5.5, by - 16, bx0 + 2, by - 24, bx0 + 14, by - 30, bx0 + 20, by - 36], p, { w: 1, seed: 3300, al: 0.65, j: 0.5 });
+  PL([bx0 + 16.5, by - 16, bx0 + 27, by - 19, bx0 + 33, by - 6, bx0 + 35, by + 12], p, { w: 1, seed: 3301, al: 0.65, j: 0.5 });
   // the christmas lights: a sagging string under the roof's edge, and another along the floor. the wire, then the bulbs
   const on = clamp(S.xmas || 0, 0, 1),
     run = (xa, ya, xb, yb, sag, n, sd) => {
@@ -1750,6 +1806,195 @@ function bikeOnLawn(x, p) {
   w(x + 16, 2412);
   PL([x - 14, -3, x - 2, -6, x + 16, -3, x + 4, -7, x - 2, -6], p, { w: 1.5, col: COL.toby, seed: 2413, al: 0.85 });
   PL([x + 4, -7, x + 8, -12, x + 13, -11], p, { w: 1.3, seed: 2414, al: 0.75 });
+}
+// ---------- the quiet house ----------
+// an ordinary house nobody looks after: the blinds down in every window, a gutter hanging, no porch light.
+// one window upstairs is lit, dimly (G.S.qLit, 0..1, with the power); a curtain moves in it (G.S.qCur: when it started)
+const QWIN = { x: X.quiet + 34, y: -204, w: 58, h: 48 }; // the lit one, upstairs: on the house's plane (Z.house)
+function blinds(x, y, w, h, p, sd, n) {
+  n = n || 6;
+  for (let i = 1; i < n; i++) PL([x + 2, y + (h * i) / n, x + w - 2, y + (h * i) / n + ((i * 7) % 3) * 0.4], p, { w: 0.9, seed: sd + i, al: 0.45 });
+  PL([x + w * 0.5, y + 2, x + w * 0.5 + 0.5, y + h * 0.9], p, { w: 0.7, seed: sd + 20, al: 0.35 }); // the cord
+}
+function quietHouse(p) {
+  const S = G.S,
+    x = X.quiet;
+  house(x, 300, 214, 118, p, {
+    door: [66, 48, 132],
+    win: [
+      [140, -150, 84, 66, 0],
+      [20, -150, 50, 60, 0],
+      [196, -204, 58, 48, 0]
+    ],
+    peak: 0.45,
+    chim: 1,
+    doorCol: '#8a8478'
+  });
+  // the blinds, down
+  blinds(x + 140, -150, 84, 66, p, 3730, 7);
+  blinds(x + 20, -150, 50, 60, p, 3740, 6);
+  blinds(x + 196, -204, 58, 48, p, 3750, 5);
+  // the gutter, come away at one end and hanging; a slate gone; the paint going, a few strokes
+  PL([x - 8, -214, x + 180, -213, x + 236, -206, x + 262, -188], p, { w: 1.6, seed: 3760, j: 0.6, al: 0.8 });
+  PL([x + 262, -188, x + 265, -176], p, { w: 1.2, seed: 3761, al: 0.6 });
+  shade([x + 236, -150, x + 290, -150, x + 290, -40, x + 236, -40], p, { gap: 9, seed: 3762, slant: 0.9, al: 0.18 * p });
+  PL([x + 118, -262, x + 128, -258, x + 124, -250], p, { w: 1.2, seed: 3763, al: 0.6 });
+  // the one lit window: dim, the blind half up, a curtain behind it that moves once
+  const W = QWIN,
+    lit = clamp(S.qLit == null ? 1 : S.qLit, 0, 1) * 0.6;
+  litWindow(W.x, W.y, W.w, W.h, p, lit, {});
+  const ct = S.qCur != null ? RT - S.qCur : -1,
+    cm = ct >= 0 ? Math.sin(clamp(ct / 1.1, 0, 1) * Math.PI) : 0, // it opens a crack, and falls back
+    c = Pen.c;
+  if (lit * Pen.pw > 0.01) {
+    c.save();
+    c.beginPath();
+    c.rect(W.x, W.y, W.w, W.h);
+    c.clip();
+    const ex = W.x + W.w * (0.62 - cm * 0.24);
+    Pen.fill([ex, W.y, W.x + W.w, W.y, W.x + W.w, W.y + W.h, ex + 3, W.y + W.h], '#3a2b21', 0.75 * p * Pen.pw);
+    Pen.line([ex, W.y + 1, ex + 1 + cm * 3, W.y + W.h * 0.5, ex + 3, W.y + W.h - 1], { col: '#3a2b21', w: 2, seed: 3770, j: 0.6, al: 0.9 * p });
+    c.restore();
+  }
+  blinds(W.x, W.y, W.w, W.h * 0.42, p, 3780, 3); // the blind, half up
+  PL([W.x, W.y + W.h * 0.42, W.x + W.w, W.y + W.h * 0.44], p, { w: 1.4, seed: 3786, al: 0.8 });
+}
+// the gate: how wide, how high, how far it hangs open (radians, swung back into the yard about its hinge). G.S.gateT: when she touched it
+const QG = { w: 34, h: 30, a: 0.3 };
+function gateAng() {
+  const t = G.S.gateT != null ? RT - G.S.gateT : 99;
+  return QG.a + (t < 99 ? 0.1 * (1 - Math.exp(-t * 7)) + Math.sin(t * 13) * Math.exp(-t * 4) * 0.03 : 0);
+}
+// railings along the pavement: thin iron bars with points, two rails, a bar bent, a bar gone. and the gate in them, hanging open
+function quietRails(p) {
+  const z = Z.fence,
+    g0 = X.gate,
+    g1 = X.gate + QG.w,
+    bar = (x, h, sd, l) => PL([x, 1, x + l, -h, x + l - 1.6, -h + 4, x + l + 1.6, -h + 4, x + l, -h], p, { w: 1.2, seed: sd, al: 0.85 });
+  for (const [a, b] of [
+    [3700, g0 - 5],
+    [g1 + 5, 4106]
+  ]) {
+    PL([a - 2, -6, b + 2, -6], p, { w: 1.3, seed: 3790 + (a % 9), al: 0.8 });
+    PL([a - 2, -27, b + 2, -27.5], p, { w: 1.3, seed: 3791 + (a % 9), al: 0.8 });
+    for (let x = a, i = 0; x <= b; x += 8, i++) {
+      if (hashN(x * 3) % 17 === 0) continue; // one gone
+      bar(x, 32, 3800 + i + (a % 11), hashN(x * 7) % 13 === 0 ? 4 : 0); // one bent
+    }
+  }
+  // the posts either side
+  for (const x of [g0 - 3, g1 + 3]) {
+    PL([x - 1.5, 1, x - 1.5, -38, x + 1.5, -38, x + 1.5, 1], p, { w: 1.8, seed: 3820 + (x % 5) });
+    PL(Pen.oval(x, -41, 2.6, 2.6, 6, 3822 + (x % 5), 0.1), p, { close: true, w: 1.4, seed: 3823 });
+  }
+  // the gate: a frame of bars swung back about its hinge (the right-hand post), so its free end is a little way into the yard
+  inWorld(() => {
+    const A = gateAng(),
+      fx = g1 - QG.w * Math.cos(A),
+      fz = z + QG.w * Math.sin(A) * 1.6,
+      at = (k, y) => [lerp(g1, fx, k), y, lerp(z, fz, k)],
+      Lg = (pts, o) => L3(pts.flat(), p, o);
+    Lg([at(0, -2), at(1, -2)], { w: 1.6, seed: 3830 });
+    Lg([at(0, -QG.h + 2), at(1, -QG.h + 4)], { w: 1.6, seed: 3831 });
+    Lg([at(0, -QG.h * 0.5), at(1, -QG.h * 0.5 + 1)], { w: 1.1, seed: 3832, al: 0.7 });
+    for (let i = 0; i <= 5; i++)
+      Lg([at(i / 5, 0), at(i / 5, -QG.h - (i % 5 === 0 ? 0 : 5))], { w: i % 5 === 0 ? 1.8 : 1.1, seed: 3833 + i, al: 0.85 });
+    const l = at(1, -QG.h * 0.62); // the latch: a loop of wire that holds nothing
+    Lg([l, [l[0] - 3, l[1] + 2, l[2]], [l[0] - 2, l[1] + 5, l[2]]], { w: 1, seed: 3840, al: 0.7 });
+  });
+}
+// where the gate's free end is, on the pavement's plane: where her hand goes
+function gateTip() {
+  const A = gateAng();
+  return proj(X.gate + QG.w - QG.w * Math.cos(A), -QG.h * 0.62, Z.fence + QG.w * Math.sin(A) * 1.6);
+}
+// toby's washing machine, out on the lawn by his steps with the lid up: a top-loader with nothing in it. the drum's gone
+const WASH = { x: 2718, z: 116 }; // its front, on plane z: out on the lawn beside the path, where it was dragged to
+function washer(p) {
+  const x = WASH.x,
+    z = WASH.z,
+    zb = z + 20,
+    w = 21,
+    h = 50;
+  // the front: filled with the board, a few strokes of shade down one side, a kick plate, a scrape
+  const fr = [x - w, 0, x - w, -h, x + w, -h, x + w, 0];
+  Pen.fill(fr, COL.paper, p);
+  shade([x - w, -h + 2, x - w + 12, -h + 2, x - w + 12, -2, x - w, -2], p, { gap: 7, seed: 3851, slant: 0.4, al: 0.35 * p });
+  PL(fr, p, { close: true, w: 2, seed: 3852, j: 0.5 });
+  PL([x - w + 3, -7, x + w - 3, -7], p, { w: 1, seed: 3853, al: 0.5 });
+  PL([x + 4, -26, x + 11, -24], p, { w: 0.9, seed: 3854, al: 0.4 });
+  inWorld(() => {
+    // the top, and the hole in it where the drum was: dark
+    F3([x - w, -h, z, x + w, -h, z, x + w, -h, zb, x - w, -h, zb], COL.paper, p);
+    L3([x - w, -h, z, x - w, -h, zb, x + w, -h, zb, x + w, -h, z], p, { w: 1.6, seed: 3855 });
+    const hole = [];
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      hole.push(x + Math.cos(a) * 14, -h, z + 10 + Math.sin(a) * 8);
+    }
+    F3(hole, '#151517', 0.95 * p);
+    L3(hole.concat(hole.slice(0, 3)), p, { w: 1.4, seed: 3856, j: 0.4 });
+    // the panel at the back, two knobs
+    F3([x - w, -h, zb, x + w, -h, zb, x + w, -h - 12, zb, x - w, -h - 12, zb], COL.paper, p);
+    L3([x - w, -h, zb, x - w, -h - 12, zb, x + w, -h - 12, zb, x + w, -h, zb], p, { w: 1.6, seed: 3857 });
+    for (const k of [-11, 9]) {
+      const q = proj(x + k, -h - 6, zb);
+      PL(Pen.oval(q.x, q.y, 2.6 * q.s, 2.6 * q.s, 6, 3858 + k, 0.15), p, { close: true, w: 1.1, seed: 3859 + k, al: 0.8 });
+    }
+    // the lid: up against the panel, leaning back a little, crooked
+    const ld = P3([x - w + 1, -h - 12, zb - 1, x + w - 1, -h - 12, zb - 1, x + w - 3, -h - 42, zb + 22, x - w + 3, -h - 43, zb + 23]);
+    Pen.fill(ld, COL.paper, p);
+    shade(ld, p, { gap: 7, seed: 3860, slant: -0.5, al: 0.25 * p });
+    PL(ld, p, { close: true, w: 1.8, seed: 3861, j: 0.4 });
+  });
+}
+// two thin wheel tracks pressed into a lawn, close together, from the pavement up and to the right: something small on wheels went this way
+const TRACKS = { x0: 2992, z0: Z.edge + 2, x1: 3092, z1: 196 };
+function wheelTracks(p) {
+  const T = TRACKS;
+  for (const off of [-1, 1]) {
+    const pts = [];
+    for (let i = 0; i <= 9; i++) {
+      const k = i / 9;
+      pts.push(lerp(T.x0, T.x1, k) + Math.sin(k * 5) * 3 + off * 5, 0, lerp(T.z0, T.z1, Math.pow(k, 0.85)) - off * 6);
+    }
+    // pressed flat: a dark groove through the grass with a pale edge, broken here and there
+    L3(pts, p, { w: 4, col: '#0e0e10', seed: 3870 + off, al: 0.8 });
+    L3(pts.slice(0, 15), p, { w: 1.8, col: '#c9d6b4', seed: 3872 + off, al: 0.85 });
+    L3(pts.slice(18), p, { w: 1.8, col: '#c9d6b4', seed: 3874 + off, al: 0.8 });
+  }
+}
+// a child's chalk arrow on the pavement, pointing on along the street. a bit wonky, gone over twice
+const ARROW = { x: 3168, z: 6 };
+function chalkArrow(p) {
+  const x = ARROW.x,
+    z = ARROW.z,
+    col = '#f3efe4';
+  inWorld(() => {
+    L3([x - 24, 0, z, x + 14, 0, z - 1], p, { w: 2.6, col, seed: 3880, j: 0.6, al: 0.9 });
+    L3([x - 22, 0, z + 1, x + 15, 0, z], p, { w: 1.3, col, seed: 3881, j: 0.8, al: 0.5 });
+    L3([x + 3, 0, z - 8, x + 16, 0, z - 1, x + 4, 0, z + 8], p, { w: 2.6, col, seed: 3882, j: 0.6, al: 0.9 });
+  });
+}
+// the extension lead out of mrs. klein's back door (in the side of her house), across her yard to the tree. the bit up the trunk is in kleinTree
+const LEAD = { x0: X.klein + 300, z0: Z.house + 16, x1: KL.trunk - 18, z1: KL.tz + 2 };
+function kleinLead(p) {
+  const L = LEAD,
+    y = KL.yy;
+  inWorld(() => {
+    if (camC() > L.x0) {
+      // the back door, in the side wall, and its step
+      L3([L.x0, y, Z.house + 6, L.x0, y - 82, Z.house + 6, L.x0, y - 82, Z.house + 28, L.x0, y, Z.house + 28], p, { w: 1.6, seed: 3890 });
+      L3([L.x0 + 6, y, Z.house + 4, L.x0 + 6, y, Z.house + 30], p, { w: 1.2, seed: 3891, al: 0.6 });
+    }
+    // out under the door, across the grass in kinks, to the foot of the trunk
+    const pts = [L.x0 + 1, y - 2, L.z0, L.x0 + 9, y, L.z0 - 2];
+    for (let i = 1; i <= 8; i++) {
+      const k = i / 8;
+      pts.push(lerp(L.x0 + 9, L.x1, k) + Math.sin(i * 2.3) * 4, y, lerp(L.z0 - 2, L.z1, k) + Math.sin(i * 1.7) * 6);
+    }
+    L3(pts, p, { w: 3, seed: 3892, j: 0.4, al: 1 });
+  });
 }
 // the big bush. round, lumpy, darker than the board inside, a few leaf strokes. it shakes (G.S.bushT: when, G.S.bushA: how hard)
 function drawBush(x, p) {
