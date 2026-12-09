@@ -30,7 +30,7 @@ const VIEW = {
   dare: { x0: 3620, x1: 3950, top: 300 }, // the dare: toby back by the hedge, cleo, the gate, jess past it
   gate: { x0: X.gate - 140, x1: X.gate + 90, top: 300, zin: 1.15 }, // the quiet house's gate, her hand on it: a little closer, his window in it
   dadHome: { at: 1072 }, // home again: the dad at the bike, cleo, and jess by her path
-  home: { x0: 1030, x1: 1400, top: 330 }, // jess goes up her path and in: the door and her bedroom window, and cleo (at HOME_X) whole in it, not at the edge
+  home: { x0: 985, x1: 1400, top: 330 }, // jess goes up her path and in: the door and her bedroom window, and cleo (at HOME_X) whole in it, not at the edge
   lawn: { x0: 2650, x1: 2995, top: 430 } // the two of them on the grass, low in the picture, and all that sky (set by lawnBeat to where they are)
 }; // the bye pans across to him for his line and leans in a little, he's small way up the drive, then back
 
@@ -101,7 +101,8 @@ function newGame() {
 // 'klein' (stopped at the foot of mrs. klein's side path, the lines about to start), 'quiet' (there, just before jess's "come on."),
 // 'yard' (the three of them under her tree, just run there from the quiet house, out of breath),
 // 'tree' (three heads in the tree house window, just before "it's wendell's."), 'alone' (cleo back on the pavement by herself, yours to walk),
-// 'dark' (walking alone, just before the fzzt), 'lawn' (both lying on the grass in the dark, before the first exchange), 'home' (up again, the walk home yours)
+// 'dark' (walking alone, just before the fzzt), 'lawn' (both lying on the grass in the dark, before the first exchange),
+// 'home' (later: the wagon at mrs. klein's pavement, loaded, the walk home about to start), 'garage' (the wagon walk, just short of jess's: the last stop)
 function skipTo(w) {
   const v = G.cleo,
     j = G.jess,
@@ -126,13 +127,24 @@ function skipTo(w) {
   v.book = 0;
   fresh();
   const walk = w === 'dog' || w === 'soda' || w === 'toby',
-    later = ['tree', 'alone', 'dark', 'lawn', 'home'].includes(w),
+    later = ['tree', 'alone', 'dark', 'lawn', 'home', 'garage'].includes(w),
     late = w === 'klein' || w === 'quiet' || w === 'yard' || later,
     x =
       { house: X.garage - 230, dog: X.dogStop - 200, soda: X.soda - 90, toby: X.tStop - 190, klein: X.kStop, quiet: X.kStop, yard: X.kStop }[w] ||
       (later ? X.kStop : X.yard);
   G.pow = null;
   Object.assign(S, { stars: 0, flash: 0, xmas: 0, torch: 0, heads: 0, hf: null, hd: null, qLit: null, qCur: null, gateT: null });
+  Object.assign(S, { stripped: false, wagonOut: false, tDoor: 0 });
+  G.wagon = G.curtain = null;
+  G.said.length = 0;
+  G.props = [];
+  G.wStop = false;
+  G.wStart = 0;
+  G.bike.run = false;
+  G.bike.lamp = 0;
+  j.pull = false;
+  Object.assign(G.dog, { vis: 1, glint: 0, y: 0, along: false });
+  G.toby.beside = false;
   G.walkK = null;
   G.noLook = false;
   for (const a of [v, j, G.toby]) Object.assign(a, { tilt: 0, clipY: null, torch: null });
@@ -281,6 +293,9 @@ function skipLate(w) {
   if (w === 'lawn') {
     G.pow = { t0: RT - 999, x0: 1e5, v: 1000, off: true };
     S.stars = 1;
+    dogLawn(); // it got out in the dark, and it's lying in the grass by them
+    for (const id in G.clues) if (G.clues[id].st === 'open') G.clues[id].st = 'hidden';
+    G.noLook = true;
     Object.assign(j, { born: true, inside: false, p: 1, f: 1, z: LAWN.jz, x: LAWN.jx, y: 0, hold: false });
     Object.assign(v, { f: -1, z: LAWN.cz, x: LAWN.cx, y: 0 });
     j.torch = { on: 0, ang: -0.15 };
@@ -298,16 +313,10 @@ function skipLate(w) {
     run(lawnTalk);
     return;
   }
-  // home: up off the lawn, back on the pavement, the lights on again, the walk yours
-  S.bedLit = 0;
-  dogSleep();
-  Object.assign(v, { x: LAWN.cx - 4 });
-  Object.assign(j, { born: true, inside: false, p: 1, f: -1, z: 0, x: LAWN.cx + 54, y: 0, hold: false, wet: 1, can: null });
-  j.torch = { on: 0, ang: 0.5 };
-  j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
-  pose(j, 'torch', { snap: true });
-  G.view = null;
-  run(homeBeat);
+  // home: later, the wagon at mrs. klein's pavement, loaded (garage: just short of jess's, only the battery left in it)
+  if (w === 'garage') G.list = ['lights', 'drum', 'tracks', 'arrow', 'lead'];
+  setupWagon(w === 'garage' ? 3 : 0);
+  run(wagonBeat);
 }
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -762,6 +771,8 @@ function render() {
   if (G.dog && Math.abs(proj(G.dog.x, 0, G.dog.z).x - camC()) < G.viewW) L.push({ z: G.dog.z + 0.02, dog: G.dog });
   if (G.ball) L.push({ z: G.ball.z - 0.02, ball: G.ball });
   if (G.shoe) L.push({ z: G.shoe.z - 0.03, shoe: G.shoe });
+  if (G.wagon) L.push({ z: G.wagon.z, wagon: G.wagon });
+  for (const pr of G.props || []) L.push({ z: pr.z - 0.03, prop: pr });
   if (G.car) L.push({ z: G.car.z, car: G.car });
   for (const l of G.leaves) if (RT >= l.t0) L.push({ z: l.mode === 'hat' ? -1 : l.z, leaf: l });
   if (G.S.rain > 0) L.push({ z: 5000, fn: wetGround }, { z: 300, fn: rainFar }, { z: 70, fn: rainMid }); // rain (?rain): the wet ground, and drops behind people
@@ -795,6 +806,18 @@ function render() {
       Pen.boil = Math.floor(RT * 6);
       drawDog(e.dog);
       Pen.boil = Math.floor(RT * 2.5);
+      continue;
+    }
+    if (e.wagon) {
+      planeT(e.wagon.z);
+      Pen.boil = Math.floor(RT * 4);
+      drawWagon(e.wagon, 1);
+      Pen.boil = Math.floor(RT * 2.5);
+      continue;
+    }
+    if (e.prop) {
+      planeT(e.prop.z);
+      drawProp(e.prop.kind, e.prop.x, e.prop.y, 1);
       continue;
     }
     if (e.shoe) {
@@ -893,6 +916,19 @@ function render() {
   drawDiary();
   drawHint();
   drawStick();
+  if (G.curtain && G.curtain.a > 0.005) {
+    // a dip to dark between two moments: the board, and a word on it
+    const k = clamp(G.curtain.a, 0, 1);
+    c.globalAlpha = k;
+    c.drawImage(paper, 0, 0, W, H);
+    c.globalAlpha = 1;
+    if (G.curtain.text && k > 0.9)
+      Hand.write(c, G.curtain.text, W / 2, H * 0.44, LAY.sz, clamp((RT - G.curtain.t0) * 18, 0, 99), {
+        align: 'center',
+        kind: 'pencil',
+        al: (k - 0.9) * 10
+      });
+  }
   c.globalAlpha = 0.5;
   Hand.write(c, Snd.on ? '♪' : '×', 20 + SAFE.l, 34 + SAFE.t, 24, null, { kind: 'pencil' });
   c.globalAlpha = 1;
@@ -962,6 +998,22 @@ function drawDiary() {
       c.translate(L.m + bx, y);
       if (r.rot) c.rotate(r.rot);
       Hand.write(c, ln, 0, 0, sz, nn, { kind: r.kind, al: fade * (r.kind === 'pencil' ? 0.95 : 1) });
+      if (r.strike != null && RT > r.strike) {
+        // crossed off: one chalk line through it, drawn left to right
+        const k = clamp((RT - r.strike) / 0.4, 0, 1),
+          lw = Hand.width(c, ln, sz);
+        const kb = [Pen.k, Pen.base, Pen.baseInv];
+        Pen.k = DPR;
+        Pen.base = c.getTransform();
+        Pen.baseInv = Pen.base.inverse();
+        Pen.line([-4, -sz * 0.28, lerp(-4, lw * 0.5, k), -sz * 0.3 + 1, lerp(-4, lw + 4, k), -sz * 0.34], {
+          w: 2.6,
+          seed: 951 + i,
+          j: 0.5,
+          al: fade
+        });
+        [Pen.k, Pen.base, Pen.baseInv] = kb;
+      }
       c.restore(); // rot: a movie title, on a slant
       done += Hand.len(ln) + 1;
     });
