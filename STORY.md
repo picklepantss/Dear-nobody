@@ -1,0 +1,79 @@
+# The whole story (a first draft)
+
+Written by Claude at the owner's request ("find a complete story", inspired by 80s and 90s kids' films and shows). The owner has not confirmed any of it. The two-part shape (our street, then a street on another planet) is theirs; so are the dog, the soda, Toby in the bush, the strange kid climbing out of a window, the nerdy friend with a tree house and a machine, and the bikes. The names Wendell and "the Kevins" are placeholders.
+
+## Part one: our street
+
+It's the last warm evening before school. Cleo calls for Jess. Mr. Pickett gives them two dollars for the ice cream truck, which is at the park until nine. "Home by nine." Cleo sets the alarm on her watch for five to. Jess's old sneakers are too small, and one heel is trodden flat.
+
+At the dog's fence Jess stops to play. The dog gets hold of her loose shoe and takes it up the yard. Cleo starts on a plan. Jess is already over the fence. You throw the ball as far as you can to keep the dog busy while she grabs it. She puts it back on, wet and chewed.
+
+Toby jumps out of his bush and Jess's soda goes everywhere. To make up for it he tells them a secret: the weird new kid staying at Mrs. Klein's climbs out of his window every night with a wagon full of stuff. Toby thinks he's building a bomb. Jess wants to see. Cleo wants ice cream. "Five minutes," says Jess.
+
+At the corner are the Kevins: three big kids on bikes, all called Kevin. Everybody crosses the road for the Kevins. You sneak past up the lawns and behind the hedges, holding Toby back.
+
+Then they see him: a small serious boy lowering a car battery out of a side window into a red wagon. They follow, hanging back, to the tree house in Mrs. Klein's yard. Something up there hums.
+
+Jess goes straight up the ladder. He's waiting at the top with a torch. "You're standing on my capacitor." His name is Wendell. He's Mrs. Klein's grandson, he goes home on Monday, and he has spent the whole summer up here by himself building a machine. He has been dying to show somebody. Jess stops listening after ten seconds. Cleo asks a proper question, and he looks at her as if nobody ever has.
+
+It needs one last thing: a timer. Cleo looks at her watch for a long time, then takes it off.
+
+"When I say three," says Wendell. "One—"
+
+Jess pulls the lever.
+
+Every light on the street goes out, house by house. Down at the corner the Kevins scream like little kids. The sky fills with stars.
+
+"It worked."
+
+"It's a power cut."
+
+The lights come back on. They're green. There are two moons.
+
+## Part two: their street
+
+It's the same kind of street, a little wrong. Lawns, lamps, somebody being called in for bed in no language anyone knows. A thing like a dog with a thing like a ball. A dad in a garage whose machine starts first time and flies out through the roof. Nobody there thinks any of it is strange except the four of them. Toby came too.
+
+Wendell works it out: the machine goes home when Cleo's alarm goes off, at five to nine, with them or without them. And the watch is wired inside it, so nobody knows what time it is. All they have is the sky: when the little moon touches the big one, that's it.
+
+They mean to stay by the tree house. Then Toby's gone.
+
+Looking for him, the girls finally have the argument. "You always just do things." "You'd still be on the pavement thinking about it." They split up. For a while you are Cleo by herself on a strange street, and it's the quietest part of the game.
+
+She finds Toby first: in a bush, jumping out at a kid with three eyes, who thinks it's the best thing that has ever happened. She finds Jess at the ice cream truck. There is one here too, and it's open. Earth money is no good, so Jess has paid with her chewed shoe. She holds one out. "I got you the green one. I don't know what it is."
+
+The moons are nearly touching. Between them and the tree house are three big kids on floating bikes. Even here there are Kevins. This time nobody sneaks. They take the bikes.
+
+It's the one ride in the game: all of them flat out up the street, Toby in the wagon behind, the Kevins running after them, the alarm starting to beep.
+
+## The end
+
+White. Then their own street, every light coming back on. They run.
+
+Mr. Pickett has been working by torch. He looks up. "Nine on the dot." Behind him the motorbike coughs, and for three seconds it runs.
+
+"Where's your shoe?"
+
+"...It was too small."
+
+Wendell stands on the pavement with his wagon, not sure if he's meant to go. In her window Mrs. Klein, who has known all summer, goes back to her marking.
+
+"Monday," says Cleo. "So we've got till Monday."
+
+## What the player does
+
+- Throws the ball to keep the dog busy while Jess gets her shoe.
+- Sneaks past the Kevins, using the lawns and hedges.
+- Follows Wendell without being seen.
+- Climbs the ladder; takes off the watch and hands it over.
+- On the other street: pokes at everything, looks for Toby alone, rides the bike.
+- Between these, the optional toys: fetch, a stone to kick, a sprinkler.
+
+## Where it comes from
+
+- Stand by Me: a walk where the place you're going matters less than the way; the big kids; the friends falling out.
+- Explorers: the kid inventor and a machine made of junk that works.
+- E.T.: the suburb at night, and the bikes.
+- The Goonies: every mess causes the next one.
+- Pete & Pete: the Kevins; a street with its own legends and silly names.
+- Boo Radley: the kid everybody watches turns out to want company.
