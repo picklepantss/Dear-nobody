@@ -1512,8 +1512,8 @@ const JL = 1.35, // legs
   JHIP = 54, // hips over the ground, standing
   JTH = 27.7, // thigh
   JSH = 25.6, // shin
-  JUA = 16.5, // upper arm
-  JFA = 16.5; // forearm
+  JUA = 18.5, // upper arm: long arms
+  JFA = 18; // forearm
 const JESS_MAIL = { lean: 1, tug: 1, tug2: 1, stampUp: 1, stamp: 1 }; // her front hand is on the mailbox: where it really is, not stretched
 const JESS_SWING = { stand: 1, slouch: 1, canHold: 1, hold: 1, talk: 1, done: 1 }; // poses she walks in: a free hand swings
 function drawJess(a) {
@@ -1601,7 +1601,7 @@ function drawJess(a) {
     bob += (low(uB) * dr + 1.6 * lw) * Math.min(1, gs / 30);
     hd = (low(uB - 0.09) - low(uB)) * dr * 0.8;
     lean += lw * (0.045 + rk * 0.16);
-    sw = lw * Math.min(1, gs / 50) * (0.42 + rk * 0.3);
+    sw = lw * Math.min(1, gs / 50) * (0.62 + rk * 0.3);
   }
   const H = [P.hip, -JHIP + P.cr * JL + bob],
     cs = Math.cos(lean),
