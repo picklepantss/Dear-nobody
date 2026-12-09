@@ -141,6 +141,7 @@ Clips are in `vo4/<key>.mp3`, lengths in `data/vo4-durations.js`. The key is a h
 
 - The owner asked that building work be delegated to Opus subagents where Opus can do it, to save tokens. Keep art direction, writing and the final look at frames in the main session.
 
+- **Decide for them.** After several rounds of story talk the owner said: "I'm not sure if I even know what wholeness is ... you're a better writer and game director than me so what do you think we should do?" So: stop offering directions and asking for a yes. Decide, build, put it live, tell them plainly what to look at, and take their reaction after they have played. The decision made on that authority: the missing-things mystery over the chosen evening (`STORY.md`, "The missing things").
 - Be honest, never flatter, never agree just to agree. Challenge their ideas when there is a reason.
 - Do not treat what is already in the game as fixed. Much of it was improvised. Start from what would be best.
 - One strong recommendation at a time, not a menu. Finishable steps: their time and energy are limited.
