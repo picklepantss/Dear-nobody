@@ -16,7 +16,7 @@ let W = 0,
   SAFE = { t: 0, b: 0, l: 0, r: 0 };
 let G = null;
 const GLIT = [COL.chalk, COL.green, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
-const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad, toby: COL.toby };
+const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad, toby: COL.toby, mum: COL.mum };
 // what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
 const VIEW = {
   garage: { at: X.gStop + 40 },
@@ -26,7 +26,10 @@ const VIEW = {
   toby: { at: X.tStop - 60 }, // toby's: it holds still on the girls, the bush behind them and the door ahead
   dog: { at: X.dogStop - 20 }, // the dog's fence: the girls, the dog, and its yard behind
   klein: { at: X.kStop + 20 }, // the foot of mrs. klein's side path: her window, the tree house up behind
-  yard: { x0: 3270, x1: 3490, top: 300, zin: 1.3 } // up in her yard: in a little, on the tree, the tree house and her windows
+  yard: { x0: 3270, x1: 3490, top: 300, zin: 1.3 }, // up in her yard: in a little, on the tree, the tree house and her windows
+  dadHome: { at: 1072 }, // home again: the dad at the bike, cleo, and jess by her path
+  home: { x0: 1080, x1: 1400, top: 330 }, // jess goes up her path and in: the door and her bedroom window, and cleo still in it
+  lawn: { x0: 2650, x1: 2995, top: 430 } // the two of them on the grass, low in the picture, and all that sky (set by lawnBeat to where they are)
 }; // the bye pans across to him for his line and leans in a little, he's small way up the drive, then back
 
 function newGame() {
@@ -88,7 +91,9 @@ function newGame() {
 
 // for testing, and for going straight back to a moment: 'house' (just before the garage), 'yell', 'run', 'door', 'bye',
 // 'dog' (walking off from jess's, before the dog's fence), 'soda' (past the dog, just before the can), 'toby' (on the way, the can open, just before toby's house),
-// 'klein' (stopped at the foot of mrs. klein's side path, the lines about to start), 'yard' (cleo nearly up in her yard, you walking her)
+// 'klein' (stopped at the foot of mrs. klein's side path, the lines about to start), 'yard' (cleo nearly up in her yard, you walking her),
+// 'tree' (three heads in the tree house window, just before "it's wendell's."), 'alone' (cleo back on the pavement by herself, yours to walk),
+// 'dark' (walking alone, just before the fzzt), 'lawn' (both lying on the grass in the dark, before the first exchange), 'home' (up again, the walk home yours)
 function skipTo(w) {
   const v = G.cleo,
     j = G.jess,
@@ -107,8 +112,14 @@ function skipTo(w) {
   j.run = null;
   fresh();
   const walk = w === 'dog' || w === 'soda' || w === 'toby',
-    late = w === 'klein' || w === 'yard',
-    x = { house: X.garage - 230, dog: X.dogStop - 200, soda: X.soda - 90, toby: X.tStop - 190, klein: X.kStop, yard: X.kStop }[w] || X.yard;
+    later = ['tree', 'alone', 'dark', 'lawn', 'home'].includes(w),
+    late = w === 'klein' || w === 'yard' || later,
+    x = { house: X.garage - 230, dog: X.dogStop - 200, soda: X.soda - 90, toby: X.tStop - 190, klein: X.kStop, yard: X.kStop }[w] || (later ? X.kStop : X.yard);
+  G.pow = null;
+  Object.assign(S, { stars: 0, flash: 0, xmas: 0, torch: 0, heads: 0, hf: null, hd: null });
+  for (const a of [v, j, G.toby]) Object.assign(a, { tilt: 0, clipY: null, torch: null });
+  G.dog.sleep = false;
+  G.dog.T.lie = G.dog.P.lie = 0;
   v.x = x;
   v.f = 1;
   G.target = null;
@@ -161,7 +172,7 @@ function skipTo(w) {
     }
   } // walking them on, you holding the street ahead
   if (w === 'soda' || w === 'toby' || late) dogDone();
-  if (!URLQ.has('rain')) S.rain = w === 'yard' ? 0.6 : 0;
+  if (!URLQ.has('rain')) S.rain = 0;
   G.route = null;
   if (late) {
     // past toby's: jess dripping, toby waiting at the path
@@ -179,6 +190,7 @@ function skipTo(w) {
     G.lock = true;
     v.f = 1;
     if (w === 'klein') run(kleinTalk);
+    else if (later) skipLate(w);
     else {
       // toby and jess are up already; cleo is on the steps, yours to walk on
       const at = (a, R) => {
@@ -198,6 +210,77 @@ function skipTo(w) {
   }
   for (const b of after) run(b);
   camNow();
+}
+// the second half of the evening, for skipTo: up the tree, alone, the dark, the lawn, home
+function skipLate(w) {
+  const v = G.cleo,
+    j = G.jess,
+    t = G.toby,
+    S = G.S;
+  act(t, null);
+  for (const a of [v, j, t]) Object.assign(a, { gl: null, moving: false, vx: 0, follow: false, gaze: null });
+  t.born = false; // he stays up the tree
+  S.torch = 1;
+  S.xmas = 1;
+  if (w === 'tree') {
+    v.born = j.born = false;
+    S.heads = 3;
+    S.hf = [1, -1, 0];
+    G.view = VIEW.yard;
+    Object.assign(v, { x: KL.ladder, y: KL.plat - 140, z: KL.lz });
+    run(windowTalk);
+    return;
+  }
+  j.born = false;
+  S.heads = 2;
+  S.hf = [1, 1, 0];
+  pose(v, 'pocket', { snap: true });
+  Object.assign(v, { y: 0, z: 0, f: -1, born: true });
+  if (w === 'alone') {
+    v.x = PC - 8;
+    G.view = null;
+    run(aloneBeat);
+    return;
+  }
+  if (w === 'dark') {
+    v.x = ALONE_X + 40;
+    G.view = null;
+    G.lock = false;
+    G.target = ALONE_X - 60; // walking, a step before it
+    run(darkBeat);
+    return;
+  }
+  // the dark: everything off, all the stars out
+  if (w === 'lawn') {
+    G.pow = { t0: RT - 999, x0: 1e5, v: 1000, off: true };
+    S.stars = 1;
+    Object.assign(j, { born: true, inside: false, p: 1, f: 1, z: LAWN.jz, x: LAWN.jx, y: 0, hold: false });
+    Object.assign(v, { f: -1, z: LAWN.cz, x: LAWN.cx, y: 0 });
+    j.torch = { on: 1, ang: -0.15 };
+    j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
+    for (const [a, h] of [
+      [v, -38],
+      [j, -JHIP]
+    ]) {
+      pose(a, 'lie', { snap: true });
+      a.tilt = -Math.PI / 2;
+      a.x += a.f * h * -1;
+      a.y = -11;
+    }
+    G.view = VIEW.lawn;
+    run(lawnTalk);
+    return;
+  }
+  // home: up off the lawn, back on the pavement, the lights on again, the walk yours
+  S.bedLit = 0;
+  dogSleep();
+  Object.assign(v, { x: LAWN.cx - 4 });
+  Object.assign(j, { born: true, inside: false, p: 1, f: -1, z: 0, x: LAWN.cx + 54, y: 0, hold: false, wet: 1, can: null });
+  j.torch = { on: 0, ang: 0.5 };
+  j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
+  pose(j, 'torch', { snap: true });
+  G.view = null;
+  run(homeBeat);
 }
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -390,7 +473,7 @@ function autoGaze(a) {
   if (a.gaze && !a.gaze.auto) return;
   const s = G.said.filter(s => s.a !== a && RT - s.t0 < s.dur).pop();
   if (s) {
-    const h = s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(s.a);
+    const h = s.edge ? { x: G.cam + (s.edge > 0 ? G.viewW : 0), y: -140 } : s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(s.a);
     a.gaze = { x: h.x, y: h.y, auto: true };
   } else a.gaze = a === G.cleo ? null : { x: G.cleo.x, y: -80, auto: true };
 }
@@ -655,7 +738,9 @@ function render() {
     if (e.it) {
       if (e.it.flat) worldT();
       else planeT(e.it.z);
+      Pen.pw = powerAt(e.it.flat ? (e.it.x0 + e.it.x1) / 2 : proj((e.it.x0 + e.it.x1) / 2, 0, e.it.z).x); // the power, where it shows on the street
       e.it.draw(e.it.r);
+      Pen.pw = 1;
       continue;
     }
     if (e.car) {
@@ -708,6 +793,7 @@ function render() {
     } // going up through the tree house floor: what's above it is inside
     drawActor(a);
     if (a.clipY != null) c.restore();
+    if (a.torch && a.torch.on > 0 && a.born) torchBeam(a);
     Pen.boil = Math.floor(RT * 2.5);
     {
       const cl = carLight(ax(a));
@@ -754,6 +840,11 @@ function render() {
       k = t / s.life;
     spark(s.x + s.vx * t, s.y + s.vy * t + 90 * t * t, s.s * (1 - k * 0.6), GLIT[s.c], 1 - k);
   }
+  if (G.S.flash && RT - G.S.flash < 0.7) {
+    const t = RT - G.S.flash,
+      f = t < 0.07 ? 1 : t < 0.15 ? 0.1 : t < 0.26 ? 0.75 : Math.max(0, 0.5 - (t - 0.26) * 1.2);
+    Pen.glow(W, GY - 230 * K, W * 0.55, H * 0.45, 0.32 * f, '226,232,255');
+  } // the flash, from the tree behind her
   drawFx();
   drawSaid();
   drawDiary();
@@ -763,6 +854,50 @@ function render() {
   Hand.write(c, Snd.on ? '♪' : '×', 20 + SAFE.l, 34 + SAFE.t, 24, null, { kind: 'pencil' });
   c.globalAlpha = 1;
   if (state === 'end') renderEnd();
+}
+// jess's torch: a cone of warm light from the end of it to the ground, a few chalk lines down its edges, and a pool where it lands
+function torchBeam(a) {
+  if (!a.torchM) return;
+  const M = a.torchM,
+    p0 = M.transformPoint(new DOMPoint(12, 0)),
+    p1 = M.transformPoint(new DOMPoint(13, 0)),
+    on = clamp(a.torch.on, 0, 1),
+    gy = (a.pj ? a.pj.y : 0) + 2;
+  let dx = p1.x - p0.x,
+    dy = p1.y - p0.y;
+  const dl = Math.hypot(dx, dy) || 1;
+  dx /= dl;
+  dy /= dl;
+  const L = dy > 0.12 ? Math.min(260, (gy - p0.y) / dy) : 200,
+    sp = 0.3,
+    e1 = [p0.x + (dx * Math.cos(sp) - dy * Math.sin(sp)) * L, p0.y + (dy * Math.cos(sp) + dx * Math.sin(sp)) * L],
+    e2 = [p0.x + (dx * Math.cos(-sp) - dy * Math.sin(-sp)) * L, p0.y + (dy * Math.cos(-sp) + dx * Math.sin(-sp)) * L],
+    hx = p0.x + dx * L,
+    hy = p0.y + dy * L,
+    c = ctx;
+  worldT();
+  c.save();
+  const g = c.createLinearGradient(p0.x, p0.y, hx, hy);
+  g.addColorStop(0, `rgba(${COL.warm},${0.3 * on})`);
+  g.addColorStop(1, `rgba(${COL.warm},${0.05 * on})`);
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(p0.x, p0.y);
+  c.lineTo(e1[0], e1[1]);
+  c.lineTo(e2[0], e2[1]);
+  c.closePath();
+  c.fill();
+  c.restore();
+  Pen.line([p0.x, p0.y, lerp(p0.x, e1[0], 0.5) + 1, lerp(p0.y, e1[1], 0.5), e1[0], e1[1]], { w: 1.1, col: LIT, seed: 5101, j: 0.6, al: 0.35 * on });
+  Pen.line([p0.x, p0.y, lerp(p0.x, e2[0], 0.5) - 1, lerp(p0.y, e2[1], 0.5), e2[0], e2[1]], { w: 1.1, col: LIT, seed: 5102, j: 0.6, al: 0.3 * on });
+  Pen.line([p0.x + dx * 8, p0.y + dy * 8, hx, hy], { w: 0.9, col: LIT, seed: 5103, j: 0.8, al: 0.14 * on }); // a stroke down the middle, rubbed
+  Pen.glow(p0.x + dx * 4, p0.y + dy * 4, 16, 16, 0.5 * on, COL.warm);
+  if (dy > 0.12 && L < 259) {
+    const pw = Math.max(16, Math.abs(e1[0] - e2[0]) * 0.6 + 12);
+    Pen.glow(hx, hy, pw, pw * 0.26, 0.5 * on, COL.warm); // the pool on the ground
+    Pen.line(Pen.oval(hx, hy, pw * 0.7, pw * 0.16, 12, 5104, 0.12), { close: true, w: 1, col: LIT, seed: 5105, j: 0.5, al: 0.25 * on });
+  }
+  planeT(a.z);
 }
 function drawDiary() {
   const c = ctx,
@@ -795,8 +930,7 @@ function drawDiary() {
 // what people say, over their heads. newest sits lowest; older lines get pushed up out of its way
 function drawSaid() {
   const c = ctx,
-    sz = Math.round(LAY.sz * (LAY.tall ? 0.9 : 0.82)),
-    lh = sz * 0.95,
+    sz0 = Math.round(LAY.sz * (LAY.tall ? 0.9 : 0.82)),
     blocks = [];
   // where everybody is on screen, head to feet, so no line is written over anyone
   for (const a of [G.cleo, G.jess, G.dad, G.toby]) {
@@ -805,17 +939,26 @@ function drawSaid() {
       sc = f.s || 1,
       h = headAt(a),
       hw = 25 * sc * K;
-    blocks.push([Math.min(sx(h.x), sx(f.x)) - hw, sy(h.y - 26 * sc), Math.max(sx(h.x), sx(f.x)) + hw, sy(f.y)]);
-  }
+    if (a.tilt)
+      blocks.push([Math.min(sx(h.x), sx(f.x)) - hw, Math.min(sy(h.y), sy(f.y)) - 34 * sc * K, Math.max(sx(h.x), sx(f.x)) + hw, sy(f.y) + 4 * K]);
+    else blocks.push([Math.min(sx(h.x), sx(f.x)) - hw, sy(h.y - 26 * sc), Math.max(sx(h.x), sx(f.x)) + hw, sy(f.y)]);
+  } // lying down, a person is a long low box
+  if (G.S.heads) {
+    const q0 = proj(TH_WIN[0] - 6, TH_WIN[1] - 14, TH_WIN[4]),
+      q1 = proj(TH_WIN[0] + TH_WIN[2] + 6, TH_WIN[1] + TH_WIN[3] + 4, TH_WIN[4]);
+    blocks.push([sx(q0.x), sy(q0.y), sx(q1.x), sy(q1.y)]);
+  } // the heads in the tree house window
   Pen.boil = Math.floor(RT * 3);
   for (const s of G.said.slice().sort((a, b) => b.t0 - a.t0)) {
     const a = s.a,
       t = RT - s.t0,
       al = clamp(t / 0.15, 0, 1) * (1 - clamp((t - s.dur) / 0.4, 0, 1)),
-      h = s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(a),
+      h = s.edge ? { x: G.cam + (s.edge > 0 ? G.viewW - 4 : 4), y: s.ey == null ? -170 : s.ey } : s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(a),
       ax = h.x,
-      ay = s.at ? h.y : h.y - 26,
-      col = SAY_COL[a.id];
+      ay = s.at || s.edge ? h.y : h.y - 26,
+      col = SAY_COL[a.id],
+      sz = s.small ? Math.round(sz0 * 0.74) : sz0, // somebody far off, out of the picture: small, at the edge it comes from
+      lh = sz * 0.95;
     const lines = Hand.wrap(c, s.text, sz, Math.min(230, W - 40));
     let w = 0;
     for (const ln of lines) w = Math.max(w, Hand.width(c, ln, sz));
@@ -852,7 +995,7 @@ function drawSaid() {
     });
     c.restore();
     const ty = y0 + (lines.length - 1) * lh + 8;
-    if (Math.abs(sx(ax) - cx) < w / 2 && sy(ay) - ty < 60) Pen.line([sx(ax), ty, sx(ax) + 1, ty + 9], { w: 2, col, seed: 9, j: 0.3, al });
+    if (!s.edge && Math.abs(sx(ax) - cx) < w / 2 && sy(ay) - ty < 60) Pen.line([sx(ax), ty, sx(ax) + 1, ty + 9], { w: 2, col, seed: 9, j: 0.3, al });
   }
 }
 // noises: thud, thump, bang. written where they happen, and gone

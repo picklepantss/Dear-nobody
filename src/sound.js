@@ -156,6 +156,11 @@ const Snd = {
         this.tone(1900, 0.05, 'square', 0.01, 0, t + 0.1);
         this.tone(1900, 0.05, 'square', 0.01, 0, t + 0.3);
         break; // a street lamp thinking about it
+      case 'fzzt':
+        this.tone(120, 0.5, 'sawtooth', 0.03, 60);
+        for (let i = 0; i < 7; i++) this.noise(0.04, 0.06 * (1 - i / 9), 2800 + Math.random() * 2400, 2.5, t + i * 0.06 + Math.random() * 0.03);
+        this.noise(0.05, 0.12, 4200, 2, t + 0.42);
+        break; // something electrical, up a tree, giving up
       case 'flick':
         this.noise(0.03, 0.08, 3200, 3);
         break; // a light switch

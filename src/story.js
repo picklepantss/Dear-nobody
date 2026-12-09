@@ -7,7 +7,7 @@
 // ---------- every line ----------
 const T = {
   // cleo, to you. handwriting. the walk is quiet now: only the end of the page is written
-  tbc: '(to be continued.)'
+  tbc: '(the end. for now.)'
 };
 const TC = {
   // out loud: [who, words]
@@ -55,9 +55,45 @@ const TC = {
   kHouse: ['cleo', "that's mrs. klein's house."],
   treeH: ['toby', "she's got a tree house."],
   teacher: ['cleo', "she's our teacher."],
-  cool: ['jess', 'cool.']
+  notJess: ['toby', "not jess's."],
+  comeOn: ['jess', 'come on.'],
+  // the tree house: the words come out of the window (not recorded yet)
+  wendell: ['toby', "it's wendell's. he's building a spaceship."],
+  washing: ['jess', "it's a washing machine."],
+  notYours: ['cleo', 'what did he mean. not yours.'],
+  nothing: ['jess', 'nothing.'],
+  northfield: ['toby', "she's going to northfield. my mum said."],
+  gonnaTell: ['jess', 'i was gonna tell you.'],
+  when: ['cleo', 'when.'],
+  monday: ['jess', 'monday.'],
+  mondayStarts: ['cleo', "monday's when it starts."],
+  yeahJ: ['jess', '...yeah.'],
+  wasSecret: ['toby', 'was that a secret?'],
+  // alone, and the power cut, and the lawn
+  oops: ['jess', '...oops.'],
+  thatWasMe: ['jess', 'okay. that was me.'],
+  whoa: ['jess', 'whoa.'],
+  pool: ['jess', "northfield's got a pool."],
+  cantSwim: ['cleo', "you can't swim."],
+  canSwim: ['jess', 'i can swim.'],
+  canNot: ['cleo', 'you can not.'],
+  plan: ['jess', "who's gonna tell me the plan."],
+  neverListen: ['cleo', 'you never listen to the plan.'],
+  half: ['jess', 'i listen to half.'],
+  missed: ['cleo', 'we missed the truck.'],
+  tomorrow: ['jess', "it's there tomorrow."],
+  yeahC: ['cleo', '...yeah.'],
+  // nine
+  marsh: ['mum', 'TOBY ALAN MARSH!'],
+  tComing: ['toby', 'coming!'],
+  nine: ['dad', 'JESS! NINE!'],
+  jComing: ['jess', 'coming!'],
+  nightDog: ['jess', 'night, dog.'],
+  onDot: ['dad', 'nine on the dot.'],
+  seeYou: ['jess', 'see you tomorrow.'],
+  yeahBye: ['cleo', 'yeah.']
 };
-const FX = { thud: 'thud.', thump: 'thump', crash: 'bang!', psst: 'pssht.', tink: 'tink.' }; // noises, written where they happen
+const FX = { thud: 'thud.', thump: 'thump', crash: 'bang!', psst: 'pssht.', tink: 'tink.', fzzt: 'fzzt.' }; // noises, written where they happen
 for (const k in T) VOICE.want.add(voKey(T[k]));
 for (const k in TC) VOICE.want.add(voKey(TC[k][0] + ':' + TC[k][1]));
 
@@ -1157,9 +1193,6 @@ function* tobyDance() {
 
 // ---------- small helpers for the walk to the park ----------
 // rain the story brings in slowly. ?rain (the preview) keeps it at full from the start
-function rainTo(v, dur) {
-  if (!URLQ.has('rain')) tween(G.S, 'rain', v, dur);
-}
 // a wait that is told how much time went by each frame: fn(dt) until it says it's done
 function frames(fn) {
   let last = RT;
@@ -2038,7 +2071,7 @@ function* tobyWait() {
   }
 }
 
-// ---------- mrs. klein's: her house, her yard, her tree. it starts to rain ----------
+// ---------- mrs. klein's: her house, her yard, her tree. and what toby says ----------
 const KWIN = { x: X.klein + 190, y: -117, z: Z.house }; // her lit window, where she's marking
 const KTREE = { x: KL.trunk - 10, y: KL.plat - 30, z: KL.tz };
 const PC = (KL.path[0] + KL.path[1]) / 2;
@@ -2059,12 +2092,12 @@ const ROUTE = {
     [3262, 0, 24],
     [PC - 4, 0, 40]
   ].concat(UP.slice(1), [[3470, KL.yy, 192]]), // behind cleo, across the grass (she doesn't do paths), round to the far side of the tree
-  cleo: UP.concat([[3306, KL.yy, 132]])
+  cleo: UP.concat([[3306, KL.yy, 132]]),
+  down: [[3306, KL.yy, 132]].concat(UP.slice().reverse(), [[PC - 8, 0, 0]]) // and down again, by herself
 };
 function* kleinBeat() {
   const v = G.cleo,
-    j = G.jess,
-    t = G.toby;
+    j = G.jess;
   G.lock = true;
   G.target = X.kStop;
   {
@@ -2115,54 +2148,67 @@ function* kleinTalk() {
   pose(v, 'unsure', { k: 80, z: 0.6 });
   yield secs(0.8);
   say(v, 'teacher');
-  yield held(0.9, 0.9);
-  j.gaze = KTREE;
-  j.face = 'grin';
+  yield held(0.3, 0.3);
+  // toby, lightly, as if everybody knows
   t.f = -1;
-  t.gaze = { who: v };
-  pose(t, 'beckon', { k: 200 });
-  say(j, 'cool');
-  yield held(0.5, 0.6);
-  // the first drops
-  rainTo(0.3, 5);
-  yield secs(0.7);
-  pose(v, 'palm', { k: 120, z: 0.55 });
+  t.gaze = { who: j };
+  pose(t, 'stand', { k: 160 });
+  t.face = 'grin';
+  say(t, 'notJess');
+  yield held(1.3, 0.2);
+  // a beat. cleo looks at toby. then at jess
   v.face = 'flat';
-  v.gaze = { x: v.x + 20, y: -420 };
+  v.gaze = { who: t };
+  yield secs(0.8);
+  v.gaze = { who: j };
+  pose(v, 'pocket', { k: 80, z: 0.7 });
+  yield secs(0.7);
+  // jess looks away. a shoulder
+  j.gaze = { x: KL.yard[1], y: -120, z: 120 };
+  j.face = 'flat';
+  nudge(j, { hip: 2.5, ht: 0.04, lean: -0.05 }, { k: 90, z: 0.6 });
+  t.gaze = { who: v };
+  yield secs(0.7);
+  say(j, 'comeOn');
+  yield held(0.3, 0.2);
+  // and she's off up the side path, quickly. toby after her on tiptoe. cleo stays where she is
+  pose(j, 'slouch', { k: 120 });
+  j.gaze = null;
+  side(function* () {
+    // not by the path: straight up the lawn behind cleo, well back, and a hop up the side of the yard (she doesn't do paths)
+    yield* walkRoute(j, [[X.kStop - 80, 0, 60], [X.kStop - 76, 0, 212], [3288, 0, 212]], 74);
+    yield* hop1(j, 3310, KL.yy, 210, 170, { wait: 0.08 });
+    pose(j, 'slouch', { k: 120 });
+    yield* walkRoute(j, [ROUTE.jess[ROUTE.jess.length - 1]], 70);
+    j.f = -1;
+    j.gaze = KTREE;
+  });
   yield secs(0.5);
-  j.gaze = { x: j.x + 30, y: -420, until: RT + 1 };
-  yield secs(1.0);
-  pose(v, 'pocket', { k: 90 });
-  v.gaze = { x: PC + 20, y: -60, z: 120 };
-  G.view = VIEW.yard; // the camera eases in on the yard while they go up
-  // toby first, on tiptoe. very quietly. you can hear him from here
+  v.gaze = { who: j };
   t.face = 'smug';
-  t.gaze = null;
+  t.gaze = { who: j };
   pose(t, 'tiptoe', { k: 120, z: 0.5 });
   side(function* () {
+    const t0 = RT;
+    yield until(() => (j.y < -12 && j.x > 3400) || RT - t0 > 6); // he lets her go first, on his toes
+    t.gaze = null;
     yield* walkRoute(t, ROUTE.toby, 30);
     pose(t, 'stand', { k: 130 });
     t.f = -1;
     act(t, tobyYard);
   });
-  yield secs(1.7);
-  // jess after him, hands in her pockets. she doesn't tiptoe
-  pose(j, 'slouch', { k: 100 });
-  j.gaze = null;
-  side(function* () {
-    yield* walkRoute(j, ROUTE.jess, 46);
-    j.f = -1;
-    j.gaze = { who: G.cleo };
-  });
+  G.view = VIEW.yard; // the camera eases in on the yard while they go up
   {
     const t0 = RT;
-    yield until(() => (j.z > KL.wall + 16 && RT - G.zt.t0 >= G.zt.dur) || RT - t0 > 8); // she's up the steps before cleo starts up them
+    yield until(() => (j.y < -12 && t.z > KL.wall + 30 && RT - G.zt.t0 >= G.zt.dur) || RT - t0 > 14); // they're both up in the yard before cleo starts up
   }
+  v.gaze = KTREE;
+  yield secs(0.6);
   // and you take cleo up
   startClimbUp();
   run(yardBeat, true);
 }
-// cleo's walk up the path and the steps into the yard: yours. on her toes, a look at the window now and then. the rain comes on
+// cleo's walk up the path and the steps into the yard: yours. on her toes, a look at the window now and then
 function startClimbUp() {
   const v = G.cleo;
   pose(v, 'sneak', { k: 100 });
@@ -2172,7 +2218,6 @@ function startClimbUp() {
   G.lock = false;
   G.target = null;
   G.hint = { text: 'walk on.', after: RT + 2, done: () => !G.route || G.route.s > 12 };
-  rainTo(0.6, 8);
   side(function* () {
     for (let n = 0; G.route && !G.route.done; n++) {
       yield secs(1.6 + (n % 2) * 0.9);
@@ -2193,16 +2238,19 @@ function* tobyYard() {
 }
 // up the ladder: a foot up two rungs and a hand up two, then the body up one. whatever is planted stays where it is.
 // at the top she goes up through the hatch in the floor (everything above the floor is hidden: a.clipY), and in
+const climbRig = a => ({
+  R: KL.rung,
+  feet: a.id === 'cleo' ? ['lf', 'lb'] : ['fFy', 'fBy'],
+  fs: a.id === 'cleo' ? 1 : -1, // cleo's lifts go up; the others' foot heights are negative up
+  hi: a.id === 'toby' ? -64 : a.id === 'jess' ? -112 : -80, // hands on the rungs above the head (jess is taller: two rungs higher)
+  set: (k, v) => {
+    a.P[k] = a.PT[k] = v;
+    a.PV[k] = 0;
+  }
+});
 function* climb(a, dt0) {
-  const R = KL.rung,
-    st = dt0 || 0.4,
-    feet = a.id === 'cleo' ? ['lf', 'lb'] : ['fFy', 'fBy'],
-    fs = a.id === 'cleo' ? 1 : -1, // cleo's lifts go up; the others' foot heights are negative up
-    hi = a.id === 'toby' ? -64 : a.id === 'jess' ? -112 : -80, // hands on the rungs above the head (jess is taller: two rungs higher)
-    set = (k, v) => {
-      a.P[k] = a.PT[k] = v;
-      a.PV[k] = 0;
-    };
+  const { R, feet, fs, hi, set } = climbRig(a),
+    st = dt0 || 0.4;
   a.clipY = KL.plat;
   a.f = 1;
   pose(a, 'climb', { k: 200, z: 0.5 });
@@ -2246,6 +2294,53 @@ function* climb(a, dt0) {
   a.clipY = null;
   a.moving = false;
 }
+// and down: out through the hatch feet first, then a rung at a time, carefully. the body down one (what's planted stays where it is, so
+// it rises against her), then the upper foot down two, and the upper hand
+function* climbDown(a, dt0) {
+  const { R, feet, fs, hi, set } = climbRig(a),
+    st = dt0 || 0.45;
+  Object.assign(a, { born: true, x: KL.ladder, z: KL.lz, f: 1, clipY: KL.plat, gl: null, tilt: 0 });
+  pose(a, 'climb', { snap: true });
+  a.y = KL.plat - 130;
+  set(feet[0], 0);
+  set(feet[1], fs * R);
+  set('hFy', hi);
+  set('hBy', hi + R);
+  glide(a, a.x, 0.7, 'out', KL.plat + 40);
+  yield secs(0.75);
+  a.clipY = null;
+  for (let n = 0; a.y < KL.yy - 0.5; n++) {
+    const fu = feet[(n + 1) % 2], // the one up on the higher rung goes down
+      fl = feet[n % 2],
+      hu = n % 2 ? 'hBy' : 'hFy',
+      hl = n % 2 ? 'hFy' : 'hBy',
+      d = Math.min(R, KL.yy - a.y),
+      y0 = a.y,
+      t1 = RT;
+    // the body down one: the planted feet and hands rise against her
+    yield frames(() => {
+      const k = ease(clamp((RT - t1) / (st * 0.55), 0, 1));
+      a.y = y0 + d * k;
+      set(fl, fs * d * k);
+      set(fu, fs * (R + d * k));
+      set(hu, hi - d * k);
+      set(hl, hi + R - d * k);
+      return k >= 1;
+    });
+    // and the upper foot down to the rung below, the upper hand down two
+    const t0 = RT;
+    yield frames(() => {
+      const k = ease(clamp((RT - t0) / (st * 0.45), 0, 1));
+      set(fu, fs * (R + d) * (1 - k));
+      set(hu, hi - d + (R + d) * k);
+      return k >= 1;
+    });
+    Snd.sfx('step');
+  }
+  a.y = KL.yy;
+  pose(a, a.id === 'cleo' ? 'pocket' : a.id === 'jess' ? 'slouch' : 'stand', { k: 110, z: 0.6 });
+  kick(a, -0.06);
+}
 function* yardBeat() {
   const v = G.cleo,
     j = G.jess,
@@ -2261,64 +2356,575 @@ function* yardBeat() {
   v.f = 1;
   pose(v, 'pocket', { k: 100 });
   v.gaze = { who: t };
-  v.face = 'smile';
+  v.face = 'flat';
   // toby first
   act(t, null);
   pose(t, 'stand', { k: 150 });
   yield* walkRoute(t, [[KL.ladder, KL.yy, KL.lz]], 40);
   yield* climb(t, 0.32);
   S.heads = 1;
-  // a torch, on. somebody brought a torch
+  // a torch, on. and then, round the tree house, a string of old christmas lights: somebody has been building something up here
   side(function* () {
     S.torch = 0.6;
     yield secs(0.07);
     S.torch = 0;
     yield secs(0.12);
     tween(S, 'torch', 1, 0.25);
+    yield secs(0.9);
+    for (const [on, w] of [
+      [1, 0.06],
+      [0, 0.1],
+      [1, 0.05],
+      [0, 0.3],
+      [0.6, 0.08],
+      [0, 0.12],
+      [1, 0]
+    ]) {
+      S.xmas = on;
+      yield secs(w);
+    }
   });
   Snd.sfx('flick');
-  rainTo(1, 7);
   v.gaze = KTREE;
   j.gaze = KTREE;
-  yield secs(0.4);
+  yield secs(1.3);
+  nudge(v, { ht: -0.12 }, { k: 60 }); // she looks up at them
+  yield secs(1.0);
   // jess
   j.gaze = null;
   yield* walkRoute(j, [[KL.ladder, KL.yy, KL.lz]], 50);
   yield* climb(j, 0.36);
   S.heads = 2;
-  yield secs(0.3);
+  yield secs(0.5);
   // cleo
-  v.face = 'flat';
   v.gaze = null;
   pose(v, 'pocket', { k: 100 });
   yield* walkRoute(v, [[KL.ladder, KL.yy, KL.lz]], 46);
   yield* climb(v, 0.42);
   S.heads = 3;
-  // the yard, the tree house lit, the rain, the wet street
-  yield secs(5);
-  yield* kleinNotices(); // the director's idea, not the owner's: delete this line and it's gone
-  yield secs(1.6);
-  G.endT = RT;
-  Snd.sfx('page');
+  S.hf = [1, -1, 0];
+  run(windowTalk, true);
 }
-// mrs. klein gets up from her marking, goes to the window by the yard and looks out at her tree. a moment. her lamp by the back door comes on,
-// lighting the yard path, and she goes back to her table. (G.S.kw: where she is, G.S.kLamp: the lamp)
-function* kleinNotices() {
-  const S = G.S;
-  tween(S, 'kw', 1, 3.2, 'io');
-  yield secs(3.2);
-  yield secs(1.6); // she looks
+// up in the tree house. we stay outside, in the yard; the words come out of the window. three heads in it: toby, jess, cleo
+// (G.S.hf: which way each head faces, -1 left, 0 out at us, 1 right. G.S.hd: how far each one has dropped)
+const winAt = i => [TH_WIN[0] + 9 + i * 16, TH_WIN[1] - 2, TH_WIN[4]];
+function* windowTalk() {
+  const v = G.cleo,
+    j = G.jess,
+    t = G.toby,
+    S = G.S,
+    from = (a, k, i) => say(a, k, { at: winAt(i) });
+  S.hf = S.hf || [1, -1, 0];
+  S.hd = S.hd || { 0: 0, 1: 0, 2: 0 };
+  G.lock = true;
+  G.view = VIEW.yard;
+  yield secs(1.6);
+  S.hf[0] = 1;
+  yield from(t, 'wendell', 0);
+  yield secs(0.3);
+  S.hf[1] = -1;
+  yield from(j, 'washing', 1);
+  // a pause
+  S.hf[0] = 0;
+  yield secs(1.4);
+  S.hf[2] = -1; // cleo, to jess
+  yield secs(0.5);
+  yield from(v, 'notYours', 2);
+  S.hf[1] = 0; // she looks out
+  yield secs(0.3);
+  yield from(j, 'nothing', 1);
+  yield secs(0.3);
+  S.hf[0] = 1;
+  yield from(t, 'northfield', 0);
+  // a long pause. jess's head goes down a little
+  tween(S.hd, 1, 2.5, 0.8);
+  S.hf[0] = 0;
+  yield secs(2.8);
+  S.hf[1] = 1;
+  tween(S.hd, 1, 0, 0.4);
+  yield secs(0.4);
+  yield from(j, 'gonnaTell', 1);
+  yield secs(0.7);
+  yield from(v, 'when', 2);
+  yield secs(0.5);
+  yield from(j, 'monday', 1);
+  yield secs(1.0);
+  yield from(v, 'mondayStarts', 2);
+  S.hf[1] = 0;
+  tween(S.hd, 1, 2, 0.6);
+  yield secs(1.4);
+  yield from(j, 'yeahJ', 1);
+  yield secs(1.5);
+  S.hf[0] = 1;
+  yield from(t, 'wasSecret', 0);
+  yield secs(1.2);
+  // cleo's head goes from the window
+  S.hf[2] = 0;
+  tween(S.hd, 2, 10, 0.5, 'in');
+  yield secs(0.55);
+  S.heads = 2;
+  S.hd[2] = 0;
+  S.hf[1] = 1;
+  yield secs(0.8);
+  run(leaveBeat, true);
+}
+// she climbs down, and walks out of the yard by herself
+function* leaveBeat() {
+  const v = G.cleo,
+    S = G.S;
+  v.face = 'flat';
+  v.gaze = null;
+  yield* climbDown(v, 0.5);
+  yield secs(0.4);
+  v.gaze = { x: PC, y: -40, z: 40 };
+  pose(v, 'pocket', { k: 90 });
+  yield* walkRoute(v, ROUTE.down, 42);
+  S.hf = [1, 1, 0];
+  run(aloneBeat, true);
+}
+// ---------- alone. the walk back, and nobody following ----------
+// the way they came, back toward toby's. she stops where the power goes (darkBeat)
+const ALONE_X = 2745;
+function* aloneBeat() {
+  const v = G.cleo,
+    j = G.jess;
+  j.follow = false;
+  v.f = -1;
+  v.face = 'flat';
+  v.gaze = null;
+  pose(v, 'pocket', { k: 90 });
+  nudge(v, { ht: 0.12 }, { k: 50 }); // her head a little down
+  G.route = null;
+  G.view = null;
+  G.stopX = PC; // no further than the foot of the side path
+  G.target = null;
+  G.lock = false;
+  let walked = 0;
+  yield frames(dt => {
+    if (v.moving) walked += dt;
+    return v.x <= ALONE_X || (walked > 10.5 && v.x < X.kStop - 300);
+  });
+  run(darkBeat, true);
+}
+// ---------- the power cut ----------
+// a fizz and a flash from the tree behind her, and the lights go out house by house, sweeping past her down the street (G.pow, powerAt in world.js)
+function cutPower(x0, dur) {
+  G.pow = { t0: RT, x0, v: G.viewW / dur, off: true };
+}
+function* darkBeat() {
+  const v = G.cleo,
+    j = G.jess,
+    S = G.S;
+  G.lock = true;
+  G.stopX = null;
+  G.target = v.x + 12 * (v.f || -1); // a last step or two, and she stops
+  yield secs(0.35);
+  noise(FX.fzzt, G.cam + G.viewW - 30, -190, { sz: 0.85 });
+  Snd.sfx('fzzt');
+  S.flash = RT;
+  S.xmas = 0;
+  cutPower(G.cam + G.viewW + 20, 2.5);
+  yield secs(0.3);
+  G.target = null;
+  // she turns round to it, and watches the lights go out toward her, past her, and on down the street
+  v.f = 1;
+  v.face = 'wide';
+  const P = G.pow;
   side(function* () {
-    S.kLamp = 0.7;
-    yield secs(0.08);
-    S.kLamp = 0;
-    yield secs(0.14);
-    tween(S, 'kLamp', 1, 0.3);
+    const t0 = RT;
+    yield frames(() => {
+      const fx = P.x0 - (RT - P.t0) * P.v;
+      v.gaze = { x: Math.max(fx, v.x - 150), y: -130 };
+      return RT - t0 > 2.6;
+    });
+  });
+  yield secs(1.4);
+  v.f = -1; // it's gone past her
+  yield secs(1.4);
+  v.face = 'flat';
+  // far off, small
+  yield say(j, 'oops', { edge: 1, small: true, ey: -250 });
+  yield secs(1.0);
+  // dark. she looks about, then up
+  v.gaze = { x: v.x - 220, y: -90 };
+  yield secs(1.0);
+  v.gaze = { x: v.x + 200, y: -100 };
+  yield secs(0.9);
+  v.gaze = { x: v.x - 30, y: -480 };
+  pose(v, 'look', { k: 40, z: 0.8 });
+  nudge(v, { ht: -0.42, lean: -0.08 }, { k: 40, z: 0.8 });
+  yield secs(0.8);
+  // and the stars come out. far more than before. nothing else moves
+  tween(S, 'stars', 1, 3.0, 'io');
+  v.face = 'soft';
+  yield secs(3.0);
+  yield secs(3.2);
+  // a torch beam swings in from behind her. jess, running
+  Object.assign(j, {
+    born: true,
+    inside: false,
+    p: 1,
+    x: v.x + G.viewW * 0.6 + 110,
+    y: 0,
+    z: 0,
+    f: -1,
+    tilt: 0,
+    follow: false,
+    hold: false,
+    gl: null,
+    clipY: null
+  });
+  pose(j, 'torch', { snap: true });
+  j.torch = { on: 1, ang: 0.6 };
+  j.face = 'flat';
+  j.gaze = { who: v };
+  yield* runIn(j, v.x + 92);
+  yield secs(0.7);
+  j.face = 'flat';
+  say(j, 'thatWasMe');
+  yield held(1.5, 0.2); // nothing. she is looking up
+  j.gaze = { who: v, until: RT + 0.6 };
+  yield secs(0.6);
+  j.gaze = { x: j.x - 30, y: -480 };
+  nudge(j, { ht: -0.32, lean: -0.06 }, { k: 50, z: 0.7 });
+  j.face = 'wide';
+  yield secs(0.9);
+  say(j, 'whoa');
+  yield held(1.2, 0.3);
+  // jess walks onto the lawn and flops down on her back
+  j.face = 'flat';
+  pose(j, 'torch', { k: 80 });
+  G.view = VIEW.lawn; // the camera eases back: the two of them, low, and all that sky
+  yield* walkRoute(j, [[LAWN.jx - 10, 0, 22], [LAWN.jx, 0, LAWN.jz]], 50);
+  j.f = 1;
+  yield secs(0.25);
+  yield* lieTo(j, -Math.PI / 2, 0.5, 'lie', { hy: -11, e: 'in', k: 140 });
+  Snd.sfx('thump');
+  kick(j, -0.15);
+  j.torch.ang = -0.15; // pointing straight up
+  j.gaze = { x: j.x - 40, y: -500 };
+  G.view = VIEW.lawn;
+  yield secs(1.6);
+  // after a moment cleo goes and sits, then lies back. room between them
+  v.gaze = { who: j };
+  v.face = 'flat';
+  yield secs(0.8);
+  pose(v, 'pocket', { k: 80 });
+  yield* walkRoute(v, [[LAWN.cx + 6, 0, 18], [LAWN.cx, 0, LAWN.cz]], 40);
+  v.f = -1;
+  v.gaze = { x: v.x - 60, y: -20 };
+  yield secs(0.4);
+  pose(v, 'sitG', { k: 45, z: 0.75 });
+  yield secs(1.3);
+  v.gaze = { x: v.x, y: -480 };
+  yield secs(0.6);
+  yield* lieTo(v, -Math.PI / 2, 1.5, 'lie', { hy: -11, k: 70 });
+  v.gaze = { x: v.x + 30, y: -500 };
+  run(lawnTalk, true);
+}
+// where the two of them lie: cleo's hips (her head toward jess) and jess's (her head toward cleo), with plenty of room between the heads
+const LAWN = { cx: 2722, cz: 46, jx: 2918, jz: 62 };
+// running in, small quick steps, and slowing to a stop a little short of her
+function* runIn(a, x) {
+  const d = Math.abs(a.x - x),
+    s = Math.sign(x - a.x),
+    fast = Math.max(0, d - 46);
+  a.moving = true;
+  a.vx = 130 * s;
+  a.f = s;
+  side(function* () {
+    yield frames(() => {
+      if (a.torch) a.torch.ang = 0.62 + Math.sin(RT * 11) * 0.1;
+      return !a.moving;
+    });
+    if (a.torch) a.torch.ang = 0.75;
+  });
+  glide(a, x - 46 * s, fast / 130, 'lin');
+  yield secs(fast / 130);
+  glide(a, x, 0.75, 'out');
+  yield secs(0.75);
+  a.moving = false;
+  a.vx = 0;
+  kick(a, -0.06);
+}
+// turn somebody over onto their back on the grass (th -PI/2) or back up (0), about their hips: the hips stay put (going to hy), the feet
+// go round. the rig can't lie anybody down by itself, so the whole figure turns (a.tilt, in begin)
+const hipL = a => (a.id === 'jess' ? -JHIP + a.P.cr * JL : -38 + a.P.cr);
+function* lieTo(a, th1, dur, poseName, o) {
+  o = o || {};
+  const th0 = a.tilt || 0,
+    h0 = hipL(a),
+    hx = a.x - a.f * h0 * Math.sin(th0),
+    hy0 = a.y + h0 * Math.cos(th0),
+    hy1 = o.hy == null ? hy0 : o.hy,
+    t0 = RT,
+    e = EASE[o.e || 'io'];
+  pose(a, poseName, { k: o.k || 90, z: 0.75 });
+  yield frames(() => {
+    const k = clamp((RT - t0) / dur, 0, 1),
+      th = lerp(th0, th1, e(k)),
+      h = hipL(a);
+    a.tilt = th;
+    a.x = hx + a.f * h * Math.sin(th);
+    a.y = lerp(hy0, hy1, e(k)) - h * Math.cos(th);
+    return k >= 1;
+  });
+  if (!th1) {
+    a.tilt = 0;
+    a.x = hx;
+    a.y = 0;
+  } else {
+    // the spring may still be settling: the hips keep their place a moment longer
+    const t1 = RT;
+    yield frames(() => {
+      const h = hipL(a);
+      a.x = hx + a.f * h * Math.sin(th1);
+      a.y = hy1 - h * Math.cos(th1);
+      return RT - t1 > 0.6;
+    });
+  }
+}
+// three little exchanges, lying on the grass, with the pauses. they look up; now and then a head turns a little toward the other and back
+function* lawnTalk() {
+  const v = G.cleo,
+    j = G.jess,
+    sky = a => ({ x: headAt(a).x + 20 * (a.f || 1), y: -520 }),
+    look = (a, b, dur) => {
+      a.gaze = { who: b, until: RT + dur };
+      side(function* () {
+        yield secs(dur);
+        if (!a.gaze) a.gaze = sky(a);
+      });
+    };
+  G.lock = true;
+  G.view = VIEW.lawn;
+  v.gaze = sky(v);
+  j.gaze = sky(j);
+  side(lawnLife);
+  yield secs(1.4);
+  // the torch clicks off
+  Snd.sfx('flick');
+  j.torch.on = 0;
+  yield secs(3.2);
+  say(j, 'pool');
+  yield held(0.6, 0.25);
+  look(v, j, 1.4);
+  say(v, 'cantSwim');
+  yield held(0.3, 0.2);
+  look(j, v, 1.2);
+  say(j, 'canSwim');
+  yield held(0.3, 0.2);
+  say(v, 'canNot');
+  yield held(1.7, 0.3);
+  // a pause
+  say(j, 'plan');
+  yield held(0.8, 0.3);
+  nudge(v, { hFx: 14, hFy: -70 }, { k: 60 }); // a hand comes up off her middle
+  say(v, 'neverListen');
+  yield held(0.4, 0.25);
+  look(j, v, 1.0);
+  say(j, 'half');
+  yield held(0.6, 0.2);
+  pose(v, 'lie', { k: 50 });
+  yield secs(1.4);
+  // a pause
+  say(v, 'missed');
+  yield held(0.5, 0.25);
+  say(j, 'tomorrow');
+  yield held(1.4, 0.3); // a stubborn silence
+  look(v, j, 1.6);
+  say(v, 'yeahC');
+  yield held(2.4, 0.4);
+  run(nineBeat, true);
+}
+// lying there: breathing, a foot moving, the knee up rocking. nobody is still, nobody is busy
+function* lawnLife() {
+  const v = G.cleo,
+    j = G.jess;
+  for (let n = 0; v.tilt && j.tilt; n++) {
+    yield secs(2.2 + (n % 3) * 0.9);
+    if (!v.tilt || !j.tilt) return;
+    if (n % 2) nudge(j, { fFx: 9 + (n % 4 === 1 ? 4 : -2) }, { k: 30, z: 0.8 }); // the knee rocks
+    else nudge(v, { ff: n % 4 === 0 ? 5 : 1, fb: n % 4 === 0 ? -6 : -3 }, { k: 30, z: 0.8 }); // feet crossed, uncrossed
+  }
+}
+// ---------- nine ----------
+// the lights come back house by house, the same way, and the extra stars go. somebody's mum, far off. then the dad
+function* nineBeat() {
+  const v = G.cleo,
+    j = G.jess,
+    S = G.S;
+  G.pow = { t0: RT, x0: G.cam + G.viewW + 30, v: G.viewW / 2.5, off: false };
+  S.bedLit = 0; // jess's room: dark till she's home
+  S.xmas = 1;
+  dogSleep();
+  side(function* () {
+    yield secs(0.8);
+    tween(S, 'stars', 0, 3.2, 'io');
+  });
+  v.gaze = { x: G.cam + G.viewW, y: -150, until: RT + 2.2 };
+  j.gaze = { x: G.cam + G.viewW, y: -150, until: RT + 2.6 };
+  yield secs(3.4);
+  v.gaze = { x: v.x + 20, y: -500 };
+  j.gaze = { x: j.x - 20, y: -500 };
+  yield secs(0.8);
+  say(MUM, 'marsh', { edge: 1, small: true, ey: -220 });
+  yield secs(1.6 + 0.6);
+  say(G.toby, 'tComing', { edge: 1, small: true, ey: -150 });
+  yield secs(1.4 + 1.2);
+  // the dad, from down the street
+  say(G.dad, 'nine', { edge: -1, small: true, ey: -170 });
+  j.gaze = { x: G.cam, y: -120 };
+  yield secs(1.5);
+  // she sits up to shout it
+  yield* lieTo(j, 0, 0.45, 'sitG', { hy: -8, k: 140 });
+  j.face = 'yell';
+  say(j, 'jComing');
+  v.gaze = { who: j };
+  yield held(0.5, 0.2);
+  j.face = 'flat';
+  // up: jess first, quickly. then cleo
+  pose(j, 'torch', { k: 120, z: 0.55 });
+  jump(j, 70);
+  yield secs(0.5);
+  j.gaze = { who: v };
+  yield* lieTo(v, 0, 1.0, 'sitG', { hy: -7, k: 80 });
+  yield secs(0.4);
+  pose(v, 'pocket', { k: 70, z: 0.7 });
+  yield secs(0.8);
+  // both back to the pavement, on their own feet
+  G.view = null;
+  side(function* () {
+    yield* walkRoute(j, [[j.x - 8, 0, 0]], 46);
+  });
+  yield* walkRoute(v, [[v.x - 4, 0, 0]], 40);
+  yield until(() => !j.moving);
+  run(homeBeat, true);
+}
+// ---------- home ----------
+const MUM = { id: 'mum', sq: 0, sqv: 0, talkT: -9, talkDur: 0, x: 0, y: 0 }; // toby's mum: never seen, only heard
+// the dog, asleep at its corner, lying down with its ball by its nose
+function dogSleep() {
+  const d = G.dog;
+  Object.assign(d, { x: X.dogF[1] - 34, z: 36, f: -1, ball: false, moving: false, vx: 0, wag: 0, sleep: true, hop: 0, hv: 0 });
+  Object.assign(d.T, { sit: 0, up: 0, bow: 0, nose: 0, lie: 1 });
+  Object.assign(d.P, d.T);
+  G.ball = { x: d.x - 30, z: 38, h: 0, vx: 0, vz: 0, vh: 0, rot: 0.6, st: 'still' };
+}
+const HOME_X = 1110; // cleo stops here, short of jess's path (jess stops by it: JESS_HOME)
+const JESS_HOME = 1170;
+function* homeBeat() {
+  const v = G.cleo,
+    j = G.jess,
+    d = G.dog,
+    S = G.S;
+  v.f = -1;
+  v.face = 'flat';
+  v.gaze = null;
+  j.gaze = null;
+  j.face = 'flat';
+  j.tilt = v.tilt = 0;
+  pose(v, 'pocket', { k: 90 });
+  pose(j, 'torch', { k: 90 });
+  j.follow = true;
+  j.hold = false;
+  G.view = null;
+  G.stopX = null;
+  G.target = null;
+  G.lock = false;
+  // at its corner, the dog is asleep
+  yield until(() => j.x < d.x - 12); // once she is past it, so it shows
+  j.gaze = { x: d.x, y: -10, z: d.z, until: RT + 1.6 };
+  say(j, 'nightDog');
+  yield secs(0.9);
+  d.thump = RT; // its tail, once
+  Snd.sfx('thump');
+  // at jess's house
+  yield until(() => v.x < HOME_X + 70);
+  G.lock = true;
+  G.target = HOME_X;
+  G.view = VIEW.dadHome;
+  yield until(() => (!v.moving && Math.abs(v.x - HOME_X) < 4) || false);
+  G.target = null;
+  j.follow = false;
+  v.f = 1;
+  if (Math.abs(j.x - JESS_HOME) > 3) {
+    j.f = j.x < JESS_HOME ? 1 : -1;
+    yield* walkTo(j, JESS_HOME, 0, Math.min(1.2, Math.abs(j.x - JESS_HOME) / 50 + 0.3));
+  }
+  j.f = -1;
+  j.gaze = { who: v };
+  v.gaze = { who: j };
+  yield secs(0.6);
+  // mr. pickett, still at the bike
+  G.dad.gaze = { x: X.garage + 177, y: -60, z: Z.house };
+  say(G.dad, 'onDot');
+  yield held(0.7, 0.3);
+  j.face = 'smile';
+  say(j, 'seeYou');
+  yield held(0.5, 0.25);
+  v.face = 'soft';
+  say(v, 'yeahBye');
+  yield held(0.6, 0.2);
+  // up her path and in. small steps, the way she came down, without the hopping
+  G.view = VIEW.home;
+  j.gaze = null;
+  v.gaze = { who: j };
+  yield* walkRoute(
+    j,
+    [
+      [1176, 0, 14],
+      [1173, 0, 188],
+      [1173, -12, 196],
+      [1174, -12, 202],
+      [1176, -24, 209],
+      [X.door + 32, -24, Z.house - 2]
+    ],
+    40
+  );
+  if (!S.door) S.door = { a: 1.25 };
+  if (S.door.a < 0.5) {
+    tween(S.door, 'a', 1.25, 0.35, 'out');
+    yield secs(0.4);
+  }
+  j.f = -1;
+  yield secs(0.3);
+  j.born = false;
+  j.torch = null;
+  yield secs(0.35);
+  tween(S.door, 'a', 0, 0.3, 'in');
+  yield secs(0.3);
+  Snd.sfx('door');
+  // and her window, up there, lights
+  v.gaze = { x: HOUSE.bed[0] + 40, y: HOUSE.bed[1] + 40, z: Z.house };
+  yield secs(2.6);
+  side(function* () {
+    for (const [on, w] of [
+      [0.9, 0.06],
+      [0, 0.08],
+      [1, 0]
+    ]) {
+      S.bedLit = on;
+      yield secs(w);
+    }
   });
   Snd.sfx('flick');
-  yield secs(1.8);
-  tween(S, 'kw', 0, 3.2, 'io');
-  yield secs(3.4);
+  yield secs(1.4);
+  // she stands a second, looking at it. then you walk her home
+  v.face = 'flat';
+  yield secs(1.0);
+  v.gaze = null;
+  G.view = null;
+  G.lock = false;
+  let walked = 0;
+  const t0 = RT;
+  yield frames(dt => {
+    if (v.moving && v.vx < 0) walked += dt;
+    return walked > 4 || RT - t0 > 8;
+  });
+  yield secs(0.6);
+  G.endT = RT;
+  Snd.sfx('page');
 }
 
 // place-bound beats: they start when cleo gets there. `stop` is where she stops on her own until the beat lets go
