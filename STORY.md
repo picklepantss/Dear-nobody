@@ -148,7 +148,15 @@ Decided by Claude when the owner said: "I'm not sure if I even know what wholene
 
 **Taking it back.** After "coming!": jess: "we should put it back." / cleo: "all of it?" / jess: "you've got the list." A short "(later.)", then the walk home with Wendell's red wagon, Jess pulling. One small stop at each house, a line crossed off each time: the lead coiled on Mrs. Klein's step; Toby carries the drum in ("night." / mum: "WHERE have you"); the lights left on the dog's porch, the dog asleep ("night, dog."); the battery set down by the garage. "nine on the dot." / "see you tomorrow." / "yeah." Jess goes in. Behind Cleo, Mr. Pickett tries the bike once more, and for three seconds it runs.
 
-**Build order:** the second half as first written (under way); then the dog and the shoe with note 1 and the looking; then the quiet house, the tree house's contents and the other notes; then the wagon home.
+**Lines added while building** (written by Claude, not in the first draft):
+
+- The dare at the quiet house: jess: "dare you to touch the gate." / cleo: "why." / jess: "because." The gate: "eeek." If the player waits after the shout: jess: "CLEO!"
+- The lights dip, twice, before the power cut. Between the soda and Toby's bush: "bzz." / cleo: "did you see that?" / jess: "see what." Once more at Mrs. Klein's pavement, with no line.
+- The dark, frightening first: after "...oops." small sounds come along the pavement toward Cleo ("tk tk tk", "hh. hh."), she backs off, and it is the dog, out under its fence the way the ball comes out. It drops the ball at her feet. cleo: "you're not allowed out." Then Jess's torch. The dog stays with them on the lawn and walks home with the wagon; at its house it goes back under the fence.
+- The bike at the end: "brrrrm", then "pt."
+- Only the things that were taken are struck off the list on the way home (lights, drum, lead, battery). The wheel tracks and the arrow stay on it.
+
+**Build order:** the second half as first written (live); the dog and the shoe with note 1 and the looking (live); the quiet house, the tree house's contents and the other notes (live); then the wagon home, with the lights dipping and the dog in the dark (being built).
 
 ---
 
