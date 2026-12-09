@@ -93,6 +93,7 @@ const POSES = {
     holdOut: { lean: -0.04, ht: 0.12, hFx: 24, hFy: -56, hBx: -3, hBy: -44 }, // the wet ball held away from her, between two fingers
     lob: { lean: -0.06, ht: -0.1, cr: 1, hFx: 20, hFy: -78, hBx: -6, hBy: -46 }, // a careful little throw: wrist up...
     lob2: { lean: 0.08, ht: -0.12, hFx: 26, hFy: -70, hBx: -4, hBy: -46 }, // ...and a flick. that's all it gets
+    fling: { lean: 0.28, ht: -0.06, cr: 3, st: 3, ff: 9, fb: 5, hFx: 30, hFy: -82, hBx: -14, hBy: -48 }, // a real throw: over, and through, all of her behind it (the wind-up to it is WIND in story.js)
     climb: { lean: 0.04, ht: -0.16, hFx: 14, hFy: -88, hBx: 10, hBy: -72 } // on the ladder: both hands on the rungs
   },
   jess: {

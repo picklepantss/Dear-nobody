@@ -102,6 +102,9 @@ function skipTo(w) {
   v.p = 1;
   G.drawCleo = 0;
   G.hint = null;
+  G.play = G.aim = null;
+  v.ball = j.ball = null;
+  j.run = null;
   fresh();
   const walk = w === 'dog' || w === 'soda' || w === 'toby',
     late = w === 'klein' || w === 'yard',
@@ -266,10 +269,6 @@ function down(sx, sy, id) {
     }
     return;
   }
-  if (G.throwWait) {
-    G.throwNow = true;
-    return;
-  } // the ball: a tap anywhere throws it
   if (STICK) {
     const [jx, jy] = stickAt();
     if (Math.hypot(sx - jx, sy - jy) < 72) {
@@ -279,6 +278,7 @@ function down(sx, sy, id) {
       return;
     }
   } // the chalk stick: a thumb on it walks her, and nothing else happens
+  if (aimDown(id)) return; // the dog's ball at her feet: a press anywhere else picks it up, and holding winds her up
   const [wx, wy] = toWorld(sx, sy);
   // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
   const a = personAt(wx, wy),
@@ -305,6 +305,7 @@ function move(sx, sy, id) {
   p.sy = sy;
 }
 function up(id) {
+  if (G && aimUp(id)) return; // let go: she throws
   if (G && G.joyPtr === id) {
     G.joyPtr = null;
     G.joy = G.joyY = 0;
@@ -338,12 +339,13 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (state !== 'play') down(W / 2, H / 2, -1);
-    else if (G && G.throwWait) G.throwNow = true;
+    else if (G) aimDown('key');
   }
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
 });
 addEventListener('keyup', e => {
   KEYS[e.code] = false;
+  if (G && state === 'play' && (e.code === 'Space' || e.code === 'Enter')) aimUp('key');
   if (G && !G.lock && /Arrow|Key[AD]/.test(e.code)) G.target = null;
 });
 
@@ -372,7 +374,7 @@ function follow(a, gap, dt) {
     far = Math.abs(dx);
   if (far > (a.moving ? 3 : 14)) {
     const vs = Math.abs(v.vx),
-      sp = far > 70 ? 125 : far > 20 ? Math.max(80, vs + 20) : Math.max(60, vs);
+      sp = far > 70 ? a.run || 125 : far > 20 ? Math.max(80, vs + 20) : Math.max(60, vs);
     a.vx = Math.sign(dx) * sp;
     a.x += a.vx * dt;
     a.f = Math.sign(dx);
@@ -403,7 +405,7 @@ function update(dt) {
   const kz = (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0) || (Math.abs(G.joyY || 0) > 0.35 ? -Math.sign(G.joyY) : 0);
   let zmove = false;
   if (!G.route && !v.gl) {
-    if (kz && !G.lock && !G.throwWait) {
+    if (kz && !G.lock && !aimStill()) {
       const nz = clamp(v.z + kz * 58 * dt, Z.kerb + 8, zMax(v.x));
       if (nz !== v.z && !barAt(v.x, nz)) {
         v.z = nz;
@@ -421,14 +423,14 @@ function update(dt) {
       }
     } else if (G.freeZ && Math.abs(v.z) < 0.01) G.freeZ = false;
   }
-  if (kd && !G.lock) G.target = v.x + kd * 80;
+  if (kd && !G.lock && !aimStill()) G.target = v.x + kd * 80;
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
   // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
   if (G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
   // cleo, at an easy pace
   let moving = false;
   if (G.route) moving = routeInput(dt, kd);
-  else if (G.target != null) {
+  else if (G.target != null && !aimStill()) {
     let tx = clamp(G.target, -170, X.edge - 70);
     const blocked = G.stopX != null && tx > G.stopX;
     if (blocked) tx = Math.max(v.x, G.stopX);
@@ -958,6 +960,7 @@ const BARS = [
   [X.bush - 70, X.bush + 70, Z.bush]
 ];
 function barAt(x, z) {
+  if (x > X.dogF[0] - 8 && x < X.dogF[1] + 8 && z > Z.fence - 17) return true; // the dog's yard is fenced at the sides too: no walking into it off the next lawn
   for (const [x0, x1, zb] of BARS) if (x > x0 - 8 && x < x1 + 8 && Math.abs(z - zb) < 7) return true;
   return false;
 }
