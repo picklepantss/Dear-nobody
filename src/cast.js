@@ -1532,15 +1532,15 @@ function jessCap(a, x, y, rot, k, worn) {
 const JESS_PLASTER = 0; // a plaster on her forearm: read as a wristwatch, off
 const JESS_PHONES = 0; // walkman headphones round her neck, the player on her waistband. 0: without, to compare
 const TALKY = { stand: 1, slouch: 1, talk: 1, proud: 1, done: 1, skid: 1 };
-// her frame. she is lanky: legs a third longer than they were drawn first, the body a touch longer and narrower, the head a little smaller,
+// her frame. she is cleo's age and only a little taller. JL stretches her legs (and JHD shrinks her head) if she is ever to be lankier,
 // so a short neck shows. the poses were made for the old frame, so their hand and foot heights are stretched to fit (jessY)
-const JL = 1.35, // legs
-  JT = 1.05, // the body, from hips to shoulders
-  JW = 0.94, // and how wide it is
-  JHD = 0.9, // her head
-  JHIP = 54, // hips over the ground, standing
-  JTH = 27.7, // thigh
-  JSH = 25.6, // shin
+const JL = 1, // legs. at 1.35 she stood a head over cleo and read as an older girl: the owner asked for the same age
+  JT = 0.98, // the body, from hips to shoulders
+  JW = 0.98, // and how wide it is
+  JHD = 1, // her head
+  JHIP = 40 * JL, // hips over the ground, standing
+  JTH = 20.5 * JL, // thigh
+  JSH = 19 * JL, // shin
   JUA = 18.5, // upper arm: long arms
   JFA = 18; // forearm
 const JESS_MAIL = { lean: 1, tug: 1, tug2: 1, stampUp: 1, stamp: 1 }; // her front hand is on the mailbox: where it really is, not stretched
@@ -1855,7 +1855,7 @@ function drawJess(a) {
   }
   c.restore();
   // her head, and all of her hair. it trails behind when she moves and keeps going when she stops (a beat after her hips, hd)
-  c.translate(2 + P.hx + a.lookX, -34 * JT - 18.6 + P.hy + hd);
+  c.translate(2 + P.hx + a.lookX, -34 * JT - 17.6 + P.hy + hd);
   c.rotate(P.ht + a.lookY * 0.05);
   c.scale(JHD, JHD);
   a.headM = streetM();
