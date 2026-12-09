@@ -45,8 +45,9 @@ const TC = {
   ohHi: ['jess', 'oh, hi.'],
   noTime: ['cleo', "jess. we don't have time."],
   oneThrow: ['jess', 'one throw.'],
-  oneMore: ['jess', 'okay, one more.'],
-  jessC: ['cleo', 'jess.'],
+  myGo: ['jess', 'my go.'],
+  okWow: ['jess', 'okay, wow.'],
+  byeDog: ['jess', 'bye, dog.'],
   // toby's secret, and mrs. klein's (not recorded yet)
   secret: ['toby', 'wanna see something?'],
   jWhat2: ['jess', 'what.'],
@@ -1271,6 +1272,7 @@ function stepBall(dt) {
     b.rot += dt * 9;
     if (b.h <= 0) {
       b.h = 0;
+      b.bn = true;
       if (b.vh < -90) {
         b.vh = -b.vh * 0.36;
         b.vx *= 0.55;
@@ -1290,11 +1292,11 @@ function stepBall(dt) {
     b.rot += (Math.hypot(b.vx, b.vz) * dt) / 4;
     if (Math.hypot(b.vx, b.vz) < 3) b.st = 'still';
   }
-  b.x = clamp(b.x, X.dogF[0] + 8, X.dogF[1] - 8);
-  b.z = clamp(b.z, b.st === 'air' ? -10 : Z.fence + 4, 185);
+  if (b.st !== 'air' || b.bn) b.x = clamp(b.x, X.dogF[0] + 8, X.dogF[1] - 8); // out of a hand it can start off over the pavement, outside the yard: every throw comes down inside it
+  b.z = clamp(b.z, b.st === 'air' ? -40 : Z.fence + 4, 185);
 }
 // the dog brings the ball back and noses it under the fence, onto the pavement at somebody's feet (at x). it ends up facing its way
-function* dogBring(x, f) {
+function* dogBring(x, f, bz) {
   const d = G.dog,
     mx = x - 26 * f; // where it stands so its mouth is at x
   yield* dogTo(mx + 30 * f, 30, 200); // round, and in to the fence
@@ -1307,16 +1309,17 @@ function* dogBring(x, f) {
   const b = (G.ball = { x: d.x + 25 * f, h: 0, z: d.z - 2, st: 'push', rot: 0 });
   Snd.sfx('roll');
   tween(b, 'x', x, 0.7, 'out');
-  tween(b, 'z', -3, 0.7, 'out');
+  tween(b, 'z', bz == null ? -3 : bz, 0.7, 'out');
   tween(b, 'rot', 4 * f, 0.7, 'out');
   yield secs(0.3);
   d.T.nose = 0;
   yield secs(0.4);
   b.st = 'still';
 }
-// after it: to where it's coming down, then to wherever it rolled. picks it up, comes back with it
-function* dogFetch(x, f) {
-  const d = G.dog;
+// after it: to where it's coming down, then to wherever it rolled, and picks it up. it never leaves its yard
+function* dogGet() {
+  const d = G.dog,
+    t0 = RT;
   d.wag = 1;
   d.T.sit = d.T.bow = d.T.nose = d.T.up = 0;
   jump(d, 120); // off!
@@ -1330,7 +1333,7 @@ function* dogFetch(x, f) {
       dx = tx - d.x,
       dz = tz - d.z,
       L = Math.hypot(dx, dz);
-    if (b.st !== 'air' && b.h < 2 && L < 4) {
+    if ((b.st !== 'air' && b.h < 2 && L < 4) || (b.st !== 'air' && RT - t0 > 7)) {
       d.moving = false;
       d.vx = 0;
       return true;
@@ -1352,22 +1355,11 @@ function* dogFetch(x, f) {
   G.ball = null;
   d.T.nose = 0;
   yield secs(0.15);
-  yield* dogBring(x, f);
-}
-// you throw: a tap anywhere (or space, or enter). four seconds of nothing and they throw anyway
-function* waitThrow(first) {
-  G.throwWait = true;
-  G.throwNow = false;
-  if (first) G.hint = { text: '(tap to throw)', after: RT + 0.2, done: () => !G.throwWait };
-  const t0 = RT;
-  yield until(() => G.throwNow || RT - t0 > 4);
-  G.throwWait = false;
-  G.throwNow = false;
 }
 // jess picks the ball up off the pavement
 function* jessPick() {
   const j = G.jess;
-  j.gaze = { x: G.ball ? G.ball.x : j.x + 12, y: -4 };
+  j.gaze = { x: G.ball ? G.ball.x : j.x + 12, y: -4, z: G.ball ? G.ball.z : 0 };
   pose(j, 'stoop', { k: 150, z: 0.55 });
   yield secs(0.42);
   j.ball = 'F';
@@ -1378,8 +1370,7 @@ function* jessPick() {
 }
 // and throws it, properly, over the fence and right down the yard
 function* jessThrow(tx, tz) {
-  const j = G.jess,
-    d = G.dog;
+  const j = G.jess;
   pose(j, 'cock', { k: 260, z: 0.45 });
   j.face = 'grin';
   yield secs(0.16);
@@ -1390,21 +1381,7 @@ function* jessThrow(tx, tz) {
   j.gaze = { x: tx, y: -30, z: tz, until: RT + 1.2 };
   side(function* () {
     yield secs(0.5);
-    pose(j, 'slouch', { k: 110, z: 0.5 });
-  });
-}
-// everybody watches the ball, then the dog
-function* watchBall(dur) {
-  const v = G.cleo,
-    j = G.jess,
-    t0 = RT;
-  yield frames(() => {
-    const b = G.ball,
-      d = G.dog,
-      g = b && b.st === 'air' ? { x: b.x, y: -b.h, z: b.z } : { x: d.x, y: -24, z: d.z };
-    if (!v.gaze || !v.gaze.keep) v.gaze = g;
-    if (!j.gaze || !j.gaze.keep) j.gaze = Object.assign({}, g);
-    return RT - t0 > dur;
+    if (j.pose === 'throw') pose(j, 'slouch', { k: 110, z: 0.5 });
   });
 }
 function* dogBeat() {
@@ -1428,15 +1405,18 @@ function* dogBeat() {
   });
   {
     const t0 = RT;
-    yield until(() => (!v.moving && Math.abs(v.x - X.dogStop) < 4) || RT - t0 > 8);
+    yield until(() => {
+      if (!G.freeZ && G.target == null && Math.abs(v.x - X.dogStop) >= 4) G.target = X.dogStop; // a fence in the way on her way back down stops a walk: start it again
+      return (!v.moving && !G.freeZ && Math.abs(v.x - X.dogStop) < 4) || RT - t0 > 8;
+    });
   }
   G.target = null;
   act(j, null);
   j.hold = false;
   j.follow = false;
-  if (Math.abs(j.x - xJ) > 3) {
+  if (Math.abs(j.x - xJ) > 3 || Math.abs(j.z) > 1) {
     j.f = j.x < xJ ? 1 : -1;
-    yield* walkTo(j, xJ, 0, 0.5);
+    yield* walkTo(j, xJ, 0, Math.max(0.35, Math.hypot(xJ - j.x, j.z) / 60));
   }
   j.z = 0;
   j.f = 1;
@@ -1474,147 +1454,448 @@ function* dogBeat() {
   d.T.up = 0.7;
   jump(d, 90);
   yield held(0.1, 0.2);
-  pose(j, 'cock', { k: 160, z: 0.5 }); // the arm back: ready, and waiting for you
-  j.face = 'grin';
-  j.gaze = { x: d.x, y: -30, z: d.z };
+  // and she's thrown it before anyone can say anything
   v.face = 'flat';
   pose(v, 'pocket', { k: 90 });
-  yield* waitThrow(true);
   yield* jessThrow(xJ + 175, 110); // off to the right, clear of cleo
-  side(watchBall.bind(null, 2.2));
-  yield* dogFetch(xB, -1);
-  d.T.bow = 1;
-  jump(d, 60);
-  // okay, one more
-  yield* jessPick();
-  j.face = 'grin';
-  j.gaze = { who: v, until: RT + 0.9 };
-  say(j, 'oneMore');
-  side(function* () {
-    yield secs(0.4);
-    pose(v, 'watch', { k: 160, z: 0.5 }); // the sleeve back, a look at her watch
-    v.gaze = Object.assign(spot(v, 15 * v.f, -61), { keep: true });
-    yield secs(0.15);
-    v.watch = true;
-    yield secs(1.1);
-    v.face = 'annoyed';
-    v.watch = false;
-    v.gaze = { who: j };
-    pose(v, 'small', { k: 120, z: 0.55 });
-  });
-  d.T.bow = 0;
-  d.T.up = 0.7;
-  yield held(0.2, 0.3);
-  pose(j, 'cock', { k: 160, z: 0.5 });
-  j.gaze = { x: d.x, y: -30, z: d.z };
-  yield* waitThrow(false);
-  yield* jessThrow(xJ + 150, 175); // further, and back: over the lawn behind cleo, above the heads
-  // jess.
-  side(function* () {
-    yield secs(0.7);
-    v.gaze = { who: j, keep: true };
-    v.face = 'annoyed';
-    say(v, 'jessC');
-    yield secs(0.5);
-    j.gaze = { who: v, until: RT + 0.9, keep: true };
+  yield* dogPlay(xJ);
+}
+
+// ---------- the dog's game: an open stop. nothing in order from here: the dog brings it back, whoever has it throws it, and it goes on
+// for as long as you stay. walk on past the end of the fence and it's over. you (cleo) press to pick it up, hold to wind up, let go to throw.
+// G.play: the game while it's on. G.aim: your press, while it lasts ({ id, t0, up, ph: 'pick' | 'wind' })
+const playGone = () => G.cleo.x > X.dogF[1] + 30;
+// the ball, lying on the pavement within reach of somebody
+function ballNear(a, r) {
+  const b = G.ball;
+  return !!b && b.st === 'still' && b.z < Z.fence && Math.hypot(b.x - a.x, b.z - (a.z || 0)) < (r || 26);
+}
+const ballOnPave = () => !!G.ball && (G.ball.st === 'still' || G.ball.st === 'push') && G.ball.z < Z.fence;
+// a generator run only while stop() stays false. returns whether it got to its end
+function* task(g, stop) {
+  for (;;) {
+    if (stop()) return false;
+    const r = g.next();
+    if (r.done) return true;
+    const w = r.value;
+    let s = false;
+    yield () => (s = stop()) || w();
+    if (s) return false;
+  }
+}
+function* dogPlay(xJ) {
+  const v = G.cleo,
+    j = G.jess,
+    d = G.dog,
+    P = (G.play = { t0: RT, last: 'jess', brings: 0, cN: 0, jN: 1, picked: false, long: false, jessGo: false, jx: xJ + 175, home: xJ });
+  G.stopX = null;
+  G.target = null;
+  G.lock = false;
+  side(playLife);
+  while (!playGone()) {
+    // 1. it's over there (in the air, in the grass, in its mouth): the dog gets it and brings it back, under the fence
+    if (!ballOnPave() && !v.ball && !j.ball && !G.aim) {
+      if (G.ball && G.ball.st === 'air') yield until(() => playGone() || !G.ball || G.ball.st !== 'air' || G.ball.h < 30);
+      if (!d.ball && G.ball) {
+        if (!(yield* task(dogGet(), playGone))) break;
+      }
+      // whose feet: the first time, yours. then whoever threw last, now and then the other one
+      const toC = P.brings === 0 || (P.last === 'cleo') !== Math.random() < 0.25,
+        a = toC ? v : j;
+      P.brings++;
+      const bx = clamp(a.x + (toC ? 13 : 16) * (a.f || 1), X.dogF[0] + 24, X.dogF[1] - 24),
+        bz = clamp((a.z || 0) + 3, -22, 4);
+      const f = bx >= d.x ? 1 : -1;
+      if (!(yield* task(dogBring(bx, f, bz), playGone))) break;
+      P.to = toC ? 'cleo' : 'jess';
+      P.at = RT;
+      d.T.up = 0.5;
+      if (!(yield* task(dogTo(d.x - 12 * f, 46, 90), playGone))) break; // a step back from the fence, to wait
+      d.f = f;
+      d.T.bow = 1;
+      d.wag = 1;
+      jump(d, 60);
+      if (toC && !P.cN && ballNear(v))
+        G.hint = { text: '(hold, then let go)', after: RT + 0.3, done: () => !!G.aim || !G.play || P.jessGo || !ballNear(G.cleo, 40) };
+      continue;
+    }
+    // 2. it's lying on the pavement: yours to pick up. leave it and jess has a go
+    if (ballOnPave() && !G.aim) {
+      let left = 0;
+      const toJ = () => ballNear(j, 30) && !ballNear(v),
+        stil = RT;
+      yield frames(dt => {
+        if (playGone() || G.aim || !G.ball) return true;
+        if (!(v.moving && ballNear(v, 70))) left += dt; // walking up to it doesn't count as leaving it
+        return (toJ() && RT - stil > 0.7) || left > 3.5;
+      });
+      if (playGone()) break;
+      if (!G.aim && G.ball && ballOnPave()) {
+        P.jessGo = true;
+        const ok = yield* task(jessGo(!toJ() && P.to === 'cleo'), playGone);
+        P.jessGo = false;
+        if (!ok) break;
+        P.last = 'jess';
+        P.jN++;
+      }
+      continue;
+    }
+    // 3. you have it (or are picking it up): wait for the throw
+    if (G.aim) {
+      yield until(() => playGone() || !G.aim);
+      continue;
+    }
+    yield secs(0.1); // anything else settles by itself
+  }
+  yield* dogLeave();
+}
+// jess's go: to the ball in small steps, standing on the far side of it from cleo, and a proper throw somewhere new
+function* jessGo(mine) {
+  const j = G.jess,
+    v = G.cleo,
+    P = G.play,
+    b = G.ball;
+  if (mine) {
+    j.gaze = { who: v, until: RT + 0.7, keep: true };
     j.face = 'smug';
-    yield secs(1.1);
-    v.gaze = null;
-  });
-  side(watchBall.bind(null, 2));
-  // this time it brings it to cleo, and sits, and looks up at her
-  const xC = v.x - 18;
-  yield* dogFetch(xC, 1);
-  d.T.sit = 1;
-  d.T.up = 1;
-  d.wag = 0.7;
-  v.gaze = { x: d.x + 20, y: -30, z: d.z };
-  j.gaze = { who: v };
-  j.face = 'grin';
-  yield secs(0.6); // the dog
-  v.gaze = { who: j };
-  yield secs(0.45); // jess, grinning
-  v.gaze = { x: xC, y: -3 };
-  v.face = 'skept';
-  yield secs(0.5); // the ball. it's wet
-  pose(v, 'stoop', { k: 120, z: 0.6 });
-  yield secs(0.55);
+    say(j, 'myGo');
+    yield secs(0.35);
+  }
+  // already in reach: no steps. otherwise she comes at it from her side. if it's at cleo's feet she comes round the far side of it,
+  // hooks it away from cleo with her foot, and turns after it: stooping right next to cleo the two of them would be one white blob
+  const byC = Math.abs(b.x - v.x) < 40 && Math.abs(b.z - v.z) < 30,
+    dx = b.x - j.x,
+    reach = !byC && Math.abs(dx) > 8 && Math.abs(dx) < 28 && Math.abs(b.z - j.z) < 8,
+    s = byC ? (b.x >= v.x ? 1 : -1) : j.x >= b.x ? 1 : -1,
+    tx = b.x + s * (byC ? 38 : 21),
+    tz = clamp(b.z, -22, 4),
+    L = Math.hypot(tx - j.x, tz - j.z);
+  if (!reach && L > 4) {
+    pose(j, 'slouch', { k: 110 });
+    if (Math.abs(tx - j.x) > 1) j.f = Math.sign(tx - j.x);
+    j.gaze = { x: b.x, y: -4, z: b.z };
+    yield* walkTo(j, tx, tz, Math.max(0.35, L / 58));
+  }
+  if (!byC) j.f = b.x >= j.x ? 1 : -1;
+  else {
+    j.f = -s;
+    j.gaze = { x: b.x, y: -4, z: b.z };
+    pose(j, 'slouch', { k: 110 });
+    nudge(j, { fFx: 27, fFy: -4, fBx: -9, lean: -0.1, ht: -0.04, cr: 4 }, { k: 220, z: 0.5 }); // a long step out, the foot on top of it
+    yield secs(0.2);
+    nudge(j, { fFx: -3, fFy: -2, lean: -0.04 }, { k: 260, z: 0.5 }); // and back: it rolls under her and out behind
+    const to = b.x + s * 60;
+    tween(b, 'x', to, 0.35, 'out');
+    tween(b, 'rot', b.rot + 5 * s, 0.35, 'out');
+    Snd.sfx('roll');
+    yield secs(0.2);
+    j.f = s; // round after it
+    j.gaze = { x: to, y: -4, z: b.z };
+    pose(j, 'slouch', { k: 160 });
+    yield secs(0.2);
+  }
+  yield* jessPick();
+  yield secs(0.12);
+  // somewhere she hasn't just thrown it
+  let x;
+  for (let i = 0; i < 6; i++) {
+    x = X.dogF[0] + 40 + Math.random() * (X.dogF[1] - X.dogF[0] - 80);
+    if (Math.abs(x - P.jx) > 70) break;
+  }
+  P.jx = x;
+  if (Math.abs(x - j.x) > 6) j.f = Math.sign(x - j.x);
+  yield* jessThrow(x, 70 + Math.random() * 105);
+  yield secs(0.6);
+  // a step out of cleo's way, if she's on top of her
+  if (Math.abs(j.x - v.x) < 26 && Math.abs(j.z - v.z) < 16) {
+    const nx = clamp(v.x + (j.x >= v.x ? 34 : -34), X.dogF[0] - 30, X.dogF[1] + 20);
+    j.f = Math.sign(nx - j.x) || 1;
+    yield* walkTo(j, nx, j.z, Math.max(0.35, Math.abs(nx - j.x) / 55));
+  }
+}
+// you press: she stoops and picks it up. nothing happens unless the ball is at her feet
+function aimDown(id) {
+  const P = G.play,
+    v = G.cleo;
+  if (!P || P.leaving || G.aim || P.jessGo || G.lock || v.gl || !ballNear(v)) return false;
+  G.aim = { id, t0: RT, up: null, ph: 'pick' };
+  G.target = null;
+  side(cleoAim);
+  return true;
+}
+// you let go: she throws
+function aimUp(id) {
+  const A = G.aim;
+  if (!A || A.id !== id || A.up != null) return false;
+  A.up = RT;
+  return true;
+}
+const aimStill = () => !!G.aim && G.aim.ph === 'pick'; // stooping: her feet stay where they are
+// her wind-up: from the ball held at her chest (0) to the ball up over her head, leaning back, the front knee up and the other arm out
+// at the yard (1). (an arm pulled right back is hidden behind her pack and hair: up over her head is the way it shows)
+const WIND = [
+  { lean: -0.03, ht: 0.02, cr: 2, st: 1, ff: 3, fb: 2, lf: 0, arch: 0, hFx: 8, hFy: -72, hBx: 4, hBy: -50 },
+  { lean: -0.26, ht: -0.2, cr: 5, st: 2, ff: 4, fb: 7, lf: 11, arch: 1, hFx: 16, hFy: -100, hBx: 22, hBy: -76 }
+];
+function* cleoAim() {
+  const v = G.cleo,
+    j = G.jess,
+    d = G.dog,
+    P = G.play,
+    A = G.aim,
+    b = G.ball,
+    live = () => G.aim === A && G.play === P,
+    thrown = () => {
+      G.aim = null;
+      P.cN++;
+      P.last = 'cleo';
+    };
+  v.watch = false;
+  if (Math.abs(b.x - v.x) > 2) v.f = Math.sign(b.x - v.x);
+  v.gaze = { x: b.x, y: -3, z: b.z, keep: true };
+  pose(v, 'stoop', { k: 150, z: 0.55 });
+  yield secs(0.42);
+  if (!live()) return;
   v.ball = true;
   G.ball = null;
-  v.face = 'tight';
-  Snd.sfx('squeak');
-  pose(v, 'holdOut', { k: 100, z: 0.6 });
-  side(function* () {
-    for (let i = 0; i < 3; i++) {
-      yield secs(0.35 + i * 0.2);
-      const q = v.handW;
-      if (q) G.drops.push({ x: q.x + 0.5, y: q.y + 4, vx: 0, vy: 15, t0: RT, w: 1.2, sd: 4800 + i, col: '#c8cedb' });
-    }
-  }); // a drip off it
-  d.T.sit = 0;
-  d.T.up = 0.6;
-  d.wag = 1;
-  jump(d, 70);
-  v.gaze = { x: d.x, y: -30, z: d.z };
-  yield secs(0.5);
-  yield* waitThrow(false);
-  // a careful little throw. it just about clears the fence
-  pose(v, 'lob', { k: 200, z: 0.5 });
-  yield secs(0.2);
-  pose(v, 'lob2', { k: 300, z: 0.45 });
-  yield secs(0.08);
-  throwBall(v, xC + 14, 44, 70);
-  v.face = 'flat';
-  // the dog: thrilled. completely
-  d.wag = 1;
-  jump(d, 150);
-  side(function* () {
-    yield secs(0.15);
-    d.f = -d.f;
+  if (!P.picked) {
+    // the first time: it's wet. two fingers, held away from her
+    P.picked = true;
+    v.face = 'tight';
+    Snd.sfx('squeak');
+    pose(v, 'holdOut', { k: 100, z: 0.6 });
+    side(function* () {
+      for (let i = 0; i < 3; i++) {
+        yield secs(0.3 + i * 0.2);
+        const q = v.handW;
+        if (q && v.ball) G.drops.push({ x: q.x + 0.5, y: q.y + 4, vx: 0, vy: 15, t0: RT, w: 1.2, sd: 4800 + i, col: '#c8cedb' });
+      }
+    }); // a drip off it
+    v.gaze = { x: d.x, y: -30, z: d.z, keep: true };
+    yield secs(0.55);
+    if (!live()) return;
+  } else {
+    Snd.sfx('rub');
+    pose(v, 'holdOut', { k: 140, z: 0.55 });
     yield secs(0.12);
-    d.f = -d.f;
+    if (!live()) return;
+  }
+  // the wind-up: for as long as you hold, the arm goes further back
+  A.ph = 'wind';
+  const tw = RT;
+  let w = 0;
+  yield frames(() => {
+    if (!live()) return true;
+    w = clamp(((A.up != null ? A.up : RT) - tw) / 1, 0, 1);
+    if (A.up != null) return true;
+    const T = {};
+    for (const k in WIND[0]) T[k] = lerp(WIND[0][k], WIND[1][k], ease(w));
+    if (w >= 1) T.hFy += Math.sin(RT * 34) * 0.9; // all the way back: it shakes a little
+    pose(v, T, { k: 120, z: 0.6 });
+    v.pose = 'wind';
+    if (!v.moving) v.gaze = { x: v.x + v.f * 90, y: -40 - 30 * w, z: 120, keep: true };
+    if (w > 0.25) v.face = 'effort';
+    return false;
   });
-  side(watchBall.bind(null, 1.2));
-  yield secs(0.4);
-  pose(v, 'pocket', { k: 90 });
-  j.face = 'laugh';
+  if (!live()) return;
+  // and let go. a tap is the careful little throw that just about clears the fence; held, a real one
+  const lob = w < 0.3;
+  if (lob) {
+    pose(v, 'lob', { k: 200, z: 0.5 });
+    yield secs(0.2);
+    if (!live()) return;
+    pose(v, 'lob2', { k: 300, z: 0.45 });
+    yield secs(0.08);
+    if (!live()) return;
+    throwBall(v, clamp(v.x + 28 * v.f, X.dogF[0] + 20, X.dogF[1] - 20), 46, 75); // just over the fence, and out to the side of her where you can see it
+    thrown();
+    v.face = 'flat';
+    // the dog: thrilled. completely
+    d.wag = 1;
+    jump(d, 150);
+    side(function* () {
+      yield secs(0.15);
+      d.f = -d.f;
+      yield secs(0.12);
+      d.f = -d.f;
+    });
+    side(function* () {
+      yield secs(0.35);
+      if (!G.play || P.jessGo) return;
+      j.face = 'laugh';
+      yield secs(1.4);
+      if (j.face === 'laugh') j.face = 'grin';
+    });
+  } else {
+    pose(v, 'fling', { k: 420, z: 0.4 });
+    kick(v, 0.12);
+    yield secs(0.09);
+    if (!live()) return;
+    const p = w,
+      tx = clamp(v.x + v.f * lerp(40, 140, p), X.dogF[0] + 20, X.dogF[1] - 20),
+      tz = lerp(80, 180, p);
+    throwBall(v, tx, tz, lerp(170, 290, p));
+    thrown();
+    v.face = p > 0.7 ? 'grin' : 'flat';
+    if (p > 0.7 && !P.long) {
+      // her first real one. jess looks at her
+      P.long = true;
+      side(function* () {
+        yield secs(0.9);
+        if (!G.play || P.jessGo) return;
+        j.gaze = { who: v, until: RT + 1.4, keep: true };
+        j.face = 'wide';
+        nudge(j, { ht: -0.06, lean: -0.05 }, { k: 90 });
+        yield secs(0.3);
+        say(j, 'okWow');
+        yield secs(1.2);
+        if (j.face === 'wide') j.face = 'grin';
+      });
+    }
+  }
+  v.gaze = null;
+  yield secs(0.5);
+  if (!G.aim && (v.pose === 'lob2' || v.pose === 'fling')) pose(v, 'pocket', { k: 90 });
+  yield secs(0.8);
+  if (v.face === 'grin' || v.face === 'effort') v.face = 'flat';
+}
+// what goes on by itself while the game's on: where everybody looks, the camera, the dog waiting, jess not standing still, cleo's watch
+function* playLife() {
+  const v = G.cleo,
+    j = G.jess,
+    d = G.dog,
+    P = G.play;
+  let antT = RT + 1,
+    fidT = RT + 4,
+    watchT = P.t0 + 25 + Math.random() * 4;
+  yield frames(() => {
+    if (G.play !== P || P.leaving) return true;
+    // the view holds the two of them (and the yard behind), and follows her if she wanders off
+    const m = (G.viewW || 250) * 0.24,
+      c = clamp((v.x + j.x) / 2, X.dogF[0] + 60, X.dogF[1] - 60);
+    G.view = { at: clamp(c, v.x - m, v.x + m) };
+    // the ball in the air, everybody watches it. otherwise the dog
+    const b = G.ball,
+      g = b && b.st === 'air' ? { x: b.x, y: -b.h, z: b.z } : b && b.st !== 'still' ? { x: b.x, y: -4, z: b.z } : { x: d.x, y: -24, z: d.z };
+    if (!G.aim && !(v.gaze && v.gaze.keep)) v.gaze = v.moving ? null : g;
+    if (!P.jessGo && !j.ball && !(j.gaze && (j.gaze.keep || j.gaze.until))) j.gaze = Object.assign({}, g);
+    // the dog, waiting for the ball to come back over: a bow, a bounce, the tail never stops
+    if (ballOnPave() && !d.moving && !d.ball && RT > antT) {
+      antT = RT + 0.8 + Math.random() * 1.2;
+      d.wag = 1;
+      const k = Math.random();
+      if (k < 0.4) d.T.bow = d.T.bow ? 0 : 1;
+      else if (k < 0.75) jump(d, 45 + Math.random() * 40);
+      else d.T.up = 0.4 + Math.random() * 0.5;
+    }
+    // jess, standing about: her weight goes from one foot to the other, her head tips
+    if (!P.jessGo && !j.ball && !j.moving && j.pose === 'slouch' && RT > fidT) {
+      fidT = RT + 2.5 + Math.random() * 3;
+      nudge(j, { hip: Math.random() < 0.5 ? -1 : 1, hx: 1 + Math.random() * 2.5 }, { k: 60, z: 0.7 });
+    }
+    // and if you've been here a while: a look at her watch, now and then. never in the middle of a throw
+    if (RT > watchT && !G.aim && !v.ball && !v.moving && v.pose === 'pocket' && !(G.ball && G.ball.st === 'air')) {
+      watchT = RT + 9 + Math.random() * 6;
+      side(function* () {
+        pose(v, 'watch', { k: 160, z: 0.5 });
+        v.gaze = Object.assign(spot(v, 15 * v.f, -61), { keep: true });
+        yield secs(0.15);
+        if (v.pose !== 'watch') return;
+        v.watch = true;
+        yield secs(1.1);
+        v.watch = false;
+        if (v.pose === 'watch') {
+          pose(v, 'pocket', { k: 120, z: 0.55 });
+          v.gaze = null;
+        }
+      });
+    }
+    return false;
+  });
+}
+// she's walked on. whoever has the ball sends it back over, jess says bye, and the dog goes along with them inside its fence
+function* dogLeave() {
+  const v = G.cleo,
+    j = G.jess,
+    d = G.dog,
+    P = G.play;
+  P.leaving = true;
+  G.view = null;
+  G.aim = null;
+  if (G.hint && G.hint.text === '(hold, then let go)') G.hint = null;
+  if (v.ball) {
+    // she tosses it back over as she goes
+    side(function* () {
+      v.gaze = { x: X.dogF[1] - 40, y: -30, z: 70, until: RT + 1 };
+      pose(v, 'lob', { k: 200, z: 0.5 });
+      yield secs(0.2);
+      pose(v, 'lob2', { k: 300, z: 0.45 });
+      yield secs(0.08);
+      throwBall(v, X.dogF[1] - 45, 70, 140);
+      yield secs(0.4);
+      pose(v, 'pocket', { k: 90 });
+      if (v.face === 'effort' || v.face === 'tight') v.face = 'flat';
+    });
+  } else if (v.pose === 'stoop' || v.pose === 'wind' || v.pose === 'watch') {
+    v.watch = false;
+    pose(v, 'pocket', { k: 90 });
+  }
+  if (v.gaze && v.gaze.keep) v.gaze = null;
+  // jess. if she's holding it, it goes back over first
+  yield until(() => !j.gl);
+  j.moving = false;
+  j.vx = 0;
+  if (j.ball) {
+    j.f = X.dogF[1] - 50 >= j.x ? 1 : -1;
+    yield* jessThrow(X.dogF[1] - 50, 120);
+    yield secs(0.35);
+  } else if (j.pose === 'stoop') pose(j, 'slouch', { k: 110 });
+  // the dog: whatever it was doing, it gets the ball, then goes along with them
+  side(function* () {
+    if (v.ball || j.ball) yield until(() => !v.ball && !j.ball);
+    if (ballOnPave()) {
+      // lying on the pavement: it reaches under the fence and takes it back
+      const b = G.ball;
+      b.st = 'push';
+      yield* dogTo(b.x - 22 * (b.x >= d.x ? 1 : -1), 30, 150);
+      d.f = b.x >= d.x ? 1 : -1;
+      d.T.nose = 1;
+      tween(b, 'z', Z.fence - 2, 0.3, 'out');
+      tween(b, 'x', d.x + 22 * d.f, 0.3, 'out');
+      yield secs(0.3);
+      d.ball = true;
+      G.ball = null;
+      d.T.nose = 0;
+    } else if (G.ball) {
+      yield until(() => !G.ball || G.ball.st !== 'air' || G.ball.h < 30);
+      if (G.ball) yield* dogGet();
+    }
+    yield* dogAlong();
+  });
+  j.gaze = { x: d.x, y: -30, z: d.z, until: RT + 1.2 };
+  j.face = 'grin';
+  pose(j, 'slouch', { k: 110 });
+  say(j, 'byeDog');
+  yield held(0.5, 0.2);
+  // and off after cleo, on the pavement
+  if (Math.abs(j.z) > 1) {
+    j.f = v.x >= j.x ? 1 : -1;
+    yield* walkTo(j, j.x + 6 * j.f, 0, Math.max(0.3, Math.abs(j.z) / 50));
+  }
+  j.z = 0;
+  j.gaze = null;
+  j.hold = false;
+  j.follow = true;
+  G.jessZ = !!G.freeZ;
+  G.play = null;
+  act(j, jessWipe);
+  // she jogs to catch her up, so the walk on (and the can in her pocket) has the two of them together
+  j.run = 190;
   {
     const t0 = RT;
-    yield frames(dt => {
-      const b = G.ball;
-      if (!b || b.st === 'air') return RT - t0 > 3;
-      const dx = b.x - 22 * d.f - d.x,
-        dz = b.z - d.z,
-        L = Math.hypot(dx, dz);
-      if (L < 3 || RT - t0 > 3) {
-        d.moving = false;
-        return true;
-      }
-      d.x += (dx / L) * Math.min(L, 150 * dt);
-      d.z += (dz / L) * Math.min(L, 150 * dt);
-      d.moving = true;
-      d.vx = 150;
-      return false;
-    });
+    yield until(() => Math.abs(j.x - v.x) < 70 || RT - t0 > 6);
   }
-  d.T.nose = 1;
-  yield secs(0.2);
-  d.ball = true;
-  G.ball = null;
-  d.T.nose = 0;
-  yield secs(0.3);
-  // on they go. it goes along with them, inside its fence, as far as its corner
-  v.gaze = null;
-  j.gaze = null;
-  j.face = 'grin';
-  v.f = 1;
-  G.view = null;
-  G.stopX = null;
-  G.lock = false;
-  j.follow = true;
-  pose(j, 'slouch', { k: 110 });
-  act(j, jessWipe);
-  side(dogAlong);
+  j.run = null;
 }
 // the wet hand, down her jeans, as she walks
 function* jessWipe() {
@@ -1671,6 +1952,8 @@ function dogDone() {
   Object.assign(d.T, { sit: 1, up: 0.1, bow: 0, nose: 0 });
   Object.assign(d.P, d.T);
   G.ball = null;
+  G.play = G.aim = null;
+  G.cleo.ball = G.jess.ball = null;
 }
 
 // ---------- toby has something to show them ----------
