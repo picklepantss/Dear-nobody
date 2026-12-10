@@ -153,15 +153,26 @@ const TC = {
   sawThat: ['jess', 'did you see that.'],
   obYes: ['cleo', 'yes.'],
   sawThat2: ['jess', 'DID you SEE that.'],
-  spying: ['nat', 'are you spying on me.'],
+  natSeven: ['nat', 'i said SEVEN.'],
+  natThanks: ['nat', 'thank you.'],
+  spying: ['nat', 'are you two seriously spying on me?'],
   obNo: ['jess', 'no.'],
   tellNo: ['nat', "you can't tell anyone."],
-  whatIs: ['jess', 'tell them what. what IS it.'],
+  whatIs: ['cleo', 'tell them what. what IS it.'],
+  niceObs: ['jess', 'nice... observatory.'],
   wantSee: ['nat', 'do you want to see?'],
   dontTouch: ['nat', "don't touch anything."],
   thatsAny: ['nat', "that's anything."],
-  thatsHere: ['cleo', "that's here."],
-  notNow: ['nat', "that's here. it's just not now."],
+  promiseN: ['nat', 'promise.'],
+  promiseC: ['cleo', 'promise.'],
+  promiseJ: ['jess', '...promise.'],
+  thatsOut: ['cleo', "that's outside."],
+  notNow: ['nat', "that's outside. it's just not now."],
+  notSupp: ['nat', "it's not supposed to do that."],
+  goIn: ['jess', 'can we go in?'],
+  noN: ['nat', 'no.'],
+  twoMinN: ['nat', '...two minutes.'],
+  thatsHere: ['cleo', "that's here."], // (unused now)
   // monday, the hill, two minutes (not recorded)
   natNorth: ['nat', "you won't see it finished. you're going to northfield."],
   natSecret: ['nat', 'was that a secret?'],
@@ -186,7 +197,13 @@ const FX = {
   rattle: 'rattle rattle',
   scuff: 'shff.',
   tchoo: 'TCHOO.',
-  tok: 'tok.'
+  tok: 'tok.',
+  snap: 'snap.',
+  crunch: 'crnch.',
+  bip: 'bip.',
+  bip2: 'bip. bip.',
+  bonk: 'bonk.',
+  dots: '...'
 }; // noises, written where they happen
 for (const k in T) VOICE.want.add(voKey(T[k]));
 for (const k in TC) VOICE.want.add(voKey(TC[k][0] + ':' + TC[k][1]));
@@ -2855,9 +2872,25 @@ function natReset() {
   Object.assign(G, { quiet2: false, endText: null, hid: false, natLeadDone: false, sill: null, oball: null, xMax: null, upKz: false });
   Object.assign(G, { dipTalk: false, hill: false, lawnL: null });
   Object.assign(n, { coat: false, hairPencil: false, bisc: false, book: 0, bite: false, ballN: null, specs: false, specY: 0, glint: null, qm: null });
+  Object.assign(n, { gog: null, sheet: false, coatHeld: false, sleeve: 1 });
   for (const a of [G.cleo, G.jess]) if (a) Object.assign(a, { sneak: false, hush: false });
   Object.assign(G.S, { natIn: false, obsDoor: 0, cut: 0, lever: 0, knife: 0, hoop: 0, past: 0, drumT: null, drumGlow: null, faceLit: 0, obsPow: 1 });
   Object.assign(G.S, { slotFlare: null, hoopOwn: 0, open: 0, openT: 0, hoopFlare: null, kids: [] });
+  Object.assign(G.S, {
+    then: 0,
+    hum: 0,
+    hole: 0,
+    ringFlash: null,
+    btn: null,
+    compT: null,
+    compOk: null,
+    camA: null,
+    camOn: false,
+    tv: 0,
+    tvT: 0,
+    portal: 0,
+    portalFl: false
+  });
   if (G.dog) G.dog.cock = 0;
   Object.assign(ARROW, { x: ARROW.x0, a: 1, nk: 0 });
   if (G.clues && G.clues.arrow) G.clues.arrow.x = ARROW.x0;
@@ -6166,20 +6199,27 @@ function stepStreet(dt) {
 // ---------- beyond the trees, the observatory, the window, caught (rough: plain poses, written lines, no voices) ----------
 // where they stand: under the window (cleo, jess), the door, inside (OBP)
 const OBP = {
-  cv: 5752, // cleo, under the window's left end
-  jv: 5688, // jess, beside her, under the wall
-  glass: [5814, 0, OB.z + 6], // natalie, her face right up at the glass
-  work: [5794, 0, 100], // natalie at her machine: left of the lever, facing it
+  cv: 5734, // cleo, out on the grass in front of the window (at OBP.z), its left end
+  jv: 5678, // jess, beside her
+  z: -36, // where they crouch: a few steps out from the wall, so the window is over their heads and they look in over its sill
+  glass: [5770, 0, OB.z + 8], // natalie, her face right up at the glass, in the middle of a pane
+  work: [5792, 0, 70], // natalie at her work: the middle of the window, near the glass, the ring behind her on the right
+  comp: [5746, 0, 76], // at the computer: right of it, facing it
+  ring: [5818, 0, 96], // up close to the ring, to put the ball in
+  btn: [5780, 0, 80], // at the box, right of it (she faces left to it)
   door: [5978, 0, 64], // just inside the door
-  sw: [6066, 0, 112], // at the switch (she stands 46 left of it)
-  cIn: [5852, 0, 82], // cleo, inside
-  jIn: [5784, 0, 72] // jess, inside: by the lever
+  cIn: [5920, 0, 64], // cleo, inside: near the front, left of the telly
+  jIn: [5718, 0, 66], // jess, inside: just left of the box (of course)
+  nIn: [5872, 0, 84] // natalie, inside: between her ring and her camera
 };
 const OVIEW = {
-  win: { x0: 5656, x1: 5856, top: 262, zin: 1.25 }, // the window: the two of them under the sill, the room through the panes
-  obs: { x0: 5640, x1: 6060, top: 330 }, // arriving: the whole building, the door, the window, the wagon
-  room: { x0: 5770, x1: 6008, top: 262, zin: 1.25 }, // inside: the cutaway
-  hill: { x0: 5236, x1: 5636, top: 330 } // the hill's edge, looking back: the whole street far off and small (for the scenes after)
+  win: { x0: 5640, x1: 5850, top: 190, zin: 1.25 }, // the window: the two of them under the sill on the left, her and her machine big in the glass
+  obs: { x0: 5640, x1: 6060, top: 330 }, // arriving: the whole building, the door, the window
+  room: { x0: 5700, x1: 6016, top: 214 }, // inside: the cutaway
+  tv: { x0: 5850, x1: 6020, top: 120, zin: 1.9 }, // in close on the telly, cleo leaning in to it
+  ring: { x0: 5730, x1: 5990, top: 220 }, // the ring open, and the three of them in front of it
+  then: { x0: 5588, x1: 5884, top: 330 }, // the other side: the hilltop, then. the observatory new, a car outside, the way back
+  hill: { x0: 5236, x1: 5636, top: 330 } // the hill's edge, looking back (unused now)
 };
 // natalie through the trees: ahead along the path, weaving back between the trunks, her torch out in front of her. she keeps about this far
 // ahead of cleo (she stops, never frozen, when she's further, and walks on when cleo comes). at the top she opens the door and goes in
@@ -6262,24 +6302,36 @@ function natInside() {
   pose(n, 'read', { snap: true });
   act(n, natRoom);
 }
-// what she does while nobody is watching: her notebook, a biscuit, a look at the drum, a word to it under her breath
+// what she does before anyone is watching: just in, her pack still on. her notebook, a look at the ring
 function* natRoom() {
   const n = G.nat;
+  Object.assign(n, { pack: true, coat: false, coatHeld: false, hairPencil: false, bisc: false, bite: false, gog: null, sheet: false, sleeve: 1 });
+  if (n.torch) n.torch.on = 0;
   for (let i = 0; ; i++) {
+    n.f = 1;
     n.book = 1;
     pose(n, 'read', { k: 110 });
     n.gaze = null;
-    yield secs(1.6 + (i % 2) * 0.8);
+    yield secs(1.8 + (i % 2) * 0.8);
     n.book = 0;
-    n.bite = true;
-    pose(n, 'eat', { k: 150, z: 0.5 });
-    yield secs(0.5);
-    nudge(n, { ht: 0.16 }, { k: 160 });
-    yield secs(0.4);
-    n.bite = false;
     pose(n, 'stand', { k: 110 });
-    n.gaze = { x: OB.drum.x - 26, y: -56, z: OB.drum.z, until: RT + 1.2 };
-    yield secs(1.2);
+    n.gaze = { x: OB.hoop.x, y: OB.hoop.y, z: OB.hoop.z, until: RT + 1.2 };
+    yield secs(1.4);
+  }
+}
+// after: coat on, goggles up, writing it down, a biscuit now and then. never still
+function* natPotter() {
+  const n = G.nat;
+  for (let i = 0; ; i++) {
+    n.book = 1;
+    n.writing = RT;
+    pose(n, 'read', { k: 110 });
+    n.gaze = null;
+    yield secs(1.4 + (i % 2) * 0.6);
+    nudge(n, { ht: 0.42 }, { k: 160, z: 0.5 });
+    yield secs(0.5);
+    nudge(n, { ht: 0.3 }, { k: 120 });
+    yield secs(0.8);
   }
 }
 // the run eases to a walk past the end of the pavement. the dark, the trees, jess close beside her. ahead, small, natalie's lamp
@@ -6404,48 +6456,55 @@ function* sillLoop() {
 // natalie glances at the window: a tell (she stops, her head comes up), then round, a long look, then back to it
 function* natGlance() {
   const n = G.nat,
-    S = G.sill;
+    S = G.sill,
+    f0 = n.f,
+    was = n.pose;
   act(n, null);
   n.book = 0;
   pose(n, 'tell', { k: 90, z: 0.6 });
+  n.face = 'sly';
   yield secs(0.6);
   n.f = -1;
   pose(n, 'peer', { k: 200, z: 0.5 });
   kick(n, 0.06);
-  n.gaze = { x: OB.win[0] + 40, y: -80, z: OB.z };
+  n.face = 'squint';
+  n.gaze = { x: OB.win[0] + 30, y: -90, z: OB.z };
   S.look = true;
   S.lookT = RT;
-  yield secs(1.3);
-  n.gaze = { x: OB.win[0] + 90, y: -70, z: OB.z };
+  yield secs(1.1);
+  n.gaze = { x: OB.win[0] + 80, y: -80, z: OB.z };
   yield secs(0.5);
   S.look = false;
-  n.f = 1;
+  n.f = f0;
+  n.face = 'flat';
   n.gaze = null;
-  pose(n, 'stand', { k: 110 });
+  pose(n, was && POSES.nat[was] ? was : 'stand', { k: 110 });
   yield secs(0.4);
 }
+const ringG = () => ({ x: OB.hoop.x, y: OB.hoop.y, z: OB.hoop.z, keep: true }); // eyes on the ring
+const compG = () => ({ x: OB.comp.x - 2, y: -66, z: OB.comp.z, keep: true }); // on the computer's screen
+const tvG = () => ({ x: OB.tv.x - 4, y: -44, z: OB.tv.z, keep: true }); // on the telly
 // scene 8. under the window. you look in; she works
 function* peekBeat() {
   const v = G.cleo,
-    j = G.jess,
-    n = G.nat,
-    S = G.S;
+    j = G.jess;
   G.lock = true;
   G.target = null;
   G.view = OVIEW.win;
   G.stopX = OBP.cv;
+  if (G.wagon && G.wagon.nat) G.wagon = null; // no wagon up here
   // down under the sill, both of them, jess beside her (round her on the kerb side if she has to pass)
   side(function* () {
-    if (Math.abs(j.x - OBP.jv) > 3 || Math.abs(j.z) > 2) {
+    if (Math.abs(j.x - OBP.jv) > 3 || Math.abs(j.z - OBP.z) > 2) {
       pose(j, 'creep', { k: 110 });
       yield* walkRoute(
         j,
         j.x > v.x - 10
           ? [
-              [v.x - 20, 0, -24],
-              [OBP.jv, 0, 0]
+              [v.x - 20, 0, OBP.z - 24],
+              [OBP.jv, 0, OBP.z]
             ]
-          : [[OBP.jv, 0, 0]],
+          : [[OBP.jv, 0, OBP.z]],
         70
       );
     }
@@ -6453,109 +6512,386 @@ function* peekBeat() {
     pose(j, 'duckJ', { k: 150, z: 0.55 });
     j.gaze = { who: v, keep: true };
   });
-  if (Math.abs(v.x - OBP.cv) > 3) yield* walkRoute(v, [[OBP.cv, 0, 0]], 50);
+  if (Math.abs(v.x - OBP.cv) > 3 || Math.abs(v.z - OBP.z) > 2) yield* walkRoute(v, [[OBP.cv, 0, OBP.z]], 50);
   v.f = 1;
   pose(v, 'duck', { k: 140, z: 0.55 });
   v.face = 'flat';
-  if (G.natStage !== 'in') {
-    yield until(() => G.natStage === 'in');
-  }
+  if (G.natStage !== 'in') yield until(() => G.natStage === 'in');
   yield secs(0.8);
   G.sill = { up: false, ever: false };
   side(sillLoop);
   G.hint = { text: '(hold to look)', after: RT + 0.4, done: () => G.sill && G.sill.ever };
   const t0 = RT;
-  yield until(() => (G.sill.ever && RT - G.sill.upT > 1.2) || RT - t0 > 5);
+  yield until(() => (G.sill.ever && RT - G.sill.upT > 0.8) || RT - t0 > 4);
   yield* natWork();
   run(caughtBeat, true);
 }
-// her work, start to finish: the notebook, a biscuit, the machine misbehaves and is told off, a glance, the ball in, a glance, the lever:
-// every light dips and the ball is gone. "did you see that." a few seconds, and it drops back out, old. she weighs it and writes it down
+// her work, start to finish, while they watch: the pack off, the lab coat on (the sleeves over her hands, shoved up, down again, up),
+// goggles on and up, a biscuit, a big sheet of sums, a row with her computer (and she wins), a glance at the window. then the ball:
+// held up, put in the ring, the button: it hums, a flash, every light dips, the ball's gone. the two of them look at each other.
+// nothing. then it drops out of the ring and bounces: old, grey, split. she writes it down, fast, delighted
 function* natWork() {
   const n = G.nat,
     v = G.cleo,
     j = G.jess,
-    S = G.S;
+    S = G.S,
+    L = G.sill;
   act(n, null);
-  n.gaze = null;
-  n.book = 1;
-  pose(n, 'read', { k: 110 });
-  yield secs(1.4);
-  n.writing = RT;
-  yield secs(1.2);
-  n.book = 0;
-  n.bite = true;
-  pose(n, 'eat', { k: 150, z: 0.5 });
-  yield secs(0.6);
-  nudge(n, { ht: 0.16 }, { k: 160 });
-  yield secs(0.5);
-  n.bite = false;
+  Object.assign(n, { x: OBP.work[0], z: OBP.work[2], f: 1, book: 0, gaze: null, face: 'flat' });
   pose(n, 'stand', { k: 120 });
-  // the machine: a shudder in the drum, a crackle from the battery
+  yield secs(0.4);
+  // the pack: shrugged off, and down, thump
+  pose(n, 'shrug', { k: 130, z: 0.5 });
+  yield secs(0.45);
+  nudge(n, { pk: 16, cr: 8 }, { k: 220, z: 0.4 });
+  yield secs(0.2);
+  n.pack = false;
+  Snd.sfx('thump');
+  noise(FX.thump, n.x - 20, -34, { z: n.z, sz: 0.7 });
+  kick(n, 0.1);
+  pose(n, 'stand', { k: 150, z: 0.5 });
+  n.face = 'smile';
+  yield secs(0.6);
+  // the coat, off the back of the chair: held up, a flap, and on, with a spin
+  n.f = -1;
+  pose(n, 'put', { k: 140 });
+  yield secs(0.4);
+  n.coatHeld = true;
+  Snd.sfx('rustle');
+  n.f = 1;
+  pose(n, 'coatUp', { k: 120, z: 0.5 });
+  n.gaze = { x: n.x + 10, y: -110, z: n.z };
+  yield secs(0.8);
+  nudge(n, { hFy: -86, hBy: -84 }, { k: 260, z: 0.35 }); // a flap
+  yield secs(0.18);
+  nudge(n, { hFy: -98, hBy: -96 }, { k: 260, z: 0.35 });
+  yield secs(0.4);
+  pose(n, 'coatOn', { k: 200, z: 0.45 });
+  Snd.sfx('swish');
+  yield secs(0.14);
+  n.f = -1;
+  yield secs(0.12);
+  n.f = 1;
+  n.coatHeld = false;
+  n.coat = true;
+  n.sleeve = 0; // right down over her hands
+  pose(n, 'stand', { k: 160, z: 0.45 });
+  kick(n, 0.1);
+  n.gaze = null;
   yield secs(0.5);
-  S.drumT = RT;
-  Snd.sfx('clank');
-  noise(FX.bzz, OB.drum.x + 66, -30, { z: OB.drum.z, sz: 0.7 });
-  n.gaze = { x: OB.drum.x - 10, y: -50, z: OB.drum.z };
+  // the sleeves: she looks at where her hands should be. shoves them up. they slide back down. a look. shoves them up again, hard
+  n.face = 'flat';
+  pose(n, 'shove', { k: 120 });
+  n.gaze = { x: n.x + 8, y: -40, z: n.z };
+  yield secs(0.6);
+  pose(n, 'shove2', { k: 240, z: 0.45 });
+  tween(n, 'sleeve', 1, 0.15, 'out');
+  Snd.sfx('rustle');
+  yield secs(0.3);
+  pose(n, 'stand', { k: 120 });
+  n.face = 'smile';
+  yield secs(0.5);
+  tween(n, 'sleeve', 0.05, 0.5, 'in');
+  yield secs(0.6);
+  n.face = 'annoyed';
+  n.gaze = { x: n.x + 8, y: -40, z: n.z };
+  yield secs(0.7);
+  pose(n, 'shove', { k: 240, z: 0.45 });
+  yield secs(0.16);
+  pose(n, 'shove2', { k: 260, z: 0.4 });
+  tween(n, 'sleeve', 1, 0.12, 'out');
   kick(n, 0.08);
+  yield secs(0.3);
+  n.face = 'smug';
+  n.gaze = null;
+  pose(n, 'stand', { k: 120 });
+  yield secs(0.5);
+  // goggles: on, over her glasses, snap. a look round through them. up on her forehead
+  pose(n, 'gogDn', { k: 140, z: 0.55 });
   yield secs(0.35);
-  pose(n, 'scold', { k: 200, z: 0.45 });
+  n.gog = 'down';
+  Snd.sfx('flick');
+  noise(FX.snap, n.x + 14, -106, { z: n.z, sz: 0.7 });
+  kick(n, 0.06);
+  yield secs(0.25);
+  pose(n, 'stand', { k: 120 });
+  n.face = 'flat';
+  n.gaze = { x: n.x + 60, y: -70, z: n.z };
+  yield secs(0.5);
+  n.gaze = { x: n.x - 60, y: -70, z: n.z };
+  yield secs(0.5);
+  pose(n, 'gogUp', { k: 150, z: 0.5 });
+  yield secs(0.3);
+  n.gog = 'up';
+  n.gaze = null;
+  pose(n, 'stand', { k: 120 });
+  yield secs(0.4);
+  // a biscuit, out of the coat pocket. then the sums: a big sheet, read with her mouth full
+  n.bisc = true;
+  pose(n, 'eat', { k: 150, z: 0.5 });
+  n.bite = true;
+  yield secs(0.5);
+  nudge(n, { ht: 0.16 }, { k: 160 });
+  noise(FX.crunch, n.x + 18, -96, { z: n.z, sz: 0.6 });
+  yield secs(0.4);
+  n.bite = false;
+  n.bisc = false;
+  n.sheet = true;
+  Snd.sfx('page');
+  pose(n, 'sheet', { k: 120 });
+  yield secs(0.5);
+  for (let i = 0; i < 2; i++) {
+    nudge(n, { ht: 0.22 }, { k: 70 }); // reading along a line, chewing
+    n.gaze = { x: n.x + 6, y: -58, z: n.z };
+    yield secs(0.6);
+    n.gaze = { x: n.x + 26, y: -54, z: n.z };
+    yield secs(0.6);
+  }
+  n.face = 'squint';
+  nudge(n, { ht: 0.36, lean: 0.12 }, { k: 90 });
+  yield secs(0.7);
+  n.face = 'smile';
+  nudge(n, { ht: 0.1 }, { k: 200, z: 0.35 }); // a nod: yes
+  yield secs(0.25);
+  nudge(n, { ht: 0.3 }, { k: 200, z: 0.35 });
+  yield secs(0.35);
+  n.sheet = false;
+  n.gaze = null;
+  // the computer. she types; it argues; she argues back; she wins
+  n.f = -1;
+  pose(n, 'stand', { k: 120 });
+  yield* walkRoute(n, [OBP.comp], 60);
+  n.f = -1;
+  n.face = 'flat';
+  n.gaze = compG();
+  pose(n, 'type', { k: 130 });
+  for (let i = 0; i < 6; i++) {
+    nudge(n, i % 2 ? { hFy: -48, hBy: -44 } : { hFy: -44, hBy: -48 }, { k: 300, z: 0.4 });
+    Snd.sfx('tick');
+    yield secs(0.13);
+  }
+  yield secs(0.3);
+  S.compT = RT;
+  Snd.sfx('squeak');
+  noise(FX.bip, OB.comp.x, -98, { z: OB.comp.z, sz: 0.8 });
+  kick(n, 0.06);
+  n.face = 'wide';
+  yield secs(0.6);
+  pose(n, 'argue', { k: 200, z: 0.45 });
   n.face = 'annoyed';
   say(n, 'natNo');
-  yield secs(0.35);
-  pose(n, 'scold2', { k: 220, z: 0.4 });
   yield secs(0.3);
-  pose(n, 'scold', { k: 220, z: 0.4 });
-  yield secs(0.3);
-  pose(n, 'scold2', { k: 220, z: 0.4 });
-  yield cleared(0.2);
-  pose(n, 'stand', { k: 110 });
+  for (let i = 0; i < 3; i++) {
+    nudge(n, { hFy: -62 }, { k: 280, z: 0.4 });
+    yield secs(0.16);
+    nudge(n, { hFy: -68 }, { k: 280, z: 0.4 });
+    yield secs(0.16);
+  }
+  yield cleared(0.1);
+  pose(n, 'type', { k: 150 });
   n.face = 'flat';
+  for (let i = 0; i < 4; i++) {
+    nudge(n, i % 2 ? { hFy: -48, hBy: -44 } : { hFy: -44, hBy: -48 }, { k: 300, z: 0.4 });
+    Snd.sfx('tick');
+    yield secs(0.12);
+  }
+  yield secs(0.35);
+  S.compT = RT;
+  Snd.sfx('squeak');
+  noise(FX.bip2, OB.comp.x, -98, { z: OB.comp.z, sz: 0.8 });
   yield secs(0.5);
+  // she's had enough
+  pose(n, 'fists', { k: 220, z: 0.4 });
+  kick(n, 0.12);
+  n.face = 'yell';
+  say(n, 'natSeven');
+  yield secs(0.7);
+  pose(n, 'whack', { k: 200, z: 0.5 });
+  yield secs(0.3);
+  pose(n, 'whack2', { k: 380, z: 0.35 });
+  yield secs(0.08);
+  S.compT = RT;
+  Snd.sfx('clunk');
+  noise(FX.bonk, OB.comp.x - 10, -40, { z: OB.comp.z, sz: 0.8 });
+  yield cleared(0.2);
+  pose(n, 'stand', { k: 120 });
+  n.face = 'flat';
+  n.gaze = compG();
+  yield secs(0.9);
+  S.compOk = RT;
+  Snd.sfx('tick');
+  noise(FX.bip, OB.comp.x, -98, { z: OB.comp.z, sz: 0.55 }); // small, this time
+  yield secs(0.6);
+  nudge(n, { ht: 0.12 }, { k: 120 });
+  n.face = 'smug';
+  say(n, 'natThanks');
+  yield cleared(0.2);
+  // a little victory dance
+  n.f = 1;
+  n.gaze = null;
+  n.face = 'happy';
+  for (let i = 0; i < 4; i++) {
+    pose(n, i % 2 ? 'wiggle2' : 'wiggle', { k: 260, z: 0.4 });
+    yield secs(0.22);
+  }
+  pose(n, 'stand', { k: 120 });
+  n.face = 'flat';
+  yield secs(0.4);
   // a glance at the window
+  yield* walkRoute(n, [OBP.work], 60);
+  n.f = 1;
   yield* natGlance();
-  // the ball, out of the coat pocket: held up, looked at, in it goes
-  pose(n, 'weigh', { k: 140 });
+  // the two of them come up for this, whatever your hand is doing
+  L.force = true;
+  L.jForce = true;
+  // goggles down. the ball, out of the coat pocket: held up to the light
+  pose(n, 'gogDn', { k: 150, z: 0.55 });
+  yield secs(0.3);
+  n.gog = 'down';
+  Snd.sfx('flick');
+  pose(n, 'show', { k: 140, z: 0.5 });
   n.ballN = { old: false };
   Snd.sfx('rustle');
-  n.gaze = { x: n.x + 18, y: -58, z: n.z };
-  yield secs(0.9);
-  pose(n, 'put', { k: 150, z: 0.55 });
-  n.gaze = { x: OB.drum.x - 26, y: -56, z: OB.drum.z };
-  yield secs(0.45);
+  n.gaze = { x: n.x + 14, y: -100, z: n.z };
+  n.face = 'flat';
+  yield secs(1.1);
+  // into the ring: she sets it on the plinth, in the middle
+  pose(n, 'stand', { k: 120 });
+  yield* walkRoute(n, [OBP.ring], 50);
+  n.f = 1;
+  pose(n, 'put', { k: 140, z: 0.55 });
+  n.gaze = { x: OB.hoop.x - 4, y: RING_BOT - 6, z: OB.hoop.z, keep: true };
+  yield secs(0.5);
   n.ballN = null;
-  G.oball = { st: 'in', x: OB.drum.x - 20, y: -50, rot: 0, old: false };
+  G.oball = { st: 'in', x: OB.hoop.x - 4, y: RING_BOT - 5.4, rot: 0, old: false };
   Snd.sfx('tick');
-  yield secs(0.35);
+  yield secs(0.4);
+  pose(n, 'stand', { k: 120 });
+  yield* walkRoute(n, [OBP.btn], 50);
+  n.f = -1;
+  // the button. a flourish: a hand right up, a moment, and down on it
+  n.gaze = { x: OB.box.x, y: -78, z: OB.box.z, keep: true };
+  pose(n, 'flour', { k: 120, z: 0.6 });
+  yield secs(0.7);
+  pose(n, 'press', { k: 360, z: 0.38 });
+  yield secs(0.12);
+  S.btn = RT;
+  Snd.sfx('clunk');
+  noise(FX.click, OB.box.x + 4, -96, { z: OB.box.z, sz: 0.6 });
+  kick(n, 0.1);
+  yield secs(0.3);
+  // it hums, the bulbs come up round it, it shivers
   pose(n, 'stand', { k: 110 });
-  yield secs(0.7);
-  // another glance. longer
-  yield* natGlance();
-  // the lever: both hands up on it, a breath, and down with all her weight
-  pose(n, 'lever', { k: 120 });
-  n.gaze = { x: OB.drum.x - 26, y: -56, z: OB.drum.z };
-  yield secs(0.7);
-  nudge(n, { cr: -2, lean: -0.1 }, { k: 90 });
-  yield secs(0.35);
-  pose(n, 'heave', { k: 240, z: 0.45 });
-  tween(S, 'lever', 1, 0.22, 'in');
-  Snd.sfx('ratchet');
-  yield secs(0.2);
-  kick(n, 0.12);
-  // every light dips: the room, and far down the hill, the street (the dips on the street were this)
+  n.gaze = ringG();
+  Snd.sfx('hum');
+  for (let i = 1; i <= 10; i++) {
+    S.hoop = i / 10;
+    if (i % 2) Snd.sfx('tick');
+    yield secs(0.08);
+  }
+  tween(S, 'hum', 1, 1.2, 'in');
+  v.gaze = j.gaze = Object.assign(ringG(), { keep: true });
+  yield secs(1.4);
+  // the flash. every light dips (the street's, far down the hill: the dips were this)
+  S.ringFlash = RT;
+  Snd.sfx('whoosh');
   dipLights(0.55);
-  S.drumGlow = RT;
-  S.drumT = RT;
   G.oball.st = 'gone';
-  yield secs(0.7);
-  pose(n, 'stand', { k: 100 });
-  n.gaze = { x: OB.drum.x - 26, y: -56, z: OB.drum.z, keep: true };
-  // the two of them: up, both, whatever they were doing
-  G.sill.force = true;
-  G.sill.jForce = true;
-  yield secs(0.6);
-  j.face = 'wide';
+  S.hum = 0;
+  kick(n, 0.14);
+  n.face = 'wide';
+  pose(n, 'freeze', { k: 260, z: 0.4 });
   v.face = 'wide';
+  j.face = 'wide';
+  kick(v, 0.1);
+  kick(j, 0.1);
+  yield secs(0.9);
+  // the bulbs back down. the ring empty
+  for (let i = 9; i >= 0; i--) {
+    S.hoop = i / 10;
+    yield secs(0.05);
+  }
+  pose(n, 'stand', { k: 100 });
+  // the two of them look at each other
+  yield secs(0.5);
+  v.gaze = { who: j, keep: true };
+  yield secs(0.25);
+  j.gaze = { who: v, keep: true };
+  yield secs(1.3);
+  v.gaze = j.gaze = Object.assign(ringG(), { keep: true });
+  v.face = j.face = 'flat';
+  // nothing. she waits too: a tap of her boot, her goggles up, a look at her watch-less wrist
+  pose(n, 'peer', { k: 80 });
+  n.gaze = ringG();
+  yield secs(1.2);
+  nudge(n, { lf: 4 }, { k: 220, z: 0.4 });
+  yield secs(0.2);
+  nudge(n, { lf: 0 }, { k: 220, z: 0.4 });
+  yield secs(0.3);
+  nudge(n, { lf: 4 }, { k: 220, z: 0.4 });
+  yield secs(0.2);
+  nudge(n, { lf: 0 }, { k: 220, z: 0.4 });
+  yield secs(0.9);
+  // and out it drops, out of nowhere in the middle of the ring, and bounces: grey, bald, split
+  S.ringFlash = RT;
+  Snd.sfx('clunk');
+  const B = (G.oball = { st: 'out', x: OB.hoop.x - 2, y: OB.hoop.y, rot: 0, old: true, vy: -30, vx: -18 });
+  kick(n, 0.14);
+  n.face = 'wide';
+  yield frames(dt => {
+    B.vy += 520 * dt;
+    B.x += B.vx * dt;
+    B.y += B.vy * dt;
+    B.rot += (B.vx / 5) * dt;
+    const floor = RING_BOT - 5.4;
+    if (B.y > floor) {
+      B.y = floor;
+      if (Math.abs(B.vy) > 50) {
+        Snd.sfx('tick');
+        noise(FX.tok, B.x, B.y - 10, { z: OB.hoop.z, sz: 0.5 });
+      }
+      B.vy = -Math.abs(B.vy) * 0.45;
+      B.vx *= 0.75;
+    }
+    if (B.y >= floor - 0.5 && Math.abs(B.vy) < 20) {
+      B.vx *= Math.pow(0.2, dt);
+      return Math.abs(B.vx) < 2;
+    }
+    return false;
+  });
+  yield secs(0.4);
+  // she has it: goggles up, it's turned over, and written down, fast
+  pose(n, 'stand', { k: 120 });
+  yield* walkRoute(n, [OBP.ring], 56);
+  n.f = 1;
+  pose(n, 'put', { k: 150, z: 0.55 });
+  n.gaze = { x: B.x, y: B.y, z: OB.hoop.z };
+  yield secs(0.45);
+  G.oball = null;
+  n.ballN = { old: true };
+  n.gog = 'up';
+  pose(n, 'show', { k: 120 });
+  n.gaze = { x: n.x + 14, y: -100, z: n.z };
+  yield secs(0.7);
+  for (let i = 0; i < 2; i++) {
+    nudge(n, { hFx: 10 }, { k: 220, z: 0.4 });
+    yield secs(0.2);
+    nudge(n, { hFx: 16 }, { k: 220, z: 0.4 });
+    yield secs(0.25);
+  }
+  n.face = 'grin';
+  kick(n, 0.08);
+  yield secs(0.3);
+  n.ballN = null;
+  n.book = 1;
+  n.writing = RT;
+  pose(n, 'read', { k: 160 });
+  for (let i = 0; i < 6; i++) {
+    nudge(n, { hBx: 8 + (i % 2) * 5 }, { k: 320, z: 0.45 }); // scribbling
+    yield secs(0.14);
+  }
+  // the two of them
+  j.face = v.face = 'wide';
   j.gaze = { who: v, keep: true };
   say(j, 'sawThat');
   yield cleared(0.3);
@@ -6567,72 +6903,10 @@ function* natWork() {
   say(j, 'sawThat2');
   yield cleared(0.4);
   j.gaze = { who: n, keep: true };
-  j.face = 'flat';
-  // a few seconds. she leans in to the drum. then out it drops, and rolls: grey, bald, split
-  pose(n, 'peer', { k: 80 });
-  yield secs(1.6);
-  nudge(n, { lean: 0.2 }, { k: 70 });
-  yield secs(1.2);
-  S.drumT = RT;
-  Snd.sfx('clunk');
-  const B = (G.oball = { st: 'out', x: OB.drum.x - 26, y: -50, rot: 0, old: true, vy: -40, vx: -30 });
-  kick(n, 0.1);
-  n.face = 'wide';
-  yield frames(dt => {
-    B.vy += 520 * dt;
-    B.x += B.vx * dt;
-    B.y += B.vy * dt;
-    B.rot += (B.vx / 5) * dt;
-    const floor = B.x > OB.drum.x - 34 ? -39 : -5;
-    if (B.y > floor) {
-      B.y = floor;
-      if (Math.abs(B.vy) > 60) Snd.sfx('tick');
-      B.vy = -Math.abs(B.vy) * 0.35;
-      B.vx *= 0.8;
-    }
-    if (B.y >= floor - 0.5 && Math.abs(B.vy) < 25 && floor === -5) {
-      B.vx *= Math.pow(0.25, dt);
-      return Math.abs(B.vx) < 3;
-    }
-    return false;
-  });
-  noise(FX.tok, B.x, -14, { z: OB.drum.z, sz: 0.6 });
-  yield secs(0.6);
-  // she picks it up. weighs it. writes it down. another biscuit
-  n.face = 'flat';
-  pose(n, 'crouch', { k: 150, z: 0.55 });
-  n.gaze = { x: B.x, y: -5, z: OB.drum.z };
-  yield secs(0.5);
-  G.oball = null;
-  n.ballN = { old: true };
-  pose(n, 'weigh', { k: 110 });
-  n.gaze = { x: n.x + 18, y: -58, z: n.z };
-  yield secs(0.6);
-  for (let i = 0; i < 2; i++) {
-    nudge(n, { hFy: -62 }, { k: 220, z: 0.4 });
-    yield secs(0.22);
-    nudge(n, { hFy: -54 }, { k: 220, z: 0.4 });
-    yield secs(0.3);
-  }
-  yield secs(0.4);
-  n.ballN = null;
-  n.book = 1;
-  n.writing = RT;
-  pose(n, 'read', { k: 110 });
-  yield secs(1.8);
-  n.book = 0;
-  n.bite = true;
-  pose(n, 'eat', { k: 150, z: 0.5 });
-  yield secs(0.6);
-  nudge(n, { ht: 0.16 }, { k: 160 });
-  yield secs(0.4);
-  n.bite = false;
-  n.book = 1;
-  pose(n, 'read', { k: 110 });
-  n.writing = RT;
-  yield secs(0.8);
+  j.face = v.face = 'flat';
 }
-// scene 9. jess sneezes. down. nothing. up, slowly: her face at the glass. then the door, and inside
+// scene 9. jess sneezes. she freezes. down. nothing. up, slowly: her face at the glass. "are you two seriously spying on me?" then the
+// door, and inside
 function* caughtBeat() {
   const v = G.cleo,
     j = G.jess,
@@ -6647,7 +6921,7 @@ function* caughtBeat() {
   const L = G.sill;
   L.force = true;
   L.jForce = true;
-  act(n, natRoom);
+  act(n, natPotter);
   yield secs(1.0);
   // the sneeze: it comes on twice, and goes
   j.face = 'strain';
@@ -6665,15 +6939,13 @@ function* caughtBeat() {
   Snd.sfx('thud');
   noise(FX.tchoo, j.x + 26, -104, { sz: 1.6 });
   yield secs(0.15);
-  // in there she's round at once
+  // in there she freezes. stiff, mid-scribble
   act(n, null);
-  n.book = 0;
   n.bite = false;
-  n.f = -1;
-  pose(n, 'tell', { k: 260, z: 0.45 });
+  pose(n, 'freeze', { k: 340, z: 0.6 });
   kick(n, 0.1);
   n.face = 'wide';
-  n.gaze = { x: OB.win[0] + 40, y: -80, z: OB.z };
+  n.gaze = null;
   yield secs(0.12);
   // down, both of them
   L.force = false;
@@ -6684,28 +6956,35 @@ function* caughtBeat() {
   j.gaze = { who: v, keep: true };
   v.face = 'panic';
   j.face = 'wide';
-  // nothing, for a long second. (she comes to the window)
+  // nothing. for a long time. (she comes to the window)
   side(function* () {
-    yield secs(0.4);
-    pose(n, 'go', { k: 120 });
-    yield* walkRoute(n, [OBP.glass], 46);
+    yield secs(0.9);
+    n.book = 0;
+    n.f = -1;
+    pose(n, 'stand', { k: 120 });
+    yield* walkRoute(n, [OBP.glass], 40);
     n.f = -1;
     pose(n, 'glass', { k: 110 });
     n.face = 'flat';
     n.gaze = { x: OBP.cv, y: -40, z: 0, keep: true };
   });
-  yield secs(1.6);
+  yield secs(1.2);
+  noise(FX.dots, (OBP.cv + OBP.jv) / 2, -96, { sz: 0.8 });
+  yield secs(1.4);
   v.face = 'flat';
   j.face = 'flat';
-  yield secs(0.5);
+  j.gaze = { x: OB.win[0] + 40, y: -40, z: OB.z };
+  yield secs(0.8);
+  noise(FX.dots, (OBP.cv + OBP.jv) / 2 + 6, -100, { sz: 0.8 });
+  yield secs(1.2);
   // up, slowly
   L.force = true;
   L.jForce = true;
-  pose(v, 'sill', { k: 18, z: 0.9 });
-  pose(j, 'sillJ', { k: 16, z: 0.9 });
-  v.gaze = { x: OB.win[0] + 50, y: -90, z: OB.z };
+  pose(v, 'sill', { k: 16, z: 0.9 });
+  pose(j, 'sillJ', { k: 14, z: 0.9 });
+  v.gaze = { x: OB.win[0] + 60, y: -100, z: OB.z };
   j.gaze = v.gaze;
-  yield secs(1.4);
+  yield secs(1.6);
   v.gaze = { who: n, keep: true };
   j.gaze = { who: n, keep: true };
   kick(v, 0.14);
@@ -6714,42 +6993,64 @@ function* caughtBeat() {
   j.face = 'wide';
   nudge(v, { lean: -0.06, ht: -0.08 }, { k: 200, z: 0.4 });
   S.faceLit = 1;
-  yield secs(0.9);
+  yield secs(1.1);
   // the talk, through the glass
+  n.face = 'squint';
   say(n, 'spying');
   yield cleared(0.3);
+  // both at once
   j.face = 'smug';
-  say(j, 'obNo');
-  yield cleared(0.3);
   v.face = 'flat';
+  say(j, 'obNo');
   say(v, 'obYes');
-  yield cleared(0.7);
+  yield cleared(0.3);
   j.gaze = { who: v, keep: true };
-  yield secs(0.4);
-  j.gaze = { who: n, keep: true };
-  say(n, 'tellNo');
-  yield cleared(0.6);
-  j.face = 'skept';
-  nudge(j, { lean: 0.14 }, { k: 120 });
-  say(j, 'whatIs');
-  yield cleared(1.2); // she can't help it
-  n.gaze = { x: OB.win[0] + 80, y: -20, z: 40, keep: true };
-  nudge(n, { ht: 0.2 }, { k: 60 });
+  v.gaze = { who: j, keep: true };
   yield secs(0.6);
-  n.gaze = { who: v, keep: true };
-  nudge(n, { ht: 0.02 }, { k: 60 });
+  j.gaze = v.gaze = { who: n, keep: true };
+  // furious
+  pose(n, 'fists', { k: 220, z: 0.4 });
+  kick(n, 0.1);
+  n.face = 'annoyed';
+  say(n, 'tellNo');
+  yield cleared(0.4);
+  // cleo can't help it
+  v.face = 'wide';
+  nudge(v, { lean: 0.12, ht: -0.12 }, { k: 160, z: 0.5 });
+  kick(v, 0.06);
+  say(v, 'whatIs');
+  yield cleared(0.5);
+  // jess: everything is perfectly normal
+  pose(j, 'sillJ', { k: 60 });
+  nudge(j, { lean: -0.1, ht: 0.12 }, { k: 60 });
+  j.face = 'smug';
+  j.gaze = { x: OB.x, y: -260, z: OB.z, keep: true }; // looks up at the dome, like she's admiring it
   yield secs(0.5);
+  say(j, 'niceObs');
+  yield cleared(0.9);
+  // a look at jess. then, slowly, at her machine. then at them
+  n.face = 'skept';
+  n.gaze = { who: j, keep: true };
+  yield secs(0.9);
+  pose(n, 'glass', { k: 60 });
+  n.face = 'flat';
+  n.gaze = Object.assign(ringG(), { keep: true });
+  nudge(n, { ht: 0.12 }, { k: 50 });
+  yield secs(1.1);
+  n.gaze = { who: v, keep: true };
+  nudge(n, { ht: 0.0 }, { k: 50 });
+  yield secs(0.6);
   say(n, 'wantSee');
   yield cleared(0.6);
   // the door. she goes to it; they get up and go round
   S.faceLit = 0;
   n.f = 1;
-  pose(n, 'go', { k: 120 });
+  pose(n, 'stand', { k: 120 });
   side(function* () {
     yield* walkRoute(
       n,
       [
-        [OBP.door[0] - 20, 0, 80],
+        [OBP.door[0] - 30, 0, 80],
         [OBP.door[0], 0, OBP.door[2]]
       ],
       66
@@ -6759,12 +7060,12 @@ function* caughtBeat() {
     Snd.sfx('creak');
     tween(S, 'obsDoor', 1, 0.9, 'out');
     yield secs(0.9);
-    pose(n, 'go', { k: 120 });
+    pose(n, 'stand', { k: 120 });
     yield* walkRoute(
       n,
       [
-        [OBP.door[0] - 40, 0, 100],
-        [OBP.sw[0] - 46, 0, OBP.sw[2]]
+        [OBP.door[0] - 20, 0, 100],
+        [OBP.nIn[0], 0, OBP.nIn[2]]
       ],
       50
     );
@@ -6782,7 +7083,7 @@ function* caughtBeat() {
   // jess first, round in front of her; cleo after
   G.view = OVIEW.room;
   side(function* () {
-    yield* walkRoute(j, [[OBP.cv + 10, 0, -22], [OBP.door[0] - 6, 0, 12], [OBP.door[0] - 6, 0, 56], OBP.jIn], 62);
+    yield* walkRoute(j, [[OBP.cv + 10, 0, OBP.z - 10], [OBP.door[0] - 6, 0, 12], [OBP.door[0] - 6, 0, 56], [OBP.jIn[0] + 40, 0, 84], OBP.jIn], 62);
     j.f = 1;
     pose(j, 'slouch', { k: 90 });
   });
@@ -6790,6 +7091,7 @@ function* caughtBeat() {
   yield* walkRoute(
     v,
     [
+      [OBP.door[0] - 40, 0, OBP.z + 10],
       [OBP.door[0] + 2, 0, 10],
       [OBP.door[0] + 2, 0, 56]
     ],
@@ -6797,12 +7099,13 @@ function* caughtBeat() {
   );
   tween(S, 'cut', 0.92, 2.2, 'io'); // the wall goes: the room seen from outside, like a stage
   yield* walkRoute(v, [OBP.cIn], 52);
-  v.f = 1;
+  v.f = -1;
   pose(v, 'pocket', { k: 90 });
   yield until(() => !j.moving);
   run(insideBeat, true);
 }
-// inside. don't touch anything. the switch, the hoop's lights round one at a time, and through it: here, then
+// inside. don't touch anything. jess, at once. promise. then she shows them: the ring on, a pinhole of light in its middle, her camera
+// swung round to it, and on the telly: outside, the hilltop. but the trees are small, the dome's new, and there's a new car
 function* insideBeat() {
   const v = G.cleo,
     j = G.jess,
@@ -6810,71 +7113,349 @@ function* insideBeat() {
     S = G.S;
   G.lock = true;
   G.view = OVIEW.room;
-  v.gaze = { x: OB.hoop.x, y: OB.hoop.y, z: OB.hoop.z, keep: true };
-  j.gaze = { x: OB.drum.x, y: -56, z: OB.drum.z, keep: true };
-  yield secs(0.8);
+  v.gaze = Object.assign(ringG(), { keep: true });
+  j.gaze = { x: OB.box.x, y: -76, z: OB.box.z, keep: true };
+  v.face = 'wide';
+  yield secs(0.9);
   n.f = -1;
   n.gaze = { who: j, keep: true };
   pose(n, 'scold2', { k: 140 });
   say(n, 'dontTouch');
-  yield secs(0.5);
-  // jess: at once
-  j.f = 1;
-  pose(j, 'poke', { k: 160, z: 0.5 });
-  j.gaze = Object.assign(leverTip(), { keep: true });
-  yield secs(0.35);
-  tween(S, 'lever', 0.82, 0.12, 'out');
-  S.drumT = RT;
-  Snd.sfx('tick');
-  noise(FX.tink, leverTip().x, leverTip().y - 8, { sz: 0.6 });
-  yield secs(0.2);
-  tween(S, 'lever', 1, 0.3, 'io');
-  pose(j, 'slouch', { k: 120 });
-  j.face = 'smug';
-  yield cleared(0.5);
-  n.face = 'flat';
-  pose(n, 'stand', { k: 120 });
-  say(n, 'thatsAny');
-  yield cleared(0.8);
-  j.gaze = { who: n, keep: true };
-  // the switch
-  n.f = 1;
-  pose(n, 'switch', { k: 120 });
-  n.gaze = { x: OB.x + OB.r - 60, y: -86, z: OB.zb, keep: true };
-  v.gaze = { who: n, keep: true };
-  yield secs(0.6);
-  tween(S, 'knife', 1, 0.15, 'in');
-  Snd.sfx('clunk');
-  noise(FX.click, n.x + 30, -110, { z: n.z, sz: 0.7 });
   yield secs(0.4);
-  pose(n, 'stand', { k: 110 });
-  n.f = -1;
-  n.gaze = { x: OB.hoop.x, y: OB.hoop.y, z: OB.hoop.z, keep: true };
-  v.gaze = j.gaze = { x: OB.hoop.x, y: OB.hoop.y + 40, z: OB.hoop.z, keep: true };
-  // round the ring, one at a time
-  for (let i = 1; i <= 18; i++) {
-    tween(S, 'hoop', i / 18, 0.08, 'out');
-    if (i % 2) Snd.sfx('tick');
-    yield secs(0.12);
-  }
-  yield secs(0.5);
-  tween(S, 'past', 1, 1.8, 'io');
-  Snd.sfx('hum');
-  v.gaze = j.gaze = { x: OB.hoop.x, y: OB.hoop.y, z: OB.hoop.z, keep: true };
-  yield secs(0.6);
-  pose(v, 'gazeUp', { k: 60 });
-  v.face = 'wide';
-  nudge(j, { lean: -0.08, ht: -0.1 }, { k: 60 });
-  j.face = 'wide';
-  yield secs(1.8);
-  say(v, 'thatsHere');
-  yield cleared(0.6);
-  n.gaze = { who: v, keep: true };
-  say(n, 'notNow');
+  // jess: at once. a finger, right out for the big red button
+  j.f = 1;
+  pose(j, 'poke', { k: 90, z: 0.6 });
+  j.face = 'smug';
+  yield cleared(0.1);
+  n.face = 'annoyed';
+  pose(n, 'scold', { k: 220, z: 0.4 });
+  kick(n, 0.08);
+  say(n, 'thatsAny');
   yield cleared(0.4);
-  n.gaze = { x: OB.hoop.x, y: OB.hoop.y, z: OB.hoop.z, keep: true };
-  yield secs(1.2);
-  run(mondayBeat, true);
+  // promise
+  pose(n, 'fists', { k: 160, z: 0.5 });
+  n.gaze = { who: v, keep: true };
+  say(n, 'promiseN');
+  yield cleared(0.3);
+  v.gaze = { who: n, keep: true };
+  nudge(v, { ht: 0.1 }, { k: 200, z: 0.35 }); // a nod
+  say(v, 'promiseC');
+  yield cleared(0.3);
+  n.gaze = { who: j, keep: true };
+  yield secs(0.5);
+  pose(j, 'slouch', { k: 30, z: 0.9 }); // the finger comes back. slowly
+  j.gaze = { who: n, keep: true };
+  yield secs(0.6);
+  say(j, 'promiseJ');
+  yield cleared(0.7);
+  // the ring on: its bulbs round one by one, and a hum. in the middle of it, a pinhole of light, crackling
+  n.face = 'flat';
+  n.f = -1;
+  pose(n, 'stand', { k: 120 });
+  yield* walkRoute(n, [[OB.box.x + 22, 0, 96]], 56);
+  n.f = -1;
+  n.gaze = { x: OB.box.x, y: -78, z: OB.box.z, keep: true };
+  pose(n, 'press', { k: 220, z: 0.5 });
+  yield secs(0.2);
+  S.btn = RT;
+  Snd.sfx('clunk');
+  yield secs(0.3);
+  pose(n, 'stand', { k: 110 });
+  n.gaze = ringG();
+  v.gaze = j.gaze = Object.assign(ringG(), { keep: true });
+  for (let i = 1; i <= 10; i++) {
+    S.hoop = i / 10;
+    if (i % 2) Snd.sfx('tick');
+    yield secs(0.1);
+  }
+  Snd.sfx('hum');
+  tween(S, 'hum', 0.5, 0.8, 'io');
+  yield secs(0.6);
+  S.past = 1;
+  tween(S, 'hole', 0.12, 0.4, 'out');
+  Snd.sfx('fzzt');
+  yield secs(1.0);
+  // the camera, swung round to point at it, and on
+  yield* walkRoute(n, [[OB.cam.x + 22, 0, OB.cam.z - 6]], 56);
+  n.f = -1;
+  pose(n, 'cam', { k: 140 });
+  n.gaze = { x: OB.cam.x, y: -64, z: OB.cam.z, keep: true };
+  yield secs(0.4);
+  tween(S, 'camA', 0, 0.6, 'io');
+  Snd.sfx('squeak');
+  yield secs(0.7);
+  S.camOn = true;
+  Snd.sfx('tick');
+  noise(FX.click, OB.cam.x - 6, -82, { z: OB.cam.z, sz: 0.6 });
+  yield secs(0.4);
+  // and the telly: she nods them at it
+  n.f = 1;
+  pose(n, 'tada', { k: 160, z: 0.5 });
+  n.gaze = tvG();
+  S.tv = 1;
+  S.tvT = RT;
+  Snd.sfx('fzzt');
+  v.gaze = tvG();
+  yield secs(0.4);
+  j.gaze = tvG();
+  // natalie steps back out of the way; cleo goes up to it
+  act(n, () => walkRoute(n, [[5874, 0, 84]], 46));
+  yield secs(0.5);
+  pose(v, 'stand', { k: 120 });
+  yield* walkRoute(v, [[5934, 0, 70]], 40);
+  n.f = 1;
+  n.gaze = tvG();
+  // cleo goes in close. slow
+  G.view = OVIEW.tv;
+  v.f = 1;
+  pose(v, 'peer', { k: 14, z: 0.9 });
+  v.face = 'wide';
+  yield secs(2.8);
+  say(v, 'thatsOut');
+  yield cleared(0.7);
+  n.gaze = { who: v, keep: true };
+  pose(n, 'stand', { k: 110 });
+  say(n, 'notNow');
+  yield cleared(0.6);
+  v.face = 'soft';
+  nudge(v, { lean: 0.32 }, { k: 10, z: 0.9 }); // closer still
+  yield secs(2.6);
+  run(ringBeat, true);
+}
+// the opening grows. the hum comes up, the pinhole tears wider in jumps, and the picture is in the ring itself, life size, its edge
+// crackling. natalie didn't expect that. "can we go in?" "no." ... "...two minutes." one at a time, they go through
+function* ringBeat() {
+  const v = G.cleo,
+    j = G.jess,
+    n = G.nat,
+    S = G.S;
+  G.lock = true;
+  // the hum, up. the telly breaks up into snow
+  tween(S, 'hum', 1, 1.0, 'in');
+  Snd.sfx('hum');
+  S.tvT = RT + 99; // snow (it never gets back to the picture)
+  yield secs(0.6);
+  v.face = 'wide';
+  v.gaze = Object.assign(ringG(), { keep: true });
+  pose(v, 'pocket', { k: 120, z: 0.5 });
+  kick(v, 0.1);
+  G.view = OVIEW.ring;
+  n.gaze = ringG();
+  n.face = 'wide';
+  j.gaze = Object.assign(ringG(), { keep: true });
+  yield secs(0.5);
+  for (const h of [0.3, 0.55, 1]) {
+    tween(S, 'hole', h, 0.25, 'out');
+    S.hoopFlare = RT;
+    Snd.sfx('fzzt');
+    noise(FX.fzzt, OB.hoop.x + 30, OB.hoop.y - 70, { z: OB.hoop.z, sz: 0.7 });
+    kick(n, 0.05);
+    yield secs(0.9);
+  }
+  tween(S, 'hum', 0.6, 1.2, 'io');
+  S.open = 1; // the grass over there moves
+  S.tv = 0;
+  yield secs(1.0);
+  // natalie: the notebook, the box, the ring
+  n.book = 1;
+  pose(n, 'read', { k: 200, z: 0.5 });
+  n.gaze = null;
+  yield secs(0.7);
+  nudge(n, { ht: 0.5 }, { k: 200 });
+  yield secs(0.4);
+  n.book = 0;
+  n.f = -1;
+  n.gaze = { x: OB.box.x, y: -70, z: OB.box.z, keep: true };
+  pose(n, 'stand', { k: 120 });
+  yield secs(0.6);
+  n.f = -1;
+  n.gaze = ringG();
+  say(n, 'notSupp');
+  yield cleared(0.5);
+  // jess
+  j.face = 'grin';
+  j.gaze = { who: n, keep: true };
+  say(j, 'goIn');
+  yield cleared(0.25);
+  n.gaze = { who: j, keep: true };
+  say(n, 'noN');
+  yield cleared(0.3);
+  // a beat. she looks at it. the grass over there moves
+  n.gaze = ringG();
+  n.face = 'flat';
+  yield secs(1.6);
+  say(n, 'twoMinN');
+  yield cleared(0.4);
+  // jess first. to the ring, a look back, and in
+  pose(j, 'slouch', { k: 90 });
+  yield* walkRoute(j, [[OB.hoop.x - 4, 0, OB.hoop.z - 18]], 48);
+  j.f = 1;
+  j.gaze = { who: v, keep: true };
+  j.face = 'grin';
+  yield secs(0.7);
+  j.gaze = ringG();
+  yield* crossIn(j);
+  yield secs(1.0);
+  // then you: walk cleo in
+  v.face = 'flat';
+  G.route = mkRoute(
+    v,
+    [
+      [OB.hoop.x + 50, 0, OB.hoop.z - 30],
+      [OB.hoop.x - 4, 0, OB.hoop.z - 18]
+    ],
+    40
+  );
+  G.lock = false;
+  G.hint = { text: '(walk in)', after: RT + 4, done: () => G.route && (G.route.done || G.route.s > 10) };
+  yield until(() => G.route.done);
+  G.route = null;
+  G.hint = null;
+  G.lock = true;
+  v.f = 1;
+  v.gaze = ringG();
+  yield secs(0.5);
+  yield* crossIn(v);
+  yield secs(0.8);
+  // natalie: the notebook held to her chest, and after them
+  n.book = 1;
+  pose(n, 'read', { k: 110 });
+  yield* walkRoute(n, [[OB.hoop.x - 4, 0, OB.hoop.z - 18]], 46);
+  n.f = 1;
+  yield secs(0.4);
+  yield* crossIn(n);
+  yield secs(0.6);
+  run(thenBeat, true);
+}
+// into the ring: a breath at the edge of it, a step, and in. they go white in its light and are gone
+function* crossIn(a) {
+  const H = OB.hoop;
+  a.f = 1;
+  a.gaze = ringG();
+  nudge(a, { lean: 0.12 }, { k: 90, z: 0.6 }); // leaning in to it first
+  yield secs(0.5);
+  Snd.sfx('swish');
+  glide(a, H.x - 2, 0.55, 'in', a.y, H.z - 6);
+  yield secs(0.25);
+  G.S.hoopFlare = RT;
+  Snd.sfx('whoosh');
+  tween(a, 'p', 0, 0.3, 'in');
+  yield secs(0.32);
+  a.born = false;
+  a.gl = null;
+  a.moving = false;
+  a.vx = 0;
+  a.p = 1;
+}
+// the other side: the same hilltop, then. the observatory new and lit, saplings on stakes where the trees are, a car outside. they come
+// out of the ring of light on the grass, and look. behind them the way back flickers and goes out. they turn. nothing there
+function* thenBeat() {
+  const v = G.cleo,
+    j = G.jess,
+    n = G.nat,
+    S = G.S;
+  G.lock = true;
+  G.curtain = { a: 0, text: null, t0: RT };
+  tween(G.curtain, 'a', 1, 0.25, 'in');
+  yield secs(0.5);
+  // the other side
+  Object.assign(S, {
+    then: 1,
+    cut: 0,
+    obsDoor: 0,
+    natIn: true,
+    hoop: 0,
+    hum: 0,
+    hole: 0,
+    past: 0,
+    open: 0,
+    tv: 0,
+    camOn: false,
+    portal: 1,
+    portalFl: false
+  });
+  S.obsPow = 1;
+  G.pow = null;
+  G.view = OVIEW.then;
+  camNow();
+  const P = THEN;
+  Object.assign(j, { born: true, p: 1, x: P.px + 70, y: 0, z: 8, f: 1, moving: false, gl: null });
+  Object.assign(v, { born: false, x: P.px, y: 0, z: P.pz - 2, f: 1, p: 1 });
+  Object.assign(n, { born: false, x: P.px, y: 0, z: P.pz, f: 1, p: 1, book: 1, ballN: null, gog: 'up', coat: true });
+  G.cam = camX(G.zoom);
+  pose(j, 'slouch', { snap: true });
+  j.gaze = { x: OB.x, y: -280, z: OB.z, keep: true }; // looking up at the dome
+  j.face = 'wide';
+  tween(G.curtain, 'a', 0, 0.7, 'out');
+  yield secs(0.8);
+  // cleo, out of the light. a few steps, and she stops
+  S.hoopFlare = RT;
+  v.born = true;
+  v.p = 0;
+  tween(v, 'p', 1, 0.3, 'out');
+  Snd.sfx('whoosh');
+  pose(v, 'pocket', { k: 120 });
+  yield* walkRoute(v, [[P.px + 130, 0, 0]], 46);
+  v.f = 1;
+  v.face = 'wide';
+  v.gaze = { x: OB.x - 40, y: -300, z: OB.z, keep: true };
+  yield secs(0.6);
+  say(j, 'whoa');
+  yield cleared(0.3);
+  // natalie last, the notebook to her chest
+  n.born = true;
+  n.p = 0;
+  tween(n, 'p', 1, 0.3, 'out');
+  Snd.sfx('whoosh');
+  pose(n, 'read', { k: 120 });
+  side(function* () {
+    yield* walkRoute(n, [[P.px + 190, 0, 14]], 44);
+    n.f = 1;
+    n.gaze = { x: THEN.car, y: -30, z: THEN.carZ, keep: true };
+    n.writing = RT;
+  });
+  // they look about. the car. the dome, new. the saplings
+  yield secs(0.8);
+  v.gaze = { x: THEN.car, y: -30, z: THEN.carZ, keep: true };
+  j.f = -1;
+  j.gaze = { x: 5480, y: -60, z: 170, keep: true };
+  yield secs(1.4);
+  j.f = 1;
+  j.gaze = { x: OB.x + 40, y: -200, z: OB.z, keep: true };
+  v.gaze = { x: 5668, y: -60, z: 260, keep: true };
+  yield secs(1.4);
+  // behind them, the way back flickers
+  S.portalFl = true;
+  Snd.sfx('fzzt');
+  noise(FX.fzzt, P.px - 20, P.py - 60, { z: P.pz, sz: 0.7 });
+  yield secs(0.5);
+  for (const a of [v, j, n]) {
+    a.f = -1;
+    a.gaze = { x: P.px, y: P.py, z: P.pz, keep: true };
+    kick(a, 0.08);
+  }
+  v.face = j.face = n.face = 'wide';
+  yield secs(0.9);
+  // and goes: smaller, smaller, a spark, nothing
+  tween(S, 'portal', 0.05, 0.6, 'in');
+  Snd.sfx('fzzt');
+  yield secs(0.6);
+  S.portal = 0;
+  S.portalFl = false;
+  noise(FX.pt, P.px, P.py, { z: P.pz, sz: 0.6 });
+  yield secs(1.0);
+  // nothing there
+  v.face = j.face = 'flat';
+  n.face = 'flat';
+  yield secs(1.4);
+  j.gaze = { who: v, keep: true };
+  yield secs(0.8);
+  v.gaze = { who: n, keep: true };
+  yield secs(1.0);
+  n.gaze = { x: P.px, y: P.py, z: P.pz, keep: true };
+  yield secs(1.4);
+  G.endText = T.part1;
+  G.endT = RT;
 }
 // ---------- monday ----------
 // natalie, back at a dial, not looking at anyone, says it. then the rest of it, with its pauses. cleo walks out
@@ -7308,7 +7889,7 @@ function* stepThrough(a, kx) {
 }
 
 // for skipTo: 'trees' (just past the end of the pavement, the walk yours), 'obs' (coming up to the observatory, natalie inside),
-// 'caught' (under the sill, her work done, just before the sneeze)
+// 'caught' (under the sill, her work done, just before the sneeze), 'inside' and 'ring' (skipIn)
 function skipObs(w) {
   const v = G.cleo,
     j = G.jess,
@@ -7349,8 +7930,8 @@ function skipObs(w) {
     run(woodsBeat);
     return;
   }
-  // the wagon left on the grass, natalie in
-  Object.assign(G.wagon, { x: OB.wag - 52, z: 66, puller: null, hf: 1 });
+  // natalie in. no wagon up here
+  G.wagon = null;
   natInside();
   if (w === 'obs') {
     v.x = 5420;
@@ -7361,13 +7942,18 @@ function skipObs(w) {
     run(woodsBeat);
     return;
   }
-  if (w === 'monday' || w === 'hill' || w === 'two') return skipLast(w);
+  // after her work: the coat on, goggles up, the pack off, writing it down
+  act(n, null);
+  Object.assign(n, { pack: false, coat: true, coatHeld: false, sleeve: 1, gog: 'up', hairPencil: false, bisc: false, bite: false, sheet: false });
+  Object.assign(n, { x: OBP.ring[0], z: OBP.ring[2], f: 1, book: 1, ballN: null });
+  pose(n, 'read', { snap: true });
+  G.oball = null;
+  if (w === 'inside' || w === 'ring') return skipIn(w);
   // caught: under the sill, the ball come back old and written down
-  v.x = OBP.cv;
-  Object.assign(j, { x: OBP.jv, z: 0 });
+  Object.assign(v, { x: OBP.cv, z: OBP.z });
+  Object.assign(j, { x: OBP.jv, z: OBP.z });
   pose(v, 'duck', { snap: true });
   pose(j, 'duckJ', { snap: true });
-  S.lever = 1;
   G.view = OVIEW.win;
   G.lock = true;
   G.stopX = OBP.cv;
@@ -7376,80 +7962,34 @@ function skipObs(w) {
   side(sillLoop);
   run(caughtBeat);
 }
-// for skipTo: 'monday' (inside, the hoop open on then, just before natalie's northfield line), 'hill' (cleo outside, alone, walked away
-// from the door, just before the fzzt), 'two' (the two of them on the grass of the hill after the three exchanges, before "it's still on.")
-function skipLast(w) {
+// for skipTo: 'inside' (just let in, the wall cut away, before "don't touch anything."), 'ring' (the telly on, cleo leaning in to it,
+// just before the ring opens wide)
+function skipIn(w) {
   const v = G.cleo,
     j = G.jess,
     n = G.nat,
-    S = G.S,
-    dx = (OB.door[0] + OB.door[1]) / 2;
-  Object.assign(S, { knife: 1, hoop: 1, past: 1, lever: 1, obsDoor: 1, cut: 0.92 });
-  Object.assign(v, { x: OBP.cIn[0], z: OBP.cIn[2], f: 1 });
+    S = G.S;
+  Object.assign(S, { obsDoor: 1, cut: 0.92, faceLit: 0 });
+  Object.assign(v, { x: OBP.cIn[0], z: OBP.cIn[2], f: -1 });
   Object.assign(j, { x: OBP.jIn[0], z: OBP.jIn[2], f: 1 });
-  Object.assign(n, { x: OBP.sw[0] - 46, z: OBP.sw[2], f: -1 });
+  Object.assign(n, { x: OBP.nIn[0], z: OBP.nIn[2], f: -1, book: 0 });
   pose(v, 'pocket', { snap: true });
   pose(j, 'slouch', { snap: true });
   pose(n, 'stand', { snap: true });
-  act(n, null);
   G.lock = true;
   G.stopX = null;
   G.xMax = null;
-  if (w === 'monday') {
+  G.sill = null;
+  if (w === 'inside') {
     G.view = OVIEW.room;
-    run(mondayBeat);
+    run(insideBeat);
     return;
   }
-  // she's out, and gone along the hilltop from the door. the wall back
-  S.cut = 0;
-  Object.assign(v, { x: dx - 34 - HILL_GO, z: 0, f: -1 });
-  nudge(v, { ht: 0.14 }, { snap: true });
-  if (w === 'hill') {
-    G.view = { x0: v.x - 240, x1: v.x + 290, top: 380 };
-    run(hillBeat);
-    return;
-  }
-  // two: the power out, the stars out, the two of them lying on the grass of the hill, the dog by their feet, jess's torch off
-  G.hill = true;
-  G.noLook = true;
-  S.lever = 0;
-  S.obsPow = 0;
-  S.stars = 1;
-  G.pow = { t0: RT - 999, x0: 1e5, v: 1000, off: true };
-  Object.assign(G.dog, {
-    x: HILL.dx,
-    z: HILL.dz,
-    y: 0,
-    f: 1,
-    ball: true,
-    sleep: false,
-    moving: false,
-    vx: 0,
-    wag: 0.2,
-    vis: 1,
-    glint: 0,
-    along: false
-  });
-  Object.assign(G.dog.T, { sit: 0, up: 0, bow: 0, nose: 0, lie: 1 });
-  Object.assign(G.dog.P, G.dog.T);
-  G.ball = null;
-  n.born = false;
-  Object.assign(j, { born: true, inside: false, p: 1, f: 1, z: HILL.jz, x: HILL.jx, y: 0, hold: false });
-  Object.assign(v, { f: -1, z: HILL.cz, x: HILL.cx, y: 0 });
-  j.torch = { on: 0, ang: -0.15 };
-  for (const [a, h] of [
-    [v, -38],
-    [j, -JHIP]
-  ]) {
-    pose(a, 'lie', { snap: true });
-    a.tilt = -Math.PI / 2;
-    a.x += a.f * h * -1;
-    a.y = -11;
-  }
-  v.gaze = { x: v.x + 30, y: -500 };
-  j.gaze = { x: j.x - 40, y: -500 };
-  G.lawnL = HILL;
-  G.view = HILL.view;
-  side(lawnLife);
-  run(twoBeat);
+  // ring: on, a pinhole in it, the camera on it, the telly showing then. cleo in close to it
+  Object.assign(S, { hoop: 1, hum: 0.5, past: 1, hole: 0.12, camA: 0, camOn: true, tv: 1, tvT: RT - 5 });
+  Object.assign(n, { x: OB.cam.x + 22, z: OB.cam.z - 6, f: 1 });
+  v.f = 1;
+  pose(v, 'peer', { snap: true });
+  G.view = OVIEW.tv;
+  run(ringBeat);
 }

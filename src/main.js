@@ -129,7 +129,7 @@ function skipTo(w) {
   v.book = 0;
   fresh();
   natReset();
-  const obs = ['trees', 'obs', 'caught', 'monday', 'hill', 'two'].includes(w),
+  const obs = ['trees', 'obs', 'caught', 'inside', 'ring'].includes(w),
     nat = w === 'window' || w === 'follow' || w === 'quiet' || obs,
     walk = w === 'dog' || w === 'soda' || w === 'toby' || nat,
     later = ['tree', 'alone', 'dark', 'lawn', 'home', 'garage'].includes(w),
@@ -148,9 +148,8 @@ function skipTo(w) {
         trees: 4330,
         obs: 5420,
         caught: OBP.cv,
-        monday: OBP.cIn[0],
-        hill: OBP.cIn[0],
-        two: OBP.cIn[0]
+        inside: OBP.cIn[0],
+        ring: OBP.cIn[0]
       }[w] || (later ? X.kStop : X.yard);
   G.pow = null;
   Object.assign(S, { stars: 0, flash: 0, xmas: 0, torch: 0, heads: 0, hf: null, hd: null, qLit: null, qCur: null, gateT: null });
