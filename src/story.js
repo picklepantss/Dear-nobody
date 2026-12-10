@@ -2216,6 +2216,9 @@ function aimUp(id) {
   A.up = RT;
   return true;
 }
+// the press: shorter than AIM_TAP is the careful little lob; AIM_TAP + AIM_FULL is all the way back
+const AIM_TAP = 0.3,
+  AIM_FULL = 0.6;
 const aimStill = () => !!G.aim && G.aim.ph === 'pick'; // stooping: her feet stay where they are
 // her wind-up: from the ball held at her chest (0) to the ball up over her head, leaning back, the front knee up and the other arm out
 // at the yard (1). (an arm pulled right back is hidden behind her pack and hair: up over her head is the way it shows)
@@ -2273,11 +2276,24 @@ function* cleoAim() {
     const fe = farEnd();
     if (Math.abs(fe - v.x) > 30) v.f = Math.sign(fe - v.x);
   }
-  const tw = RT;
-  let w = 0;
+  // how hard: counted from your press, not from when she has the ball up. she takes a second over the wet ball the first time,
+  // and a hold that long felt like a long hold, and came out as a tap
+  const power = () => clamp(((A.up != null ? A.up : RT) - A.t0 - AIM_TAP) / AIM_FULL, 0, 1);
+  let w = power();
+  if (A.up != null && w >= 0.3) {
+    // you let go while she was still picking it up: she still winds up, quickly, so you see the throw you asked for
+    for (let i = 0; i < 6; i++) {
+      const T = {};
+      for (const k in WIND[0]) T[k] = lerp(WIND[0][k], WIND[1][k], ease((w * (i + 1)) / 6));
+      pose(v, T, { k: 160, z: 0.5 });
+      v.pose = 'wind';
+      yield secs(0.035);
+      if (!live()) return;
+    }
+  }
   yield frames(() => {
     if (!live()) return true;
-    w = clamp(((A.up != null ? A.up : RT) - tw) / 1, 0, 1);
+    w = power();
     if (A.up != null) return true;
     const T = {};
     for (const k in WIND[0]) T[k] = lerp(WIND[0][k], WIND[1][k], ease(w));
@@ -2356,7 +2372,8 @@ const farEnd = () => (G.dog.x > (X.dogF[0] + X.dogF[1]) / 2 ? X.dogF[0] + 40 : X
 // your throw while the dog has jess's shoe. a real one (held about a second: the same as the one that gets "okay, wow.") goes far up the yard
 // and the dog drops the shoe for it. anything less: the dog watches it come down, keeps the shoe, and the ball rolls back out to you
 function* shoeThrow(v, P, w, lob, live, thrown) {
-  const good = !lob && w > 0.7;
+  // most of the way back is enough. and after two short ones, any real throw does it: nobody gets stuck at a fence
+  const good = !lob && (w > 0.6 || P.weak >= 2);
   if (good) {
     const fe = farEnd();
     if (Math.abs(fe - v.x) > 30 && Math.sign(fe - v.x) !== v.f) v.f = Math.sign(fe - v.x);
@@ -2386,6 +2403,7 @@ function* shoeThrow(v, P, w, lob, live, thrown) {
     v.face = 'flat';
     const wb = G.ball;
     side(() => weakBall(P, wb));
+    G.hint = { text: '(hold it longer)', after: RT + 1.2, done: () => !!G.aim || !G.play || P.state !== 'keep' };
   }
 }
 // a throw that wasn't enough: it comes down, the dog watches it and doesn't move, and it rolls back out under the fence to her.
