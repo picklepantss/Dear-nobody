@@ -1590,14 +1590,23 @@ function buildWorld() {
     [5290, 40, 5013]
   ])
     item(x - 60, x + 60, p => trunk(x, w, 560, p, sd, { al: 0.75, roots: true, branch: true, lw: 2.4 }), 1, null, -70); // near: in front of the path
-  item(5560, 5640, p => trunk(5600, 26, 460, p, 5014, { al: 0.5, branch: true }), 1.2, null, 220);
-  item(6260, 6340, p => trunk(6300, 30, 460, p, 5015, { al: 0.55, branch: true, roots: true }), 1.2, null, 140);
+  // (then, G.S.then: where the trees are now, saplings tied to stakes)
+  item(5560, 5640, p => (G.S.then ? sapling(5600, p, 5014) : trunk(5600, 26, 460, p, 5014, { al: 0.5, branch: true })), 1.2, null, 220);
+  item(6260, 6340, p => (G.S.then ? sapling(6300, p, 5015) : trunk(6300, 30, 460, p, 5015, { al: 0.55, branch: true, roots: true })), 1.2, null, 140);
+  item(5440, 5520, p => G.S.then && sapling(5480, p, 5016), 1.2, null, 170);
+  item(5640, 5700, p => G.S.then && sapling(5668, p, 5017), 1.2, null, 260);
   item(OB.x - OB.r - 20, OB.x + OB.r + 20, p => obsIn(() => obsRoom(p)), 1.4, 'obsRoom', OB.zb);
   item(OB.x - OB.r - 20, OB.x + OB.r + 20, p => obsIn(() => inWorld(() => obsFloor(p))), 1.4, null, OB.zb - 0.5);
   item(OB.hoop.x - 80, OB.hoop.x + 80, p => obsIn(() => obsHoop(p)), 1.2, 'hoop', OB.hoop.z);
-  item(OB.drum.x - 80, OB.drum.x + 100, p => obsIn(() => obsMachine(p)), 1.2, 'machine', OB.drum.z);
+  item(OB.comp.x - 50, OB.comp.x + 50, p => obsIn(() => obsComp(p)), 1.2, 'comp', OB.comp.z);
+  item(OB.box.x - 30, OB.box.x + 30, p => obsIn(() => obsBox(p)), 1.2, 'box', OB.box.z);
+  item(OB.cam.x - 40, OB.cam.x + 40, p => obsIn(() => obsCam(p)), 1.2, 'vcam', OB.cam.z);
+  item(OB.tv.x - 40, OB.tv.x + 40, p => obsIn(() => obsTV(p)), 1.2, 'tv', OB.tv.z);
   item(OB.x - OB.r - 20, OB.x + OB.r + 20, p => obsDome(p), 1.4, 'dome', OB.z + 0.5);
   item(OB.x - OB.r - 200, OB.x + OB.r + 20, p => obsFront(p), 1.4, 'obs', OB.z);
+  // then: a car parked outside, new, and the way back, standing on the grass (THEN)
+  item(THEN.car - 60, THEN.car + 60, p => G.S.then && thenCar(THEN.car, p), 1.2, null, THEN.carZ);
+  item(THEN.px - 80, THEN.px + 80, p => G.S.then && thenPortal(p), 1.2, 'portal', THEN.pz);
 }
 // natalie's window, upstairs over the porch roof: lit (G.S.natLit, 0..1), and the bottom half slides up (G.S.natSash, 0..1)
 function natWindow(p) {
@@ -2080,6 +2089,7 @@ function washer(p) {
 // two thin wheel tracks pressed into a lawn, close together, from the pavement up and to the right: something small on wheels went this way
 const TRACKS = { x0: 2992, z0: Z.edge + 2, x1: 3092, z1: 196 };
 function wheelTracks(p) {
+  if (G.S.noClues) return; // natalie's night: no wagon went this way
   const T = TRACKS;
   for (const off of [-1, 1]) {
     const pts = [];
@@ -2112,6 +2122,7 @@ function arrowAt(x, z, k, al, col, s0) {
   }
 }
 function chalkArrow(p) {
+  if (G.S.noClues) return; // natalie's night: nobody drew it
   const A = ARROW,
     col = '#f3efe4';
   inWorld(() => {
@@ -3050,11 +3061,14 @@ const OB = {
   r: 205, // half its width
   z: 50,
   zb: 150,
-  h: 150, // the wall's height (the dome sits on it)
-  win: [5726, 5890, -134, -38], // the low wide window: x0, x1, top, sill
+  h: 176, // the wall's height (the dome sits on it)
+  win: [5696, 5884, -164, -18], // the big dusty window, nearly to the ground: x0, x1, top, sill
   door: [5944, 6020, -116], // the wide door: x0, x1, its top
-  drum: { x: 5822, z: 114 }, // the machine: the drum on its side on a crate
-  hoop: { x: 5952, z: 128, y: -88, r: 60 }, // the hoop of pipe, standing
+  hoop: { x: 5840, z: 112, y: -92, r: 54 }, // the machine: a ring as big as a door, on a plinth (its bottom at RING_BOT)
+  box: { x: 5757, z: 90 }, // its control box on a post: one big button
+  comp: { x: 5703, z: 92 }, // her computer, on a desk on the left
+  tv: { x: 5990, z: 92 }, // an old telly on a crate, by the door
+  cam: { x: 5904, z: 104 }, // a video camera on a tripod, by the ring
   wag: 5520 // where natalie lets go of the wagon on her way up: it stays on the grass, clear of the window and the door
 };
 // how dark it is out here: nothing on the street, all of it in the trees, a little less on the open hilltop
@@ -3303,11 +3317,17 @@ function obsDome(p) {
     PL([rx, dcy, dcx + k * dr * 0.3, dcy - dr * 0.6 + Math.abs(k) * 6], p, { w: 1, seed: 5303 + ((k * 10) | 0), al: 0.4 }); // ribs
   }
   shade([dcx - dr * 0.9, dcy, dcx - dr * 0.5, dcy - dr * 0.48, dcx - dr * 0.3, dcy], p, { gap: 7, seed: 5306, slant: -0.6, al: 0.3 * p });
+  PL(dome, p, { w: 2.4, seed: 5307, j: 0.8 });
+  PL(Pen.arc(dcx, dcy, dr * 0.97, dr * 0.6, Math.PI * 1.55, Math.PI * 1.85, 6), p, { w: 1.3, col: COOL, seed: 5308, al: 0.5 }); // the moon on it
+  if (G.S.then) {
+    // then: new. a painted band round it, clean ribs, no peeling, no aerial
+    PL(Pen.arc(dcx, dcy, dr, dr * 0.3, Math.PI, TAU, 18), p, { w: 1.6, seed: 5309, al: 0.8 });
+    PL(Pen.arc(dcx, dcy, dr, dr * 0.22, Math.PI, TAU, 18), p, { w: 1.2, seed: 5319, al: 0.6 });
+    return;
+  }
   peel(dcx - 60, dcy - 70, 34, 18, p, 1);
   peel(dcx + 70, dcy - 40, 26, 14, p, 1);
   peel(dcx - 120, dcy - 24, 22, 12, p, 1);
-  PL(dome, p, { w: 2.4, seed: 5307, j: 0.8 });
-  PL(Pen.arc(dcx, dcy, dr * 0.97, dr * 0.6, Math.PI * 1.55, Math.PI * 1.85, 6), p, { w: 1.3, col: COOL, seed: 5308, al: 0.5 }); // the moon on it
   // the aerial, lashed to the dome with string: a pole, a fishbone of rods, a wire down
   const ax = dcx - 70,
     ay = dcy - dr * 0.5,
@@ -3392,30 +3412,36 @@ function obsFront(p) {
   PL([x0, curve(x0), x0, -h + curve(x0) * 0.5], p, { w: 2, seed: 5342, al: 0.2 + 0.7 * wa });
   PL([x1, curve(x1), x1, -h + curve(x1) * 0.5], p, { w: 1.6, seed: 5343, al: 0.2 + 0.6 * wa });
   if (wa > 0.05) {
-    // shading round the curve, both ends, and the peeling on the wall
+    // shading round the curve, both ends, and the peeling on the wall (then: new paint, none)
     shade([x0, 0, x0, -h, x0 + 50, -h + 2, x0 + 50, 2], p, { gap: 7, seed: 5344, slant: 0.2, al: 0.32 * p * wa });
     shade([x1 - 40, 2, x1 - 40, -h + 2, x1, -h, x1, 0], p, { gap: 8, seed: 5345, slant: -0.2, al: 0.26 * p * wa });
-    peel(x0 + 40, -118, 26, 14, p, wa);
-    peel(OB.x + 10, -30, 22, 12, p, wa);
-    peel(x1 - 70, -96, 26, 16, p, wa);
-    peel(x0 + 22, -50, 18, 12, p, wa);
+    if (!S.then) {
+      peel(x0 + 30, -150, 26, 14, p, wa);
+      peel(OB.x + 40, -30, 22, 12, p, wa);
+      peel(x1 - 70, -96, 26, 16, p, wa);
+      peel(x0 + 22, -50, 18, 12, p, wa);
+    }
   }
-  // the window: a frame, glazing bars, the sill, and the panes dusty (a few strokes in the corners, the moon in one)
-  const fa = 0.15 + 0.8 * wa;
-  PL([wx0, wy1, wx0, wy0, wx1, wy0, wx1, wy1, wx0, wy1], p, { w: 2.2, seed: 5350, al: fa });
-  PL([wx0 - 6, wy1 + 2, wx1 + 6, wy1 + 1], p, { w: 2.6, seed: 5351, al: fa });
+  // the window: a frame, glazing bars (three up, one across near the top, so a face at the glass sits in a pane), the sill, and the
+  // panes dusty (a few strokes in the corners, the moon in one). then: clean, and lit
+  const fa = 0.15 + 0.8 * wa,
+    wm = (wy0 + wy1) / 2;
+  if (S.then) Pen.fill([wx0, wy1, wx0, wy0, wx1, wy0, wx1, wy1], '#e6c590', 0.3 * p);
+  PL([wx0, wy1, wx0, wy0, wx1, wy0, wx1, wy1, wx0, wy1], p, { w: 2.4, seed: 5350, al: fa });
+  PL([wx0 - 8, wy1 + 2, wx1 + 8, wy1 + 1], p, { w: 3, seed: 5351, al: fa });
+  PL([wx0 - 8, wy1 + 2, wx0 - 6, wy1 + 7, wx1 + 6, wy1 + 6, wx1 + 8, wy1 + 1], p, { w: 1.4, seed: 5357, al: fa * 0.8 }); // the sill's front edge
   for (let i = 1; i < 4; i++) {
     const x = lerp(wx0, wx1, i / 4);
-    PL([x, wy0, x, wy1], p, { w: 1.4, seed: 5352 + i, al: fa * 0.85 });
+    PL([x, wy0, x, wy1], p, { w: 1.5, seed: 5352 + i, al: fa * 0.85 });
   }
-  PL([wx0, (wy0 + wy1) / 2, wx1, (wy0 + wy1) / 2 + 1], p, { w: 1.3, seed: 5356, al: fa * 0.8 });
-  if (wa > 0.05)
+  PL([wx0, wy0 + 28, wx1, wy0 + 29], p, { w: 1.4, seed: 5356, al: fa * 0.8 });
+  if (wa > 0.05 && !S.then)
     for (let i = 0; i < 4; i++) {
       const x = lerp(wx0, wx1, i / 4) + 2,
         q = (wx1 - wx0) / 4 - 4,
-        pane = i % 2 ? [x + q * 0.4, wy0 + 2, x + q, wy0 + 2, x + q, wy0 + 22] : [x, wy0 + 2, x + q * 0.7, wy0 + 2, x, wy0 + 20];
-      Pen.hatch(pane, { gap: 3.5, w: 0.9, col: WL, seed: 5360 + i, al: 0.2 * p * wa, still: true, slant: -0.8 }); // dust in the top corners
-      Pen.hatch([x, wy1 - 2, x + q, wy1 - 2, x + q, wy1 - 9, x, wy1 - 6], {
+        pane = i % 2 ? [x + q * 0.4, wy0 + 32, x + q, wy0 + 32, x + q, wy0 + 50] : [x, wy0 + 32, x + q * 0.6, wy0 + 32, x, wy0 + 48];
+      Pen.hatch(pane, { gap: 3.5, w: 0.9, col: WL, seed: 5360 + i, al: 0.2 * p * wa, still: true, slant: -0.8 }); // dust in the corners
+      Pen.hatch([x, wy1 - 2, x + q * 0.5, wy1 - 2, x, wy1 - 9], {
         gap: 4,
         w: 0.8,
         col: WL,
@@ -3425,31 +3451,9 @@ function obsFront(p) {
         slant: 0.6
       });
     }
-  PL([wx1 - 30, wy1 - 8, wx1 - 16, wy1 - 22], p, { w: 1, col: COOL, seed: 5366, al: 0.35 * wa });
-  // the christmas lights, sagging over the door, lit off her power: the dog house's
-  const xa = dx0 - 26,
-    xb = dx1 + 26,
-    ya = dy - 14,
-    pts = [];
-  for (let i = 0; i <= 12; i++) {
-    const t = i / 12;
-    pts.push(lerp(xa, xb, t), ya + Math.sin(t * Math.PI) * 14 + Math.sin(t * 17) * 1);
-  }
-  PL(pts, p, { w: 1, seed: 5370, al: 0.6, j: 0.4 });
-  for (let i = 0; i < 11; i++) {
-    const t = (i + 0.5) / 11,
-      bx = lerp(xa, xb, t),
-      by = ya + Math.sin(t * Math.PI) * 14 + 3,
-      col = XMAS[i % XMAS.length],
-      lv = i === 3 || i === 8 ? 0 : pw * (hashN(i * 7 + Math.floor(RT * 1.1)) % 19 === 0 ? 0.5 : 1);
-    if (lv > 0.05) {
-      const rgb = parseInt(col.slice(1), 16);
-      Pen.glow(bx, by, 8, 8, 0.55 * lv * p, ((rgb >> 16) & 255) + ',' + ((rgb >> 8) & 255) + ',' + (rgb & 255));
-      Pen.dot(bx, by, 1.8, col, (0.5 + 0.5 * lv) * p);
-    } else Pen.dot(bx, by, 1.4, '#55525a', 0.8 * p);
-  }
+  PL([wx1 - 30, wm + 14, wx1 - 14, wm], p, { w: 1, col: COOL, seed: 5366, al: 0.35 * wa });
   // the lead, from the trees, along the ground and in under the door
-  PL([x0 - 160, 4, x0 - 60, 2, dx0 - 30, 3, dx0 + 8, 0], p, { w: 1.2, seed: 5380, al: 0.55, j: 1 });
+  if (!S.then) PL([x0 - 160, 4, x0 - 60, 2, dx0 - 30, 3, dx0 + 8, 0], p, { w: 1.2, seed: 5380, al: 0.55, j: 1 });
 }
 // the room: on its back plane, the back wall, lit. the workbench, a shelf of jars, the old telescope pointing up at the slot, a desk
 // lamp, a star chart. drawn whole: the front wall hides it but for the window and the door (and the cutaway)
@@ -3495,37 +3499,28 @@ function obsRoom(p) {
   c.globalAlpha = 1;
   Pen.glow(OB.x - 40, -90, 260, 150, 0.5 * p * pw, COL.warm);
   PL([x0, 0, x1, 0], p, { w: 1.6, seed: 5401, al: 0.7 });
-  // the star chart, pinned up crooked, pencil all over it
-  const sc = [x0 + 40, -150, x0 + 110, -156, x0 + 112, -100, x0 + 42, -96];
-  PL(sc, p, { close: true, w: 1.3, seed: 5404, al: 0.8 });
-  for (let i = 0; i < 9; i++) Pen.dot(x0 + 50 + ((i * 37) % 55), -140 + ((i * 23) % 36), 1, COL.chalk, 0.8 * p);
-  PL([x0 + 52, -138, x0 + 70, -128, x0 + 92, -134, x0 + 99, -112], p, { w: 0.8, seed: 5405, al: 0.6 });
-  // a shelf of jars and tins, and a coil of wire hung on a nail
-  PL([x1 - 150, -120, x1 - 30, -122], p, { w: 2, seed: 5406 });
-  for (let i = 0; i < 6; i++) {
-    const jx = x1 - 144 + i * 19,
-      jh = 10 + ((i * 5) % 9);
-    PL([jx, -121, jx, -121 - jh, jx + 12, -121 - jh, jx + 12, -121], p, { w: 1.1, seed: 5407 + i, al: 0.75 });
+  // the star chart, pinned up crooked, pencil all over it (not then)
+  if (!G.S.then) {
+    const sc = [x0 + 40, -150, x0 + 110, -156, x0 + 112, -100, x0 + 42, -96];
+    PL(sc, p, { close: true, w: 1.3, seed: 5404, al: 0.8 });
+    for (let i = 0; i < 9; i++) Pen.dot(x0 + 50 + ((i * 37) % 55), -140 + ((i * 23) % 36), 1, COL.chalk, 0.8 * p);
+    PL([x0 + 52, -138, x0 + 70, -128, x0 + 92, -134, x0 + 99, -112], p, { w: 0.8, seed: 5405, al: 0.6 });
+    // a shelf of jars and tins, and a coil of wire hung on a nail
+    PL([x1 - 150, -120, x1 - 30, -122], p, { w: 2, seed: 5406 });
+    for (let i = 0; i < 6; i++) {
+      const jx = x1 - 144 + i * 19,
+        jh = 10 + ((i * 5) % 9);
+      PL([jx, -121, jx, -121 - jh, jx + 12, -121 - jh, jx + 12, -121], p, { w: 1.1, seed: 5407 + i, al: 0.75 });
+    }
+    PL(Pen.oval(x1 - 70, -76, 14, 10, 10, 5414, 0.2), p, { close: true, w: 1.1, seed: 5415, al: 0.6 });
   }
-  PL(Pen.oval(x1 - 70, -76, 14, 10, 10, 5414, 0.2), p, { close: true, w: 1.1, seed: 5415, al: 0.6 });
   // the old telescope, on its stand at the back, pointing up at the slot
-  const tx = OB.x - 120;
+  const tx = OB.x + 120;
   PL([tx - 16, 0, tx, -70, tx + 16, 0], p, { w: 1.6, seed: 5416, al: 0.7 });
   const tb = [tx - 40, -60, tx + 30, -132, tx + 40, -124, tx - 30, -52];
   Pen.fill(tb, COL.paper, p * 0.9);
   PL(tb, p, { close: true, w: 1.8, seed: 5418, al: 0.8 });
-  // the workbench, along the back on the left: a desk lamp, papers, a mug of pencils
-  const bx0 = x0 + 20,
-    bx1 = x0 + 150;
-  PL([bx0, -52, bx1, -54], p, { w: 2.2, seed: 5420 });
-  PL([bx0 + 6, -52, bx0 + 6, 0], p, { w: 1.6, seed: 5421, al: 0.7 });
-  PL([bx1 - 6, -54, bx1 - 6, 0], p, { w: 1.6, seed: 5422, al: 0.7 });
-  PL([bx0 + 30, -54, bx0 + 34, -86, bx0 + 52, -96, bx0 + 62, -88], p, { w: 1.5, seed: 5423 });
-  Pen.glow(bx0 + 64, -80, 40, 34, 0.5 * p * pw, COL.warm);
-  PL([bx0 + 80, -55, bx0 + 110, -58, bx0 + 112, -56], p, { w: 1, seed: 5424, al: 0.7 });
-  PL([bx0 + 118, -54, bx0 + 118, -66, bx0 + 128, -66, bx0 + 128, -54], p, { w: 1.1, seed: 5425, al: 0.8 });
-  PL([bx0 + 121, -66, bx0 + 119, -74], p, { w: 1, col: COL.gold, seed: 5426 });
-  PL([bx0 + 125, -66, bx0 + 128, -73], p, { w: 1, col: COL.gold, seed: 5427 });
+  if (G.S.then) return; // then: a room in use, lit, its telescope. nothing of hers
   // the big switch, on the wall on the right: a knife switch on a board, up (off) or down (on): G.S.knife 0..1
   const kx = x1 - 50,
     kb = [kx - 12, -96, kx + 12, -96, kx + 12, -60, kx - 12, -60],
@@ -3568,133 +3563,404 @@ function tennisBall(x, y, r, old, rot, p, sd) {
   }
   c.restore();
 }
-// the machine, on its plane: the drum on its side on a crate, its open end toward the lever, wires to a car battery on the floor, the
-// lever (G.S.lever 0..1: pulled), and the ball (G.oball: { st: 'in' | 'gone' | 'out' | 'held', x, y, rot, old }, on this plane)
-function obsMachine(p) {
-  const x = OB.drum.x,
-    S = G.S,
-    sh = S.drumT != null ? Math.sin((RT - S.drumT) * 40) * Math.exp(-(RT - S.drumT) * 5) * 2 : 0; // it shakes when something happens in it
-  const cr = [x - 34, 0, x - 34, -34, x + 34, -34, x + 34, 0];
-  Pen.fill(cr, COL.paper, p);
-  shade(cr, p, { gap: 7, seed: 5501, slant: 0.4, al: 0.3 * p });
-  PL(cr, p, { close: true, w: 1.8, seed: 5502 });
-  PL([x - 34, -17, x + 34, -17], p, { w: 1.1, seed: 5503, al: 0.6 });
-  // the drum: a cylinder lying along x, its open end at the left (an oval, dark inside), holes all over the side
-  const dy = -56 + sh * 0.3,
-    dx = x + sh,
-    R = 22,
-    L2 = 26;
-  Pen.fill([dx - L2, dy - R, dx + L2, dy - R, dx + L2, dy + R, dx - L2, dy + R], COL.paper, p);
-  PL([dx - L2, dy - R, dx + L2, dy - R], p, { w: 1.8, seed: 5504 });
-  PL([dx - L2, dy + R, dx + L2, dy + R], p, { w: 1.8, seed: 5505 });
-  PL(Pen.arc(dx + L2, dy, 8, R, -Math.PI / 2, Math.PI / 2, 8), p, { w: 1.6, seed: 5506 });
-  for (let i = 0; i < 18; i++) Pen.dot(dx - L2 + 10 + (i % 6) * 8, dy - 14 + Math.floor(i / 6) * 14 + (i % 2) * 3, 1.1, WL, 0.7 * p);
-  const mouth = Pen.oval(dx - L2, dy, 9, R, 12, 5507, 0.05);
-  Pen.fill(mouth, '#151517', p);
-  if (S.drumGlow != null) {
-    const g = clamp(1 - (RT - S.drumGlow) / 0.7, 0, 1);
-    if (g > 0) Pen.glow(dx - L2, dy, 34, 40, 0.9 * g, '236,233,246');
-  }
-  PL(mouth, p, { close: true, w: 2, seed: 5508 });
-  // the battery on the floor, two wires off it, one to the drum and one away to the hoop
-  const bx = x + 50,
-    bat = [bx, 0, bx, -20, bx + 32, -20, bx + 32, 0];
-  Pen.fill(bat, COL.paper, p);
-  shade(bat, p, { gap: 6, seed: 5510, slant: 0.5, al: 0.3 * p });
-  PL(bat, p, { close: true, w: 1.8, seed: 5511 });
-  PL([bx + 5, -20, bx + 5, -24, bx + 10, -24, bx + 10, -20], p, { w: 1.1, seed: 5512 });
-  PL([bx + 22, -20, bx + 22, -24, bx + 27, -24, bx + 27, -20], p, { w: 1.1, seed: 5513 });
-  PL([bx + 7, -24, bx - 4, -40, dx + L2 - 4, dy + 10], p, { w: 1.1, seed: 5514, al: 0.7, j: 0.6 });
-  PL([bx + 24, -24, bx + 40, -10, bx + 70, -4, bx + 110, 0], p, { w: 1.1, seed: 5515, al: 0.7, j: 0.6 });
-  // the lever, in a box by the crate: up, or pulled down toward her
-  const lx = x - 52,
-    la = lerp(-0.5, 0.8, clamp(S.lever || 0, 0, 1)),
-    lb = [lx - 8, 0, lx - 8, -16, lx + 8, -16, lx + 8, 0];
-  Pen.fill(lb, COL.paper, p);
-  PL(lb, p, { close: true, w: 1.6, seed: 5516 });
-  const ex = lx - Math.sin(la) * 40,
-    ey = -16 - Math.cos(la) * 40;
-  PL([lx, -16, ex, ey], p, { w: 2.2, seed: 5517 });
-  Pen.shape(Pen.oval(ex, ey, 3.4, 3.4, 7, 5518, 0.1), { w: 1.4, seed: 5519, p, fill: '#c8503f', fal: 0.8 * p });
-  PL([lx + 8, -8, lx + 20, -4, x - 34, -8], p, { w: 1, seed: 5520, al: 0.6 });
-  const B = G.oball;
-  if (B && (B.st === 'in' || B.st === 'out')) tennisBall(B.x, B.y, 5, B.old, B.rot, p, 5530);
-}
-// where the lever's knob is, and the drum's mouth, on the pavement's plane: for her hands and eyes
-const leverTip = () => {
-  const la = lerp(-0.5, 0.8, clamp(G.S.lever || 0, 0, 1));
-  return proj(OB.drum.x - 52 - Math.sin(la) * 40, -16 - Math.cos(la) * 40, OB.drum.z);
-};
-const drumMouth = () => proj(OB.drum.x - 26, -56, OB.drum.z);
-// the hoop: a ring of pipe on two feet, taller than she is, wound with christmas lights (G.S.hoop 0..1: how far round they've come on).
-// through it, once it's on (G.S.past 0..1): the same hilltop, about thirty years ago
+// ---------- her machine ----------
+// the ring: as big as a door, a ring of pipe on a wooden plinth, wire wound round it in six places, plain bulbs round the outside
+// (G.S.hoop 0..1: how many are lit), cables off to its control box. G.S.hum 0..1: it's charging (a shimmer round inside it, the bulbs
+// pulse). G.S.ringFlash: when it went off (white, for a moment). G.S.hole 0..1: how wide the opening in the middle is, and through it
+// (G.S.past 0..1) the same hilltop, then; its edge crackles while it's open. the ball (G.oball: { st: 'in' | 'out', x, y, rot, old })
+// sits on the plinth, on this plane. then (G.S.then): there is no machine
+const RING_BOT = -36; // the top of the plinth, where the ring stands and the ball sits
 function obsHoop(p) {
+  if (G.S.then) return;
   const H = OB.hoop,
     x = H.x,
     y = H.y,
     r = H.r,
     S = G.S,
-    pw = Math.max(obsPow(), S.hoopOwn || 0), // after the power cut it stays lit by itself
+    pw = Math.max(obsPow(), S.hoopOwn || 0),
     on = clamp(S.hoop || 0, 0, 1),
+    hum = clamp(S.hum || 0, 0, 1),
+    hole = clamp(S.hole || 0, 0, 1),
     pa = clamp(S.past || 0, 0, 1),
+    ri = r - 7,
     c = Pen.c;
-  PL([x - 26, 0, x - 14, y + r - 6, x - 4, y + r], p, { w: 2, seed: 5601 });
-  PL([x + 26, 0, x + 14, y + r - 6, x + 4, y + r], p, { w: 2, seed: 5602 });
-  PL([x - 34, 0, x - 18, 0], p, { w: 1.6, seed: 5603 });
-  PL([x + 18, 0, x + 34, 0], p, { w: 1.6, seed: 5604 });
-  if (pa > 0.01) {
+  // the plinth: a wooden box, planks, a bit of shading
+  const pl = [x - 44, 0, x - 42, RING_BOT, x + 42, RING_BOT, x + 44, 0];
+  Pen.fill(pl, COL.paper, p);
+  shade(pl, p, { gap: 7, seed: 5591, slant: 0.4, al: 0.28 * p });
+  PL(pl, p, { close: true, w: 2, seed: 5592 });
+  PL([x - 43, -14, x + 43, -14], p, { w: 1, seed: 5593, al: 0.55 });
+  // cables: off the back of the plinth, one away to the box on her side, one to the wall
+  PL([x - 40, -6, x - 58, -2, x - 72, 0, x - 96, 0], p, { w: 1.4, seed: 5594, al: 0.7, j: 0.6 });
+  PL([x + 40, -10, x + 60, -4, x + 80, 0, x + 120, -2], p, { w: 1.2, seed: 5595, al: 0.6, j: 0.6 });
+  // the ring's feet: two brackets from the plinth up to the pipe
+  PL([x - 30, RING_BOT, x - 20, RING_BOT - 14, x - 16, y + r - 10], p, { w: 2.2, seed: 5596 });
+  PL([x + 30, RING_BOT, x + 20, RING_BOT - 14, x + 16, y + r - 10], p, { w: 2.2, seed: 5597 });
+  // through the middle: the opening, and then
+  if (hole > 0.005 && pa > 0.005) {
+    const rr = ri * hole;
     c.save();
     c.beginPath();
-    c.ellipse(x, y, r - 5, r - 5, 0, 0, TAU);
+    c.ellipse(x, y, rr, rr, 0, 0, TAU);
     c.clip();
-    pastView(x, y, r - 5, pa);
+    pastView(x, y + 6, ri * 1.05, pa);
     c.restore();
+    // the edge: white chalk, crackling, never still
+    const fr = Math.floor(RT * 16),
+      rn = mulberry(fr * 13 + 7),
+      n = Math.max(8, Math.round(24 * hole)),
+      pts = [];
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * TAU,
+        rj = rr + (rn() - 0.5) * (2 + 4 * hole);
+      pts.push(x + Math.cos(a) * rj, y + Math.sin(a) * rj);
+    }
+    Pen.line(pts, { w: 1.6, col: '#f4f0ff', seed: 5598, p, al: 0.85, j: 0.4 });
+    for (let i = 0; i < 3 + Math.round(hole * 5); i++) {
+      const a = rn() * TAU,
+        l = 4 + rn() * 7;
+      Pen.line([x + Math.cos(a) * rr, y + Math.sin(a) * rr, x + Math.cos(a + 0.12) * (rr + l), y + Math.sin(a + 0.12) * (rr + l)], {
+        w: 1.1,
+        col: '#f4f0ff',
+        seed: 5599 + i,
+        p,
+        al: 0.7 * rn()
+      }); // sparks off it
+    }
+    Pen.glow(x, y, rr + 14, rr + 14, (0.25 + 0.2 * Math.sin(RT * 9)) * p, '236,233,246');
+  } else if (hum > 0.01) {
+    // charging: a shimmer, round and round inside it
+    for (let i = 0; i < 3; i++) {
+      const a0 = RT * (2.6 + i * 0.7) + i * 2.1,
+        rr = ri - 6 - i * 9;
+      Pen.line(Pen.arc(x, y, rr, rr, a0, a0 + 1.6, 9), { w: 1, col: '#f4f0ff', seed: 5610 + i, p, al: 0.5 * hum, j: 0.6 });
+    }
   }
-  PL(Pen.oval(x, y, r, r, 26, 5605, 0.03), p, { close: true, w: 2.6, seed: 5606, j: 0.5 });
-  PL(Pen.oval(x, y, r - 5, r - 5, 24, 5607, 0.03), p, { close: true, w: 1.4, seed: 5608, j: 0.5, al: 0.8 });
-  for (const a of [0.4, 2.2, 4.1])
-    PL([x + Math.cos(a) * (r - 7), y + Math.sin(a) * (r - 7), x + Math.cos(a) * (r + 2), y + Math.sin(a) * (r + 2)], p, { w: 2, seed: 5609 + a * 3 }); // joints, taped
-  // the lights, wound round it: they come on one by one, round the ring from the bottom
-  const n = 18;
-  for (let i = 0; i < n; i++) {
-    const a = Math.PI / 2 + (i / n) * TAU,
-      bx = x + Math.cos(a) * (r + 1),
-      by = y + Math.sin(a) * (r + 1),
-      col = XMAS[(i * 3) % XMAS.length],
-      lv = clamp(on * (n + 1) - i, 0, 1) * pw;
-    PL([bx, by, x + Math.cos(a + 0.17) * (r - 4), y + Math.sin(a + 0.17) * (r - 4)], p, { w: 0.8, seed: 5620 + i, al: 0.55 });
+  // the ring itself: a fat pipe, filled with the board so it hides what's behind it
+  const outer = Pen.oval(x, y, r, r, 30, 5601, 0.02),
+    inner = Pen.oval(x, y, ri, ri, 28, 5602, 0.02);
+  c.save();
+  c.globalAlpha = p;
+  c.fillStyle = COL.paper;
+  c.beginPath();
+  for (let i = 0; i < outer.length; i += 2) i ? c.lineTo(outer[i], outer[i + 1]) : c.moveTo(outer[i], outer[i + 1]);
+  c.closePath();
+  for (let i = 0; i < inner.length; i += 2) i ? c.lineTo(inner[i], inner[i + 1]) : c.moveTo(inner[i], inner[i + 1]);
+  c.closePath();
+  c.fill('evenodd');
+  c.restore();
+  PL(outer, p, { close: true, w: 2.6, seed: 5603, j: 0.5 });
+  PL(inner, p, { close: true, w: 1.8, seed: 5604, j: 0.5 });
+  PL(Pen.arc(x, y, r - 2, r - 2, Math.PI * 1.15, Math.PI * 1.6, 8), p, { w: 1.1, col: COOL, seed: 5605, al: 0.5 }); // the moon on the pipe
+  // wire wound round it in six places
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * TAU + 0.3;
+    for (let i = -2; i <= 2; i++) {
+      const b = a + i * 0.035;
+      PL([x + Math.cos(b) * (ri - 1), y + Math.sin(b) * (ri - 1), x + Math.cos(b + 0.02) * (r + 1), y + Math.sin(b + 0.02) * (r + 1)], p, {
+        w: 1.1,
+        col: COL.gold,
+        seed: 5620 + k * 5 + i,
+        al: 0.6
+      });
+    }
+  }
+  // plain bulbs round the outside: on one by one (S.hoop); while it hums they pulse
+  const nb = 10;
+  for (let i = 0; i < nb; i++) {
+    const a = Math.PI / 2 + ((i + 0.5) / nb) * TAU,
+      bx = x + Math.cos(a) * (r + 5),
+      by = y + Math.sin(a) * (r + 5),
+      lv = clamp(on * (nb + 1) - i, 0, 1) * pw * (1 - 0.35 * hum * (0.5 + 0.5 * Math.sin(RT * 14 + i))),
+      bulb = Pen.oval(bx, by, 3.2, 3.2, 8, 5640 + i, 0.12);
     if (lv > 0.05) {
-      const rgb = parseInt(col.slice(1), 16);
-      Pen.glow(bx, by, 10, 10, 0.6 * lv * p, ((rgb >> 16) & 255) + ',' + ((rgb >> 8) & 255) + ',' + (rgb & 255));
-      Pen.dot(bx, by, 2, col, (0.5 + 0.5 * lv) * p);
-    } else Pen.dot(bx, by, 1.6, '#55525a', 0.85 * p);
+      Pen.glow(bx, by, 11, 11, 0.6 * lv * p, COL.warm);
+      Pen.shape(bulb, { w: 1.2, seed: 5650 + i, p, j: 0.2, fill: '#f2c98c', fal: (0.4 + 0.6 * lv) * p });
+    } else Pen.shape(bulb, { w: 1.2, seed: 5650 + i, p, j: 0.2, fill: COL.paper });
   }
-  if (on > 0.98) Pen.glow(x, y, r * 1.5, r * 1.5, 0.12 * pw * p, COL.warm);
-  if (S.hoopFlare != null) {
-    // somebody goes through: the ring flares, white, for a moment
-    const t = RT - S.hoopFlare,
-      fl = t < 0.06 ? t / 0.06 : clamp(1 - (t - 0.06) / 0.6, 0, 1);
+  if (on > 0.98) Pen.glow(x, y, r * 1.4, r * 1.4, 0.1 * pw * p, COL.warm);
+  // it went off: a white flash, and gone
+  for (const [key, w0] of [
+    ['ringFlash', 1],
+    ['hoopFlare', 0.8]
+  ]) {
+    if (S[key] == null) continue;
+    const t = RT - S[key],
+      fl = t < 0.06 ? t / 0.06 : clamp(1 - (t - 0.06) / 0.7, 0, 1);
     if (fl > 0) {
-      Pen.glow(x, y, r * 1.3, r * 1.3, 0.75 * fl * p, '236,233,246');
-      PL(Pen.oval(x, y, r - 3, r - 3, 24, 5640, 0.03), p, { close: true, w: 2.4, col: '#f4f0ff', seed: 5641, al: fl });
+      Pen.glow(x, y, r * 1.6, r * 1.6, 0.9 * fl * p * w0, '236,233,246');
+      Pen.line(Pen.oval(x, y, ri + 2, ri + 2, 24, 5660, 0.03), { close: true, w: 2.6, col: '#f4f0ff', seed: 5661, p, al: fl * w0 });
     }
   }
-  if (S.open > 0.01) {
-    // it's open: a firefly from the other side drifts through the ring and into the room, and another, and another (one at a time)
-    const T = 7,
-      t = (RT - (S.openT || 0)) % T,
-      k = t / T,
-      n = Math.floor((RT - (S.openT || 0)) / T),
-      sd = n * 37,
-      fx = x + lerp(8 + (sd % 13), -110 - (sd % 40), k) + Math.sin(t * 1.7 + sd) * 7,
-      fy = y + lerp(18, -30 - (sd % 25), k) + Math.sin(t * 2.3) * 9,
-      bl = Math.max(0, Math.sin(t * 1.6 + sd)),
-      a = S.open * bl * bl * clamp(k * 8, 0, 1) * clamp((1 - k) * 4, 0, 1);
-    if (a > 0.02) {
-      Pen.glow(fx, fy, 9, 9, 0.6 * a * p, '236,220,140');
-      Pen.dot(fx, fy, 1.3, '#f4e8a8', a * p);
-    }
+  const B = G.oball;
+  if (B && (B.st === 'in' || B.st === 'out')) tennisBall(B.x, B.y, 5.4, B.old, B.rot, p, 5530);
+}
+// the control box, on a post on her side of the ring: a box, two dials, a pilot light, one big red button on top (G.S.btn: when it
+// was pressed). a cable down to the floor and off to the ring
+function obsBox(p) {
+  if (G.S.then) return;
+  const x = OB.box.x,
+    S = G.S,
+    hum = clamp(S.hum || 0, 0, 1),
+    pr = S.btn != null ? clamp(1 - (RT - S.btn) / 0.35, 0, 1) : 0;
+  PL([x - 2, 0, x - 1, -46], p, { w: 2.4, seed: 5701 });
+  PL([x - 12, 0, x - 1, -12, x + 10, 0], p, { w: 1.6, seed: 5702, al: 0.8 });
+  const bx = [x - 17, -44, x - 17, -72, x + 15, -73, x + 16, -44];
+  Pen.fill(bx, COL.paper, p);
+  shade(bx, p, { gap: 7, seed: 5703, slant: -0.4, al: 0.26 * p });
+  PL(bx, p, { close: true, w: 2, seed: 5704 });
+  // two dials, their needles twitching while it hums
+  for (const [dx, sd] of [
+    [-8, 5705],
+    [6, 5708]
+  ]) {
+    PL(Pen.oval(x + dx, -60, 4.6, 4.6, 10, sd, 0.08), p, { close: true, w: 1.3, seed: sd + 1 });
+    const na = -0.6 + hum * 1.4 + Math.sin(RT * (9 + dx)) * 0.15 * hum;
+    PL([x + dx, -59, x + dx + Math.sin(na) * 4, -59 - Math.cos(na) * 4], p, { w: 1.2, seed: sd + 2 });
   }
+  Pen.glow(x + 10, -49, 6, 6, (0.4 + 0.4 * hum) * p * obsPow(), COL.warm);
+  Pen.dot(x + 10, -49, 1.4, '#f2c98c', p);
+  // the button: big, red, a dome on a collar. pressed, it goes down
+  const by = -73 + pr * 3;
+  PL([x - 9, -73, x - 8, -76, x + 8, -76, x + 9, -73], p, { w: 1.6, seed: 5711 });
+  Pen.shape(Pen.arc(x, by - 3, 7, 6 - pr * 3, Math.PI, TAU, 9).concat([x + 7, by - 3]), {
+    w: 1.6,
+    seed: 5712,
+    p,
+    j: 0.2,
+    fill: '#c8503f',
+    fal: 0.85 * p
+  });
+  // the cable, down and off to the ring
+  PL([x + 15, -50, x + 22, -30, x + 26, -4, x + 40, 0], p, { w: 1.3, seed: 5713, al: 0.7, j: 0.6 });
+}
+// where the button is, on the pavement's plane: for her finger and everyone's eyes
+const btnAt = () => proj(OB.box.x, -78, OB.box.z);
+const ringAt = () => proj(OB.hoop.x, OB.hoop.y, OB.hoop.z);
+const compAt = () => proj(OB.comp.x - 2, -64, OB.comp.z);
+// her computer: an old beige one, on a desk. a box monitor with its screen glowing (lines of type, a cursor), a keyboard. G.S.compT: when
+// it last complained (it shakes, a cross on the screen); G.S.compOk: when it last gave in (a tick)
+function obsComp(p) {
+  if (G.S.then) return;
+  const x = OB.comp.x,
+    S = G.S,
+    pw = obsPow(),
+    sh = S.compT != null ? Math.sin((RT - S.compT) * 46) * Math.exp(-(RT - S.compT) * 6) * 1.6 : 0,
+    bad = S.compT != null && RT - S.compT < 1.1,
+    ok = S.compOk != null && RT - S.compOk < 1.6;
+  // the desk
+  const dk = [x - 38, -44, x + 34, -44, x + 34, -40, x - 38, -40];
+  Pen.fill(dk, COL.paper, p);
+  PL(dk, p, { close: true, w: 1.8, seed: 5721 });
+  PL([x - 34, -40, x - 33, 0], p, { w: 1.8, seed: 5722 });
+  PL([x + 30, -40, x + 31, 0], p, { w: 1.8, seed: 5723 });
+  // the monitor: a deep beige box
+  const mx = x - 2 + sh,
+    mon = [mx - 22, -46, mx - 23, -84, mx + 20, -85, mx + 21, -46];
+  Pen.fill(mon, COL.paper, p);
+  Pen.hatch(mon, { gap: 3.4, w: 0.9, col: '#d8c690', seed: 5724, al: 0.3 * p, still: true, slant: 0.7 }); // beige, by hand
+  PL(mon, p, { close: true, w: 2, seed: 5725 });
+  PL([mx + 21, -46, mx + 27, -50, mx + 26, -80, mx + 20, -85], p, { w: 1.4, seed: 5726, al: 0.7 }); // its deep back
+  const sc = [mx - 17, -51, mx - 17, -79, mx + 15, -79, mx + 15, -51];
+  Pen.fill(sc, '#1d2420', p);
+  Pen.fill(sc, '#efe6c8', 0.22 * p * pw);
+  Pen.glow(mx - 1, -65, 34, 26, 0.45 * p * pw, '240,232,200');
+  PL(sc, p, { close: true, w: 1.4, seed: 5727 });
+  if (bad) {
+    // a big cross on the screen
+    Pen.line([mx - 10, -74, mx + 8, -56], { w: 2.2, col: COL.chalk, seed: 5728, p });
+    Pen.line([mx + 8, -74, mx - 10, -56], { w: 2.2, col: COL.chalk, seed: 5729, p });
+  } else if (ok) {
+    Pen.line([mx - 9, -64, mx - 3, -57, mx + 9, -73], { w: 2.2, col: COL.chalk, seed: 5730, p }); // a tick
+  } else {
+    // lines of type, and the cursor blinking
+    const rows = 5,
+      scr = Math.floor(RT * 0.8);
+    for (let i = 0; i < rows; i++) {
+      const w = 6 + (hashN((scr + i) * 31) % 20);
+      Pen.line([mx - 14, -75 + i * 4.6, mx - 14 + w, -75 + i * 4.6], { w: 1.2, col: COL.chalk, seed: 5731 + i, p, al: 0.75 * pw, j: 0.2 });
+    }
+    if (Math.floor(RT * 2.2) % 2) Pen.fill([mx - 14, -53, mx - 14, -56, mx - 10, -56, mx - 10, -53], COL.chalk, 0.8 * p * pw);
+  }
+  // the keyboard, flat on the desk in front, and its curly cable
+  const kb = [x - 26, -45, x - 22, -49, x + 18, -49, x + 22, -45];
+  Pen.fill(kb, COL.paper, p);
+  PL(kb, p, { close: true, w: 1.5, seed: 5737 });
+  for (let i = 0; i < 6; i++) PL([x - 20 + i * 6.6, -46.6, x - 17 + i * 6.6, -46.6], p, { w: 1, seed: 5738 + i, al: 0.6 });
+}
+// the video camera on its tripod: a chunky box, a lens, a handle on top, a red light when it's on (G.S.camOn). G.S.camA: where it points
+// (0: level, the lens to the left, at the ring; it starts drooped, the lens at the floor). a cable down and off to the telly
+function obsCam(p) {
+  if (G.S.then) return;
+  const x = OB.cam.x,
+    S = G.S,
+    hy = -58,
+    a = S.camA == null ? -0.7 : S.camA, // drooped, the lens at the floor
+    c = Pen.c;
+  PL([x, hy, x - 14, 0], p, { w: 1.8, seed: 5751 });
+  PL([x, hy, x + 13, 0], p, { w: 1.8, seed: 5752 });
+  PL([x, hy, x + 2, 0], p, { w: 1.4, seed: 5753, al: 0.7 });
+  PL([x + 14, -20, x + 30, -8, x + 36, 0, x + 58, 0], p, { w: 1.2, seed: 5754, al: 0.6, j: 0.6 }); // the cable to the telly
+  c.save();
+  c.translate(x, hy - 6);
+  c.rotate(a);
+  const bd = [-10, -7, -10, 7, 14, 7, 14, -7];
+  Pen.fill(bd, COL.paper, p);
+  shade(bd, p, { gap: 7, seed: 5755, slant: 0.5, al: 0.28 * p });
+  Pen.line(bd, { close: true, w: 2, col: WL, seed: 5756, p });
+  // the lens, out of the front (left)
+  const ln = [-10, -5, -19, -6.5, -19, 6.5, -10, 5];
+  Pen.fill(ln, COL.paper, p);
+  Pen.line(ln, { close: true, w: 1.8, col: WL, seed: 5757, p });
+  Pen.line(Pen.oval(-19, 0, 2, 6, 8, 5758, 0.08), { close: true, w: 1.3, col: WL, seed: 5759, p });
+  Pen.line([-6, -7, -4, -12, 10, -12, 12, -7], { w: 1.6, col: WL, seed: 5760, p }); // the handle
+  if (S.camOn) {
+    const bl = Math.floor(RT * 1.6) % 2 ? 1 : 0.4;
+    Pen.glow(10, -3, 5, 5, 0.5 * bl * p, '232,120,100');
+    Pen.dot(10, -3, 1.4, '#e8836e', bl * p);
+  }
+  c.restore();
+}
+// the old telly on a crate, by the door: a fat box, a rounded screen, two knobs, rabbit ears. G.S.tv 0..1: on. G.S.tvT: when it came on
+// (snow first, then the picture: what the camera sees through the opening: the hilltop, then)
+function obsTV(p) {
+  if (G.S.then) return;
+  const x = OB.tv.x,
+    S = G.S,
+    on = clamp(S.tv || 0, 0, 1),
+    c = Pen.c;
+  const cr = [x - 26, 0, x - 26, -24, x + 26, -24, x + 26, 0];
+  Pen.fill(cr, COL.paper, p);
+  shade(cr, p, { gap: 7, seed: 5771, slant: 0.4, al: 0.28 * p });
+  PL(cr, p, { close: true, w: 1.8, seed: 5772 });
+  PL([x - 26, -12, x + 26, -12], p, { w: 1, seed: 5773, al: 0.5 });
+  const bx = [x - 25, -25, x - 26, -64, x + 26, -65, x + 26, -25];
+  Pen.fill(bx, COL.paper, p);
+  Pen.hatch(bx, { gap: 3.4, w: 0.9, col: '#b89a76', seed: 5774, al: 0.28 * p, still: true, slant: -0.6 }); // wood-effect, once
+  PL(bx, p, { close: true, w: 2.2, seed: 5775 });
+  // the screen
+  const L = x - 21,
+    R = x + 12,
+    T = -60,
+    B = -30,
+    scr = [L + 3, B, L, B - 4, L, T + 4, L + 3, T, R - 3, T, R, T + 4, R, B - 4, R - 3, B];
+  Pen.fill(scr, '#1d2420', p);
+  if (on > 0.01) {
+    const t = RT - (S.tvT || 0);
+    c.save();
+    c.beginPath();
+    for (let i = 0; i < scr.length; i += 2) i ? c.lineTo(scr[i], scr[i + 1]) : c.moveTo(scr[i], scr[i + 1]);
+    c.closePath();
+    c.clip();
+    if (t < 0.9) {
+      // snow
+      const rn = mulberry(Math.floor(RT * 20));
+      for (let i = 0; i < 60; i++) Pen.dot(L + rn() * (R - L), T + rn() * (B - T), 0.5 + rn() * 0.6, COL.chalk, on * rn() * p);
+    } else {
+      pastView((L + R) / 2 + 2, (T + B) / 2 - 3, 21, on * p * (0.9 + 0.1 * Math.sin(RT * 23)));
+      for (let i = 0; i < 4; i++) {
+        const yy = T + ((RT * 9 + i * 8) % (B - T)); // lines rolling down it
+        Pen.line([L, yy, R, yy], { w: 0.8, col: COL.chalk, seed: 5776 + i, p, al: 0.12 * on });
+      }
+    }
+    c.restore();
+    Pen.glow((L + R) / 2, (T + B) / 2, 36, 30, 0.35 * on * p, '240,236,220');
+  }
+  PL(scr, p, { close: true, w: 1.6, seed: 5780 });
+  for (const [ky, sd] of [
+    [-52, 5781],
+    [-40, 5783]
+  ])
+    PL(Pen.oval(x + 19, ky, 3.4, 3.4, 8, sd, 0.08), p, { close: true, w: 1.3, seed: sd + 1 }); // knobs
+  PL([x - 4, -65, x - 18, -92], p, { w: 1.3, seed: 5785 });
+  PL([x + 2, -65, x + 14, -94], p, { w: 1.3, seed: 5786 }); // rabbit ears
+  Pen.dot(x - 18, -92, 1.4, WL, p);
+  Pen.dot(x + 14, -94, 1.4, WL, p);
+}
+// ---------- then ----------
+// where they come out: on the grass in front of the observatory, new. the way back stands on the grass where they came out (THEN.p*)
+const THEN = { car: 5560, carZ: 120, px: 5640, py: -64, pz: 24, pr: 52 };
+// a sapling, tied to a stake: a thin stem, a few leaves
+function sapling(x, p, sd) {
+  const r = mulberry(sd),
+    h = 46 + r() * 24,
+    sw = Math.sin(RT * 1.3 + sd) * 1 + windX() * 1.4;
+  PL([x + 6, 0, x + 6, -h * 0.7], p, { w: 1.6, seed: sd + 1, al: 0.7 }); // the stake
+  PL([x, 0, x + sw * 0.3, -h * 0.5, x + sw, -h], p, { w: 1.3, seed: sd + 2 });
+  PL([x + sw * 0.4, -h * 0.55, x + 6, -h * 0.55], p, { w: 1, seed: sd + 3, al: 0.7 }); // the tie
+  for (let i = 0; i < 7; i++) {
+    const a = r() * TAU,
+      lx = x + sw + Math.cos(a) * (4 + r() * 8),
+      ly = -h + Math.sin(a) * (4 + r() * 6) - 2;
+    Pen.line([lx, ly, lx + Math.cos(a) * 4, ly + Math.sin(a) * 3], { w: 1.6, col: '#a8c49a', seed: sd + 10 + i, p, al: 0.8 });
+  }
+}
+// a car parked outside, new: long and low, a rounded roof, tail fins, round lamps, white-wall tyres, a chrome strip. chalk, like everything
+function thenCar(x, p) {
+  const b = [x - 62, -8, x - 64, -22, x - 40, -26, x - 24, -42, x + 14, -43, x + 30, -28, x + 52, -28, x + 64, -40, x + 66, -22, x + 64, -8];
+  Pen.fill(b, COL.paper, p);
+  shade([x - 60, -10, x - 60, -20, x + 62, -20, x + 62, -10], p, { gap: 7, seed: 5801, slant: 0.3, al: 0.2 * p });
+  PL(b, p, { close: true, w: 2.2, seed: 5802, j: 0.5 });
+  PL([x - 20, -28, x - 15, -39, x + 10, -40, x + 22, -28, x - 20, -28], p, { w: 1.4, seed: 5803, al: 0.85 }); // the windows
+  PL([x - 3, -28, x - 2, -40], p, { w: 1.2, seed: 5804, al: 0.7 });
+  PL([x - 60, -18, x + 62, -19], p, { w: 1.2, col: COL.chalk, seed: 5805, al: 0.7 }); // the chrome strip
+  PL(Pen.arc(x - 8, -24, 26, 3, 0, Math.PI, 7), p, { w: 1, col: COOL, seed: 5806, al: 0.5 }); // the moon on its new paint
+  for (const wx of [x - 38, x + 40]) {
+    const t = Pen.oval(wx, -8, 10, 10, 12, 5807 + wx, 0.05);
+    Pen.fill(t, COL.dark, p);
+    PL(t, p, { close: true, w: 2, seed: 5808 + wx });
+    PL(Pen.oval(wx, -8, 5.5, 5.5, 10, 5809 + wx, 0.05), p, { close: true, w: 1.6, col: COL.chalk, seed: 5810 + wx }); // white walls
+  }
+  PL(Pen.oval(x - 61, -16, 3, 3.4, 8, 5811, 0.1), p, { close: true, w: 1.3, seed: 5812 });
+  Pen.dot(x + 64, -30, 1.6, '#e8836e', 0.8 * p); // a tail light on the fin
+}
+// the way back, seen from this side: a ring of white light standing on the grass, the dark room through it. G.S.portal 0..1: how open;
+// G.S.portalFl: flickering out
+function thenPortal(p) {
+  const S = G.S,
+    k = clamp(S.portal || 0, 0, 1);
+  if (k < 0.01) return;
+  const x = THEN.px,
+    y = THEN.py,
+    fl = S.portalFl ? (Math.floor(RT * 22) % 3 ? 1 : 0.2) * (0.7 + 0.3 * Math.sin(RT * 40)) : 1,
+    rr = THEN.pr * k,
+    fr = Math.floor(RT * 16),
+    rn = mulberry(fr * 17 + 3),
+    c = Pen.c;
+  // through it: her room, dim, the ring's bulbs small and warm
+  c.save();
+  c.beginPath();
+  c.ellipse(x, y, rr, rr, 0, 0, TAU);
+  c.clip();
+  c.globalAlpha = 0.85 * fl * p;
+  c.fillStyle = '#2a2622';
+  c.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  c.globalAlpha = 1;
+  Pen.glow(x, y, rr, rr, 0.45 * fl * p, COL.warm);
+  Pen.line([x - rr, y + 30, x + rr, y + 30], { w: 1.2, col: WL, seed: 5821, p, al: 0.5 * fl });
+  Pen.line(Pen.oval(x + 6, y - 2, 18, 18, 14, 5822, 0.04), { close: true, w: 1.4, col: WL, seed: 5823, p, al: 0.6 * fl });
+  c.restore();
+  const n = 26,
+    pts = [];
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * TAU,
+      rj = rr + (rn() - 0.5) * 5;
+    pts.push(x + Math.cos(a) * rj, y + Math.sin(a) * rj);
+  }
+  Pen.line(pts, { w: 1.8, col: '#f4f0ff', seed: 5824, p, al: 0.9 * fl, j: 0.4 });
+  for (let i = 0; i < 6; i++) {
+    const a = rn() * TAU,
+      l = 4 + rn() * 9;
+    Pen.line([x + Math.cos(a) * rr, y + Math.sin(a) * rr, x + Math.cos(a + 0.1) * (rr + l), y + Math.sin(a + 0.1) * (rr + l)], {
+      w: 1.1,
+      col: '#f4f0ff',
+      seed: 5825 + i,
+      p,
+      al: 0.7 * rn() * fl
+    });
+  }
+  Pen.glow(x, y, rr + 20, rr + 20, 0.35 * fl * p, '236,233,246');
+  Pen.glow(x, 0, rr, 10, 0.25 * fl * p, '236,233,246'); // on the grass at its foot
 }
 // the ones who have gone through, small, on the hilltop then: they walk away from the ring toward the car, and look back
 // (G.S.kids: { id, t0, x: where they end up }). in pastView's own units: the ground line is at 26, the car at -20

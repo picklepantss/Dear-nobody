@@ -100,7 +100,7 @@ function newGame() {
 
 // for testing, and for going straight back to a moment: 'house' (just before the garage), 'yell', 'run', 'door', 'bye',
 // 'dog' (walking off from jess's, before the dog's fence), 'soda' (past the dog, just before the can), 'toby' (on the way, the can open, just before toby's house),
-// 'klein' (stopped at the foot of mrs. klein's side path, the lines about to start), 'quiet' (there, just before jess's "come on."),
+// 'klein' (stopped at the foot of mrs. klein's side path, the lines about to start), 'quiet' (now: the end of natalie's street, see skipNat),
 // 'yard' (the three of them under her tree, just run there from the quiet house, out of breath),
 // 'tree' (three heads in the tree house window, just before "it's wendell's."), 'alone' (cleo back on the pavement by herself, yours to walk),
 // 'dark' (walking alone, just before the fzzt), 'lawn' (both lying on the grass in the dark, before the first exchange),
@@ -129,7 +129,7 @@ function skipTo(w) {
   v.book = 0;
   fresh();
   natReset();
-  const obs = ['trees', 'obs', 'caught', 'monday', 'hill', 'two'].includes(w),
+  const obs = ['trees', 'obs', 'caught', 'inside', 'ring'].includes(w),
     nat = w === 'window' || w === 'follow' || w === 'quiet' || obs,
     walk = w === 'dog' || w === 'soda' || w === 'toby' || nat,
     later = ['tree', 'alone', 'dark', 'lawn', 'home', 'garage'].includes(w),
@@ -144,13 +144,12 @@ function skipTo(w) {
         yard: X.kStop,
         window: X.tStop,
         follow: 2700,
-        quiet: 3640,
+        quiet: 3840,
         trees: 4330,
         obs: 5420,
         caught: OBP.cv,
-        monday: OBP.cIn[0],
-        hill: OBP.cIn[0],
-        two: OBP.cIn[0]
+        inside: OBP.cIn[0],
+        ring: OBP.cIn[0]
       }[w] || (later ? X.kStop : X.yard);
   G.pow = null;
   Object.assign(S, { stars: 0, flash: 0, xmas: 0, torch: 0, heads: 0, hf: null, hd: null, qLit: null, qCur: null, gateT: null });
@@ -271,8 +270,9 @@ function skipTo(w) {
   for (const b of after) run(b);
   camNow();
 }
-// natalie's part, for skipTo: 'window' (the three at toby's, just before her window opens), 'follow' (the walk just handed back, natalie a little ahead
-// with the wagon), 'quiet' (the girls coming up to the quiet house, natalie gone on past it)
+// natalie's part, for skipTo: 'window' (at toby's, just before her window opens; toby is there, as he isn't in play), 'follow' (the walk just
+// handed back, natalie a little ahead), 'quiet' (the end of the street: her third look back done, the girls coming up past the quiet house,
+// natalie just short of the end of the pavement, about to take her torch out and go into the trees)
 function skipNat(w) {
   const v = G.cleo,
     j = G.jess,
@@ -283,7 +283,7 @@ function skipNat(w) {
   act(j, null);
   pose(j, 'slouch', { snap: true });
   S.toby = true;
-  for (const id of ['drum', 'tracks', 'arrow']) openClue(id);
+  S.noClues = true; // no tracks, no arrow on natalie's night
   G.target = null;
   if (w === 'window') {
     Object.assign(t, { born: true, x: X.bush - 10, y: 0, z: 8, f: 1, gl: null, moving: false, act: null });
@@ -299,45 +299,23 @@ function skipNat(w) {
   }
   t.born = false;
   S.natSash = 1;
-  Object.assign(n, { born: true, p: 1, y: 0, z: 0, f: 1, pack: true, clipR: null, gl: null, moving: false, torch: { on: 1, len: 120, sp: 0.2 } });
-  G.wagon = { nat: true, x: 0, y: 0, z: 0, hf: 1, rot: 0, vx: 0, load: [], hand: null, puller: n };
-  pose(n, 'pull', { snap: true });
+  Object.assign(n, { born: true, p: 1, y: 0, z: 0, f: 1, pack: true, clipR: null, gl: null, moving: false, torch: null });
+  pose(n, 'go', { snap: true });
   G.lock = false;
+  Object.assign(j, { x: v.x + 70, z: -20 });
+  pose(j, 'creep', { snap: true });
+  pose(v, 'creep', { snap: true });
   if (w === 'follow') {
     n.x = 2960;
-    G.wagon.x = n.x - 52;
-    Object.assign(j, { x: v.x + 70, z: -20 });
-    pose(j, 'creep', { snap: true });
-    pose(v, 'creep', { snap: true });
     G.natStage = 'gone';
     run(followBeat);
     return;
   }
-  // quiet: she's done it all (the arrow, the lead) and gone on past the railings
-  n.x = 4020;
-  G.wagon.x = n.x - 52;
-  G.wagon.load = ['lead'];
-  ARROW.a = 0;
-  ARROW.nk = 1;
-  ARROW.x = ARROW.nx;
-  G.clues.arrow.x = ARROW.nx;
-  S.leadGone = true;
+  // quiet: the end of the street. the following goes on from here, natalie's way from just after her last look back
+  n.x = 4080;
   G.natStage = 'past';
-  Object.assign(j, { x: v.x + 70, z: -20 });
-  side(function* () {
-    yield* natTo(
-      [
-        [4200, 0, 0],
-        [4330, 0, 50],
-        [4440, 0, 190],
-        [4520, 0, 300]
-      ],
-      60
-    );
-    yield* natWoods(); // on through the trees
-  });
-  G.lock = true;
-  run(quiet2Beat);
+  G.folFrom = 'end';
+  run(followBeat);
 }
 // the second half of the evening, for skipTo: up the tree, alone, the dark, the lawn, home
 function skipLate(w) {
@@ -880,7 +858,7 @@ function render() {
   if (G.dog && Math.abs(proj(G.dog.x, 0, G.dog.z).x - camC()) < G.viewW) L.push({ z: G.dog.z + 0.02, dog: G.dog });
   if (G.ball) L.push({ z: G.ball.z - 0.02, ball: G.ball });
   if (G.shoe) L.push({ z: G.shoe.z - 0.03, shoe: G.shoe });
-  if (G.wagon) L.push({ z: G.wagon.z, wagon: G.wagon });
+  if (G.wagon && !G.wagon.nat) L.push({ z: G.wagon.z, wagon: G.wagon }); // (natalie has no wagon now: one left over from a skip is not drawn)
   for (const pr of G.props || []) L.push({ z: pr.z - 0.03, prop: pr });
   if (G.car) L.push({ z: G.car.z, car: G.car });
   for (const l of G.leaves) if (RT >= l.t0) L.push({ z: l.mode === 'hat' ? -1 : l.z, leaf: l });
