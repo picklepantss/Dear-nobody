@@ -306,7 +306,7 @@ function skipNat(w) {
   if (w === 'follow') {
     n.x = 2960;
     G.wagon.x = n.x - 52;
-    Object.assign(j, { x: v.x + 62, z: -20 });
+    Object.assign(j, { x: v.x + 70, z: -20 });
     pose(j, 'creep', { snap: true });
     pose(v, 'creep', { snap: true });
     G.natStage = 'gone';
@@ -323,7 +323,7 @@ function skipNat(w) {
   G.clues.arrow.x = ARROW.nx;
   S.leadGone = true;
   G.natStage = 'past';
-  Object.assign(j, { x: v.x + 62, z: -20 });
+  Object.assign(j, { x: v.x + 70, z: -20 });
   side(function* () {
     yield* natTo(
       [
@@ -686,7 +686,11 @@ function update(dt) {
     const st = Math.floor(v.ph / Math.PI);
     if (st !== v.st) {
       v.st = st;
-      if (Snd.a && Snd.on) Snd.noise(0.05, 0.028, 240 + Math.random() * 80, 1.4);
+      if (Snd.a && Snd.on) {
+        if (v.sneak)
+          Snd.sfx('rub'); // on tiptoe: hardly a sound
+        else Snd.noise(0.05, 0.028, 240 + Math.random() * 80, 1.4);
+      }
     }
   }
   if (j.follow) follow(j, j.gap || 54, dt); // far enough back that the two of them never run together into one shape
