@@ -689,12 +689,11 @@ const STL = {
   hurry: 128, // hurrying
   hurryD: 210, // a finger (or a tap) this far ahead of her: hurry
   nsp: 47, // natalie's walk
-  near: 150, // closer than this, out in the open: she feels it
   hearHurry: 320, // she hears hurrying feet this close
   hearPatch: 650, // and leaves, gravel, a can from this far
   lose: 460, // further behind than this: losing her
   loseT: 3, // ...for this long: jess says so
-  lostT: 8.5, // ...and this long: she's gone
+  lostT: 12, // ...and this long: she's gone
   ahead: 220, // at a checkpoint, she's this far ahead of cleo
   firstLook: 2060, // her first look back, as she gets here: close to the start, a bit of cover just there
   end: X.edge - 24 // where the pavement ends: the torch, the trees
@@ -702,7 +701,7 @@ const STL = {
 // the checkpoints: behind cover ci (HIDES), natalie STL.ahead along. reached once cleo is at that cover
 const CHECK = [{ ci: 0 }, { ci: 3 }, { ci: 6 }, { ci: 7 }];
 // how fast she sees them, out in the open while she looks back, by how far off they are
-const seenRate = d => clamp(lerp(1.5, 0.4, (d - 150) / 350), 0.4, 1.5);
+const seenRate = d => clamp(lerp(0.85, 0.25, (d - 150) / 350), 0.25, 0.85);
 // cover: where cleo crouches against the left end of a thing (on the pavement's plane: the thing stands a little nearer than her), and jess
 // (along a long thing, a car or the van, anywhere along it: she crouches where she is, behind it)
 function tuckX(c, x) {
@@ -849,7 +848,7 @@ function heard(add, x, by, text, o) {
 function hurryStep() {
   const v = G.cleo;
   Snd.sfx('step');
-  heard(0.07, ax(v) + v.f * 8, STL.hearHurry, 'tap', { sz: 0.42, al: 0.8, z: v.z });
+  heard(0.04, ax(v) + v.f * 8, STL.hearHurry, 'tap', { sz: 0.42, al: 0.8, z: v.z });
 }
 // the street does things: the noisy bits underfoot, the security light, the car
 function stepEvents(dt) {
@@ -924,13 +923,12 @@ function stepSus(dt) {
   let up = 0;
   G.seen = false;
   if (!hidden) {
-    if (looking) up += lit || beam ? 2.6 : seenRate(d);
+    if (looking) up += lit || beam ? 1.5 : seenRate(d);
     else if (beam) up += 0.9; // lit up by it: she'll turn round to it any moment
-    if (d < STL.near) up += 0.3;
     G.seen = looking;
   }
   if (up > 0) G.sus = Math.min(1, G.sus + up * dt);
-  else if (!lb) G.sus = Math.max(0, G.sus - (hidden ? 0.18 : d > 250 && !G.hurry ? 0.05 : 0) * dt);
+  else if (!lb) G.sus = Math.max(0, G.sus - (hidden ? 0.4 : d > 250 && !G.hurry ? 0.1 : 0) * dt);
 }
 // natalie: what makes her look back, now (or nothing). the car going past; a noise; the first look; her own suspicion; the clock
 function lookWhy() {
@@ -1043,7 +1041,7 @@ function* natLook(why) {
   const lb = (G.lookBack = { phase: 'tell', t0: RT, why });
   if (why !== 'car') {
     // the tell: stopped dead, a shoe still up, eyes round to the corner, three quivering strokes off the back of her head
-    const tell = why === 'first' ? 1.5 : why === 'heard' ? 0.9 : 0.85;
+    const tell = why === 'first' ? 1.8 : 1.4;
     if (why === 'first') {
       G.taught.look = true;
       if (!G.hid)
@@ -1113,7 +1111,7 @@ function* natLook(why) {
     yield secs(T * 0.5);
     if (stop()) return;
     // a fake-out, sometimes: round, two steps on as if that was that, and straight back
-    if (why !== 'first' && G.looks > 2 && Math.random() < 0.22 + 0.3 * G.sus) {
+    if (why !== 'first' && G.looks > 2 && Math.random() < 0.1) {
       pose(n, 'hitch', { k: 200, z: 0.42 });
       n.face = 'flat';
       yield secs(0.25);
@@ -1154,7 +1152,7 @@ function* natLook(why) {
   if (j.face === 'puff') j.face = 'flat';
   G.lookBack = null;
   G.lbEnd = RT;
-  G.nextLook = RT + lerp(11, 5, G.sus) + Math.random() * 3;
+  G.nextLook = RT + lerp(14, 8, G.sus) + Math.random() * 3;
   if (Math.random() < 0.35) G.natPause = RT + 2 + Math.random() * 4; // and somewhere along, a stop of her own
   if (why === 'first')
     side(function* () {
@@ -1554,7 +1552,7 @@ function restoreCheck() {
   pose(n, 'go', { snap: true });
   act(n, natStreet);
   Object.assign(G, {
-    sus: 0.33,
+    sus: 0.1,
     lookBack: null,
     heard: null,
     lbEnd: RT,
