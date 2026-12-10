@@ -2080,6 +2080,7 @@ function washer(p) {
 // two thin wheel tracks pressed into a lawn, close together, from the pavement up and to the right: something small on wheels went this way
 const TRACKS = { x0: 2992, z0: Z.edge + 2, x1: 3092, z1: 196 };
 function wheelTracks(p) {
+  if (G.S.noClues) return; // natalie's night: no wagon went this way
   const T = TRACKS;
   for (const off of [-1, 1]) {
     const pts = [];
@@ -2112,6 +2113,7 @@ function arrowAt(x, z, k, al, col, s0) {
   }
 }
 function chalkArrow(p) {
+  if (G.S.noClues) return; // natalie's night: nobody drew it
   const A = ARROW,
     col = '#f3efe4';
   inWorld(() => {

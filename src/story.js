@@ -136,6 +136,10 @@ const TC = {
   tellMe: ['toby', 'tell me what she does.'],
   notFollowing: ['cleo', 'we are not following her.'],
   getAway: ['jess', "she's getting away."],
+  whereGoing: ['jess', "where's she going."],
+  theWoods: ['cleo', "that's the woods."],
+  soWhat: ['jess', 'so?'],
+  soWoods: ['cleo', "so it's the woods."],
   itsHer: ['cleo', "it's her."],
   whatsHer: ['jess', "what's her."],
   allOfIt2: ['cleo', 'the lights. the drum. all of it.'],
@@ -2845,6 +2849,7 @@ function natReset() {
     duckKz: false,
     lookBack: null,
     folTalk: false,
+    folFrom: null,
     natStage: null
   });
   Object.assign(G, { quiet2: false, endText: null, hid: false, natLeadDone: false, sill: null, oball: null, xMax: null, upKz: false });
@@ -2856,7 +2861,7 @@ function natReset() {
   if (G.dog) G.dog.cock = 0;
   Object.assign(ARROW, { x: ARROW.x0, a: 1, nk: 0 });
   if (G.clues && G.clues.arrow) G.clues.arrow.x = ARROW.x0;
-  Object.assign(G.S, { natSash: 0, leadK: 0, leadGone: false });
+  Object.assign(G.S, { natSash: 0, leadK: 0, leadGone: false, noClues: false });
   if (G.wagon && G.wagon.nat) G.wagon = null;
 }
 // the wagon after her back hand: on her plane, with some slack in the handle, never pushed. it rattles when it rolls (written by it, fainter the further away)
@@ -2889,10 +2894,12 @@ function stepWagonN(dt) {
     w.rt = RT + 0.55;
   }
 }
+// how she walks: head down, or the torch out in front of her once she has it out
+const natGo = () => (G.nat.torch && G.nat.torch.held ? 'lamp' : 'go');
 // natalie walks somewhere along a route at her quick pace, head down. she stops dead
 function* natTo(pts, sp, ps) {
   const n = G.nat,
-    pz = () => pose(n, ps || (G.wagon && G.wagon.puller === n ? 'pull' : 'go'), { k: 140 });
+    pz = () => pose(n, ps || natGo(), { k: 140 });
   pz();
   if (!G.fol) {
     yield* walkRoute(n, pts, sp || 66);
@@ -2928,24 +2935,26 @@ function* natTo(pts, sp, ps) {
 // following on a phone: the furthest the camera pulls back (FOL_Z), and so how far ahead of cleo natalie may get
 const FOL_Z = 0.62,
   folLead = () => W / KB / FOL_Z - 92;
-// natalie: never frozen while she waits. she hitches the pack, checks behind her (not the big look), looks at the wagon
+// natalie: never frozen while she waits. she hitches the pack, glances along the way ahead (not the big look), looks down at her boots.
+// with the torch out it stays out in front of her
 function* natIdle() {
   const n = G.nat;
   for (let i = 0; ; i++) {
-    const pl = G.wagon && G.wagon.puller === n;
+    const lit = n.torch && n.torch.held;
     if (i % 3 === 1) {
-      pose(n, 'hitch', { k: 170, z: 0.45 });
+      if (lit) nudge(n, { pk: -4, ht: 0.1 }, { k: 170, z: 0.45 });
+      else pose(n, 'hitch', { k: 170, z: 0.45 });
       kick(n, 0.06);
       yield secs(0.3);
-      pose(n, pl ? 'pull' : 'stand', { k: 110 });
-    } else if (i % 3 === 2 && G.wagon) {
-      n.gaze = { x: G.wagon.x, y: -10, z: G.wagon.z, until: RT + 1.1 };
-      nudge(n, { ht: 0.3 }, { k: 90 });
+      pose(n, lit ? 'lampS' : 'stand', { k: 110 });
+    } else if (i % 3 === 2) {
+      n.gaze = { x: n.x + n.f * 160, y: -50, z: n.z + 20, until: RT + 1.1 };
+      nudge(n, { ht: -0.04 }, { k: 90 });
     } else nudge(n, { ht: 0.12, lean: 0.06 }, { k: 70 });
     yield secs(0.9 + (i % 4) * 0.35);
   }
 }
-// scene 4. after toby's washing machine: a window opens in the house next along. a backpack, a girl, a wagon. toby goes in. jess goes after her
+// scene 4. a window opens in the house next to toby's. a backpack, a girl. (toby goes in, when he's there.) jess goes after her
 // toby's mum calls him in, and he goes, backwards up his path at first: "tell me what she does."
 function* tobyGoesIn() {
   const v = G.cleo,
@@ -3029,7 +3038,7 @@ function* windowBeat() {
   // she's at the hedge, and she'll come this way. down behind the bush, all three: toby back in it, the girls behind it
   side(function* () {
     yield until(() => G.natStage === 'tug');
-    G.view = { at: VIEW.toby.at - 45 }; // a little left, to keep her and the wagon in the frame
+    G.view = { at: VIEW.toby.at - 45 }; // a little left, to keep her in the frame at the hedge
     t.face = 'wide';
     side(function* () {
       yield* walkRoute(t, [BUSHH.toby], 120);
@@ -3081,8 +3090,8 @@ function* windowBeat() {
   yield cleared(0.2);
   for (const a of [v, j, t]) a.gaze = { who: n, keep: true };
   j.face = 'wide';
-  // she goes by along the pavement, in front of the bush, her head down. the wagon rattles past
-  yield until(() => G.natStage === 'wagon' && n.x > BUSHH.cleo[0] - 40);
+  // she goes by along the pavement, in front of the bush, her head down
+  yield until(() => G.natStage === 'street' && n.x > BUSHH.cleo[0] - 40);
   G.view = VIEW.toby;
   yield until(() => n.x > BUSHH.cleo[0] + 90);
   yield secs(0.6);
@@ -3135,7 +3144,7 @@ function* windowBeat() {
   v.face = 'flat';
   run(followBeat, true);
 }
-// natalie out of her window, down the porch roof, onto the lawn, the wagon out from under the hedge, and off along the pavement
+// natalie out of her window, down the porch roof, onto the lawn, a look round the end of the hedge, and off along the pavement
 function* natOut() {
   const n = G.nat,
     S = G.S,
@@ -3152,7 +3161,7 @@ function* natOut() {
     pack: false,
     gl: null,
     act: null,
-    torch: { on: 0, len: 120, sp: 0.2 }
+    torch: null
   });
   n.clipR = [wx + 1, wy + 1, wx + ww - 1, wy + wh];
   n.face = 'flat';
@@ -3231,44 +3240,28 @@ function* natOut() {
   yield secs(0.5);
   pose(n, 'stand', { k: 110 });
   yield secs(0.25);
-  // the head torch: click
-  n.torch.on = 1;
-  Snd.sfx('flick');
-  {
-    const hq = headAt(n);
-    noise(FX.click, hq.x + 16, hq.y - 12, { sz: 0.6 });
-  }
-  kick(n, 0.05);
-  yield secs(0.45);
-  // a look behind her (the street), then to the hedge, where the wagon is
+  // a look up the street, then across the lawn to the end of the hedge
   n.f = 1;
   pose(n, 'tell', { k: 120 });
-  yield secs(0.5);
+  n.gaze = { x: n.x + 260, y: -60, z: 0, until: RT + 0.6 };
+  yield secs(0.6);
   yield* natTo([[NAT.wag.x + 26, 0, 72]], 60, 'go');
-  n.f = -1;
+  // down at the end of the hedge, she looks along the street both ways before she goes out onto it
   pose(n, 'crouch', { k: 150 });
-  G.natStage = 'tug';
-  yield secs(0.35);
-  G.wagon = { nat: true, x: NAT.wag.x, y: 0, z: NAT.wag.z, hf: 1, rot: 0, vx: 0, load: [], hand: null };
-  pose(n, 'tug', { k: 170, z: 0.5 });
-  for (let i = 0; i < 2; i++) {
-    tween(G.wagon, 'z', NAT.wag.z + 12 * (i + 1), 0.3, 'out');
-    tween(G.wagon, 'rot', 0.8 * (i + 1), 0.3, 'out');
-    Snd.sfx('rustle');
-    G.wagon.vx = 40;
-    yield secs(0.35);
-    nudge(n, { lean: -0.22 }, { k: 200 });
-    yield secs(0.15);
-    nudge(n, { lean: -0.12 }, { k: 160 });
-  }
-  pose(n, 'stand', { k: 120 });
-  yield secs(0.3);
-  // the handle. she turns, and goes
+  n.gaze = { x: n.x + 300, y: -40, z: 0 };
+  G.natStage = 'tug'; // (the name is old: she's at the hedge. the three get down behind toby's bush)
+  yield secs(0.7);
+  n.f = -1;
+  n.gaze = { x: n.x - 300, y: -40, z: 0 };
+  nudge(n, { ht: 0.1 }, { k: 120 });
+  yield secs(0.8);
   n.f = 1;
-  G.wagon.puller = n;
-  pose(n, 'pull', { k: 120 });
-  G.natStage = 'wagon';
-  yield secs(0.4);
+  n.gaze = null;
+  pose(n, 'hitch', { k: 180, z: 0.45 });
+  kick(n, 0.07);
+  yield secs(0.35);
+  pose(n, 'go', { k: 120 });
+  G.natStage = 'street';
   yield* natTo(
     [
       [NAT.steps[0] + 14, 0, 62],
@@ -3277,7 +3270,7 @@ function* natOut() {
       [2960, 0, 0]
     ],
     62,
-    'pull'
+    'go'
   );
   G.natStage = 'gone';
   act(n, natIdle);
@@ -3438,7 +3431,7 @@ function* natLook(k) {
   const n = G.nat,
     v = G.cleo,
     j = G.jess,
-    pl = () => (G.wagon && G.wagon.puller === n ? 'pull' : 'go');
+    pl = natGo;
   yield until(() => !G.look && !G.folTalk);
   if (!G.hid && !G.hint) G.hint = { text: '(press to hide)', after: RT, done: () => G.hid };
   G.lookBack = { phase: 'tell', t0: RT };
@@ -3479,7 +3472,7 @@ function* natLook(k) {
   Snd.sfx('tick');
   yield secs(0.22);
   n.specs = false;
-  // and peer: down toward the road, then over the lawns. a "?" over her head. the beam goes right over them: they hold their breath
+  // and peer: down toward the road, then over the lawns. a "?" over her head. her look goes right over them: they hold their breath
   n.qm = RT;
   n.qmEnd = null;
   pose(n, 'peer', { k: 120, z: 0.5 });
@@ -3546,7 +3539,7 @@ function* natWait(near) {
   act(n, natIdle);
   yield until(() => n.x - G.cleo.x < (near || FOL.wait) && !G.folTalk && !G.look);
   act(n, null);
-  pose(n, G.wagon && G.wagon.puller === n ? 'pull' : 'go', { k: 120 });
+  pose(n, natGo(), { k: 120 });
   n.gaze = null;
 }
 // the arrow: she rubs it out with her boot, and draws a new one a few steps on
@@ -3681,40 +3674,100 @@ function* folTalk() {
   G.folTalk = false;
   G.lock = false;
 }
-// natalie's way along the street, all of it
-function* natAlong() {
+// two whispered lines between the girls, in a plain stretch of the following (never during a look back: she waits for them, G.folTalk)
+function* folWhisper(keys) {
+  const v = G.cleo,
+    j = G.jess;
+  yield until(() => !G.lookBack && !G.duck && !G.look);
+  G.folTalk = true;
+  for (let i = 0; i < keys.length; i++) {
+    const [a, k, gap] = keys[i],
+      b = a === v ? j : v;
+    a.gaze = { who: b, until: RT + 1.2 };
+    say(a, k, { small: true });
+    yield cleared(gap);
+  }
+  G.folTalk = false;
+}
+// the torch: at the end of the pavement, where the street lights stop, she feels round in the pack's side pocket, brings out an ordinary
+// hand torch, and clicks it on. it points ahead of her and a little down: what the girls follow from here on
+function* natTorch() {
   const n = G.nat;
-  yield* natWait(); // where scene 4 left her
-  // to the first look back. the lights dip on the way (nobody says anything this time)
-  side(function* () {
-    yield until(() => n.x > 3000);
-    yield until(() => !G.pow);
-    const lx = dipLights(0.4);
-    yield secs(0.35);
-    for (const a of [G.cleo, G.jess]) if (!G.duck) a.gaze = { x: lx + 24, y: -172, z: Z.lamp, until: RT + 1.0 };
-  });
-  yield* natTo([[3040, 0, 0]], 64);
+  n.moving = false;
+  n.vx = 0;
+  pose(n, 'tell', { k: 200, z: 0.45 });
+  n.gaze = { x: n.x + 220, y: -40, z: 160, until: RT + 0.5 }; // the dark, ahead
+  yield secs(0.45);
+  pose(n, 'dig', { k: 150, z: 0.55 });
+  n.gaze = null;
+  yield secs(0.3);
+  nudge(n, { hBx: -27, hBy: -33 }, { k: 220 });
+  Snd.sfx('rustle');
+  yield secs(0.22);
+  nudge(n, { hBx: -23, hBy: -37 }, { k: 220 });
+  yield secs(0.2);
+  pose(n, 'swap', { k: 170, z: 0.5 });
+  yield secs(0.18);
+  n.torch = { on: 0, held: true, len: 190, sp: 0.24, ang: 0.32 };
+  yield secs(0.2);
+  pose(n, 'lampS', { k: 200, z: 0.45 });
+  yield secs(0.22);
+  n.torch.on = 1;
+  Snd.sfx('flick');
+  kick(n, 0.05);
+  {
+    const hq = n.hP && n.hP.F ? n.hP.F : headAt(n);
+    noise(FX.click, hq.x + 10, hq.y - 10, { sz: 0.55 });
+  }
+  yield secs(0.35);
+}
+// the street: from where scene 4 left her to just past the quiet house. three looks back, and between them she keeps going
+function* natStreet() {
+  const v = G.cleo,
+    j = G.jess;
+  yield* natWait(FOL.look); // where scene 4 left her
+  yield* natTo([[3110, 0, 0]], 64);
   yield* natWait(FOL.look);
   yield* natLook(1);
-  yield* natArrow();
+  side(function* () {
+    yield secs(0.9);
+    yield* folWhisper([
+      [j, 'whereGoing', 0.35],
+      [v, 'dunno', 0.2]
+    ]);
+  });
+  yield* natTo([[3560, 0, 0]], 64);
   yield* natWait(FOL.look);
   yield* natLook(2);
-  side(function* () {
-    yield until(() => G.S.leadK > 0); // they say it while she coils it up, not after a long wait
-    yield* folTalk();
-  });
-  yield* natLead();
-  yield* natTo([[3500, 0, 0]], 64);
-  yield* natWait();
-  yield* natTo([[3800, 0, 0]], 64);
-  yield* natWait(FOL.look); // near enough to see her turn
+  yield* natTo([[4050, 0, 0]], 64);
+  yield* natWait(FOL.look);
   yield* natLook(3);
-  // on along the railings as if it were any house, and off the end of the street into the dark
+}
+// natalie's way along the street: three looks back, spaced out along it, and between them she keeps going. past the last house (the quiet
+// house is just a dark house), her torch out where the pavement stops, and into the trees
+function* natAlong() {
+  const n = G.nat,
+    v = G.cleo,
+    j = G.jess;
+  if (G.folFrom !== 'end') yield* natStreet(); // (skipTo('quiet') starts at the end of the street: G.folFrom)
+  G.folFrom = null;
+  // on, off the end of the pavement. the torch. into the trees
   G.natStage = 'past';
+  yield* natTo([[X.edge - 24, 0, 0]], 64);
+  yield* natTorch();
+  side(function* () {
+    yield until(() => n.x > X.edge + 40);
+    yield secs(0.3);
+    yield* folWhisper([
+      [v, 'theWoods', 0.3],
+      [j, 'soWhat', 0.4],
+      [v, 'soWoods', 0.5],
+      [j, 'comeOn', 0.1]
+    ]);
+  });
   yield* natTo(
     [
-      [4200, 0, 0],
-      [4330, 0, 50],
+      [X.edge + 30, 0, 50],
       [4440, 0, 190],
       [4520, 0, 300]
     ],
@@ -3743,16 +3796,16 @@ function* followBeat() {
   G.walkK = (a, dx) => (dx > 0 ? lerp(0.32, 0.8, clamp(((G.folNx || n.x) - FOL.near - a.x) / 110, 0, 1)) : 0.8) * sneakPace(a); // creeping. she slows by herself as she gets near
   yield frames(dt => {
     // as near as she'll go
-    const nx = G.wagon && !G.wagon.puller ? Math.min(n.x, G.wagon.x - 30) : n.x; // her, or her wagon when she has left it on the pavement
+    const nx = n.x;
     G.folNx = nx;
     if (n.born) G.stopX = Math.max(v.x, nx - FOL.near);
-    if (G.natStage === 'past') G.stopX = Math.max(Math.min(v.x, QS.c), Math.min(n.x - FOL.near, QS.c));
+    if (n.x > X.edge) G.xMax = X.edge + 120; // she's off the end of the pavement: you may go after her, onto the grass
     // the camera: her and natalie, as far as both fit, her never off the left
     // on a phone that means pulling back a little when she is far ahead (to about three quarters), on a wide screen it never has to
     // (a phone pulls back as far as FOL_Z at most; natalie never walks further ahead than that can hold: natTo)
     if (n.born) {
       const x0 = v.x - 44,
-        span = clamp(n.x + 42 - x0, 220, W / KB / FOL_Z);
+        span = clamp(n.x + 64 - x0, 220, W / KB / FOL_Z); // room past her for her pack, and the "?" when she looks back
       G.folSpan = G.folSpan == null ? span : approach(G.folSpan, span, dt * 90); // eased: the scale never jumps
       G.view = { x0: Math.round(x0), x1: Math.round(x0 + G.folSpan), top: 300 };
     }
@@ -3763,11 +3816,12 @@ function* followBeat() {
       else if (G.duck.by === 'jess' && duckHeld()) G.duck.by = 'you';
       else if (G.duck.by === 'jess' && !G.lookBack && RT - G.duck.t0 > 1) side(duckUpBeat);
     }
-    // jess: beside you, a little ahead, on the kerb side, half crouched
+    // jess: beside you, a little ahead, on the kerb side, half crouched. at the end of the street she closes in to where the wood has her (woodsBeat)
     if (!G.duck && !G.lock) {
-      const want = v.x + 70, // far enough ahead that her head and cleo's keep apart, leaning in as they both do
+      const e = clamp((v.x - 4200) / 150, 0, 1),
+        want = v.x + lerp(70, 44, e), // far enough ahead that her head and cleo's keep apart, leaning in as they both do
         dx = want - j.x,
-        dz = -20 - j.z;
+        dz = lerp(-20, -16, e) - j.z;
       if (Math.abs(dx) > (j.moving ? 3 : 16) || Math.abs(dz) > 2) {
         const sp = Math.abs(dx) > 60 ? 110 : clamp(Math.abs(v.vx) + Math.abs(dx) * 0.8, 24, 90) * sneakPace(j); // her own slow, slow, quick
         j.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * dt);
@@ -3787,8 +3841,8 @@ function* followBeat() {
       away = true;
       say(j, 'getAway');
     }
-    // she's gone past the quiet house, and you're there
-    return G.natStage === 'past' && n.x > 3950 && v.x > QS.c - 90 && !G.duck && !G.folTalk;
+    // she's gone into the trees, and you're off the pavement after her
+    return G.natStage === 'woods' && v.x > X.edge + 52 && !G.duck;
   });
   G.fol = false;
   v.sneak = j.sneak = false;
@@ -3797,7 +3851,12 @@ function* followBeat() {
   G.duckPtr = null;
   G.duckLatch = false;
   G.hint = null;
-  run(quiet2Beat, true);
+  run(woodsBeat, true); // on, into the trees (natWoods is already walking her there)
+  // woodsBeat takes a jess more than 30 ahead for one who ran on and waits for cleo, facing back: for a frame. not this jess: she walks on
+  // (a side's first step runs after the story's in the same tick, so before anything is drawn)
+  side(function* () {
+    j.f = 1;
+  });
 }
 // scene 6: the quiet house. she went right past it. the dare as before; this time they run on, after her
 function* quiet2Beat() {
@@ -5977,9 +6036,8 @@ function* natStop() {
   j.f = 1;
   v.f = 1;
   pose(j, 'slouch', { k: 90 });
-  openClue('tracks');
-  openClue('arrow');
-  run(windowBeat, true);
+  G.S.noClues = true; // and the old clues' marks are not drawn: the wheel tracks, the chalk arrow (world.js)
+  run(windowBeat, true); // nothing to look at on the way: no clues open in this part
 }
 function stepTriggers() {
   const vx = G.cleo.x;
@@ -6123,8 +6181,8 @@ const OVIEW = {
   room: { x0: 5770, x1: 6008, top: 262, zin: 1.25 }, // inside: the cutaway
   hill: { x0: 5236, x1: 5636, top: 330 } // the hill's edge, looking back: the whole street far off and small (for the scenes after)
 };
-// natalie through the trees: ahead along the path, weaving back between the trunks, her lamp bobbing. she keeps about this far ahead of
-// cleo (she stops, never frozen, when she's further, and walks on when cleo comes). at the top she leaves the wagon by the door and goes in
+// natalie through the trees: ahead along the path, weaving back between the trunks, her torch out in front of her. she keeps about this far
+// ahead of cleo (she stops, never frozen, when she's further, and walks on when cleo comes). at the top she opens the door and goes in
 function* natWoods() {
   const n = G.nat,
     v = G.cleo,
@@ -6139,13 +6197,14 @@ function* natWoods() {
       [OB.door[0] + 26, 0, 30]
     ];
   n.born = true;
-  n.torch = n.torch || { on: 1, len: 120, sp: 0.2 };
+  if (!n.torch || !n.torch.held) n.torch = { on: 1, held: true, len: 190, sp: 0.24, ang: 0.32 };
   G.natStage = 'woods';
   const R = mkRoute(n, P, 54);
   let wait = false;
-  pose(n, G.wagon && G.wagon.puller === n ? 'pull' : 'go', { k: 120 });
+  pose(n, 'lamp', { k: 120 });
   yield frames(dt => {
     const gap = n.x - v.x;
+    G.stopX = Math.min(OBP.cv, Math.max(v.x, n.x - 190)); // following, not catching up: you can't walk into her (or past her) in the trees
     if (!wait && gap > 380 && R.s > 40 && R.s < R.len - 60) {
       wait = true;
       n.moving = false;
@@ -6153,25 +6212,16 @@ function* natWoods() {
     } else if (wait && gap < 320) {
       wait = false;
       act(n, null);
-      pose(n, G.wagon && G.wagon.puller === n ? 'pull' : 'go', { k: 120 });
+      pose(n, 'lamp', { k: 120 });
     }
     if (wait) return false;
-    // the wagon: she leaves it on the grass short of the building, well to the left of the door (OB.wag), and goes on without it
-    if (G.wagon && G.wagon.puller === n && n.x > OB.wag) {
-      G.wagon.puller = null;
-      G.wagon.hand = null;
-      pose(n, 'go', { k: 120 });
-    }
     const sp = gap < 200 ? 66 : 54;
     return !routeStep(n, R, sp * dt);
   });
   n.moving = false;
-  // the wagon, left by the door. the door: a crack of light, she's in, it shuts
-  pose(n, 'stand', { k: 110 });
-  if (G.wagon && G.wagon.puller === n) {
-    G.wagon.puller = null;
-    G.wagon.hand = null;
-  }
+  G.stopX = OBP.cv; // she's at the door: on to the window (woodsBeat's own stop)
+  // the door: a crack of light, she's in, it shuts. the torch goes off as she goes in, and into her pocket
+  pose(n, 'lampS', { k: 110 });
   yield secs(0.4);
   n.f = 1;
   pose(n, 'open', { k: 140 });
@@ -6182,6 +6232,7 @@ function* natWoods() {
   tween(G.S, 'obsDoor', 0, 0.4, 'in');
   yield secs(0.4);
   Snd.sfx('door');
+  if (n.torch) n.torch.held = false;
   natInside();
 }
 // in her room: the pack off, the coat on, the pencil, the biscuits. at her machine
@@ -7280,13 +7331,18 @@ function skipObs(w) {
   G.view = null;
   G.target = null;
   if (w === 'trees') {
-    v.x = 4330;
-    Object.assign(j, { x: 4400, z: -16, f: -1 });
-    pose(j, 'puff', { snap: true });
+    // just off the end of the pavement, after her: jess beside, natalie ahead in the trees with her torch. no wagon, no clues
+    G.wagon = null;
+    for (const id in G.clues) if (G.clues[id].st === 'open') G.clues[id].st = 'hidden';
+    v.x = 4360;
+    Object.assign(j, { x: 4404, z: -16, f: 1 });
+    side(function* () {
+      j.f = 1; // after woodsBeat has started (it takes a jess this far ahead for one waiting, facing back): she walks on with cleo
+    });
+    pose(j, 'slouch', { snap: true });
     pose(v, 'straps', { snap: true });
-    Object.assign(n, { x: 4700, z: 150 });
-    G.wagon.x = n.x - 52;
-    G.wagon.z = n.z;
+    Object.assign(n, { x: 4700, z: 150, torch: { on: 1, held: true, len: 190, sp: 0.24, ang: 0.32 } });
+    pose(n, 'lamp', { snap: true });
     side(natWoods);
     G.natStage = 'woods';
     G.lock = false;

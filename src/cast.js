@@ -293,7 +293,12 @@ const POSES = {
     weigh: { lean: -0.04, ht: 0.24, hFx: 18, hFy: -56, hBx: -2, hBy: -42 }, // something on her palm, looked at, weighed
     glass: { lean: 0.12, ht: 0.02, cr: -1, hFx: 18, hFy: -74, hBx: 13, hBy: -72 }, // right up at the glass, hands either side of her face
     switch: { lean: -0.06, ht: -0.1, hFx: 22, hFy: -86, hBx: 0, hBy: -46 }, // a hand up on a switch
-    open: { lean: -0.14, ht: 0.04, cr: 3, st: 2, hFx: 24, hFy: -50, hBx: 18, hBy: -52 } // pulling a door open
+    open: { lean: -0.14, ht: 0.04, cr: 3, st: 2, hFx: 24, hFy: -50, hBx: 18, hBy: -52 }, // pulling a door open
+    // the torch: the back hand round to the pack's side pocket, then into the front hand, then out ahead of her
+    dig: { lean: 0.04, ht: 0.36, cr: 2, hFx: 6, hFy: -50, hBx: -24, hBy: -36 }, // feeling in the side pocket behind her, her head round to it
+    swap: { lean: 0.06, ht: 0.22, cr: 1, hFx: 9, hFy: -47, hBx: 6, hBy: -46 }, // both hands in front: it goes into the front one
+    lamp: { lean: 0.1, ht: 0.14, hFx: 19, hFy: -49, hBx: -1, hBy: -50 }, // walking, the torch out in front, the other hand on her strap
+    lampS: { lean: 0.03, ht: 0.06, hFx: 17, hFy: -50, hBx: -1, hBy: -50 } // standing, the torch out in front
   }
 };
 
@@ -2719,9 +2724,10 @@ function drawDog(d) {
 
 // ---------- NATALIE: in their class, never speaks there. out here she walks fast with small steps, head down, and stops dead to look behind her ----------
 // dungarees over a striped long-sleeved top, wellingtons (bigger and squarer than the girls' sneakers), two short stiff plaits that stick out and
-// bounce a beat behind her head, a head torch on an elastic band (a.torch.on: it's hers, on batteries, and it obeys no power cut), and a
-// backpack bigger than she is, a coil of wire and a short aerial out of the top. a.pack false: it's off her back (G.natPack has it).
-// a.coil: an extension lead held coiled in her hands (0..1 how coiled). a.chalk: a stub of chalk in her hand. a.hP.B: her back hand, on her plane (the wagon's handle)
+// bounce a beat behind her head, and a backpack bigger than she is, a coil of wire and a short aerial out of the top. a.pack false: it's off
+// her back (G.natPack has it). a.torch: an ordinary hand torch, out of the pack's side pocket once she leaves the street lights (held: in her
+// front hand; on: lit; ang: where it points. it's batteries, and it obeys no power cut).
+// a.coil: an extension lead held coiled in her hands (0..1 how coiled). a.chalk: a stub of chalk in her hand. a.hP.B: her back hand, on her plane
 const NAT_HAIR = '#b47250'; // dark auburn: the hatching is a lighter warm brown over the dark, or a real dark brown vanishes on the board
 // the pack, its top front corner at (x, y), the far side at x - 25. drawn on her back, or on its own (a null: it hangs still)
 function natPack(a, x, y, sd, p) {
@@ -2975,7 +2981,7 @@ function drawNat(a) {
   // on top: flat, a middle parting, pulled back tight to the plaits. a couple of short bits at the front that won't go
   tone([-14, 4, -17, -6, -12, -14, -3, -19, 7, -18.5, 14, -14, 17.5, -7, 13, -9, 7, -11.5, 2, -12.5, -4, -12, -9, -8, -11, -1], 14, 0.6);
   Pen.line([4, -18.2, 3, -12.6], { w: 1, col: COL.dark, seed: sd + 16, p, j: 0.1 });
-  // a fringe under the band, cut straight and a bit too short
+  // a fringe, cut straight and a bit too short
   tone([1, -11.5, 17.5, -9.5, 17, -4, 14.5, -6, 12.5, -3.4, 10, -5.6, 7.5, -3.2, 5, -5.4, 2, -4, 0.5, -7], 15, 0.9);
   if (a.hairPencil) {
     // a pencil, stuck through her hair over one ear, forgotten
@@ -2984,21 +2990,6 @@ function drawNat(a) {
   }
   Pen.line([15.6, -9.5, 17.8, -6.2], { w: 1.1, seed: sd + 17, p, j: 0.2, al: 0.8 });
   Pen.line(Pen.arc(-8.6, 3.6, 2.3, 3.2, -1.7, 1.5, 6), { w: 1.5, seed: sd + 18, p, j: 0.2, al: 0.75 }); // her ear
-  // the head torch: an elastic band round her head, the lamp on the front of it. the beam is drawn by render (torchBeam) from a.torchM
-  const on = a.torch ? clamp(a.torch.on, 0, 1) : 0;
-  Pen.line([-18.5, -4.5, -10, -9.5, 3, -12, 13, -11.5], { w: 2.4, seed: sd + 19, p, j: 0.2 });
-  Pen.line([-18.5, -3, -10, -8, 3, -10.6, 13, -10.2], { w: 1, col: NC, seed: sd + 20, p, j: 0.2, al: 0.7 });
-  Pen.shape([10, -15.5, 17.5, -15.8, 18.5, -12.4, 18, -7.8, 10.5, -7.6], { w: 1.9, seed: sd + 21, p, j: 0.2, fill: COL.dark });
-  Pen.shape([17.6, -15, 20, -15, 20.4, -8.4, 17.8, -8.2], { w: 1.6, seed: sd + 22, p, j: 0.15, fill: on > 0.5 ? '#f8e6bc' : COL.dark });
-  if (on > 0) {
-    Pen.glow(20, -11.5, 16 * on, 14 * on, 0.55 * on, COL.warm);
-    c.save();
-    c.translate(20, -11.5);
-    c.rotate(0.8 - a.lookY * 0.2);
-    c.translate(-12, 0);
-    a.torchM = streetM();
-    c.restore();
-  } else a.torchM = null;
   // her face: eyes with a shine behind big round glasses, straight brows over the rims, a small serious mouth, her front teeth just showing
   const rest = a.face === 'flat' || !a.face,
     ly = F[0] === 'h' ? 'h' : F[0] >= 1 ? 1 : rest ? 0.08 : a.face === 'squint' ? 0.56 : Math.min(0.45, F[0] * 0.6),
@@ -3042,6 +3033,20 @@ function drawNat(a) {
   // the front arm, over everything
   const hF = arm(7, -59 + pk * 0.3, P.hFx, P.hFy, sd + 80);
   a.hP.F = here(hF[2] + 0.5, hF[3] + 2);
+  // a hand torch, an ordinary one, in her front hand: pointed ahead of her and a little down. a.torch.held: in her hand, on or not.
+  // the beam is drawn by render (torchBeam) from the end of it (a.torchM)
+  if (a.torch && (a.torch.held || a.torch.on > 0)) {
+    const on = clamp(a.torch.on, 0, 1);
+    c.save();
+    c.translate(hF[2] + 0.5, hF[3] + 1.5);
+    c.rotate((a.torch.ang == null ? 0.32 : a.torch.ang) + (mv ? Math.sin(a.ph * 2) * 0.04 : Math.sin(RT * 1.7) * 0.02));
+    Pen.shape([-3.5, -2.6, 8.5, -3, 8.5, 3, -3.5, 2.6], { w: 1.7, seed: sd + 180, p, j: 0.3, fill: COL.dark });
+    Pen.line([0, -2.8, 0.4, 2.8], { w: 1.1, col: COL.nat, seed: sd + 181, p, j: 0.2, al: 0.7 }); // a pink band of tape round it
+    Pen.shape([8.5, -4.2, 11.6, -4.4, 11.6, 4.4, 8.5, 4.2], { w: 1.7, seed: sd + 182, p, j: 0.3, fill: on > 0.5 ? '#f6e2b6' : COL.dark });
+    Pen.shape(Pen.oval(0.8, 0.4, 2.6, 2.8, 7, sd + 183, 0.12), { w: 1.6, seed: sd + 184, p, fill: COL.skin }); // her fist round it
+    a.torchM = on > 0 ? streetM() : null;
+    c.restore();
+  } else a.torchM = null;
   if (a.specs) {
     // one finger up from her hand, pushing the glasses up by the bridge
     const bodyM = c.getTransform(),
