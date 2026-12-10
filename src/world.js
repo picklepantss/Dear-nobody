@@ -3054,7 +3054,8 @@ const OB = {
   win: [5726, 5890, -134, -38], // the low wide window: x0, x1, top, sill
   door: [5944, 6020, -116], // the wide door: x0, x1, its top
   drum: { x: 5822, z: 114 }, // the machine: the drum on its side on a crate
-  hoop: { x: 5952, z: 128, y: -88, r: 60 } // the hoop of pipe, standing
+  hoop: { x: 5952, z: 128, y: -88, r: 60 }, // the hoop of pipe, standing
+  wag: 5520 // where natalie lets go of the wagon on her way up: it stays on the grass, clear of the window and the door
 };
 // how dark it is out here: nothing on the street, all of it in the trees, a little less on the open hilltop
 const woodsDark = () => {
@@ -3222,12 +3223,12 @@ function drawValley(al) {
   for (const [sx, w, h, wins, lmp] of FARST) {
     const x = farX(sx),
       ww = w * sc,
-      hh = h * sc * 1.6;
+      hh = h * sc * 2.3; // taller than true: on a phone the street has to read as houses, not dots
     if (lmp) {
       const on = powerAt(sx + 24);
       Pen.line([x, gy, x, gy - 11], { w: 0.7, col: WL, seed: 5210 + sx, al: a * 0.4, still: true });
       if (on > 0.01) {
-        Pen.glow(x + 1, gy - 11, 5, 5, 0.55 * a * on, COL.warm);
+        Pen.glow(x + 1, gy - 11, 8, 8, 0.6 * a * on, COL.warm);
         Pen.dot(x + 1, gy - 11, 0.8, '#f6dcae', a * on);
       }
       continue;
@@ -3245,16 +3246,16 @@ function drawValley(al) {
     for (const [dx, dy, lit] of wins) {
       const pw = powerAt(sx + dx) * lit,
         wx = x + dx * sc,
-        wy = gy + dy * sc * 1.3;
+        wy = gy + dy * sc * 1.9;
       if (pw > 0.01) {
-        Pen.glow(wx, wy, 6, 5, 0.5 * a * pw, COL.warm);
+        Pen.glow(wx, wy, 9, 7, 0.6 * a * pw, COL.warm);
         c.globalAlpha = a * pw * 0.85;
         c.fillStyle = LIT;
       } else {
         c.globalAlpha = a * 0.6;
         c.fillStyle = '#1e1e22';
       }
-      c.fillRect(wx - 2, wy - 1.6, 4, 3.2);
+      c.fillRect(wx - 2.8, wy - 2.2, 5.6, 4.4);
       c.globalAlpha = 1;
     }
   }
@@ -3286,6 +3287,15 @@ function obsDome(p) {
     slot = [sx - 8, dcy, sx - 9, dcy - dr * 0.58, sx + 9, dcy - dr * 0.6, sx + 8, dcy];
   Pen.fill(slot, '#e6c590', 0.42 * p * pw);
   Pen.glow(sx, dcy - dr * 0.32, 26, 70, 0.45 * p * pw, COL.warm);
+  if (G.S.slotFlare != null) {
+    // the lever: a flare out of the slot, white, and gone
+    const t = RT - G.S.slotFlare,
+      fl = t < 0.08 ? t / 0.08 : clamp(1 - (t - 0.08) / 0.7, 0, 1);
+    if (fl > 0) {
+      Pen.fill(slot, '#f4f0ff', 0.8 * p * fl);
+      Pen.glow(sx, dcy - dr * 0.32, 50, 120, 0.9 * p * fl, '236,233,246');
+    }
+  }
   PL([sx - 8, dcy, sx - 9, dcy - dr * 0.58], p, { w: 1.4, seed: 5301, al: 0.8 });
   PL([sx + 8, dcy, sx + 9, dcy - dr * 0.6], p, { w: 1.4, seed: 5302, al: 0.8 });
   for (const k of [-0.62, -0.3, 0.55]) {
@@ -3624,7 +3634,7 @@ function obsHoop(p) {
     y = H.y,
     r = H.r,
     S = G.S,
-    pw = obsPow(),
+    pw = Math.max(obsPow(), S.hoopOwn || 0), // after the power cut it stays lit by itself
     on = clamp(S.hoop || 0, 0, 1),
     pa = clamp(S.past || 0, 0, 1),
     c = Pen.c;
@@ -3660,6 +3670,74 @@ function obsHoop(p) {
     } else Pen.dot(bx, by, 1.6, '#55525a', 0.85 * p);
   }
   if (on > 0.98) Pen.glow(x, y, r * 1.5, r * 1.5, 0.12 * pw * p, COL.warm);
+  if (S.hoopFlare != null) {
+    // somebody goes through: the ring flares, white, for a moment
+    const t = RT - S.hoopFlare,
+      fl = t < 0.06 ? t / 0.06 : clamp(1 - (t - 0.06) / 0.6, 0, 1);
+    if (fl > 0) {
+      Pen.glow(x, y, r * 1.3, r * 1.3, 0.75 * fl * p, '236,233,246');
+      PL(Pen.oval(x, y, r - 3, r - 3, 24, 5640, 0.03), p, { close: true, w: 2.4, col: '#f4f0ff', seed: 5641, al: fl });
+    }
+  }
+  if (S.open > 0.01) {
+    // it's open: a firefly from the other side drifts through the ring and into the room, and another, and another (one at a time)
+    const T = 7,
+      t = (RT - (S.openT || 0)) % T,
+      k = t / T,
+      n = Math.floor((RT - (S.openT || 0)) / T),
+      sd = n * 37,
+      fx = x + lerp(8 + (sd % 13), -110 - (sd % 40), k) + Math.sin(t * 1.7 + sd) * 7,
+      fy = y + lerp(18, -30 - (sd % 25), k) + Math.sin(t * 2.3) * 9,
+      bl = Math.max(0, Math.sin(t * 1.6 + sd)),
+      a = S.open * bl * bl * clamp(k * 8, 0, 1) * clamp((1 - k) * 4, 0, 1);
+    if (a > 0.02) {
+      Pen.glow(fx, fy, 9, 9, 0.6 * a * p, '236,220,140');
+      Pen.dot(fx, fy, 1.3, '#f4e8a8', a * p);
+    }
+  }
+}
+// the ones who have gone through, small, on the hilltop then: they walk away from the ring toward the car, and look back
+// (G.S.kids: { id, t0, x: where they end up }). in pastView's own units: the ground line is at 26, the car at -20
+const KIDC = { jess: [COL.blue, '#d8c690'], cleo: [COL.green, '#9a7658'], nat: [COL.nat, '#6e5a4e'] };
+function pastKids(a) {
+  for (const k of G.S.kids || []) {
+    const t = RT - k.t0,
+      e = EASE.out(clamp(t / 1.6, 0, 1)),
+      walking = t < 1.6,
+      kx = lerp(k.x0 == null ? 2 : k.x0, k.x, e),
+      ky = lerp(58, 26, e),
+      h = lerp(52, 17, e),
+      [col, hair] = KIDC[k.id],
+      sd = 5800 + k.id.length * 17,
+      ph = t * 9,
+      sw = walking ? Math.sin(ph) * 0.35 : 0,
+      hr = h * 0.13,
+      hy = ky - h + hr,
+      sh = ky - h * 0.74,
+      hip = ky - h * 0.42,
+      w = Math.max(0.6, h * 0.045),
+      look = !walking && t > 1.9; // and they turn and look back at the ring
+    // legs, a stride while walking
+    Pen.line([kx, hip, kx - h * 0.1 + sw * h * 0.3, ky], { w, col: COL.chalk, seed: sd, al: a });
+    Pen.line([kx, hip, kx + h * 0.1 - sw * h * 0.3, ky], { w, col: COL.chalk, seed: sd + 1, al: a });
+    Pen.line([kx - h * 0.05, hip + h * 0.05, kx - h * 0.08 + sw * h * 0.2, ky - h * 0.08], { w: w * 1.6, col, seed: sd + 2, al: a * 0.8 }); // her colour, a stroke or two
+    // the body, the arms
+    const bd = [kx - h * 0.12, sh, kx + h * 0.12, sh, kx + h * 0.1, hip, kx - h * 0.1, hip];
+    Pen.fill(bd, COL.dark, a);
+    Pen.line(bd, { w, col: COL.chalk, seed: sd + 3, al: a, close: true });
+    Pen.line([kx - h * 0.06, sh + h * 0.06, kx + h * 0.05, hip - h * 0.04], { w: w * 1.4, col, seed: sd + 4, al: a * 0.9 });
+    Pen.line([kx - h * 0.12, sh + 1, kx - h * 0.16 - sw * h * 0.2, hip + h * 0.04], { w, col: COL.chalk, seed: sd + 5, al: a });
+    Pen.line([kx + h * 0.12, sh + 1, kx + h * 0.16 + sw * h * 0.2, hip + h * 0.04], { w, col: COL.chalk, seed: sd + 6, al: a });
+    // the head, its hair; looking back: two dots
+    const hd = Pen.oval(kx, hy, hr, hr * 1.08, 9, sd + 7, 0.08);
+    Pen.fill(hd, COL.dark, a);
+    Pen.line(hd, { w, col: COL.chalk, seed: sd + 8, al: a, close: true });
+    Pen.line(Pen.arc(kx, hy - hr * 0.1, hr * 1.05, hr * 1.05, Math.PI * 1.05, Math.PI * 1.95, 6), { w: w * 1.5, col: hair, seed: sd + 9, al: a });
+    if (look) {
+      Pen.dot(kx - hr * 0.35, hy + hr * 0.1, Math.max(0.5, hr * 0.14), COL.chalk, a);
+      Pen.dot(kx + hr * 0.35, hy + hr * 0.1, Math.max(0.5, hr * 0.14), COL.chalk, a);
+    }
+  }
 }
 // through the hoop: the hilltop from the same spot, but then. a deeper sky, the dome new (clean lines, a painted band, no peeling),
 // saplings tied to stakes where the trees are now, and a car with tail fins parked outside. drawn to the ring, centred on it
@@ -3669,7 +3747,7 @@ function pastView(cx, cy, r, a) {
   c.save();
   c.translate(cx, cy);
   c.scale(s, s);
-  c.globalAlpha = 0.92 * a;
+  c.globalAlpha = (0.92 + 0.08 * (G.S.open || 0)) * a;
   c.fillStyle = '#1b202c';
   c.fillRect(-62, -62, 124, 124);
   c.globalAlpha = 1;
@@ -3677,7 +3755,18 @@ function pastView(cx, cy, r, a) {
   for (let i = 0; i < 30; i++) Pen.dot(-58 + r2() * 116, -58 + r2() * 70, 0.5 + r2() * 0.6, '#ece6d6', a * (0.4 + r2() * 0.6));
   Pen.fill([-62, 26, 62, 24, 62, 62, -62, 62], '#232328', a);
   Pen.line([-62, 26, 62, 24], { w: 1.2, col: WL, seed: 5702, al: a * 0.8 });
-  for (let i = 0; i < 12; i++) Pen.line([-56 + i * 10, 26, -55 + i * 10 + (i % 3), 21], { w: 0.7, col: '#a8c49a', seed: 5730 + i, al: a * 0.6 }); // grass, short: mown
+  {
+    const op = G.S.open || 0; // open: there's a wind over there, and the grass at its foot moves
+    for (let i = 0; i < 12; i++) {
+      const sw = op * (Math.sin(RT * 2.6 + i * 0.9) * 1.6 + Math.sin(RT * 5.1 + i * 2.3) * 0.6) * (Math.abs(-56 + i * 10) < 36 ? 1.3 : 0.6);
+      Pen.line([-56 + i * 10, 26, -55 + i * 10 + (i % 3) + sw, 21 - op * 1.5], {
+        w: 0.7 + op * 0.2,
+        col: '#a8c49a',
+        seed: 5730 + i,
+        al: a * (0.6 + 0.3 * op)
+      }); // grass, short: mown
+    }
+  }
   // the dome, new: a round wall and a dome with a clean painted band, the slot lit
   const ox = 10;
   Pen.fill([ox - 26, 26, ox - 26, 4, ox + 26, 4, ox + 26, 26], '#2e2e36', a);
@@ -3727,5 +3816,6 @@ function pastView(cx, cy, r, a) {
   Pen.line(Pen.oval(kx - 10, ky - 1, 2.4, 2.4, 7, 5721, 0.1), { w: 0.8, col: COL.chalk, seed: 5722, al: a, close: true });
   Pen.line(Pen.oval(kx + 11, ky - 1, 2.4, 2.4, 7, 5723, 0.1), { w: 0.8, col: COL.chalk, seed: 5724, al: a, close: true });
   Pen.dot(kx - 16.5, ky - 5, 0.9, '#f2c98c', a);
+  pastKids(a);
   c.restore();
 }

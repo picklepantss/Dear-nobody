@@ -129,7 +129,7 @@ function skipTo(w) {
   v.book = 0;
   fresh();
   natReset();
-  const obs = w === 'trees' || w === 'obs' || w === 'caught',
+  const obs = ['trees', 'obs', 'caught', 'monday', 'hill', 'two'].includes(w),
     nat = w === 'window' || w === 'follow' || w === 'quiet' || obs,
     walk = w === 'dog' || w === 'soda' || w === 'toby' || nat,
     later = ['tree', 'alone', 'dark', 'lawn', 'home', 'garage'].includes(w),
@@ -147,7 +147,10 @@ function skipTo(w) {
         quiet: 3640,
         trees: 4330,
         obs: 5420,
-        caught: OBP.cv
+        caught: OBP.cv,
+        monday: OBP.cIn[0],
+        hill: OBP.cIn[0],
+        two: OBP.cIn[0]
       }[w] || (later ? X.kStop : X.yard);
   G.pow = null;
   Object.assign(S, { stars: 0, flash: 0, xmas: 0, torch: 0, heads: 0, hf: null, hd: null, qLit: null, qCur: null, gateT: null });
@@ -1012,7 +1015,7 @@ function render() {
       c.fillRect(0, 0, W, H);
       worldT();
       fireflies();
-      for (const a of [G.nat])
+      for (const a of [G.nat, G.jess])
         if (a.born && a.torch && a.torch.on > 0 && a.torchM) {
           const q = a.torchM.transformPoint(new DOMPoint(12, 0));
           Pen.glow(q.x, q.y, 22, 20, 0.6 * a.torch.on * dk, COL.warm); // her lamp, a point in the dark

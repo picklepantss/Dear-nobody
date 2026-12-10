@@ -2577,9 +2577,9 @@ function drawDog(d) {
   });
   c.save();
   c.translate(hd[0], hd[1]);
-  c.rotate(ha);
+  c.rotate(ha - (d.cock || 0) * 0.32); // cock: its head on one side, asking (the chin up, an ear up)
   const head = [-6, 3, -7, -3, -3, -7, 3, -7, 7, -4, 9, -1, 16, 0, 17, 4, 14, 6.5, 6, 7, 0, 7.5],
-    ear = Math.sin(RT * 3.1) * 0.12 + (mv ? Math.sin(d.ph) * 0.35 : 0) + (d.hop > 0 ? -0.4 : 0);
+    ear = Math.sin(RT * 3.1) * 0.12 + (mv ? Math.sin(d.ph) * 0.35 : 0) + (d.hop > 0 ? -0.4 : 0) - (d.cock || 0) * 0.6;
   Pen.shape(head, { w: 2.2, seed: sd + 51, p, j: 0.45 });
   Pen.hatch([-6, 3, -7, -3, -3, -7, 3, -7, 5, -3, 2, 3], { gap: 2.8, w: 1.1, col: DOGC, seed: sd + 52, p, slant: -0.6, al: 0.6 }); // a patch round its eye
   Pen.dot(16.2, 1.4, 1.9, COL.chalk, p * 0.9); // nose
