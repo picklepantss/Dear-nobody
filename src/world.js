@@ -60,6 +60,37 @@ const NAT = {
   hedge: [2404, 2492],
   wag: { x: 2452, z: 40 }
 };
+// ?full: the old evening (the dog, the soda, toby, the missing things). without it the game is the new one: jess's house, natalie's window
+// next door, and following her along the street from cover to cover. her house then stands right after jess's, where the dog's was
+const FULL = new URLSearchParams(location.search).has('full');
+const CLEO0 = FULL ? 0 : 620; // where cleo starts: the new game starts her a short walk from jess's
+const NAT_OLD = NAT.x; // where her house stood: in the new game a plain narrow house stands there instead
+if (!FULL) {
+  const d = 1580 - NAT.x;
+  NAT.x += d;
+  NAT.porch = NAT.porch.map(x => x + d);
+  NAT.steps = NAT.steps.map(x => x + d);
+  NAT.hedge = NAT.hedge.map(x => x + d);
+  NAT.win[0] += d;
+  NAT.wag.x += d;
+}
+// cover on natalie's way, the new game only: street things at the kerb you can crouch behind. x0..x1 on their own plane z (in front of the
+// pavement, so they're drawn over a girl tucked in at their left end; natalie walks at NZ, behind them). kind: what it is (hideThing)
+const NZ = 8;
+const HIDES = FULL
+  ? []
+  : [
+      { kind: 'bins', x0: 1536, x1: 1614, z: -12 },
+      { kind: 'trunk', x0: 1800, x1: 1844, z: -16 },
+      { kind: 'car', x0: 2050, x1: 2272, z: -26 },
+      { kind: 'post', x0: 2448, x1: 2486, z: -12 },
+      { kind: 'boxes', x0: 2700, x1: 2778, z: -10 },
+      { kind: 'skip', x0: 2950, x1: 3064, z: -14 },
+      { kind: 'van', x0: 3210, x1: 3436, z: -30 },
+      { kind: 'bins', x0: 3660, x1: 3738, z: -12 },
+      { kind: 'trunk', x0: 3920, x1: 3964, z: -16 },
+      { kind: 'boxes', x0: 4130, x1: 4206, z: -10 }
+    ];
 const Z = { bush: 30, house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
 // jess's house, on its own plane: windows [x, y, w, h], her two floors, the front door
 const HOUSE = {
@@ -1333,7 +1364,7 @@ function buildWorld() {
   );
   item(1370, 1410, p => ball(1390, p), 0.8, null, 130);
   item(X.mail - 14, X.mail + 14, p => drawMailbox(p), 0.8, 'mail', Z.mail);
-  item(1520, 1640, p => tree(1580, 230, 74, p, 1510), 1.1, null, 160);
+  if (FULL) item(1520, 1640, p => tree(1580, 230, 74, p, 1510), 1.1, null, 160); // (the new game: natalie's house stands here)
   item(1420, 1520, p => hedge(1424, 1516, p, 1424), 0.9, null, Z.fence);
   // the house after: a porch swing, going on its own
   item(
@@ -1385,8 +1416,9 @@ function buildWorld() {
     NAT.x - 20,
     NAT.x + NAT.w,
     p => {
-      lawn(2404, 2512, p, 2410);
+      lawn(NAT.x - 20, NAT.x + 88, p, 2410);
       groundStrip(NAT.steps[0], NAT.steps[1], Z.steps, NAT.steps[0], NAT.steps[1], Z.edge, p, 2411, 6);
+      if (!FULL) tufts(NAT.x + 100, NAT.x + NAT.w + 80, Z.edge, 220, 16, 2412, p); // and the lawn on past it, where the dog's yard was
     },
     1.1,
     null,
@@ -1416,6 +1448,42 @@ function buildWorld() {
   item(NAT.x - 20, NAT.x + NAT.w + 20, p => porch(NAT.porch[0], NAT.porch[1], p, 2430, { steps: NAT.steps, top: NAT.top }), 1, null, Z.house - 0.5); // drawn just in front of the wall: she climbs over its roof
   item(NAT.hedge[0] - 10, NAT.hedge[1] + 10, p => thickHedge(NAT.hedge[0], NAT.hedge[1], p, 2440, 40), 0.9, null, Z.fence);
   item(2470, 2520, p => lamp(2490, p, 0.97 + 0.03 * Math.sin(RT * 19)), 0.9, null, Z.lamp);
+  if (!FULL) {
+    // where her house was, before: a plain narrow house, nobody at the window
+    item(
+      NAT_OLD - 20,
+      NAT_OLD + 194,
+      p => {
+        lawn(NAT_OLD - 20, NAT_OLD + 100, p, 2416);
+        groundStrip(NAT_OLD + 60, NAT_OLD + 96, Z.steps, NAT_OLD + 60, NAT_OLD + 96, Z.edge, p, 2417, 6);
+      },
+      1.1,
+      null,
+      0,
+      true
+    );
+    item(
+      NAT_OLD - 20,
+      NAT_OLD + 214,
+      p =>
+        house(NAT_OLD, 194, 300, 100, p, {
+          door: [70, 44, 120],
+          win: [
+            [140, -150, 46, 62, 0.7, { curtain: 1 }],
+            [12, -150, 40, 62, 0],
+            [140, -236, 44, 50, 0]
+          ],
+          peak: 0.5,
+          doorCol: '#8c8a7f',
+          beds: [[130, 190]]
+        }),
+      1.1,
+      null,
+      Z.house
+    );
+    item(NAT_OLD - 20, NAT_OLD + 214, p => porch(NAT_OLD + 22, NAT_OLD + 132, p, 2418, { steps: [NAT_OLD + 60, NAT_OLD + 96] }), 1, null, Z.porch);
+    for (const c of HIDES) item(c.x0 - 30, c.x1 + 30, p => hideThing(c, p), 0.9, null, c.z);
+  }
   // toby's: a tidy house, a doorbell that works, and a big bush by the pavement that he has been inside since half past five
   item(
     2520,
@@ -1459,54 +1527,56 @@ function buildWorld() {
   item(X.bush - 60, X.bush + 60, p => drawBush(X.bush, p), 0.9, 'bush', Z.bush);
   item(COVER.hedgeT[0] - 10, COVER.hedgeT[1] + 10, p => thickHedge(COVER.hedgeT[0], COVER.hedgeT[1], p, 2820, 54), 0.9, null, Z.fence); // a low hedge along the front of toby's lawn
   item(2740, 2812, p => tobyDoor(p), 1, null, Z.house - 1); // his front door, opened from inside (G.S.tDoor)
-  item(WASH.x - 30, WASH.x + 30, p => washer(p), 0.9, 'washer', WASH.z);
-  // the dog's: a low rail fence along the pavement, a lawn, a chewed-up house. the dog lives in the yard (G.dog, drawDog in cast.js)
-  item(
-    1640,
-    2000,
-    p => {
-      lawn(X.dogF[0] - 10, X.dogF[1] + 20, p, 1641);
-      groundStrip(1780, 1818, Z.steps, 1780, 1818, 24, p, 1642, 5);
-      tufts(1650, 1990, Z.edge + 14, 210, 22, 1643, p);
-    },
-    1.1,
-    null,
-    0,
-    true
-  );
-  item(
-    1640,
-    2000,
-    p =>
-      house(X.dog, 260, 200, 110, p, {
-        door: [80, 50, 136],
-        win: [
-          [160, -146, 74, 62, 1, { curtain: 1 }],
-          [30, -192, 60, 48, 0]
-        ],
-        peak: 0.5,
-        light: 70,
-        doorCol: '#a08a6a',
-        beds: [[150, 240]]
-      }),
-    1.1,
-    null,
-    Z.house
-  );
-  item(
-    1640,
-    2000,
-    p => {
-      porch(1760, 1838, p, 1645, { steps: [1780, 1818], rail: false });
-      porchHooks(1756, 1842, p, 1660);
-    },
-    1,
-    null,
-    Z.porch
-  );
-  item(1620, 1660, p => lamp(1630, p, 1), 0.9, null, Z.lamp);
-  item(X.dogF[0] - 10, X.dogF[1] + 10, p => railFence(X.dogF[0], X.dogF[1], p, 1650), 0.9, 'dogFence', Z.fence - 10);
-  item(1700, 1740, p => dogBowl(1718, p), 0.8, null, 150);
+  item(WASH.x - 30, WASH.x + 30, p => G.S.bare || washer(p), 0.9, 'washer', WASH.z); // (the new game: no washing machine on his lawn, G.S.bare)
+  if (FULL) {
+    // the dog's: a low rail fence along the pavement, a lawn, a chewed-up house. the dog lives in the yard (G.dog, drawDog in cast.js)
+    item(
+      1640,
+      2000,
+      p => {
+        lawn(X.dogF[0] - 10, X.dogF[1] + 20, p, 1641);
+        groundStrip(1780, 1818, Z.steps, 1780, 1818, 24, p, 1642, 5);
+        tufts(1650, 1990, Z.edge + 14, 210, 22, 1643, p);
+      },
+      1.1,
+      null,
+      0,
+      true
+    );
+    item(
+      1640,
+      2000,
+      p =>
+        house(X.dog, 260, 200, 110, p, {
+          door: [80, 50, 136],
+          win: [
+            [160, -146, 74, 62, 1, { curtain: 1 }],
+            [30, -192, 60, 48, 0]
+          ],
+          peak: 0.5,
+          light: 70,
+          doorCol: '#a08a6a',
+          beds: [[150, 240]]
+        }),
+      1.1,
+      null,
+      Z.house
+    );
+    item(
+      1640,
+      2000,
+      p => {
+        porch(1760, 1838, p, 1645, { steps: [1780, 1818], rail: false });
+        porchHooks(1756, 1842, p, 1660);
+      },
+      1,
+      null,
+      Z.porch
+    );
+    item(1620, 1660, p => lamp(1630, p, 1), 0.9, null, Z.lamp);
+    item(X.dogF[0] - 10, X.dogF[1] + 10, p => railFence(X.dogF[0], X.dogF[1], p, 1650), 0.9, 'dogFence', Z.fence - 10);
+    item(1700, 1740, p => dogBowl(1718, p), 0.8, null, 150);
+  }
   // mrs. klein's: an older house, very tidy, one lit window where she is marking. to its right, a side path with three steps up to her yard, an old tree, a tree house
   item(
     X.klein - 10,
@@ -1553,7 +1623,7 @@ function buildWorld() {
   item(KL.yard[0] - 40, KL.yard[0] + 40, p => kleinLamp(p), 1, null, Z.house - 2);
   item(3610, 3650, p => lamp(3620, p, 0.96 + 0.04 * Math.sin(RT * 17)), 0.9, null, Z.lamp);
   item(ARROW.x0 - 30, ARROW.nx + 30, p => chalkArrow(p), 0.7, null, 0, true);
-  item(KL.yard[0] - 20, KL.yard[1], p => kleinLead(p), 1.1, 'kLead', Z.house - 1);
+  item(KL.yard[0] - 20, KL.yard[1], p => G.S.bare || kleinLead(p), 1.1, 'kLead', Z.house - 1);
   item(KL.yard[0], KL.yard[1], p => kleinTree(p), 1.2, 'kTree', KL.tz);
   item(KL.yard[0], KL.yard[1], p => treeHouse(p), 1.2, 'treeHouse', KL.tz - 4);
   item(KL.yard[1] + 10, KL.yard[1] + 100, p => thickHedge(COVER.hedgeK[0], COVER.hedgeK[1], p, 3580, 54), 0.9, null, Z.fence);
@@ -1643,6 +1713,180 @@ function thickHedge(x0, x1, p, seed, h) {
       seed: seed + i,
       al: 0.45
     });
+}
+// a wheel: a wobbly ring filled with the board, a hub, a flat bit of shadow under it
+function chalkWheel(x, y, r, p, sd) {
+  const o = Pen.oval(x, y, r, r, 12, sd, 0.12);
+  Pen.fill(o, COL.paper, p);
+  PL(o, p, { close: true, w: 2, seed: sd + 1, j: 0.5 });
+  PL(Pen.oval(x, y, r * 0.42, r * 0.42, 8, sd + 2, 0.15), p, { close: true, w: 1.2, seed: sd + 3, al: 0.6 });
+}
+// cover on natalie's way (HIDES): the things you crouch behind. all lines on the board, filled with the board so what's behind is hidden.
+// each one stands on the ground at y 0 of its own plane, from c.x0 to c.x1
+function hideThing(c, p) {
+  const x0 = c.x0,
+    x1 = c.x1,
+    w = x1 - x0,
+    sd = (x0 * 3) | 0;
+  if (c.kind === 'bins') {
+    // two wheelie bins, side by side: wider at the top, a lid with a lip and a handle, a wheel at the bottom. one lid not quite shut
+    for (let i = 0; i < 2; i++) {
+      const a = x0 + i * (w / 2 + 1),
+        b = a + w / 2 - 3,
+        h = 72 - i * 3,
+        body = [a + 3, 0, a, -h, b, -h, b - 3, 0];
+      Pen.fill(body, COL.paper, p);
+      shade([a + 2, -h + 6, a + 10, -h + 6, a + 12, -4, a + 4, -4], p, { gap: 7, seed: sd + i, slant: 0.5 });
+      PL(body, p, { close: true, w: 2, seed: sd + 10 + i, j: 0.6 });
+      const tilt = i ? -5 : 0,
+        lid = [a - 3, -h, a - 2, -h - 6 + tilt * 0.2, b + 3, -h - 7 + tilt, b + 3, -h - 1];
+      Pen.fill(lid, COL.paper, p);
+      PL(lid, p, { close: true, w: 2, seed: sd + 20 + i, j: 0.5 });
+      PL([b - 6, -h + 3, b + 1, -h + 3, b + 1, -h + 8], p, { w: 1.4, seed: sd + 30 + i, al: 0.7 }); // the handle
+      PL([a + 6, -h * 0.55, b - 6, -h * 0.55], p, { w: 1, seed: sd + 40 + i, al: 0.35 });
+      chalkWheel(b - 5, -5, 5, p, sd + 50 + i * 7);
+    }
+    return;
+  }
+  if (c.kind === 'trunk') {
+    // a street tree at the kerb: a fat trunk up out of the picture, and its square of earth
+    trunk((x0 + x1) / 2, w * 0.8, 560, p, sd, { al: 0.85, roots: true, branch: true, lw: 2.4 });
+    PL([x0 - 14, 2, x1 + 14, 2], p, { w: 1.2, seed: sd + 60, al: 0.5 });
+    PL([x0 - 12, -1, x0 - 14, 3], p, { w: 1, seed: sd + 61, al: 0.4 });
+    return;
+  }
+  if (c.kind === 'car' || c.kind === 'van') {
+    // a car parked at the kerb, nose to the right (a hatchback), or a van: boxy, taller, a sliding door
+    const van = c.kind === 'van',
+      h = van ? 104 : 90,
+      sill = van ? -16 : -14,
+      belt = van ? -62 : -42,
+      cab0 = van ? x1 - 64 : x0 + 46,
+      cab1 = van ? x1 - 10 : x1 - 58,
+      roof = -h,
+      body = van
+        ? [
+            x0 + 4,
+            sill,
+            x0,
+            -20,
+            x0 + 2,
+            roof + 4,
+            x0 + 10,
+            roof,
+            x1 - 70,
+            roof,
+            x1 - 30,
+            roof + 6,
+            x1 - 8,
+            belt + 4,
+            x1,
+            belt + 10,
+            x1 + 2,
+            -22,
+            x1 - 4,
+            sill
+          ]
+        : [
+            x0 + 4,
+            sill,
+            x0,
+            -22,
+            x0 + 4,
+            belt + 2,
+            cab0 - 6,
+            belt - 2,
+            cab0 + 12,
+            roof + 2,
+            cab1 - 22,
+            roof,
+            cab1 + 6,
+            belt - 6,
+            x1 - 14,
+            belt,
+            x1,
+            belt + 8,
+            x1 + 2,
+            -24,
+            x1 - 4,
+            sill
+          ];
+    Pen.fill(body, COL.paper, p);
+    PL(body, p, { close: true, w: 2.2, seed: sd, j: 0.7 });
+    // windows
+    const win = van
+      ? [x1 - 64, roof + 10, x1 - 34, roof + 10, x1 - 14, belt + 2, x1 - 64, belt + 2]
+      : [cab0 + 2, belt - 3, cab0 + 16, roof + 8, cab1 - 22, roof + 6, cab1 - 2, belt - 5];
+    PL(win, p, { close: true, w: 1.5, seed: sd + 1, al: 0.75 });
+    PL([win[2] + 3, win[3] + 4, win[4] - 6, win[5] + 4], p, { w: 1.1, col: COOL, seed: sd + 2, al: 0.5 }); // the moon on the glass
+    if (!van)
+      PL([(cab0 + cab1) / 2 - 6, roof + 6, (cab0 + cab1) / 2 - 8, belt - 4], p, { w: 1.3, seed: sd + 3, al: 0.7 }); // the pillar
+    else {
+      PL([x0 + 12, roof + 12, x1 - 80, roof + 12, x1 - 80, belt - 10, x0 + 12, belt - 10], p, { close: true, w: 1.2, seed: sd + 4, al: 0.45 }); // the side window
+      PL([x1 - 120, roof + 6, x1 - 120, sill - 4], p, { w: 1.3, seed: sd + 5, al: 0.6 }); // the sliding door
+      PL([x1 - 132, belt - 2, x1 - 124, belt - 2], p, { w: 2, seed: sd + 6, al: 0.8 });
+    }
+    // the door line, a handle, a bumper, a light at each end, a wing mirror
+    if (!van) {
+      PL([cab0 + 30, belt - 2, cab0 + 28, sill - 3], p, { w: 1.2, seed: sd + 7, al: 0.6 });
+      PL([cab0 + 34, belt + 6, cab0 + 44, belt + 6], p, { w: 2, seed: sd + 8, al: 0.8 });
+      PL([cab1 - 2, belt - 6, cab1 + 6, belt - 10, cab1 + 8, belt - 4], p, { w: 1.4, seed: sd + 9, al: 0.8 });
+    }
+    PL([x0 - 2, -20, x0 + 16, -20], p, { w: 2.4, seed: sd + 10, al: 0.8 });
+    PL([x1 - 14, -22, x1 + 4, -22], p, { w: 2.4, seed: sd + 11, al: 0.8 });
+    PL([x0 + 2, belt + 6, x0 + 2, belt + 14], p, { w: 3, col: '#c9846e', seed: sd + 12, al: 0.7 });
+    shade([x0 + 8, -18, x1 - 8, -18, x1 - 10, -30, x0 + 10, -30], p, { gap: 9, seed: sd + 13, slant: 0.4, al: 0.22 * p });
+    PL([x0 + 10, belt + 4, x1 - 16, belt + 8], p, { w: 1, seed: sd + 14, al: 0.35 }); // a crease down its side
+    for (const wx of [x0 + 40, x1 - 42]) {
+      PL(Pen.arc(wx, -10, 22, 22, Math.PI, Math.PI * 2, 8), p, { w: 1.6, seed: sd + 15 + wx, al: 0.7 });
+      chalkWheel(wx, -12, 15, p, sd + 20 + ((wx * 2) | 0));
+    }
+    return;
+  }
+  if (c.kind === 'post') {
+    // a mail collection box on its four legs: a rounded top, the slot, a pull handle
+    const h = 86,
+      body = [x0, -10, x0, -h + 14, x0 + 6, -h + 3, x0 + w / 2, -h, x1 - 6, -h + 3, x1, -h + 14, x1, -10];
+    Pen.fill(body, COL.paper, p);
+    shade([x0 + 2, -h + 18, x0 + 10, -h + 18, x0 + 10, -14, x0 + 2, -14], p, { gap: 7, seed: sd, slant: 0.4 });
+    PL(body.concat([x0, -10]), p, { w: 2.2, seed: sd + 1, j: 0.6 });
+    PL([x0 + 6, -h + 20, x1 - 6, -h + 19], p, { w: 2.4, seed: sd + 2, al: 0.9 }); // the slot's lip
+    PL([x0 + 8, -h + 26, x1 - 8, -h + 26], p, { w: 1, seed: sd + 3, al: 0.5 });
+    PL(Pen.oval(x0 + w / 2, -h * 0.5, 7, 6, 8, sd + 4, 0.2), p, { close: true, w: 1.2, col: '#9cc0e6', seed: sd + 5, al: 0.7 }); // the badge on it
+    for (const lx of [x0 + 3, x1 - 3]) PL([lx, -10, lx + (lx < x0 + 10 ? -1 : 1), 0], p, { w: 2.2, seed: sd + 6 + lx });
+    return;
+  }
+  if (c.kind === 'boxes') {
+    // cardboard boxes out by a gate for the bin men: a big one, a smaller one on it, a flap up, tape across
+    const bx = [
+      [x0, x1, 0, -48],
+      [x0 + 8, x1 - 14, -48, -90]
+    ];
+    bx.forEach(([a, b, y0, y1], i) => {
+      const r = [a, y0, a + 1, y1, b, y1 + 1, b - 1, y0];
+      Pen.fill(r, COL.paper, p);
+      shade([a + 1, y1 + 4, a + 9, y1 + 4, a + 9, y0 - 2, a + 1, y0 - 2], p, { gap: 7, seed: sd + i, slant: 0.5 });
+      PL(r, p, { close: true, w: 2, seed: sd + 10 + i, j: 0.7 });
+      PL([(a + b) / 2 - 1, y1 + 1, (a + b) / 2 + 1, y1 + 14], p, { w: 2.4, col: '#c8b08a', seed: sd + 20 + i, al: 0.6 }); // tape
+      PL([a + 6, (y0 + y1) / 2 + 4, a + 18, (y0 + y1) / 2 + 2], p, { w: 1, seed: sd + 30 + i, al: 0.4 });
+    });
+    PL([x1 - 14, -90, x1 - 2, -102, x1 + 2, -98], p, { w: 1.8, seed: sd + 40, j: 0.5 }); // a flap up
+    PL([x0 + 8, -90, x0 + 2, -98], p, { w: 1.6, seed: sd + 41, j: 0.5, al: 0.8 });
+    return;
+  }
+  if (c.kind === 'skip') {
+    // a builder's skip at the kerb: sloping ends, a rim, full of somebody's old kitchen (a door, a pipe sticking out)
+    const h = 80,
+      body = [x0 + 18, 0, x0, -h, x1, -h, x1 - 18, 0];
+    PL([x0 + 30, -h - 2, x0 + 44, -h - 30, x0 + 72, -h - 22, x0 + 66, -h + 1], p, { w: 1.6, seed: sd + 1, j: 0.8, al: 0.75 }); // a door, on its side
+    PL([x1 - 30, -h - 1, x1 - 10, -h - 26], p, { w: 2, seed: sd + 2, al: 0.8 }); // a pipe
+    Pen.fill(body, COL.paper, p);
+    shade([x0 + 4, -h + 6, x0 + 20, -h + 6, x0 + 30, -6, x0 + 20, -6], p, { gap: 7, seed: sd + 3, slant: 0.5 });
+    PL(body, p, { close: true, w: 2.4, seed: sd + 4, j: 0.6 });
+    PL([x0 - 2, -h + 6, x1 + 2, -h + 6], p, { w: 1.6, seed: sd + 5, al: 0.8 });
+    for (let i = 1; i < 4; i++) PL([x0 + 18 + i * ((w - 36) / 4), -h + 8, x0 + 18 + i * ((w - 36) / 4), -4], p, { w: 1, seed: sd + 6 + i, al: 0.4 });
+    PL([x0 + 2, -h + 2, x0 + 10, -h + 10, x0 + 6, -h + 14], p, { w: 1.4, col: '#e0b06a', seed: sd + 12, al: 0.7 }); // a reflector
+  }
 }
 // a mailbox on a post, by the kerb end of a lawn
 function mailbox(x, p, seed) {
@@ -1857,7 +2101,7 @@ function treeHouse(p) {
   } else Pen.fill([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], '#1e1e22', 0.9 * p);
   Pen.pw = pw;
   PL([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], p, { close: true, w: 1.8, seed: 3208 });
-  treeJunk(x, y, x0, x1, h, p);
+  if (!G.S.bare) treeJunk(x, y, x0, x1, h, p); // (the new game: none of wendell's junk on it)
   PL([wx - 4, wy + wh + 2, wx + ww + 4, wy + wh + 2], p, { w: 2, seed: 3209 });
   // a sign on it, in a kid's capitals, half rubbed off
   PL([x1 - 24, y - 12, x1 - 6, y - 13], p, { w: 1, seed: 3240, al: 0.5 });
@@ -2089,7 +2333,7 @@ function washer(p) {
 // two thin wheel tracks pressed into a lawn, close together, from the pavement up and to the right: something small on wheels went this way
 const TRACKS = { x0: 2992, z0: Z.edge + 2, x1: 3092, z1: 196 };
 function wheelTracks(p) {
-  if (G.S.noClues) return; // natalie's night: no wagon went this way
+  if (G.S.noClues || G.S.bare) return; // natalie's night: no wagon went this way
   const T = TRACKS;
   for (const off of [-1, 1]) {
     const pts = [];
@@ -2122,7 +2366,7 @@ function arrowAt(x, z, k, al, col, s0) {
   }
 }
 function chalkArrow(p) {
-  if (G.S.noClues) return; // natalie's night: nobody drew it
+  if (G.S.noClues || G.S.bare) return; // natalie's night: nobody drew it
   const A = ARROW,
     col = '#f3efe4';
   inWorld(() => {

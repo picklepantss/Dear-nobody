@@ -36,7 +36,7 @@ const VIEW = {
 
 function newGame() {
   G = {
-    cleo: mkActor('cleo', 0),
+    cleo: mkActor('cleo', CLEO0),
     jess: mkActor('jess', 1450, { f: -1 }),
     dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
     toby: mkActor('toby', X.bush - 14, { f: 1, z: Z.bush + 10, pose: 'hide', face: 'smug' }), // in the bush. he's been there a while
@@ -55,7 +55,7 @@ function newGame() {
     viewW: W / KB,
     zoom: 1,
     view: null,
-    S: URLQ.has('rain') ? { rain: 1 } : {}, // ?rain: a preview of rain, from the start (G.S.rain, 0..1)
+    S: Object.assign({ bare: !FULL }, URLQ.has('rain') ? { rain: 1 } : {}), // bare: none of the old stories' props on the street (world.js). ?rain: a preview of rain, from the start (G.S.rain, 0..1)
     said: [],
     target: null,
     stopX: null,
@@ -142,8 +142,8 @@ function skipTo(w) {
         toby: X.tStop - 190,
         klein: X.kStop,
         yard: X.kStop,
-        window: X.tStop,
-        follow: 2700,
+        window: FULL ? X.tStop : KERB.c,
+        follow: FULL ? 2700 : 1600,
         quiet: 3840,
         trees: 4330,
         obs: 5420,
@@ -186,7 +186,9 @@ function skipTo(w) {
     act(G.dad, dadWork);
   }
   const after =
-    { yell: [yellBeat, runBeat, doorBeat, byeBeat], run: [runBeat, doorBeat, byeBeat], door: [doorBeat, byeBeat], bye: [byeBeat] }[w] || [];
+    (FULL
+      ? { yell: [yellBeat, runBeat, doorBeat, byeBeat], run: [runBeat, doorBeat, byeBeat], door: [doorBeat, byeBeat], bye: [byeBeat] }
+      : { yell: [yellBeat, runBeat, doorOut, kerbBeat], run: [runBeat, doorOut, kerbBeat], door: [doorOut, kerbBeat], bye: [kerbBeat] })[w] || [];
   if (w === 'run' || w === 'door') {
     S.bedLit = 1.2;
     S.sash = 1;
@@ -222,6 +224,7 @@ function skipTo(w) {
   } // walking them on, you holding the street ahead
   if (w === 'soda' || w === 'toby' || late || nat) dogDone();
   if (!URLQ.has('rain')) S.rain = 0;
+  S.bare = !FULL && !(late || w === 'dog' || w === 'soda' || w === 'toby'); // the old evening's scenes keep their props
   G.route = null;
   if (late) {
     // past toby's: jess dripping, toby waiting at the path
@@ -285,6 +288,18 @@ function skipNat(w) {
   S.toby = true;
   S.noClues = true; // no tracks, no arrow on natalie's night
   G.target = null;
+  if (!FULL && w === 'window') {
+    // the new game: the two of them sat on the kerb by jess's, nothing to do, the window next door about to open
+    t.born = false;
+    Object.assign(v, { x: KERB.c, z: KERB.z, f: 1 });
+    Object.assign(j, { x: KERB.j, z: KERB.z, f: 1, wet: 0 });
+    pose(v, 'sitG', { snap: true });
+    pose(j, 'sitG', { snap: true });
+    G.view = KVIEW;
+    G.lock = true;
+    run(winBeat);
+    return;
+  }
   if (w === 'window') {
     Object.assign(t, { born: true, x: X.bush - 10, y: 0, z: 8, f: 1, gl: null, moving: false, act: null });
     pose(t, 'stand', { snap: true });
@@ -305,8 +320,14 @@ function skipNat(w) {
   Object.assign(j, { x: v.x + 70, z: -20 });
   pose(j, 'creep', { snap: true });
   pose(v, 'creep', { snap: true });
+  if (!FULL) {
+    j.wet = 0;
+    n.z = NZ;
+  }
   if (w === 'follow') {
-    n.x = 2960;
+    // the new game: just up from behind the bins by her house, jess going on ahead, natalie waiting along the street
+    if (!FULL) Object.assign(j, { x: v.x + 70, z: -24 });
+    n.x = FULL ? 2960 : NAT_GO;
     G.natStage = 'gone';
     run(followBeat);
     return;
@@ -469,6 +490,10 @@ function down(sx, sy, id) {
   if (aimDown(id)) return; // the dog's ball at her feet: a press anywhere else picks it up, and holding winds her up
   if (duckDown(id)) return; // following natalie: a press anywhere (but the stick) is a duck, for as long as it's held
   const [wx, wy] = toWorld(sx, sy);
+  if (G.fol) {
+    G.pressT = RT; // following (the new game): a press while she's tucked in behind something gets her up and walking (sneakBeat)
+    G.pressX = wx;
+  }
   // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
   const a = personAt(wx, wy),
     air = wy < -20;
@@ -588,6 +613,7 @@ function autoGaze(a) {
     a.gaze = { x: h.x, y: h.y, auto: true };
   } else a.gaze = a === G.cleo ? null : { x: G.cleo.x, y: -80, auto: true };
 }
+const FULL_OR_LATE = () => FULL || !G.S.bare; // the dog is only out in the old evening (?full, or skipTo one of its scenes)
 const DIAG = 0.72; // 66 along and 58 in depth at once would be 88: cut back, it's about 66
 function update(dt) {
   const v = G.cleo,
@@ -624,7 +650,8 @@ function update(dt) {
     } else if (G.freeZ && Math.abs(v.z) < 0.01) G.freeZ = false;
   }
   if (kd && !G.lock && !aimStill()) G.target = v.x + kd * 80;
-  if (G.fol && G.ptr && G.ptr.mode === 'walk') G.ptr = null; // following: a press is a duck, not a walk
+  if (FULL && G.fol && G.ptr && G.ptr.mode === 'walk') G.ptr = null; // following (?full): a press is a duck, not a walk
+  G.kd = kd; // (sneakBeat asks whether you're walking)
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
   // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
   if (G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
@@ -855,7 +882,7 @@ function render() {
   for (const a of [G.dad, G.cleo, G.jess, G.toby, G.nat]) if (a.born && !a.inside) L.push({ z: a.z + 0.01, a });
   if (G.natPack) L.push({ z: G.natPack.z, npack: G.natPack });
   if (G.flung) L.push({ z: G.flung.z || 0, flung: G.flung });
-  if (G.dog && Math.abs(proj(G.dog.x, 0, G.dog.z).x - camC()) < G.viewW) L.push({ z: G.dog.z + 0.02, dog: G.dog });
+  if (G.dog && FULL_OR_LATE() && Math.abs(proj(G.dog.x, 0, G.dog.z).x - camC()) < G.viewW) L.push({ z: G.dog.z + 0.02, dog: G.dog });
   if (G.ball) L.push({ z: G.ball.z - 0.02, ball: G.ball });
   if (G.shoe) L.push({ z: G.shoe.z - 0.03, shoe: G.shoe });
   if (G.wagon && !G.wagon.nat) L.push({ z: G.wagon.z, wagon: G.wagon }); // (natalie has no wagon now: one left over from a skip is not drawn)

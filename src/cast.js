@@ -3319,9 +3319,32 @@ function drawNat(a) {
       c.save();
       c.translate(hx + 4, -108 - k * 4 + Math.sin(RT * 5) * 1.2);
       c.rotate(Math.sin(RT * 3.3) * 0.12);
-      c.scale(a.f * (0.6 + 0.4 * k + Math.max(0, 0.15 - t) * 2), 0.6 + 0.4 * k);
+      const qs = a.qmS || 1; // a.qmS: bigger, when she has seen something (the girls caught in the open)
+      c.scale(a.f * (0.6 + 0.4 * k + Math.max(0, 0.15 - t) * 2) * qs, (0.6 + 0.4 * k) * qs);
       Hand.write(c, '?', 0, 0, 30, null, { align: 'center', al, seed: 41 });
       c.restore();
+    }
+  }
+  if (a.tellT != null) {
+    // the tell, before she looks back: three quivering chalk strokes off the back of her head (a.tellT: when it started, a.tellD how long)
+    const t = RT - a.tellT,
+      al = clamp(t / 0.08, 0, 1) * clamp(((a.tellD || 0.9) + 0.1 - t) / 0.15, 0, 1);
+    if (al > 0.01) {
+      const s = -(a.f || 1),
+        q = Math.sin(RT * 38) * 0.9;
+      for (let i = 0; i < 3; i++) {
+        const an = -0.95 + i * 0.6,
+          r0 = 24,
+          r1 = 36 + (i === 1 ? 6 : 0) + Math.min(1, t * 6) * 3;
+        Pen.line([hx + s * Math.cos(an) * r0 + q, -80 + Math.sin(an) * r0, hx + s * Math.cos(an) * r1 + q, -80 + Math.sin(an) * r1], {
+          w: 2.4,
+          seed: sd + 180 + i,
+          p,
+          al,
+          col: COL.chalk,
+          j: 0.3
+        });
+      }
     }
   }
   c.restore();
