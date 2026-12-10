@@ -94,7 +94,14 @@ function newGame() {
   SIDE.length = 0;
   voStopAll();
   act(G.dad, dadWork);
-  run(opening);
+  if (URLQ.has('full')) {
+    run(opening); // ?full: the old start, jess's house, the dog, the soda and toby
+    camNow();
+    return;
+  }
+  // the game starts at natalie's window: the three of them by toby's bush, the evening already going
+  skipTo('window');
+  G.jess.wet = 0; // no soda down her front: that was a scene before this one
   camNow();
 }
 
