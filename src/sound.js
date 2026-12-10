@@ -124,20 +124,11 @@ const Snd = {
     if (!this.a || !this.on) return;
     const t = this.a.currentTime;
     switch (n) {
-      case 'draw':
-        for (let i = 0; i < 9; i++) this.noise(0.07, 0.05, 2400 + Math.random() * 2200, 1.6, t + i * 0.075);
-        break; // something being drawn in
       case 'tick':
         this.tone(1568, 0.12, 'sine', 0.03);
         break;
       case 'page':
         this.noise(0.6, 0.1, 2600, 0.4, 0, 'highpass');
-        break;
-      case 'boing':
-        this.tone(180, 0.22, 'triangle', 0.07, 420);
-        break;
-      case 'swish':
-        this.noise(0.35, 0.07, 1800, 0.9);
         break;
       case 'rub':
         this.noise(0.07, 0.02, 1500 + Math.random() * 700, 1.3);
@@ -147,93 +138,13 @@ const Snd = {
         this.tone(1900, 0.05, 'square', 0.01, 0, t + 0.1);
         this.tone(1900, 0.05, 'square', 0.01, 0, t + 0.3);
         break; // a street lamp thinking about it
-      case 'fzzt':
-        this.tone(120, 0.5, 'sawtooth', 0.03, 60);
-        for (let i = 0; i < 7; i++) this.noise(0.04, 0.06 * (1 - i / 9), 2800 + Math.random() * 2400, 2.5, t + i * 0.06 + Math.random() * 0.03);
-        this.noise(0.05, 0.12, 4200, 2, t + 0.42);
-        break; // something electrical, up a tree, giving up
-      case 'flick':
-        this.noise(0.03, 0.08, 3200, 3);
-        break; // a light switch
       case 'thump':
         this.tone(70 + Math.random() * 20, 0.16, 'sine', 0.14, 45);
         this.noise(0.08, 0.08, 240, 1);
         break; // a foot on a stair, inside a house
-      case 'thud':
-        this.tone(55, 0.35, 'sine', 0.18, 35);
-        this.noise(0.2, 0.12, 180, 0.8);
-        break; // something upstairs, falling over
-      case 'door':
-        this.noise(0.35, 0.25, 300, 0.7);
-        this.tone(80, 0.3, 'sine', 0.18, 50);
-        this.noise(0.15, 0.12, 2200, 1.5, t + 0.02);
-        break; // a front door hitting the wall
-      case 'stamp':
-        this.tone(90, 0.12, 'sine', 0.12, 60);
-        this.noise(0.07, 0.07, 500, 1.2);
-        break;
-      case 'step':
-        this.noise(0.05, 0.05, 420, 1.3);
-        break;
-      case 'squeak':
-        this.tone(900 + Math.random() * 300, 0.1, 'triangle', 0.02, 1300);
-        break; // a sneaker that doesn't want a foot in it
-      case 'clunk':
-        this.noise(0.12, 0.12, 700, 2);
-        this.tone(220, 0.14, 'square', 0.015, 160);
-        break; // the mailbox
       case 'ratchet':
         for (let i = 0; i < 4; i++) this.noise(0.02, 0.05, 4200, 5, t + i * 0.035);
         break; // the wrench
-      case 'whoosh': {
-        // a car going by, close: a rush of noise that rises and falls, and an engine dropping in pitch as it passes
-        const a = this.a,
-          src = a.createBufferSource(),
-          f = a.createBiquadFilter(),
-          g = a.createGain();
-        src.buffer = this.nb;
-        src.loop = true;
-        f.type = 'bandpass';
-        f.Q.value = 0.8;
-        f.frequency.setValueAtTime(500, t);
-        f.frequency.exponentialRampToValueAtTime(2600, t + 0.3);
-        f.frequency.exponentialRampToValueAtTime(300, t + 0.9);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.32, t + 0.28);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
-        src.connect(f);
-        f.connect(g);
-        g.connect(this.m);
-        src.start(t);
-        src.stop(t + 1.2);
-        this.tone(150, 0.35, 'sawtooth', 0.025, 120, t + 0.05);
-        this.tone(110, 0.6, 'sawtooth', 0.02, 60, t + 0.3);
-        break;
-      }
-      case 'rustle':
-        for (let i = 0; i < 26; i++)
-          this.noise(0.06 + Math.random() * 0.05, 0.025 + Math.random() * 0.02, 2500 + Math.random() * 3500, 2, t + i * 0.04 + Math.random() * 0.03);
-        this.noise(1, 0.06, 700, 0.5, t, 'lowpass');
-        break; // leaves going up, and the wind
-      case 'creak':
-        this.tone(260, 0.3, 'sawtooth', 0.012, 200);
-        break; // a dad's back
-      case 'crunch':
-        for (let i = 0; i < 6; i++) this.noise(0.04, 0.07 * (1 - i / 8), 1400 + Math.random() * 1800, 1.4, t + i * 0.03 + Math.random() * 0.015);
-        break; // leaves, gravel, underfoot
-      case 'clank':
-        this.tone(1180, 0.25, 'triangle', 0.05, 900);
-        this.tone(1730, 0.18, 'triangle', 0.03, 0, t + 0.02);
-        this.noise(0.06, 0.1, 3000, 2);
-        break; // a can, kicked
-      case 'clink':
-        this.tone(1500 + Math.random() * 300, 0.08, 'triangle', 0.025);
-        break; // a can, rolling into the kerb
-      case 'car':
-        // a car a long way up the street, coming: a low engine that swells, passes and goes
-        this.tone(70, 4.5, 'sawtooth', 0.012, 95);
-        this.noise(4.5, 0.05, 400, 0.6, t, 'lowpass');
-        break;
     }
   }
 };

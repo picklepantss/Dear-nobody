@@ -20,13 +20,6 @@ BASE = {
 L = [
  # on the kerb outside jess's: "what are we doing." "i don't know."
  ("cleo", "i don't know.", "I don't know.", "Quiet, doubtful, careful. She wants a plan first."),
- # pokes: tapping someone
- ("cleo", "hm?", "Hm?", "A small curious sound, noticing something."),
- ("cleo", "what.", "What.", "Flat, unimpressed, not a question."),
- ("jess", "what?", "What?", "Quick and defensive."),
- ("jess", "hey!", "Hey!", "Mock outrage, short."),
- ("dad", "hm?", "Hm?", "Distracted, looking up from his work."),
- ("dad", "who goes there.", "Who goes there.", "Mock-stern, like a castle guard, playing a bit."),
 ]
 def one(job):
     i, (who, text, spoken, note) = job

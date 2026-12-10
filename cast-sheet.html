@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf8><title>cast sheet: cleo, jess, mr. pickett, natalie</title>
+<!doctype html><meta charset=utf8><title>cast sheet: cleo, jess, mr. pickett</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
 <body style="margin:0;background:#111"><canvas id=c width=1800 height=1600></canvas>
 <script src="src/chalk.js"></script><script>let RT=0;</script><script src="src/cast.js"></script>
@@ -8,9 +8,9 @@ const cv=document.getElementById('c'),x=cv.getContext('2d');Pen.c=x;
 const paper=makePaper(1800,1600,1);
 const sh=(o)=>({B:Object.assign({st:'foot',on:1},o&&o.B),F:Object.assign({st:'foot',on:1},o&&o.F)});
 const ROWS=[
-  [['cleo','cleo',{}],['cleo, walking','cleo',{moving:true,vx:60}],['yelling','cleo',{pose:'cup',face:'wide'}],['jess','jess',{face:'grin',pose:'slouch',shoes:sh()}],['mr. pickett','dad',{face:'soft',tool:true}],['natalie','nat',{}]],
-  [['grinning','jess',{pose:'talk',face:'grin',shoes:sh()}],['putting one on','jess',{pose:'reach',face:'effort',shoes:sh({B:{st:'hand'},F:{st:'foot',on:.3}})}],['talking','jess',{pose:'talk',face:'happy',shoes:sh({B:{st:'foot',on:1,crush:1}})}],['at work','dad',{pose:'bend',face:'effort',tool:true}],['hello!','dad',{pose:'wave',face:'grin',tool:true}],['jess, walking','jess',{face:'grin',pose:'slouch',moving:true,vx:60,shoes:sh()}]],
-  [['the time','cleo',{pose:'watch',watch:true,face:'flat'}],['creeping','cleo',{pose:'creep',face:'tight'}],['ducking','cleo',{pose:'duck',face:'puff'}],['on the sill','cleo',{pose:'sill',face:'wide'}],['creeping','jess',{pose:'creep',face:'grin',shoes:sh()}],['tchoo.','jess',{pose:'tchoo',face:'shut',shoes:sh()}]]
+  [['cleo','cleo',{}],['cleo, walking','cleo',{moving:true,vx:60}],['jess','jess',{face:'grin',pose:'slouch',shoes:sh()}],['jess, walking','jess',{face:'grin',pose:'amble',moving:true,vx:60,shoes:sh()}],['mr. pickett','dad',{face:'soft',tool:true}],['at work','dad',{pose:'bend',face:'effort',tool:true}]],
+  [['picking it up','cleo',{pose:'pick',face:'flat'}],['the throw','cleo',{pose:'lobGo',face:'flat'}],['the time','cleo',{pose:'watch',watch:true,face:'flat'}],['the catch','jess',{pose:'catch',face:'grin',shoes:sh()}],['on the kerb','jess',{pose:'beam',face:'grin',shoes:sh()}],['ta-da','jess',{pose:'tada',face:'grin',shoes:sh()}]],
+  [['sat on the grass','cleo',{pose:'sitG',face:'flat'}],['sat on the grass','jess',{pose:'sitG',face:'grin',shoes:sh()}],['the bins','cleo',{pose:'bin',face:'flat'}],['pass me the...','dad',{pose:'reach',face:'soft',tool:true}],['looking up','cleo',{pose:'look',face:'flat'}],['the wind-up','jess',{pose:'pitch',face:'grin',shoes:sh()}]]
 ];
 const A=ROWS.map(r=>r.map(o=>{const a=mkActor(o[1],0,Object.assign({born:true},o[2]));a.f=1;return a;}));
 const Q=new URLSearchParams(location.search),T0=+(Q.get('t')||0);let last=0;
