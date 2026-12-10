@@ -49,9 +49,8 @@ const COL = {
   blue: '#8fc4dc',
   gold: '#ecd27c',
   dad: '#d9606a',
-  toby: '#eaa05a', // toby, the kid down the street: orange stripes
-  nat: '#d9a3ac', // natalie, from the house next to toby's: dusty pink
-  mum: '#c3a8e2', // toby's mum, calling him in from somewhere up the street: lavender
+  toby: '#eaa05a', // orange: the bike dropped on a lawn up the street
+  nat: '#d9a3ac', // natalie, from the narrow house next door to jess's: dusty pink
   warm: '255,204,140' // evening light: lamps, lit windows, the garage. used with Pen.glow
 };
 // one colour per person: cleo sage green, jess blue, her dad red flannel. gold is only ever you

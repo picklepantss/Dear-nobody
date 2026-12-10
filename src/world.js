@@ -60,12 +60,9 @@ const NAT = {
   hedge: [2404, 2492],
   wag: { x: 2452, z: 40 }
 };
-// ?full: the old evening (the dog, the soda, toby, the missing things). without it the game is the new one: jess's house, natalie's window
-// next door, and following her along the street from cover to cover. her house then stands right after jess's, where the dog's was
-const FULL = new URLSearchParams(location.search).has('full');
-const CLEO0 = FULL ? 0 : 620; // where cleo starts: the new game starts her a short walk from jess's
-const NAT_OLD = NAT.x; // where her house stood: in the new game a plain narrow house stands there instead
-if (!FULL) {
+const CLEO0 = 620; // where cleo starts: a short walk from jess's
+const NAT_OLD = NAT.x; // where natalie's house stood in an earlier version: a plain narrow house stands there now
+{
   const d = 1580 - NAT.x;
   NAT.x += d;
   NAT.porch = NAT.porch.map(x => x + d);
@@ -74,23 +71,21 @@ if (!FULL) {
   NAT.win[0] += d;
   NAT.wag.x += d;
 }
-// cover on natalie's way, the new game only: street things at the kerb you can crouch behind. x0..x1 on their own plane z (in front of the
+// cover on natalie's way: street things at the kerb you can crouch behind. x0..x1 on their own plane z (in front of the
 // pavement, so they're drawn over a girl tucked in at their left end; natalie walks at NZ, behind them). kind: what it is (hideThing)
 const NZ = 8;
-const HIDES = FULL
-  ? []
-  : [
-      { kind: 'bins', x0: 1536, x1: 1614, z: -12 },
-      { kind: 'trunk', x0: 1800, x1: 1844, z: -16 },
-      { kind: 'car', x0: 2050, x1: 2272, z: -26 },
-      { kind: 'post', x0: 2448, x1: 2486, z: -12 },
-      { kind: 'boxes', x0: 2700, x1: 2778, z: -10 },
-      { kind: 'skip', x0: 2950, x1: 3064, z: -14 },
-      { kind: 'van', x0: 3210, x1: 3436, z: -30 },
-      { kind: 'bins', x0: 3660, x1: 3738, z: -12 },
-      { kind: 'trunk', x0: 3920, x1: 3964, z: -16 },
-      { kind: 'boxes', x0: 4130, x1: 4206, z: -10 }
-    ];
+const HIDES = [
+  { kind: 'bins', x0: 1536, x1: 1614, z: -12 },
+  { kind: 'trunk', x0: 1800, x1: 1844, z: -16 },
+  { kind: 'car', x0: 2050, x1: 2272, z: -26 },
+  { kind: 'post', x0: 2448, x1: 2486, z: -12 },
+  { kind: 'boxes', x0: 2700, x1: 2778, z: -10 },
+  { kind: 'skip', x0: 2950, x1: 3064, z: -14 },
+  { kind: 'van', x0: 3210, x1: 3436, z: -30 },
+  { kind: 'bins', x0: 3660, x1: 3738, z: -12 },
+  { kind: 'trunk', x0: 3920, x1: 3964, z: -16 },
+  { kind: 'boxes', x0: 4130, x1: 4206, z: -10 }
+];
 const Z = { bush: 30, house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
 // jess's house, on its own plane: windows [x, y, w, h], her two floors, the front door
 const HOUSE = {
@@ -140,234 +135,14 @@ function stepWorld(dt) {
     Snd.sfx('hum');
   }
   const W = G.bike;
-  if (W.run) W.w = 17; // running: the battery's back in, the wheel going round by itself
   W.rot += W.w * dt;
   W.w *= Math.pow(0.55, dt); // the wheel, spun, slowing
   const ls = G.lsw || (G.lsw = { a: 0, v: 0 }),
     wn = windX();
   ls.v += (wn * 0.05 - ls.a * 70 - ls.v * (Math.abs(wn) > 0.1 ? 3 : 10)) * dt;
   ls.a += ls.v * dt; // the lamps lean in the wind, and spring back
-  stepLeaves(dt);
 }
 
-// ---------- the car, the wind, the leaves (the "our story" beat) ----------
-// a car on the road in front of us, going right to left, fast: a streak of chalk with lit windows. car: { t0, x0, x1, dur, z }
-const carX = k => {
-  const c = G.car;
-  return lerp(c.x0, c.x1, k);
-};
-function drawCar(car) {
-  const c = Pen.c,
-    k = (RT - car.t0) / car.dur;
-  if (k > 1.25) return;
-  const x = carX(Math.min(k, 1.25)),
-    s = k > 1 ? 1 - (k - 1) * 3 : 1,
-    bob = Math.sin(RT * 40) * 0.5;
-  c.save();
-  c.translate(x, bob);
-  // its lights first, on the dark road ahead of it: two long cones
-  c.save();
-  c.globalCompositeOperation = 'lighter';
-  for (const [dy, w] of [
-    [-2, 16],
-    [4, 22]
-  ]) {
-    const g = c.createLinearGradient(0, 0, -300, 0);
-    g.addColorStop(0, `rgba(${COL.warm},${0.3 * s})`);
-    g.addColorStop(1, `rgba(${COL.warm},0)`);
-    c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(2, -15 + dy * 0.3);
-    c.lineTo(-300, dy - w);
-    c.lineTo(-300, dy + w);
-    c.lineTo(2, -11 + dy * 0.3);
-    c.closePath();
-    c.fill();
-  }
-  c.restore();
-  if (s < 1) {
-    const r = 4 * Math.max(0.2, s);
-    Pen.glow(170, -22, 20 * s + 4, 12 * s + 3, 0.6, '255,70,50');
-    Pen.dot(170, -22, r, '#ff5a46', 1);
-    c.restore();
-    return;
-  } // gone: just its tail lights, shrinking
-  c.transform(1.12, 0, 0.24, 1, 0, 0); // stretched, and leaning into its own speed
-  // chalk, like everything else: an outline on the board, sketched in, smeared where it's been
-  const body = [0, -10, 4, -22, 44, -27, 64, -45, 114, -46, 142, -29, 170, -26, 174, -10, 168, -1, 0, -2];
-  Pen.fill(body, COL.paper, 0.94);
-  Pen.hatch(body, { gap: 5, w: 1.2, col: WL, seed: 1901, al: 0.3, slant: 0.45 });
-  for (const o of [9, 20])
-    Pen.line(
-      body.map((v, i) => (i % 2 ? v : v + o)),
-      { close: true, w: 1.3, col: WL, seed: 1920 + o, j: 1.2, al: 0.3 - o * 0.009 }
-    );
-  Pen.line(body, { close: true, w: 2.4, col: WL, seed: 1902, j: 0.9 });
-  Pen.line([46, -26, 140, -28], { w: 1.2, col: WL, seed: 1904, j: 0.6, al: 0.6 });
-  Pen.line([92, -26, 93, -4], { w: 1.1, col: WL, seed: 1906, j: 0.5, al: 0.5 });
-  for (const wp of [
-    [68, -42, 88, -42, 88, -30, 52, -30],
-    [92, -42, 110, -42, 126, -30, 92, -30]
-  ]) {
-    Pen.fill(wp, LIT, 0.6);
-    Pen.line(wp, { close: true, w: 1.5, col: WL, seed: 1903 + wp[0], j: 0.5 });
-  } // lit windows: somebody in there, going somewhere
-  for (const wx of [34, 140]) {
-    // wheels: scribbled round and round, too fast to see
-    const pts = [];
-    for (let k = 0; k <= 30; k++) {
-      const t = (k / 30) * TAU * 2.3,
-        r = 9 + (k % 4) * 0.7;
-      pts.push(wx + Math.cos(t) * r * 1.15, -4 + Math.sin(t) * r * 0.9);
-    }
-    Pen.fill(Pen.oval(wx, -4, 10.5, 9.5, 10, 1905 + wx, 0.1), '#141417', 0.9);
-    Pen.line(pts, { w: 1.4, col: WL, seed: 1930 + wx, j: 0.8, al: 0.85 });
-    Pen.line([wx - 3, -7, wx + 16, -7], { w: 1, col: WL, seed: wx, al: 0.5 });
-    Pen.line([wx - 1, -1, wx + 18, -1], { w: 1, col: WL, seed: wx + 1, al: 0.45 });
-  }
-  Pen.glow(2, -14, 26, 14, 0.8, COL.warm);
-  Pen.dot(3, -14, 3, '#fff2d6', 1);
-  Pen.glow(170, -22, 16, 10, 0.55, '255,70,50');
-  Pen.dot(169, -22, 2.4, '#ff5a46', 1);
-  c.restore();
-  // speed lines, trailing behind it
-  for (let i = 0; i < 7; i++) {
-    const y = -44 + i * 6.5,
-      L = 70 + ((i * 53) % 110),
-      x0 = x + 176 + (i % 3) * 8;
-    Pen.line([x0, y, x0 + L, y + 0.5], { w: 1.4 - i * 0.06, col: WL, seed: 1910 + i, al: 0.7 - (i % 3) * 0.15, j: 0.4 });
-  }
-}
-// where the car's lights are falling on someone at x on the pavement (0..1)
-function carLight(x) {
-  const car = G.car;
-  if (!car) return 0;
-  const k = (RT - car.t0) / car.dur;
-  if (k > 1) return 0;
-  const cx = proj(carX(k), 0, car.z).x,
-    d = cx - x;
-  return d < -30 || d > 320 ? 0 : clamp(1 - Math.abs(d - 90) / 230, 0, 1);
-}
-// leaves: chalk outlines, picked up off the lawn and the pavement, spun round and dropped
-const LEAFC = ['#d8c48a', '#a8c49a', '#d4a27c', '#c8b878'];
-function spawnLeaves(cx, n) {
-  // round her: half in front, half behind, slowly carried along
-  G.leaves = G.leaves || [];
-  const r = Math.random;
-  for (let i = 0; i < n; i++) {
-    const z = i % 2 ? -12 + r() * 8 : 8 + r() * 34;
-    G.leaves.push({
-      x: cx - 34 + r() * 76,
-      y: 0,
-      z,
-      cx: 0,
-      cy: 0,
-      ph: r() * TAU,
-      w: (4.5 + r() * 4) * (r() < 0.5 ? -1 : 1),
-      rad: 22 + r() * 30,
-      h: 0,
-      hm: 15 + r() * 105,
-      vx: 6 + r() * 16,
-      rot: r() * TAU,
-      rs: (8 + r() * 14) * (r() < 0.5 ? -1 : 1),
-      fl: r() * TAU,
-      fs: 6 + r() * 10,
-      sz: 5 + r() * 3,
-      col: LEAFC[i % 4],
-      seed: 2000 + i,
-      mode: 'swirl',
-      t0: RT + r() * 0.25
-    });
-  }
-}
-function stepLeaves(dt) {
-  const Ls = G.leaves;
-  if (!Ls) return;
-  const wn = windX();
-  for (const l of Ls) {
-    if (RT < l.t0) continue;
-    if (l.mode === 'swirl') {
-      // up, round, and along with the wind
-      if (!l.cx) {
-        l.cx = l.x;
-        l.cy = 0;
-      }
-      l.cx += wn * l.vx * dt;
-      l.h = approach(l.h, l.hm, dt * 150);
-      l.ph += l.w * dt;
-      l.x = l.cx + Math.cos(l.ph) * l.rad;
-      l.y = -l.h + Math.sin(l.ph) * l.rad * 0.6;
-      l.rot += l.rs * dt;
-      l.fl += l.fs * dt;
-      if (Math.abs(G.wind.x) < 0.15) {
-        l.mode = 'fall';
-        l.vx0 = -Math.sin(l.ph) * l.rad * l.w * 0.3;
-      }
-    } else if (l.mode === 'fall' || l.mode === 'head') {
-      // down, slowly, rocking. one of them has somewhere to be
-      l.vx0 = (l.vx0 || 0) * Math.pow(0.05, dt);
-      l.x += (l.vx0 + Math.sin(RT * 2.6 + l.seed) * 16) * dt;
-      l.y += (22 + Math.sin(RT * 3.1 + l.seed) * 8) * dt;
-      l.rot = l.rot * Math.pow(0.3, dt) + Math.sin(RT * 3 + l.seed) * 0.5 * dt * 2;
-      l.fl = approach(l.fl % TAU, 0, dt * 2);
-      if (l.mode === 'head') {
-        const h = headAt(G.cleo);
-        l.x = approach(l.x, h.x - 2, dt * 30);
-        if (l.y >= h.y - 19) {
-          l.mode = 'hat';
-          l.dx = l.x - h.x;
-          l.fl = 0;
-          Snd.sfx('tick');
-        }
-      } else if (l.y >= 0) {
-        l.y = 0;
-        l.mode = 'rest';
-        l.fl = 1.25;
-      }
-    } else if (l.mode === 'hat') {
-      const h = headAt(G.cleo);
-      l.x = h.x + l.dx;
-      l.y = h.y - 19;
-      l.rot = approach(l.rot, -0.75, dt * 3);
-    }
-  }
-}
-function drawLeaf(l) {
-  const c = Pen.c,
-    s = l.sz;
-  c.save();
-  c.translate(l.x, l.y);
-  c.rotate(l.rot);
-  c.scale(Math.cos(l.fl) * 0.8 + (Math.cos(l.fl) < 0 ? -0.2 : 0.2), l.mode === 'rest' ? 0.45 : 1);
-  Pen.line([-s, 0, -s * 0.3, -s * 0.5, s * 0.55, -s * 0.36, s * 1.1, 0, s * 0.5, s * 0.4, -s * 0.35, s * 0.45], {
-    close: true,
-    w: 1.9,
-    col: l.col,
-    seed: l.seed,
-    j: 0.35,
-    al: l.mode === 'rest' ? 0.7 : 1
-  });
-  Pen.line([-s * 1.5, 0.3, s * 0.8, 0], { w: 1.3, col: l.col, seed: l.seed + 1, j: 0.2, al: 0.8 });
-  c.restore();
-}
-// the flyer, on its way in: tumbling on what's left of the wind, to her face. fly: { t0, dur, x0, y0 }
-function drawFly(f) {
-  const v = G.cleo,
-    k = clamp((RT - f.t0) / f.dur, 0, 1),
-    h = headAt(v),
-    tx = h.x + 6 * v.f,
-    ty = h.y + 3,
-    e = k * k * (3 - 2 * k) * 0.4 + k * 0.6;
-  const x = lerp(f.x0, tx, e),
-    y = lerp(f.y0, ty, e) - Math.sin(k * Math.PI) * 40 + Math.sin(k * 11) * 6 * (1 - k),
-    c = Pen.c;
-  c.save();
-  c.translate(x, y);
-  c.rotate((1 - k) * 7.5 + Math.sin(k * 9) * 0.3);
-  c.scale(Math.cos((1 - k) * 9) * 0.9 + 0.1 * Math.sign(Math.cos((1 - k) * 9)), 0.7 + 0.3 * k);
-  flyer(31, 35, { sd: 900 + (Math.floor(k * 8) % 2) });
-  c.restore();
-}
 // how lit the first lamp is: flick, flick, nothing, on
 function lampOn() {
   const L = G.lamp;
@@ -439,8 +214,6 @@ function litWindow(x, y, w, h, p, lit, o) {
     c.globalAlpha = 1;
     Pen.glow(x + w / 2, y + h / 2, w * 1.2, h * 1.2, 0.14 * f * p, '150,180,240');
   }
-  if (o.fig && lit && (WINDOW_PEOPLE || o.fig === 'marking' || o.fig === 'kleinWin')) windowFig(o.fig, x, y, w, h, p); // only mrs. klein, who is in the story
-  if (lit) glint(x + w / 2, y + h, 0.7 * lit * p, w);
   if (o.curtain) {
     const sw = Math.sin(RT * 0.8 + x) * 3 + Math.sin(RT * 2.1) * 1.2;
     for (const [a, b, sd] of [
@@ -457,369 +230,6 @@ function litWindow(x, y, w, h, p, lit, o) {
   PL([x, y + h * 0.5, x + w, y + h * 0.5], p, { w: 1.2, seed: (x | 0) + 2, al: 0.8 });
   PL([x - 6, y + h + 3, x + w + 6, y + h + 3], p, { w: 2.6, seed: (x | 0) + 3 }); // the sill
 }
-// ---------- people in the windows: somebody at home, doing something ordinary, slowly. nobody out here notices ----------
-// each is a dark soft shape against the warm glass, drawn in the same chalk (a fill, and a rough edge in the same dark), clipped to the pane.
-// a loop is a list of keys: [time, value, value, ...], the last key's time is the loop's length and its values the first's. eased pose to pose
-const FIG = '#3a2b21';
-function kf(t, K) {
-  const T = K[K.length - 1][0];
-  t = ((t % T) + T) % T;
-  let i = 0;
-  while (i < K.length - 2 && t >= K[i + 1][0]) i++;
-  const a = K[i],
-    b = K[i + 1],
-    u = ease(clamp((t - a[0]) / (b[0] - a[0] || 1), 0, 1)),
-    o = [];
-  for (let k = 1; k < a.length; k++) o.push(lerp(a[k], b[k], u));
-  return o;
-}
-// a dark shape: filled, with a chalk edge in the same dark so it isn't a clean cut-out
-function fBlob(pts, p, sd, al) {
-  Pen.fill(pts, FIG, 0.82 * p * (al || 1) * Pen.fade);
-  Pen.line(pts, { col: FIG, w: 1.6, j: 0.9, close: true, seed: sd, al: 0.9 * p * (al || 1) });
-}
-const fLimb = (pts, p, w, sd, al) => Pen.line(pts, { col: FIG, w, j: 0.5, seed: sd, al: 0.95 * p * (al || 1) });
-// a head: a lumpy oval, a nose if it's side on (f: -1 left, 1 right, 0 facing us), a bit of hair
-function fHead(x, y, r, f, p, sd, al) {
-  const q = Pen.oval(x, y, r * 0.92, r, 12, sd, 0.08);
-  if (f) {
-    const n = f > 0 ? 0 : 6; // the point at the front
-    q[n * 2] = x + f * r * 1.12;
-    q[n * 2 + 1] = y + r * 0.15;
-  }
-  fBlob(q, p, sd, al);
-}
-// a body from the shoulders down: shoulder line at y, half width sw, down to y1 (below the sill, clipped). lean: the top moves sideways
-function fBody(x, y, sw, y1, lean, p, sd, al) {
-  const l = lean;
-  fBlob(
-    [
-      x - sw * 0.95 + l * 0.8,
-      y + 10,
-      x - sw * 0.82 + l,
-      y + 2.5,
-      x - sw * 0.42 + l,
-      y - 1,
-      x + sw * 0.42 + l,
-      y - 1,
-      x + sw * 0.82 + l,
-      y + 2.5,
-      x + sw * 0.95 + l * 0.8,
-      y + 10,
-      x + sw * 0.86,
-      y1,
-      x - sw * 0.86,
-      y1
-    ],
-    p,
-    sd,
-    al
-  );
-}
-// an arm: shoulder, elbow, hand. the elbow bends out (side: -1 / 1)
-function fArm(sx0, sy0, hx, hy, len, side, p, w, sd, al) {
-  const dx = hx - sx0,
-    dy = hy - sy0,
-    d = Math.hypot(dx, dy) || 1,
-    k = Math.sqrt(Math.max(0, len * len - (d * d) / 4)),
-    ex = (sx0 + hx) / 2 - (dy / d) * k * side,
-    ey = (sy0 + hy) / 2 + (dx / d) * k * side;
-  fLimb([sx0, sy0, ex, ey, hx, hy], p, w, sd, al);
-  Pen.dot(hx, hy, w * 0.55, FIG, 0.9 * p * (al || 1));
-}
-const WINDOW_PEOPLE = 0; // the people in lit windows along the street: the owner had them built, then took them out ("it looks better without them"). 1 brings them back
-function windowFig(kind, x, y, w, h, p) {
-  const c = Pen.c;
-  c.save();
-  c.beginPath();
-  c.rect(x, y, w, h);
-  c.clip();
-  FIGS[kind](x, y, w, h, p, RT);
-  c.restore();
-}
-const FIGS = {
-  // at the kitchen sink: scrubbing, a plate lifted out, shaken off, into the rack below the sill, back to it
-  dishes(x, y, w, h, p, t) {
-    // keys: body lean, head down, right hand x, right hand y, plate on (0/1), plate tilt
-    const k = kf(t + 3, [
-        [0, 0, 3, 6, 40, 0, 0],
-        [2.6, 0, 3, 6, 40, 0, 0],
-        [3.4, -1, 1.5, 3, -2, 1, 0.2],
-        [4.6, -1, 1, 4, -4, 1, 0.5],
-        [4.85, -1, 1, 5, -3, 1, 0.1],
-        [5.1, -1, 1, 4, -4, 1, 0.5],
-        [5.35, -1, 1, 5, -3, 1, 0.1],
-        [5.9, -1, 1.5, 5, -3, 1, 0.3],
-        [6.9, 2, 2, 22, 10, 1, 1],
-        [7.4, 2, 2.5, 22, 18, 0, 1],
-        [8.4, 0, 3, 6, 40, 0, 0],
-        [12, 0, 3, 6, 40, 0, 0]
-      ]),
-      sc = k[4] < 0.5 ? Math.sin(t * 5.2) : 0, // scrubbing: the shoulders work
-      cx = x + w * 0.42 + k[0] + sc * 0.8,
-      sy = y + h * 0.56,
-      br = Math.sin(t * 1.4) * 0.5;
-    fBody(cx, sy + br, 13, y + h + 4, sc * 0.6, p, 7101);
-    fHead(cx + k[0] * 0.3 + sc * 0.4, sy - 11 + k[1] + br, 7.2, 0, p, 7102);
-    // the left hand stays down in the water; the right comes up with a plate
-    fArm(cx - 11, sy + 2, cx - 7 + sc * 2, y + h + 6, 13, -1, p, 4, 7103);
-    const hx = cx + k[2],
-      hy = sy + k[3];
-    fArm(cx + 11, sy + 2, hx, hy, 12, 1, p, 4, 7104);
-    if (k[4] > 0.5) {
-      const tl = k[5],
-        rx = lerp(9, 2.5, tl),
-        ry = lerp(3, 9, tl),
-        px = hx + 2,
-        py = hy - 2;
-      Pen.fill(Pen.oval(px, py, rx, ry, 10, 7105, 0.05), FIG, 0.7 * p * Pen.fade);
-      Pen.line(Pen.oval(px, py, rx, ry, 10, 7105, 0.05), { col: FIG, w: 1.3, close: true, seed: 7106, al: 0.85 * p });
-      if (k[3] < 0) for (let i = 0; i < 2; i++) Pen.dot(px - 3 + i * 5, py + ry + 2 + ((t * 30 + i * 7) % 8), 0.8, FIG, 0.5 * p); // drips
-    }
-    // the tap, at the front of the sink
-    fLimb([x + w * 0.2, y + h + 1, x + w * 0.2, y + h - 10, x + w * 0.22 + 4, y + h - 12, x + w * 0.22 + 7, y + h - 8], p, 2, 7107);
-  },
-  // in the armchair in front of the telly: watching, dozing off, the head going, a jerk awake, the remote
-  telly(x, y, w, h, p, t) {
-    // keys: head forward, head down, arm up (0..1)
-    const k = kf(t, [
-        [0, 0, 0, 0],
-        [4, 0, 0, 0],
-        [7.5, -2, 5, 0],
-        [9.5, -3, 7, 0],
-        [9.75, 1, -1.5, 0],
-        [10.1, 0, 0.5, 0],
-        [10.5, 0, 0, 0],
-        [12, 0, 0, 0],
-        [12.6, 0, 0, 1],
-        [13.2, 0, 0, 1],
-        [13.35, 0, 0, 0.85],
-        [13.5, 0, 0, 1],
-        [14.4, 0, 0, 0],
-        [18, 0, 0, 0]
-      ]),
-      cx = x + w * 0.6,
-      sy = y + h * 0.6,
-      br = Math.sin(t * 1.1) * 0.6;
-    // the chair: a high wing back behind him, an arm in front
-    fBlob(
-      [
-        cx - 1,
-        y + h + 2,
-        cx,
-        y + h * 0.5,
-        cx + 3,
-        y + h * 0.4,
-        cx + 8,
-        y + h * 0.35,
-        cx + 15,
-        y + h * 0.34,
-        cx + 21,
-        y + h * 0.4,
-        cx + 24,
-        y + h * 0.52,
-        cx + 23,
-        y + h * 0.66,
-        cx + 25,
-        y + h + 2
-      ],
-      p,
-      7201,
-      0.75
-    );
-    fBody(cx - 2, sy + br, 10, y + h + 4, -2, p, 7202);
-    fHead(cx - 3 + k[0], sy - 11 + k[1] + br, 6.8, -1, p, 7203);
-    fBlob([cx - 20, y + h + 2, cx - 19, y + h - 7, cx - 6, y + h - 8, cx - 4, y + h + 2], p, 7204, 0.9); // the chair's arm
-    const a = k[2];
-    fArm(cx - 8, sy + 3, lerp(cx - 14, cx - 22, a), lerp(y + h - 7, sy - 2, a), 9, -1, p, 3.4, 7205);
-    if (a > 0.05) fLimb([lerp(cx - 14, cx - 22, a), lerp(y + h - 7, sy - 2, a), lerp(cx - 16, cx - 28, a), lerp(y + h - 8, sy - 4, a)], p, 2.6, 7206); // the remote
-  },
-  // a kid at a desk with a lamp: head on a hand, writing a bit, looking up at the ceiling for the answer, writing it, back on the hand
-  desk(x, y, w, h, p, t) {
-    // keys: head lift, head back, writing (0..1), propped (0..1)
-    const k = kf(t + 2, [
-        [0, 0, 0, 0, 1],
-        [3.5, 0, 0, 0.6, 1],
-        [6, 0, 0, 0.6, 1],
-        [7, -4, -3, 0, 0],
-        [9.5, -4, -3, 0, 0],
-        [9.8, -3, 1, 0, 0],
-        [10.1, -4, -1, 0, 0],
-        [10.6, -1, 2, 1, 0],
-        [12.6, -1, 2, 1, 0],
-        [14, 0, 0, 0, 1],
-        [17, 0, 0, 0, 1]
-      ]),
-      dy = y + h - 9, // the desk top
-      cx = x + w * 0.42,
-      sy = dy - 12,
-      br = Math.sin(t * 1.3) * 0.4,
-      lx = x + w * 0.74;
-    // the lamp: a bendy arm, a shade, and its light on the desk
-    Pen.glow(lx - 4, dy - 2, 14, 7, 0.5 * p, COL.warm);
-    fLimb([lx + 4, dy, lx + 5, dy - 13, lx - 1, dy - 19], p, 1.6, 7301);
-    fBlob([lx - 1, dy - 22, lx + 2, dy - 18, lx - 6, dy - 12, lx - 9, dy - 15], p, 7302);
-    fLimb([x - 2, dy, x + w + 2, dy + 0.5], p, 2.6, 7303);
-    fBody(cx + k[0] * 0.3, sy + br, 7, dy + 14, k[0] * 0.4, p, 7304);
-    const hx = cx + 3 + k[0] * 0.2,
-      hy = sy - 9 + k[0] + k[1] * 0.4 + br;
-    fLimb([cx + k[0] * 0.3 + 1, sy + 1, hx - 1, hy + 3], p, 4.5, 7309); // the neck
-    fHead(hx + k[1] * -0.3, hy, 5.6, 1, p, 7305);
-    PL([hx - 4, hy - 5, hx - 1, hy - 7.5, hx + 2, hy - 6.5], p, { col: FIG, w: 1.6, seed: 7306, al: 0.8 }); // hair sticking up
-    // the near arm: elbow on the desk, hand under the chin; or flat on the desk when the head is up
-    const pr = k[3];
-    fArm(cx + 2, sy + 1, lerp(cx + 8, hx + 2, pr), lerp(dy - 1, hy + 5, pr), 7.5, 1, p, 2.8, 7307);
-    // the writing hand, scribbling a little
-    const wr = k[2],
-      wx = cx + 10 + Math.sin(t * 9) * 1.5 * wr + ((t * 1.3) % 3) * wr,
-      wy = dy - 1.5 - Math.abs(Math.sin(t * 7)) * 1.2 * wr;
-    fArm(cx - 1, sy + 1, wx, wy, 8, 1, p, 2.6, 7308, 0.85);
-  },
-  // two people slow dancing: holding on, a step and a sway, turning round a little at a time
-  dance(x, y, w, h, p, t) {
-    const step = 1.9,
-      n = Math.floor(t / step),
-      u = clamp((t - n * step) / 1.3, 0, 1),
-      ph = (n + ease(u)) * (Math.PI / 4), // eight steps round
-      cx = x + w * 0.5 + Math.sin(t * (Math.PI / step)) * 2,
-      bob = Math.sin(u * Math.PI) * 1.2;
-    const who = [
-      { o: 0, r: 7.4, top: y + h * 0.3, sw: 12, sd: 7401 }, // the taller one
-      { o: Math.PI, r: 6.8, top: y + h * 0.4, sw: 10.5, sd: 7411 }
-    ];
-    for (const m of who) {
-      m.x = cx + Math.cos(ph + m.o) * 7.5;
-      m.d = Math.sin(ph + m.o); // nearer, or further
-    }
-    who.sort((a, b) => a.d - b.d);
-    for (const m of who) {
-      const o = who[0] === m ? who[1] : who[0],
-        tw = Math.sign(o.x - m.x) || 1, // towards the other one
-        al = m.d < 0 ? 0.88 : 1,
-        sy = m.top + 9.5 + bob;
-      fBody(m.x, sy, m.sw, y + h + 4, tw * 1.5, p, m.sd, al);
-      fHead(m.x + tw * 2.2, m.top + bob + (m.sw < 12 ? 1.5 : 0), m.r, 0, p, m.sd + 1, al);
-      // an arm round the other: up to their shoulder for the shorter one, round the waist for the taller
-      const ty = m.sw < 12 ? o.top + 14 + bob : sy + 12;
-      fArm(m.x + tw * m.sw * 0.6, sy + 2, o.x - tw * 4, ty, 8, m.sw < 12 ? -tw : tw, p, 3.4, m.sd + 2, al);
-    }
-  },
-  // on the phone, the long curly cord: two steps one way, a turn, two steps back, twirling the cord. listening. a laugh
-  phone(x, y, w, h, p, t) {
-    // keys: where she stands (0..1), facing (-1..1), head tilt, laugh
-    const k = kf(t, [
-        [0, 0, 1, 0, 0],
-        [1.1, 0.5, 1, 0, 0],
-        [2.2, 1, 1, 0, 0],
-        [4.5, 1, 1, 1.5, 0],
-        [5.1, 1, -1, 1.5, 0],
-        [6.2, 0.5, -1, 1.5, 0],
-        [7.3, 0, -1, 1.5, 0],
-        [8, 0, -1, 1.5, 1],
-        [8.6, 0, -1, 1.5, 0],
-        [10.5, 0, -1, 0, 0],
-        [11.1, 0, 1, 0, 0],
-        [14, 0, 1, 0, 0]
-      ]),
-      f = k[1],
-      st = (k[0] * 2) % 1,
-      bob = Math.sin(st * Math.PI) * (k[0] > 0.02 && k[0] < 0.98 ? 1.4 : 0),
-      cx = x + lerp(w * 0.38, w * 0.62, k[0]),
-      sy = y + h * 0.52 + bob + Math.sin(t * 1.2) * 0.4,
-      hx = cx + f * 1.5,
-      hy = sy - 11 - k[3] * 1.5;
-    fBody(cx, sy, 11, y + h + 4, f * 0.8, p, 7501);
-    fHead(hx, hy, 6.8, Math.abs(f) > 0.3 ? Math.sign(f) : 0, p, 7502);
-    // her hair, down to the shoulders, at the back
-    fBlob([hx - f * 3, hy - 6, hx - f * 7.5, hy - 2, hx - f * 8, hy + 9, hx - f * 2, hy + 7], p, 7503);
-    // the handset at her ear (the back of her head's side), the cord coiling down to the phone below the sill, her other hand twirling it
-    // the handset: up at her ear, the elbow out in front; the cord hangs in a loop in front of her, through her other hand, down to the phone
-    const ex = hx + f * 7,
-      ey = hy + 8; // the mouthpiece, by her chin
-    fLimb([hx - f * 1.5, hy - 5, hx + f * 3, hy + 2, ex, ey], p, 3.6, 7505);
-    fLimb([cx + f * 7, sy + 1, cx + f * 18, sy + 4, hx + f * 2, hy + 4], p, 3.6, 7504);
-    Pen.dot(hx + f * 2, hy + 3, 2.2, FIG, 0.9 * p);
-    const tw = t * 2.4,
-      gx = cx + f * 13 + Math.cos(tw) * 2.2,
-      gy = sy + 16 + Math.sin(tw) * 1.6,
-      ax = x + w * 0.5,
-      ay = y + h + 6,
-      cord = [];
-    const seg = (x0, y0, x1, y1, sag, n) => {
-      for (let i = 0; i <= n; i++) {
-        const q = i / n,
-          px = lerp(x0, x1, q) + Math.sin(q * Math.PI) * sag * f * 0.6,
-          py = lerp(y0, y1, q) + Math.sin(q * Math.PI) * sag;
-        cord.push(px + Math.sin(i * 1.9) * 1.2, py + Math.cos(i * 1.9) * 1.2);
-      }
-    };
-    seg(ex, ey, gx, gy, 7, 9);
-    seg(gx, gy, ax, ay, 4, 9);
-    Pen.line(cord, { col: FIG, w: 1.3, j: 0.3, seed: 7506, al: 0.9 * p });
-    fLimb([cx + f * 4, sy + 3, cx + f * 6, sy + 13, gx, gy], p, 3.4, 7507);
-    Pen.dot(gx, gy, 1.9, FIG, 0.9 * p);
-  }
-};
-// mrs. klein, at her table, marking: head down, the pen going along a line, now and then a page turned over onto the pile.
-// G.S.kw: 0 she's at the table, 1 she's at the window by the yard (she gets up and goes out of this one to the left on the way there)
-FIGS.marking = function (x, y, w, h, p, t) {
-  const kw = (G && G.S.kw) || 0,
-    up = clamp(kw * 2.2, 0, 1),
-    go = clamp((kw * 2.2 - 0.45) / 0.55, 0, 1),
-    ty = y + h * 0.74, // the table top
-    k = kf(t, [
-      // pen x along the line (0..1), head down, page lifted (0..1)
-      [0, 0, 1, 0],
-      [1.4, 1, 1, 0],
-      [1.6, 0, 1, 0],
-      [3, 1, 1, 0],
-      [3.2, 0.1, 1, 0],
-      [4.6, 1, 1, 0],
-      [5.2, 1, 0.6, 1],
-      [5.8, 1, 0.8, 0],
-      [6.2, 0, 1, 0]
-    ]);
-  // the papers: the pile on the left, the one she's on, the one going over
-  Pen.fill([x + w * 0.08, ty - 3, x + w * 0.34, ty - 3, x + w * 0.34, ty, x + w * 0.08, ty], '#f8ead0', 0.55 * p * Pen.fade);
-  Pen.fill([x + w * 0.4, ty - 1.2, x + w * 0.72, ty - 1.2, x + w * 0.72, ty, x + w * 0.4, ty], '#f8ead0', 0.5 * p * Pen.fade);
-  const cx = x + w * 0.78 + go * w * 0.7,
-    sy = y + h * 0.5 - up * 9 + Math.sin(t * 0.9) * 0.3,
-    hd = up > 0 ? lerp(k[1], 0, up) : k[1],
-    hx = cx - 4 - hd * 3,
-    hy = sy - 10 + hd * 2.5;
-  if (go < 1) {
-    fBody(cx, sy, 10, y + h + 4, -hd * 2.5, p, 7601);
-    fHead(hx, hy, 6.4, -1, p, 7602);
-    fBlob(Pen.oval(hx + 4.5, hy - 4.5, 3.6, 3.2, 8, 7603, 0.1), p, 7604); // her bun
-    if (up < 0.2) {
-      const px = x + w * (0.42 + 0.28 * k[0]);
-      fArm(cx - 6, sy + 3, px, ty - 2 + Math.sin(t * 19) * 0.6, 9, -1, p, 3.4, 7605); // the pen hand, going along the line
-      Pen.line([px, ty - 2, px - 2.5, ty - 7], { col: FIG, w: 1.2, seed: 7606, al: 0.9 * p });
-      if (k[2] > 0.02) {
-        const a = k[2] * Math.PI,
-          ex = x + w * 0.4 + (Math.cos(a) * 0.5 + 0.5) * w * 0.32;
-        Pen.fill([ex, ty - 1, x + w * 0.4, ty - 1, x + w * 0.4 + w * 0.16, ty - 1 - Math.sin(a) * 10], '#f8ead0', 0.6 * p * Pen.fade);
-      } // a page, over onto the pile
-    }
-  }
-  // the table, in front of her
-  Pen.line([x - 2, ty, x + w + 2, ty], { col: FIG, w: 2.4, seed: 7607, al: 0.95 * p });
-  fBlob([x - 2, ty, x + w + 2, ty, x + w + 2, y + h + 2, x - 2, y + h + 2], p, 7608, 0.7);
-};
-// the window by the yard: a hall light on, nobody there. then she comes to it and stands, side on, looking out at her tree
-FIGS.kleinWin = function (x, y, w, h, p, t) {
-  const kw = (G && G.S.kw) || 0,
-    v = clamp((kw - 0.5) * 2, 0, 1);
-  if (v <= 0) return;
-  const cx = x + w * (-0.5 + 0.95 * ease(v)),
-    sy = y + h * 0.42 + Math.sin(t * 1.1) * 0.3,
-    hx = cx + 2,
-    hy = sy - 11;
-  fBody(cx, sy, 10, y + h + 4, 0, p, 7621);
-  fHead(hx, hy, 6.4, 1, p, 7622);
-  fBlob(Pen.oval(hx - 4.5, hy - 4.5, 3.6, 3.2, 8, 7623, 0.1), p, 7624);
-  fArm(cx + 7, sy + 3, cx + 3, sy + 18, 9, 1, p, 3.2, 7625); // a hand on the sill
-};
 // flowers under a window: a low bush, a few dots of colour
 function bed(x0, x1, p, seed) {
   const r = mulberry(seed),
@@ -946,7 +356,6 @@ function porchLight(x, y, p, seed) {
   Pen.glow(x, y, 70, 60, 0.5 * p, COL.warm);
   Pen.glow(x - 20, -14, 90, 26, 0.24 * p, COL.warm);
   POOLS.push([x - 20, 90, Pen.pw]);
-  glint(x, y, 0.6 * p, 16);
   Pen.shape(Pen.oval(x, y, 5.5, 7.5, 8, seed + 40, 0.1), {
     kind: 'pencil',
     w: 1.6,
@@ -1154,7 +563,6 @@ function lamp(x, p, on) {
     c.restore();
     Pen.glow(x + 24, -170, 32, 32, 0.45 * a, COL.warm);
     Pen.glow(x + 24, 3, 90, 16, 0.34 * a, COL.warm);
-    glint(x + 24, -172, a, 0);
   }
   Pen.shape([x + 16, -177, x + 33, -177, x + 31, -170, x + 18, -170], {
     kind: 'pencil',
@@ -1229,7 +637,7 @@ function buildWorld() {
       house(-370, 270, 230, 120, p, {
         door: [80, 52, 140],
         win: [
-          [160, -150, 70, 66, 1, { fig: 'dishes' }],
+          [160, -150, 70, 66, 1, {}],
           [40, -220, 66, 56, 0.6, { curtain: 1 }],
           [160, -220, 66, 56, 0]
         ],
@@ -1265,7 +673,7 @@ function buildWorld() {
       house(70, 290, 220, 110, p, {
         door: [86, 52, 140],
         win: [
-          [170, -150, 86, 70, 1, { tv: 1, fig: 'telly' }],
+          [170, -150, 86, 70, 1, { tv: 1 }],
           [30, -210, 70, 56, 0],
           [170, -210, 86, 56, 0.5]
         ],
@@ -1315,7 +723,7 @@ function buildWorld() {
         win: [
           [164, -140, 74, 64, 0],
           [36, -196, 62, 52, 0],
-          [170, -196, 66, 52, 1, { curtain: 1, fig: 'desk' }]
+          [170, -196, 66, 52, 1, { curtain: 1 }]
         ],
         peak: 0.55,
         doorCol: '#7a6a9a',
@@ -1364,7 +772,6 @@ function buildWorld() {
   );
   item(1370, 1410, p => ball(1390, p), 0.8, null, 130);
   item(X.mail - 14, X.mail + 14, p => drawMailbox(p), 0.8, 'mail', Z.mail);
-  if (FULL) item(1520, 1640, p => tree(1580, 230, 74, p, 1510), 1.1, null, 160); // (the new game: natalie's house stands here)
   item(1420, 1520, p => hedge(1424, 1516, p, 1424), 0.9, null, Z.fence);
   // the house after: a porch swing, going on its own
   item(
@@ -1387,7 +794,7 @@ function buildWorld() {
       house(2090, 300, 230, 120, p, {
         door: [76, 52, 140],
         win: [
-          [170, -150, 90, 70, 1, { fig: 'dance' }],
+          [170, -150, 90, 70, 1, {}],
           [40, -220, 70, 56, 1],
           [180, -220, 70, 56, 0]
         ],
@@ -1418,7 +825,7 @@ function buildWorld() {
     p => {
       lawn(NAT.x - 20, NAT.x + 88, p, 2410);
       groundStrip(NAT.steps[0], NAT.steps[1], Z.steps, NAT.steps[0], NAT.steps[1], Z.edge, p, 2411, 6);
-      if (!FULL) tufts(NAT.x + 100, NAT.x + NAT.w + 80, Z.edge, 220, 16, 2412, p); // and the lawn on past it, where the dog's yard was
+      tufts(NAT.x + 100, NAT.x + NAT.w + 80, Z.edge, 220, 16, 2412, p); // and the lawn on past it
     },
     1.1,
     null,
@@ -1448,42 +855,40 @@ function buildWorld() {
   item(NAT.x - 20, NAT.x + NAT.w + 20, p => porch(NAT.porch[0], NAT.porch[1], p, 2430, { steps: NAT.steps, top: NAT.top }), 1, null, Z.house - 0.5); // drawn just in front of the wall: she climbs over its roof
   item(NAT.hedge[0] - 10, NAT.hedge[1] + 10, p => thickHedge(NAT.hedge[0], NAT.hedge[1], p, 2440, 40), 0.9, null, Z.fence);
   item(2470, 2520, p => lamp(2490, p, 0.97 + 0.03 * Math.sin(RT * 19)), 0.9, null, Z.lamp);
-  if (!FULL) {
-    // where her house was, before: a plain narrow house, nobody at the window
-    item(
-      NAT_OLD - 20,
-      NAT_OLD + 194,
-      p => {
-        lawn(NAT_OLD - 20, NAT_OLD + 100, p, 2416);
-        groundStrip(NAT_OLD + 60, NAT_OLD + 96, Z.steps, NAT_OLD + 60, NAT_OLD + 96, Z.edge, p, 2417, 6);
-      },
-      1.1,
-      null,
-      0,
-      true
-    );
-    item(
-      NAT_OLD - 20,
-      NAT_OLD + 214,
-      p =>
-        house(NAT_OLD, 194, 300, 100, p, {
-          door: [70, 44, 120],
-          win: [
-            [140, -150, 46, 62, 0.7, { curtain: 1 }],
-            [12, -150, 40, 62, 0],
-            [140, -236, 44, 50, 0]
-          ],
-          peak: 0.5,
-          doorCol: '#8c8a7f',
-          beds: [[130, 190]]
-        }),
-      1.1,
-      null,
-      Z.house
-    );
-    item(NAT_OLD - 20, NAT_OLD + 214, p => porch(NAT_OLD + 22, NAT_OLD + 132, p, 2418, { steps: [NAT_OLD + 60, NAT_OLD + 96] }), 1, null, Z.porch);
-    for (const c of HIDES) item(c.x0 - 30, c.x1 + 30, p => hideThing(c, p), 0.9, null, c.z);
-  }
+  // a plain narrow house, nobody at the window
+  item(
+    NAT_OLD - 20,
+    NAT_OLD + 194,
+    p => {
+      lawn(NAT_OLD - 20, NAT_OLD + 100, p, 2416);
+      groundStrip(NAT_OLD + 60, NAT_OLD + 96, Z.steps, NAT_OLD + 60, NAT_OLD + 96, Z.edge, p, 2417, 6);
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(
+    NAT_OLD - 20,
+    NAT_OLD + 214,
+    p =>
+      house(NAT_OLD, 194, 300, 100, p, {
+        door: [70, 44, 120],
+        win: [
+          [140, -150, 46, 62, 0.7, { curtain: 1 }],
+          [12, -150, 40, 62, 0],
+          [140, -236, 44, 50, 0]
+        ],
+        peak: 0.5,
+        doorCol: '#8c8a7f',
+        beds: [[130, 190]]
+      }),
+    1.1,
+    null,
+    Z.house
+  );
+  item(NAT_OLD - 20, NAT_OLD + 214, p => porch(NAT_OLD + 22, NAT_OLD + 132, p, 2418, { steps: [NAT_OLD + 60, NAT_OLD + 96] }), 1, null, Z.porch);
+  for (const c of HIDES) item(c.x0 - 30, c.x1 + 30, p => hideThing(c, p), 0.9, null, c.z);
   // toby's: a tidy house, a doorbell that works, and a big bush by the pavement that he has been inside since half past five
   item(
     2520,
@@ -1506,7 +911,7 @@ function buildWorld() {
       house(X.toby, 320, 220, 120, p, {
         door: [110, 52, 140],
         win: [
-          [196, -150, 86, 70, 1, { curtain: 1, fig: 'phone' }],
+          [196, -150, 86, 70, 1, { curtain: 1 }],
           [24, -150, 60, 60, 0],
           [30, -212, 66, 52, 0],
           [190, -212, 70, 52, 0.55]
@@ -1526,57 +931,6 @@ function buildWorld() {
   item(2860, 2920, p => bikeOnLawn(2890, p), 0.8, null, 120);
   item(X.bush - 60, X.bush + 60, p => drawBush(X.bush, p), 0.9, 'bush', Z.bush);
   item(COVER.hedgeT[0] - 10, COVER.hedgeT[1] + 10, p => thickHedge(COVER.hedgeT[0], COVER.hedgeT[1], p, 2820, 54), 0.9, null, Z.fence); // a low hedge along the front of toby's lawn
-  item(2740, 2812, p => tobyDoor(p), 1, null, Z.house - 1); // his front door, opened from inside (G.S.tDoor)
-  item(WASH.x - 30, WASH.x + 30, p => G.S.bare || washer(p), 0.9, 'washer', WASH.z); // (the new game: no washing machine on his lawn, G.S.bare)
-  if (FULL) {
-    // the dog's: a low rail fence along the pavement, a lawn, a chewed-up house. the dog lives in the yard (G.dog, drawDog in cast.js)
-    item(
-      1640,
-      2000,
-      p => {
-        lawn(X.dogF[0] - 10, X.dogF[1] + 20, p, 1641);
-        groundStrip(1780, 1818, Z.steps, 1780, 1818, 24, p, 1642, 5);
-        tufts(1650, 1990, Z.edge + 14, 210, 22, 1643, p);
-      },
-      1.1,
-      null,
-      0,
-      true
-    );
-    item(
-      1640,
-      2000,
-      p =>
-        house(X.dog, 260, 200, 110, p, {
-          door: [80, 50, 136],
-          win: [
-            [160, -146, 74, 62, 1, { curtain: 1 }],
-            [30, -192, 60, 48, 0]
-          ],
-          peak: 0.5,
-          light: 70,
-          doorCol: '#a08a6a',
-          beds: [[150, 240]]
-        }),
-      1.1,
-      null,
-      Z.house
-    );
-    item(
-      1640,
-      2000,
-      p => {
-        porch(1760, 1838, p, 1645, { steps: [1780, 1818], rail: false });
-        porchHooks(1756, 1842, p, 1660);
-      },
-      1,
-      null,
-      Z.porch
-    );
-    item(1620, 1660, p => lamp(1630, p, 1), 0.9, null, Z.lamp);
-    item(X.dogF[0] - 10, X.dogF[1] + 10, p => railFence(X.dogF[0], X.dogF[1], p, 1650), 0.9, 'dogFence', Z.fence - 10);
-    item(1700, 1740, p => dogBowl(1718, p), 0.8, null, 150);
-  }
   // mrs. klein's: an older house, very tidy, one lit window where she is marking. to its right, a side path with three steps up to her yard, an old tree, a tree house
   item(
     X.klein - 10,
@@ -1585,7 +939,6 @@ function buildWorld() {
       lawn(X.klein - 10, KL.yard[1], p, 3001);
       groundStrip(3074, 3112, Z.steps, 3074, 3112, Z.edge, p, 3002, 7);
       kleinYard(p);
-      wheelTracks(p);
     },
     1.1,
     null,
@@ -1599,8 +952,8 @@ function buildWorld() {
       house(X.klein, 300, 210, 116, p, {
         door: [70, 46, 136],
         win: [
-          [150, -150, 80, 66, 1, { fig: 'marking' }],
-          [246, -150, 44, 66, 0.5, { fig: 'kleinWin' }],
+          [150, -150, 80, 66, 1, {}],
+          [246, -150, 44, 66, 0.5, {}],
           [14, -150, 44, 60, 0.6, { curtain: 1 }],
           [170, -198, 66, 40, 0],
           [24, -198, 56, 40, 0]
@@ -1622,13 +975,11 @@ function buildWorld() {
   item(COVER.mailK - 20, COVER.mailK + 20, p => mailbox(COVER.mailK, p, 3040), 0.8, null, Z.mail); // mrs. klein's mailbox, by the kerb end of her lawn
   item(KL.yard[0] - 40, KL.yard[0] + 40, p => kleinLamp(p), 1, null, Z.house - 2);
   item(3610, 3650, p => lamp(3620, p, 0.96 + 0.04 * Math.sin(RT * 17)), 0.9, null, Z.lamp);
-  item(ARROW.x0 - 30, ARROW.nx + 30, p => chalkArrow(p), 0.7, null, 0, true);
-  item(KL.yard[0] - 20, KL.yard[1], p => G.S.bare || kleinLead(p), 1.1, 'kLead', Z.house - 1);
   item(KL.yard[0], KL.yard[1], p => kleinTree(p), 1.2, 'kTree', KL.tz);
   item(KL.yard[0], KL.yard[1], p => treeHouse(p), 1.2, 'treeHouse', KL.tz - 4);
   item(KL.yard[1] + 10, KL.yard[1] + 100, p => thickHedge(COVER.hedgeK[0], COVER.hedgeK[1], p, 3580, 54), 0.9, null, Z.fence);
   // the quiet house, at the end of the street: blinds down, no porch light, the grass long, a low iron gate that hangs open. the lamp outside it is out.
-  // one window upstairs, dimly lit (G.S.qLit; G.S.qCur: its curtain moving)
+  // one window upstairs, dimly lit
   item(
     3690,
     4120,
@@ -1678,11 +1029,11 @@ function buildWorld() {
   item(THEN.car - 60, THEN.car + 60, p => G.S.then && thenCar(THEN.car, p), 1.2, null, THEN.carZ);
   item(THEN.px - 80, THEN.px + 80, p => G.S.then && thenPortal(p), 1.2, 'portal', THEN.pz);
 }
-// natalie's window, upstairs over the porch roof: lit (G.S.natLit, 0..1), and the bottom half slides up (G.S.natSash, 0..1)
+// natalie's window, upstairs over the porch roof: lit, and the bottom half slides up (G.S.natSash, 0..1)
 function natWindow(p) {
   const [x, y, w, h] = NAT.win,
     S = G.S,
-    lit = S.natLit == null ? 1 : S.natLit,
+    lit = 1,
     o = clamp(S.natSash || 0, 0, 1),
     c = Pen.c;
   litWindow(x, y, w, h, p, lit, { curtain: 1 });
@@ -1897,51 +1248,13 @@ function mailbox(x, p, seed) {
 }
 // where to hide while following natalie: toby's hedge, mrs. klein's mailbox, the lamp post (and the hedge) before the quiet house
 const COVER = { hedgeT: [2822, 2906], mailK: 3046, lamp: 3620, hedgeK: [3584, 3666] };
-// a low fence along the pavement: posts and two rails, with a gap under the bottom one a ball fits through. the dog can see out
-function railFence(x0, x1, p, seed) {
-  for (let x = x0, i = 0; x <= x1 + 1; x += 40, i++) PL([x, 1, x - 0.5, -27], p, { w: 1.8, seed: seed + i, al: 0.85 });
-  PL([x0 - 3, -25, x1 + 3, -25], p, { w: 1.6, seed: seed + 97, al: 0.85 });
-  PL([x0 - 3, -12, x1 + 3, -12], p, { w: 1.4, seed: seed + 98, al: 0.8 });
-}
-// along the front of a porch roof, the little hooks the christmas lights hung from. the lights are gone; two or three hooks still have a twist of wire
-function porchHooks(x0, x1, p, seed) {
-  const zf = Z.porch - 6,
-    y = -196,
-    r = mulberry(seed);
-  inWorld(() => {
-    for (let x = x0 + 3, i = 0; x < x1 - 2; x += 8 + r() * 3, i++) {
-      const hx = x + (r() - 0.5) * 1.5,
-        dy = (r() - 0.5) * 1.2;
-      // a small hook: down from the beam, curling back up
-      L3([hx, y + 0.5 + dy, zf, hx + 0.2, y + 6 + dy, zf, hx + 2, y + 8 + dy, zf, hx + 3.8, y + 6 + dy, zf], p, {
-        w: 1.4,
-        seed: seed + i,
-        j: 0.35,
-        al: 0.95
-      });
-      if (i === 2 || i === 6 || i === 7)
-        L3([hx + 2, y + 8 + dy, zf, hx + 0.8 + (i % 2) * 2.5, y + 12 + dy, zf, hx + 2.4 - (i % 2), y + 15 + dy, zf], p, {
-          w: 1.1,
-          seed: seed + 40 + i,
-          j: 0.6,
-          al: 0.7
-        }); // a twist of wire left on it
-    }
-  });
-}
-// the dog's water bowl, on its side. it has been on its side since june
-function dogBowl(x, p) {
-  PL(Pen.oval(x, -4, 9, 4, 10, 1719, 0.1), p, { close: true, w: 1.3, seed: 1720, al: 0.7 });
-  PL([x - 8, -2, x + 8, -2], p, { w: 1, seed: 1721, al: 0.5 });
-}
 // the side yard: the lawn in front of it, the side path, three steps, the yard's front wall, the top of the yard and its grass, a lit path when her lamp is on
 function kleinYard(p) {
   const [a, b] = KL.path,
     y = KL.yy,
     zw = KL.wall,
     s0 = KL.steps,
-    [x0, x1] = KL.yard,
-    S = G.S;
+    [x0, x1] = KL.yard;
   // the path from the pavement to the first step
   groundStrip(a, b, s0, a, b, Z.edge, p, 3010, 4);
   // the wall's face, either side of the steps (filled with the board so the lawn behind it doesn't show through)
@@ -1982,26 +1295,15 @@ function kleinYard(p) {
       q = proj(cx, y, cz);
     PL(Pen.oval(q.x, q.y, 11 * q.s, 3.6 * q.s, 9, 3040 + i, 0.15), p, { close: true, w: 1.2 * q.s, seed: 3050 + i, al: 0.6 });
   }
-  if (S.kLamp > 0) {
-    const q = proj(KL.path[1] + 10, y, 140);
-    Pen.glow(q.x, q.y, 70, 14, 0.3 * S.kLamp * p, COL.warm);
-    POOLS.push([q.x, 60, Pen.pw]);
-  } // her lamp, on the yard
   tufts(b + 4, x1 - 6, Z.edge + 4, zw - 4, 10, 3060, p);
   tufts(x0 + 6, x1 - 6, zw + 4, Z.house + 10, 34, 3061, p, y);
 }
-// her lamp, by her back door, on the corner of the house by the yard. off until she wants to see what's in her tree
+// her lamp, by her back door, on the corner of the house by the yard. off
 function kleinLamp(p) {
   const x = KL.yard[0] + 6,
-    y = -150,
-    on = clamp(G.S.kLamp || 0, 0, 1);
+    y = -150;
   PL([x - 6, y - 4, x, y - 4, x, y + 2], p, { w: 1.4, seed: 3070 });
-  Pen.shape(Pen.oval(x + 2, y + 6, 3.4, 5, 7, 3071, 0.1), { kind: 'pencil', w: 1.4, seed: 3072, p, fill: on > 0.2 ? '#fbe4b4' : '#2a2a2e', fal: p });
-  if (on > 0) {
-    Pen.glow(x + 2, y + 6, 46, 40, 0.5 * on * p, COL.warm);
-    Pen.glow(x + 50, -24, 110, 30, 0.22 * on * p, COL.warm);
-    glint(x, y, 0.5 * on * p, 10);
-  }
+  Pen.shape(Pen.oval(x + 2, y + 6, 3.4, 5, 7, 3071, 0.1), { kind: 'pencil', w: 1.4, seed: 3072, p, fill: '#2a2a2e', fal: p });
 }
 // the old tree in her yard: a thick trunk out of the yard's ground, a big lumpy crown, the ladder of nailed rungs up its near side
 function kleinTree(p) {
@@ -2029,14 +1331,6 @@ function kleinTree(p) {
   PL([x + 11, -244, x + 48, -284], p, { w: 2, seed: 3123 });
   shade([x + 2, y, x + 14, y - 30, x + 11, top + 40, x + 2, top + 40], p, { gap: 6, seed: 3124, slant: 0.3 });
   for (let i = 0; i < 4; i++) PL(Pen.arc(x - 4 + (i % 2) * 6, -60 - i * 50, 4, 2, 0.4, 2.8, 5), p, { w: 1, seed: 3130 + i, al: 0.5 }); // bark
-  // the extension lead from her back door, up the trunk to the tree house, stapled on here and there
-  const lp = [x - 18, y + 1, x - 16, y - 8];
-  for (let ly = y - 20, i = 0; ly > KL.plat + 10; ly -= 22, i++) lp.push(x - 15.5 + Math.sin(i * 1.9) * 1.6, ly);
-  lp.push(x - 14, KL.plat + 8);
-  if (LEAD_TREE && !G.S.stripped) {
-    PL(lp, p, { w: 1.8, seed: 3135, j: 0.4, al: 0.9 });
-    for (let i = 0; i < 5; i++) PL([x - 18, y - 46 - i * 26, x - 13, y - 46 - i * 26], p, { w: 0.9, seed: 3136 + i, al: 0.6 });
-  }
   // the rungs: short planks nailed across the trunk, a little crooked, a nail each end
   for (let k = 1; k * KL.rung < y - KL.plat + 8; k++) {
     const ry = y - k * KL.rung,
@@ -2046,16 +1340,13 @@ function kleinTree(p) {
     Pen.dot(x + 9, ry - 0.5, 1, WL, 0.7 * p);
   }
 }
-// the tree house: a plank floor round the trunk, a little box of boards, a tin roof, one window. lit from inside when they get the torch on (G.S.torch),
-// and their heads in it (G.S.heads, 0..3)
+// the tree house: a plank floor round the trunk, a little box of boards, a tin roof, one dark window
 function treeHouse(p) {
-  const S = G.S,
-    x = KL.trunk,
+  const x = KL.trunk,
     y = KL.plat,
     x0 = x - 54,
     x1 = x + 38,
-    h = 56,
-    lit = clamp(S.torch || 0, 0, 1);
+    h = 56;
   // the floor and its two brackets
   const fl = [x0 - 10, y, x1 + 10, y, x1 + 10, y + 7, x0 - 10, y + 7];
   Pen.fill(fl, COL.paper, p);
@@ -2073,113 +1364,17 @@ function treeHouse(p) {
   shade(rf, p, { gap: 6, seed: 3205, slant: -0.3 });
   PL(rf, p, { close: true, w: 2.2, seed: 3206, j: 0.7 });
   PL([x0 + 8, y - h - 22, x1 + 6, y - h - 27], p, { w: 1.2, col: COOL, seed: 3207, al: 0.45 });
-  // the window. dark, until the torch is on. then warm, and their heads in it
+  // the window, dark
   const wx = x0 + 16,
     wy = y - h + 14,
     ww = 50,
     wh = 22;
-  const pw = Pen.pw;
-  Pen.pw = 1; // the torch is a torch: batteries
-  if (lit > 0) {
-    const fl2 = 0.85 + 0.15 * Math.sin(RT * 13) * Math.sin(RT * 5.3);
-    Pen.glow(wx + ww / 2, wy + wh / 2, ww * 1.4, wh * 2, 0.32 * lit * fl2 * p, COL.warm);
-    Pen.fill([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], LIT, 0.75 * lit * fl2 * p);
-    glint(wx + ww / 2, wy + wh, 0.6 * lit * p, ww);
-    const c = Pen.c;
-    c.save();
-    c.beginPath();
-    c.rect(wx, wy, ww, wh);
-    c.clip();
-    for (let i = 0; i < (S.heads || 0); i++) {
-      const hx = wx + 9 + i * 16,
-        bob = Math.sin(RT * (1.3 + i * 0.4) + i * 2) * 1.2 + ((S.hd && S.hd[i]) || 0), // hd: a head that has gone down a little
-        hf = S.hf ? S.hf[i] : i === 1 ? 1 : i === 0 ? -1 : 0; // which way it's turned
-      fHead(hx + hf * 0.8, wy + wh - 4 + bob, i === 0 ? 5.6 : 6.4, hf, p * lit, 3220 + i);
-      fBody(hx, wy + wh + 3 + bob, 8, wy + wh + 14, hf * 0.6, p * lit, 3230 + i);
-    }
-    c.restore();
-  } else Pen.fill([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], '#1e1e22', 0.9 * p);
-  Pen.pw = pw;
+  Pen.fill([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], '#1e1e22', 0.9 * p);
   PL([wx, wy, wx + ww, wy, wx + ww, wy + wh, wx, wy + wh], p, { close: true, w: 1.8, seed: 3208 });
-  if (!G.S.bare) treeJunk(x, y, x0, x1, h, p); // (the new game: none of wendell's junk on it)
   PL([wx - 4, wy + wh + 2, wx + ww + 4, wy + wh + 2], p, { w: 2, seed: 3209 });
   // a sign on it, in a kid's capitals, half rubbed off
   PL([x1 - 24, y - 12, x1 - 6, y - 13], p, { w: 1, seed: 3240, al: 0.5 });
   PL([x1 - 22, y - 8, x1 - 9, y - 8.5], p, { w: 1, seed: 3241, al: 0.4 });
-}
-// the tree house window, on the tree's plane: [x, y, w, h, z] (speech keeps off it)
-const TH_WIN = [KL.trunk - 38, KL.plat - 42, 50, 22, KL.tz - 4];
-// what wendell has been building up here: an aerial made of a coat hanger and a broom handle, a wire or two down the boards,
-// and a string of old christmas lights round the roof and along the floor, some bulbs dead. G.S.xmas: 0 off .. 1 on (it flickers on).
-// they run off the house: they go with the power (Pen.pw), first of all
-const XMAS = ['#f2c98c', '#e8836e', '#a6d08e', '#f0dc84', '#e8836e', '#f2c98c', '#9cc0e6', '#f0dc84'];
-function treeJunk(x, y, x0, x1, h, p) {
-  const S = G.S;
-  // the aerial: a broom handle tied to the roof's high corner, a coat hanger bent into a diamond on top, a wire hanging off it
-  const ax = x1 - 6,
-    ay = y - h - 28,
-    sw = Math.sin(RT * 0.9) * 0.6 + windX() * 1.5;
-  PL([ax, ay + 2, ax + 1 + sw * 0.4, ay - 46], p, { w: 1.8, seed: 3250 });
-  PL([ax - 2, ay - 6, ax + 3, ay - 2], p, { w: 1.2, seed: 3251, al: 0.7 }); // the string round it
-  const tx = ax + 1 + sw,
-    ty = ay - 46;
-  PL([tx, ty, tx - 11, ty - 9, tx + 1, ty - 21, tx + 12, ty - 8, tx, ty], p, { w: 1.3, seed: 3252, j: 0.5 });
-  PL([tx + 1, ty - 21, tx + 2, ty - 27, tx - 1, ty - 29], p, { w: 1.1, seed: 3253, al: 0.8 }); // the hook
-  // a wire from the aerial down over the roof and in at the window, and one hanging from the floor in a loop
-  PL([tx, ty + 2, ax + 9, ay - 14, ax + 12, ay + 4, x1 + 6, y - h + 8, x1 - 4, y - h + 16], p, { w: 1, seed: 3254, al: 0.6, j: 0.6 });
-  PL([x1 - 8, y + 7, x1 - 4, y + 26, x1 + 4, y + 34, x1 + 9, y + 27, x1 + 3, y + 22, x1 + 1, y + 44], p, { w: 1, seed: 3255, al: 0.55, j: 0.6 });
-  PL([x0 + 4, y + 7, x0 + 1, y + 30, x0 + 4, y + 50, x - 15, y + 60], p, { w: 1, seed: 3256, al: 0.5, j: 0.6 }); // down the trunk, to who knows
-  if (S.stripped) return; // taken back: the drum, the battery and the lights are in wendell's wagon
-  // toby's washing machine drum, wired to the aerial's pole like a dish: a round lid of holes, tipped up at the sky
-  const dx = x1 + 22,
-    dy = y - h + 8,
-    tw = Math.sin(RT * 0.7) * 0.05;
-  PL([ax + 1, ay + 8, dx - 4, dy - 12], p, { w: 1, seed: 3290, al: 0.6 }); // the wire it hangs on
-  const rim = Pen.oval(dx, dy, 10, 15, 14, 3291, 0.06).map((v, i) => (i % 2 ? v : v + (v - dx) * tw));
-  Pen.fill(rim, COL.paper, p);
-  PL(rim, p, { close: true, w: 1.8, seed: 3292, j: 0.4 });
-  PL(Pen.oval(dx + 2, dy, 6, 10, 10, 3293, 0.08), p, { close: true, w: 1, seed: 3294, al: 0.6 });
-  for (let i = 0; i < 9; i++) Pen.dot(dx - 4 + (i % 3) * 3.5, dy - 7 + Math.floor(i / 3) * 6, 0.9, WL, 0.6 * p); // the holes
-  PL([dx - 9, dy + 4, x1 + 2, y - 26], p, { w: 1, seed: 3295, al: 0.55 }); // and a wire from it in at the side
-  // a car battery on the floor's edge, two wires off its terminals, one up to the window, one round the corner
-  const bx0 = x0 + 4,
-    by = y - 1;
-  const bat = [bx0, by, bx0, by - 13, bx0 + 22, by - 13, bx0 + 22, by];
-  Pen.fill(bat, COL.paper, p);
-  shade(bat, p, { gap: 6, seed: 3296, slant: 0.5, al: 0.3 * p });
-  PL(bat, p, { close: true, w: 1.8, seed: 3297 });
-  PL([bx0 + 4, by - 13, bx0 + 4, by - 16, bx0 + 7, by - 16, bx0 + 7, by - 13], p, { w: 1.1, seed: 3298 });
-  PL([bx0 + 15, by - 13, bx0 + 15, by - 16, bx0 + 18, by - 16, bx0 + 18, by - 13], p, { w: 1.1, seed: 3299 });
-  PL([bx0 + 5.5, by - 16, bx0 + 2, by - 24, bx0 + 14, by - 30, bx0 + 20, by - 36], p, { w: 1, seed: 3300, al: 0.65, j: 0.5 });
-  PL([bx0 + 16.5, by - 16, bx0 + 27, by - 19, bx0 + 33, by - 6, bx0 + 35, by + 12], p, { w: 1, seed: 3301, al: 0.65, j: 0.5 });
-  // the christmas lights: a sagging string under the roof's edge, and another along the floor. the wire, then the bulbs
-  const on = clamp(S.xmas || 0, 0, 1),
-    run = (xa, ya, xb, yb, sag, n, sd) => {
-      const pts = [];
-      for (let i = 0; i <= 10; i++) {
-        const t = i / 10;
-        pts.push(lerp(xa, xb, t), lerp(ya, yb, t) + Math.sin(t * Math.PI) * sag + Math.sin(t * 19 + sd) * 0.8);
-      }
-      PL(pts, p, { w: 0.9, seed: sd, al: 0.55, j: 0.4 });
-      for (let i = 0; i < n; i++) {
-        const t = (i + 0.5 + Math.sin(i * 3.7 + sd) * 0.18) / n,
-          bx = lerp(xa, xb, t),
-          by = lerp(ya, yb, t) + Math.sin(t * Math.PI) * sag + 2.2,
-          k = sd + i,
-          dead = hashN(k) % 7 === 0, // a couple of them have been dead for years
-          lv = dead ? 0 : on * Pen.pw * (hashN(k * 3 + Math.floor(RT * 1.3)) % 23 === 0 ? 0.55 : 1), // and one or two not quite making contact
-          col = XMAS[k % XMAS.length];
-        PL([bx, by - 2.2, bx + 0.3, by - 0.6], p, { w: 0.8, seed: k + 40, al: 0.5 });
-        if (lv > 0.05) {
-          const rgb = parseInt(col.slice(1), 16);
-          Pen.glow(bx, by + 1, 7, 7, 0.5 * lv * p, ((rgb >> 16) & 255) + ',' + ((rgb >> 8) & 255) + ',' + (rgb & 255));
-          Pen.dot(bx, by + 1, 1.5, col, (0.5 + 0.5 * lv) * p);
-        } else Pen.dot(bx, by + 1, 1.2, '#55525a', 0.8 * p);
-      }
-    };
-  run(x0 - 12, y - h + 4, x1 + 14, y - h + 3, 5, 9, 3260);
-  run(x0 - 9, y + 8, x1 + 9, y + 8, 7, 8, 3280);
-  if (on > 0 && Pen.pw > 0) Pen.glow(x, y - h * 0.5, 90, 70, 0.1 * on * Pen.pw, COL.warm); // all of it, a little warmth on the leaves
 }
 // a kid's bike, dropped on the lawn where he got off it
 function bikeOnLawn(x, p) {
@@ -2191,7 +1386,7 @@ function bikeOnLawn(x, p) {
 }
 // ---------- the quiet house ----------
 // an ordinary house nobody looks after: the blinds down in every window, a gutter hanging, no porch light.
-// one window upstairs is lit, dimly (G.S.qLit, 0..1, with the power); a curtain moves in it (G.S.qCur: when it started)
+// one window upstairs is lit, dimly, with a curtain behind it
 const QWIN = { x: X.quiet + 34, y: -204, w: 58, h: 48 }; // the lit one, upstairs: on the house's plane (Z.house)
 function blinds(x, y, w, h, p, sd, n) {
   n = n || 6;
@@ -2199,8 +1394,7 @@ function blinds(x, y, w, h, p, sd, n) {
   PL([x + w * 0.5, y + 2, x + w * 0.5 + 0.5, y + h * 0.9], p, { w: 0.7, seed: sd + 20, al: 0.35 }); // the cord
 }
 function quietHouse(p) {
-  const S = G.S,
-    x = X.quiet;
+  const x = X.quiet;
   house(x, 300, 214, 118, p, {
     door: [66, 48, 132],
     win: [
@@ -2221,12 +1415,11 @@ function quietHouse(p) {
   PL([x + 262, -188, x + 265, -176], p, { w: 1.2, seed: 3761, al: 0.6 });
   shade([x + 236, -150, x + 290, -150, x + 290, -40, x + 236, -40], p, { gap: 9, seed: 3762, slant: 0.9, al: 0.18 * p });
   PL([x + 118, -262, x + 128, -258, x + 124, -250], p, { w: 1.2, seed: 3763, al: 0.6 });
-  // the one lit window: dim, the blind half up, a curtain behind it that moves once
+  // the one lit window: dim, the blind half up, a curtain behind it
   const W = QWIN,
-    lit = clamp(S.qLit == null ? 1 : S.qLit, 0, 1) * 0.6;
+    lit = 0.6;
   litWindow(W.x, W.y, W.w, W.h, p, lit, {});
-  const ct = S.qCur != null ? RT - S.qCur : -1,
-    cm = ct >= 0 ? Math.sin(clamp(ct / 1.1, 0, 1) * Math.PI) : 0, // it opens a crack, and falls back
+  const cm = 0,
     c = Pen.c;
   if (lit * Pen.pw > 0.01) {
     c.save();
@@ -2241,12 +1434,8 @@ function quietHouse(p) {
   blinds(W.x, W.y, W.w, W.h * 0.42, p, 3780, 3); // the blind, half up
   PL([W.x, W.y + W.h * 0.42, W.x + W.w, W.y + W.h * 0.44], p, { w: 1.4, seed: 3786, al: 0.8 });
 }
-// the gate: how wide, how high, how far it hangs open (radians, swung back into the yard about its hinge). G.S.gateT: when she touched it
+// the gate: how wide, how high, how far it hangs open (radians, swung back into the yard about its hinge)
 const QG = { w: 34, h: 30, a: 0.3 };
-function gateAng() {
-  const t = G.S.gateT != null ? RT - G.S.gateT : 99;
-  return QG.a + (t < 99 ? 0.1 * (1 - Math.exp(-t * 7)) + Math.sin(t * 13) * Math.exp(-t * 4) * 0.03 : 0);
-}
 // railings along the pavement: thin iron bars with points, two rails, a bar bent, a bar gone. and the gate in them, hanging open
 function quietRails(p) {
   const z = Z.fence,
@@ -2271,7 +1460,7 @@ function quietRails(p) {
   }
   // the gate: a frame of bars swung back about its hinge (the right-hand post), so its free end is a little way into the yard
   inWorld(() => {
-    const A = gateAng(),
+    const A = QG.a,
       fx = g1 - QG.w * Math.cos(A),
       fz = z + QG.w * Math.sin(A) * 1.6,
       at = (k, y) => [lerp(g1, fx, k), y, lerp(z, fz, k)],
@@ -2285,133 +1474,10 @@ function quietRails(p) {
     Lg([l, [l[0] - 3, l[1] + 2, l[2]], [l[0] - 2, l[1] + 5, l[2]]], { w: 1, seed: 3840, al: 0.7 });
   });
 }
-// where the gate's free end is, on the pavement's plane: where her hand goes
-function gateTip() {
-  const A = gateAng();
-  return proj(X.gate + QG.w - QG.w * Math.cos(A), -QG.h * 0.62, Z.fence + QG.w * Math.sin(A) * 1.6);
-}
-// toby's washing machine, out on the lawn by his steps with the lid up: a top-loader with nothing in it. the drum's gone
-const WASH = { x: 2718, z: 116 }; // its front, on plane z: out on the lawn beside the path, where it was dragged to
-function washer(p) {
-  const x = WASH.x,
-    z = WASH.z,
-    zb = z + 20,
-    w = 21,
-    h = 50;
-  // the front: filled with the board, a few strokes of shade down one side, a kick plate, a scrape
-  const fr = [x - w, 0, x - w, -h, x + w, -h, x + w, 0];
-  Pen.fill(fr, COL.paper, p);
-  shade([x - w, -h + 2, x - w + 12, -h + 2, x - w + 12, -2, x - w, -2], p, { gap: 7, seed: 3851, slant: 0.4, al: 0.35 * p });
-  PL(fr, p, { close: true, w: 2, seed: 3852, j: 0.5 });
-  PL([x - w + 3, -7, x + w - 3, -7], p, { w: 1, seed: 3853, al: 0.5 });
-  PL([x + 4, -26, x + 11, -24], p, { w: 0.9, seed: 3854, al: 0.4 });
-  inWorld(() => {
-    // the top, and the hole in it where the drum was: dark
-    F3([x - w, -h, z, x + w, -h, z, x + w, -h, zb, x - w, -h, zb], COL.paper, p);
-    L3([x - w, -h, z, x - w, -h, zb, x + w, -h, zb, x + w, -h, z], p, { w: 1.6, seed: 3855 });
-    const hole = [];
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2;
-      hole.push(x + Math.cos(a) * 14, -h, z + 10 + Math.sin(a) * 8);
-    }
-    F3(hole, '#151517', 0.95 * p);
-    L3(hole.concat(hole.slice(0, 3)), p, { w: 1.4, seed: 3856, j: 0.4 });
-    // the panel at the back, two knobs
-    F3([x - w, -h, zb, x + w, -h, zb, x + w, -h - 12, zb, x - w, -h - 12, zb], COL.paper, p);
-    L3([x - w, -h, zb, x - w, -h - 12, zb, x + w, -h - 12, zb, x + w, -h, zb], p, { w: 1.6, seed: 3857 });
-    for (const k of [-11, 9]) {
-      const q = proj(x + k, -h - 6, zb);
-      PL(Pen.oval(q.x, q.y, 2.6 * q.s, 2.6 * q.s, 6, 3858 + k, 0.15), p, { close: true, w: 1.1, seed: 3859 + k, al: 0.8 });
-    }
-    // the lid: up against the panel, leaning back a little, crooked
-    const ld = P3([x - w + 1, -h - 12, zb - 1, x + w - 1, -h - 12, zb - 1, x + w - 3, -h - 42, zb + 22, x - w + 3, -h - 43, zb + 23]);
-    Pen.fill(ld, COL.paper, p);
-    shade(ld, p, { gap: 7, seed: 3860, slant: -0.5, al: 0.25 * p });
-    PL(ld, p, { close: true, w: 1.8, seed: 3861, j: 0.4 });
-  });
-}
-// two thin wheel tracks pressed into a lawn, close together, from the pavement up and to the right: something small on wheels went this way
-const TRACKS = { x0: 2992, z0: Z.edge + 2, x1: 3092, z1: 196 };
-function wheelTracks(p) {
-  if (G.S.noClues || G.S.bare) return; // natalie's night: no wagon went this way
-  const T = TRACKS;
-  for (const off of [-1, 1]) {
-    const pts = [];
-    for (let i = 0; i <= 9; i++) {
-      const k = i / 9;
-      pts.push(lerp(T.x0, T.x1, k) + Math.sin(k * 5) * 3 + off * 5, 0, lerp(T.z0, T.z1, Math.pow(k, 0.85)) - off * 6);
-    }
-    // pressed flat: a dark groove through the grass with a pale edge, broken here and there
-    L3(pts, p, { w: 4, col: '#0e0e10', seed: 3870 + off, al: 0.8 });
-    L3(pts.slice(0, 15), p, { w: 1.8, col: '#c9d6b4', seed: 3872 + off, al: 0.85 });
-    L3(pts.slice(18), p, { w: 1.8, col: '#c9d6b4', seed: 3874 + off, al: 0.8 });
-  }
-}
-// a child's chalk arrow on the pavement, pointing on along the street. a bit wonky, gone over twice
-// ARROW.x0: where it was first. natalie rubs it out with her boot (ARROW.a: 1 drawn .. 0 gone, a smudge left) and draws a new one a few steps on
-// (ARROW.nx, ARROW.nk: how much of it is drawn so far). ARROW.x is where the clue is: the new one, once it's there
-const ARROW = { x: 3168, z: 6, x0: 3168, a: 1, nx: 3240, nk: 0 };
-function arrowAt(x, z, k, al, col, s0) {
-  const segs = [
-    [x - 24, 0, z, x + 14, 0, z - 1, 2.6, 0.9],
-    [x - 22, 0, z + 1, x + 15, 0, z, 1.3, 0.5],
-    [x + 3, 0, z - 8, x + 16, 0, z - 1, 2.6, 0.9],
-    [x + 16, 0, z - 1, x + 4, 0, z + 8, 2.6, 0.9]
-  ];
-  for (let i = 0; i < 4; i++) {
-    const u = clamp(k * 4 - i, 0, 1);
-    if (u <= 0) break;
-    const g = segs[i];
-    L3([g[0], 0, g[2], lerp(g[0], g[3], u), 0, lerp(g[2], g[5], u)], 1, { w: g[6], col, seed: s0 + i, j: 0.6, al: g[7] * al });
-  }
-}
-function chalkArrow(p) {
-  if (G.S.noClues || G.S.bare) return; // natalie's night: nobody drew it
-  const A = ARROW,
-    col = '#f3efe4';
-  inWorld(() => {
-    if (A.a > 0.01) arrowAt(A.x0, A.z, p, A.a, col, 3880);
-    if (A.a < 0.99)
-      L3([A.x0 - 22, 0, A.z + 2, A.x0 - 4, 0, A.z - 2, A.x0 + 12, 0, A.z + 1], p, { w: 6, col, seed: 3886, j: 1.2, al: 0.12 * (1 - A.a) }); // the smudge
-    if (A.nk > 0) arrowAt(A.nx, A.z + 1, A.nk * p, 1, col, 3890);
-  });
-}
-// the extension lead out of mrs. klein's back door (in the side of her house), across her yard to the tree. the bit up the trunk is in kleinTree
-const LEAD_TREE = 0; // the lead used to run up the trunk to the tree house. now natalie takes it from the back step
-const LEAD = { x0: X.klein + 300, z0: Z.house + 16, x1: KL.trunk - 18, z1: KL.tz + 2 };
-function kleinLead(p) {
-  const L = LEAD,
-    y = KL.yy;
-  if (G.S.stripped) return; // coiled up, in the wagon
-  inWorld(() => {
-    if (camC() > L.x0) {
-      // the back door, in the side wall, and its step
-      L3([L.x0, y, Z.house + 6, L.x0, y - 82, Z.house + 6, L.x0, y - 82, Z.house + 28, L.x0, y, Z.house + 28], p, { w: 1.6, seed: 3890 });
-      L3([L.x0 + 6, y, Z.house + 4, L.x0 + 6, y, Z.house + 30], p, { w: 1.2, seed: 3891, al: 0.6 });
-    }
-    if (G.S.leadGone) return; // natalie has it: coiled up, in her wagon
-    // out under the door and along the grass in kinks to a loose heap of it (not up the tree any more: natalie comes for it). as she winds it in (G.S.leadK) it gets shorter
-    const k0 = clamp(G.S.leadK || 0, 0, 1),
-      n = Math.max(1, Math.round(8 * (1 - k0))),
-      pts = [L.x0 + 1, y - 2, L.z0, L.x0 + 9, y, L.z0 - 2];
-    for (let i = 1; i <= n; i++) pts.push(L.x0 + 9 + i * 8 + Math.sin(i * 2.3) * 4, y, L.z0 - 2 - i * 3 + Math.sin(i * 1.7) * 5);
-    L3(pts, p, { w: 3, seed: 3892, j: 0.4, al: 1 });
-    if (n > 3) {
-      const e = pts.length - 3;
-      for (let i = 0; i < 2; i++) {
-        const q = proj(pts[e] + 4, y, pts[e + 2] - 2);
-        PL(Pen.oval(q.x + i * 2, q.y, 7 * q.s, 2.6 * q.s, 10, 3893 + i, 0.15), p, { close: true, w: 2 * q.s, seed: 3893 + i, j: 0.4 });
-      }
-    } // a loose heap at the end
-  });
-}
-// the big bush. round, lumpy, darker than the board inside, a few leaf strokes. it shakes (G.S.bushT: when, G.S.bushA: how hard)
+// the big bush. round, lumpy, darker than the board inside, a few leaf strokes
 function drawBush(x, p) {
-  const S = G.S,
-    t = S.bushT != null ? RT - S.bushT : 9,
-    amp = (S.bushA || 1) * Math.exp(-t * 3.2) * (t > 0 ? 1 : 0),
-    sh = Math.sin(t * 38) * 3.2 * amp,
-    lift = Math.abs(Math.sin(t * 24)) * 1.8 * amp,
+  const sh = 0,
+    lift = 0,
     r = mulberry(2092),
     pts = [];
   const N = 15;
@@ -2435,31 +1501,6 @@ function drawBush(x, p) {
   } // leaves, sketched
   PL(Pen.arc(x + 4 + sh, -30 - lift, 46, 50, -1.3, -0.25, 7), p, { w: 1.3, col: COOL, seed: 2120, al: 0.4 }); // the moon on its shoulder
 }
-// the can, flung: up, over, down, a bounce, and a roll. G.flung: { x, h, vx, vh, r, vr, still }
-function drawFlung(f) {
-  const c = Pen.c;
-  c.save();
-  c.translate(f.x, -f.h - 3);
-  c.rotate(f.r);
-  c.scale(1.35, 1.35);
-  sodaCan(1, 4400, { open: true, sq: 1 });
-  c.restore();
-  if (f.pool) Pen.line(Pen.oval(f.px, 0.5, 6 * f.pool, 1.4 * f.pool, 9, 4410, 0.15), { close: true, w: 1.1, col: SODA, seed: 4411, j: 0.3, al: 0.6 });
-}
-// soda, in the air: drops, drawn as short strokes along the way they're going; on the ground, a splash
-function drawDrops() {
-  for (const d of G.drops) {
-    const age = RT - d.t0,
-      al = d.land ? clamp(1 - (RT - d.land) / 2.5, 0, 1) * 0.7 : 1;
-    if (al <= 0 || age < 0) continue;
-    if (d.land) Pen.line([d.x - 1.6, d.y + 0.4, d.x + 1.6, d.y + 0.2], { w: 1.3, col: d.col || SODA, seed: d.sd, j: 0.3, al });
-    else {
-      const sp = Math.hypot(d.vx, d.vy) || 1,
-        l = clamp(sp / 90, 0.6, 3.2);
-      Pen.line([d.x, d.y, d.x - (d.vx / sp) * l, d.y - (d.vy / sp) * l], { w: d.w, col: d.col || SODA, seed: d.sd, j: 0.2, al });
-    }
-  }
-}
 function porchSwing(x, p) {
   const a = Math.sin(RT * 1.1) * 0.12,
     c = Pen.c;
@@ -2481,7 +1522,6 @@ function drawPavement(p) {
   if (x1 < x0) return;
   if (x1 === X.edge) PL([x1, be, x1 + 6, (be + kb) / 2, x1 - 2, kb], p, { w: 1.4, seed: 11, j: 1.2, al: 0.6 }); // its broken end
   Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#29292e', p * 0.8);
-  if (rainK()) Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#18181c', 0.4 * rainK() * p); // wet slabs, darker
   PL([x0, be, x1, be], p, { w: 1.4, seed: 7, j: 0.9, al: 0.6 });
   Pen.line([x0, kb, x1, kb], { w: 2.6, seed: 8, j: 0.9, p, al: 0.85 });
   PL([x0, kb + 6, x1, kb + 6], p, { w: 1.2, seed: 9, al: 0.5 });
@@ -2525,10 +1565,8 @@ function drawMoon(al, vw, top) {
 }
 function drawSky(al0) {
   POOLS.length = 0; // a new frame: the warm pools get counted again as they're drawn
-  const wet = (G.S && G.S.rain) || 0;
-  let al = al0 * (1 - 0.9 * clamp(wet * 1.6, 0, 1)); // it clouds over as the rain comes in: the stars go first
-  const c = Pen.c,
-    vw = W / K,
+  const al = al0;
+  const vw = W / K,
     top = -GY / K,
     r = mulberry(77);
   // stars, all over: most small, a few bigger, some twinkling slowly. they hardly move
@@ -2538,36 +1576,11 @@ function drawSky(al0) {
       big = r() < 0.15,
       s = big ? 2 + r() : 0.9 + r() * 0.8,
       tw = r() < 0.3 ? 0.55 + 0.45 * Math.sin(RT * (0.6 + r() * 0.8) + i * 2) : 1;
-    const a = Math.min(1, al * tw * (big ? 0.9 : 0.55 + r() * 0.3) * (1 + (G.starB || 0) + 0.8 * ((G.S && G.S.stars) || 0))); // a car goes by and for a second the stars are brighter. it's that kind of second. in the dark, they all are
+    const a = Math.min(1, al * tw * (big ? 0.9 : 0.55 + r() * 0.3));
     if (big) {
       Pen.line([sx0 - s, y, sx0 + s, y + 0.2], { w: 1.1, seed: 300 + i, j: 0.1, al: a, col: '#f4ecd8', still: true });
       Pen.line([sx0, y - s, sx0 + 0.2, y + s], { w: 1.1, seed: 360 + i, j: 0.1, al: a, col: '#f4ecd8', still: true });
     } else Pen.dot(sx0, y, s * 0.7, '#ece6d6', a);
-  }
-  // the power cut: every light out, and all the rest come out (G.S.stars, 0..1), one at a time, the faintest last, and a pale band of them across
-  const more = (G.S && G.S.stars) || 0;
-  if (more > 0.01) {
-    const r2 = mulberry(4243),
-      span = vw + 200,
-      sky = -205 - top;
-    for (let i = 0; i < 420; i++) {
-      const band = i < 190,
-        u = r2(),
-        sx0 = ((((u * span - G.cam * 0.02) % span) + span) % span) - 100,
-        g = (r2() + r2() + r2() - 1.5) * 0.5,
-        y = band ? top + sky * (0.1 + 0.55 * u) + g * 60 : top + 8 + Math.pow(r2(), 1.15) * (sky - 14),
-        th = r2(),
-        lum = band ? 0.3 + r2() * 0.4 : 0.4 + r2() * 0.6,
-        sz = band ? 0.45 + r2() * 0.45 : 0.55 + r2() * 0.8,
-        big = !band && r2() < 0.06,
-        tw = r2() < 0.35 ? 0.65 + 0.35 * Math.sin(RT * (0.8 + r2()) + i) : 1,
-        a = al * lum * tw * clamp((more * 1.3 - th * (band ? 1.1 : 1)) / 0.15, 0, 1);
-      if (y > -205 || a < 0.01) continue;
-      if (big) {
-        Pen.line([sx0 - 1.8, y, sx0 + 1.8, y + 0.2], { w: 1, seed: 4300 + i, j: 0.1, al: Math.min(1, a * 1.4), col: '#f4ecd8', still: true });
-        Pen.line([sx0, y - 1.8, sx0 + 0.2, y + 1.8], { w: 1, seed: 4700 + i, j: 0.1, al: Math.min(1, a * 1.4), col: '#f4ecd8', still: true });
-      } else Pen.dot(sx0, y, sz, '#ece6d6', a);
-    }
   }
   // two little constellations, dot to dot, very faint. somebody joined them up
   for (const [ox, oy, pts] of [
@@ -2582,19 +1595,16 @@ function drawSky(al0) {
     }
     Pen.line(q, { w: 0.8, col: COL.pencil, seed: (390 + ox * 10) | 0, j: 0.3, al: al * 0.22, still: true });
   }
-  const mx = drawMoon(al0 * (1 - 0.55 * wet), vw, top);
-  al = al0;
+  const mx = drawMoon(al0, vw, top);
   // a thin cloud or two, line only, drifting. the edge nearest the moon catches it
-  // when it rains there are more of them, bigger, and they come in over the moon
-  for (let i = 0; i < 6; i++) {
-    const big = i > 1,
-      ca = big ? al0 * clamp(wet * 3 - (i - 2) * 0.45, 0, 1) : al0;
+  for (let i = 0; i < 2; i++) {
+    const ca = al0;
     if (ca < 0.02) continue;
     const span = vw + 320,
       cx = ((((i * 520 + 60 + RT * (2 + (i % 3) * 0.8) - G.cam * (0.06 + (i % 2) * 0.03)) % span) + span) % span) - 160,
-      cy = big ? top + 52 + (i - 2) * 30 : top + 120 + i * 46,
-      cw = big ? 170 + (i - 2) * 22 : 90 + i * 30,
-      ch = big ? 24 + (i % 2) * 6 : 16 + i * 5;
+      cy = top + 120 + i * 46,
+      cw = 90 + i * 30,
+      ch = 16 + i * 5;
     const tp = [];
     for (let k = 0; k <= 8; k++) {
       const t = k / 8;
@@ -2664,8 +1674,7 @@ function drawGarage(p) {
     x = X.garage,
     w = X.gW,
     h = 170,
-    S = G.S,
-    sw = Math.sin(RT * 1.3) * 0.07 + (S.bulb ? Math.sin((RT - S.bulb) * 7) * Math.exp(-(RT - S.bulb) * 1.5) * 0.35 : 0),
+    sw = Math.sin(RT * 1.3) * 0.07,
     cc = camC();
   if (x > cc)
     inWorld(() => {
@@ -2682,7 +1691,6 @@ function drawGarage(p) {
   }
   Pen.fill([x, 0, x, -h, x + w, -h, x + w, 0], '#221f20', p);
   POOLS.push([x + w * 0.5, w * 0.7, Pen.pw]);
-  glint(x + w * 0.5, -90, 0.8 * p, w * 0.5);
   PL([x - 18, -h - 7, x + w * 0.5, -h - 62, x + w + 16, -h - 7], p, { w: 2.8, seed: 1001, j: 0.8, al: 0.95 });
   PL([x + w * 0.5 + 4, -h - 58, x + w * 0.86, -h - 26], p, { w: 1.3, col: COOL, seed: 1009, al: 0.45 });
   PL([x - 10, 0, x - 10, -h - 8], p, { w: 2, seed: 999 });
@@ -2702,7 +1710,7 @@ function drawGarage(p) {
   PL([x + 126, -118, x + 222, -118], p, { w: 1.6, seed: 1006 });
   for (let i = 0; i < 3; i++)
     PL([x + 136 + i * 26, -118, x + 136 + i * 26, -138, x + 154 + i * 26, -138, x + 154 + i * 26, -118], p, { w: 1.3, seed: 1007 + i, al: 0.8 }); // a shelf of paint tins
-  // the bulb, on its cord. it swings a little, more when something gets dropped
+  // the bulb, on its cord. it swings a little
   const bx = x + 118 + Math.sin(sw) * 40,
     by = -h + 22 + Math.cos(sw) * 40;
   PL([x + 118, -h + 22, bx, by], p, { w: 1.3, seed: 1010 });
@@ -2713,15 +1721,6 @@ function drawGarage(p) {
   PL([x, 0, x, -h, x + w, -h, x + w, 0], p, { w: 2.2, seed: 1013 });
   for (let i = 0; i < 3; i++) PL([x + 3, -h + 6 + i * 6, x + w - 3, -h + 6 + i * 6], p, { w: 1.2, seed: 1014 + i, al: 0.7 });
   Pen.glow(x + w * 0.5, 14, w * 1.1, 40, 0.32 * on, COL.warm); // light out onto the driveway
-  const wr = S.wrench;
-  if (wr) {
-    c.save();
-    c.translate(wr.x, -2.5 - wr.h);
-    c.rotate(wr.r);
-    Pen.line([-10, 0, 10, 0], { w: 3, col: COL.pencil, seed: 1020, j: 0.25 });
-    Pen.line(Pen.arc(13, 0, 3.6, 3.6, 0.7, TAU - 0.7, 7), { w: 2.4, col: COL.pencil, seed: 1021, j: 0.2 });
-    c.restore();
-  } // the wrench, on the floor
 }
 // a kid's bike, upside down on its seat and handlebars. streamers. a bell. the back wheel has a wobble nobody can fix
 function drawBike(p) {
@@ -2817,7 +1816,6 @@ function drawJessHouse(p) {
     c.fillStyle = '#1e1e22';
     c.fillRect(r[0], r[1], r[2], r[3]); // dark glass, when it's out
     c.globalAlpha = 1;
-    glint(r[0] + r[2] / 2, r[1] + r[3], 0.7 * on * lit, r[2]);
   }
   Pen.glow(HOUSE.down[0] + 52, 12, 130, 32, 0.24 * on, COL.warm);
   POOLS.push([HOUSE.down[0] + 52, 120]); // the front room's light, out on the lawn
@@ -2883,12 +1881,9 @@ function drawJessHouse(p) {
 }
 // the mailbox, by the pavement. chalk, because people lean on it
 function drawMailbox(p) {
-  const S = G.S,
-    k = S.mailWob ? Math.sin((RT - S.mailWob) * 26) * Math.exp(-(RT - S.mailWob) * 5) * 0.07 : 0,
-    c = Pen.c;
+  const c = Pen.c;
   c.save();
   c.translate(X.mail, 0);
-  c.rotate(k);
   Pen.line([0, 0, 0.5, -40], { w: 3, seed: 1262, p });
   Pen.shape([-10, -40, -10, -50, -6, -55, 6, -55, 10, -50, 10, -40], { w: 2.4, seed: 1263, p });
   Pen.line([10, -46, 13, -46, 13, -56, 18, -54, 13, -52], { w: 1.8, col: COL.dad, seed: 1264, j: 0.2, p }); // the flag
@@ -2904,392 +1899,6 @@ function drawPebble() {
   c.rotate(b.r);
   Pen.shape(Pen.oval(0, 0, 3, 2.3, 7, 691, 0.2), { w: 1.6, seed: 692, j: 0.2 });
   c.restore();
-}
-
-// ---------- rain: a preview, only with ?rain. G.S.rain is how hard it is, 0..1, and everything here scales with it ----------
-// (so the story can bring it on slowly later: drops, the lights in the wet road, the water in the gutter and the sound all follow it)
-const rainK = () => (G && G.S.rain) || 0;
-// the lights that show in the wet road, gathered as they're drawn this frame and used the next: x, y, z (their plane), how bright, how wide (0: a street lamp)
-const GLINT = { now: [], last: [] };
-function glint(x, y, a, w) {
-  a *= Pen.pw;
-  if (!rainK() || a <= 0.02) return;
-  GLINT.now.push(x, y, Pen.z || 0, a, w);
-}
-const DRAINS = [380, 1290, 2770, 3330], // grates in the kerb
-  ZG = -43, // the gutter, just in front of the kerb
-  RAINL = [
-    // the drops, at three depths: far ones fainter, shorter and slower. n: how many per RTILE of the street at full rain
-    { z: 300, n: 30, len: 8, w: 0.9, al: 0.38, sp: 300 },
-    { z: 70, n: 26, len: 12, w: 1.1, al: 0.48, sp: 360 },
-    { z: -50, n: 16, len: 17, w: 1.4, al: 0.55, sp: 430 }
-  ],
-  RTILE = 500,
-  RSPAN = 640,
-  RSLANT = 0.17;
-const DROPS = (() => {
-  const r = mulberry(4401),
-    a = [];
-  for (let i = 0; i < 40; i++) a.push([r(), r(), 0.85 + r() * 0.3, 0.7 + r() * 0.6]);
-  return a;
-})();
-// the gutter in stretches, each running along to a drain: [from, to]. the water parts halfway between two drains
-const GUTTER = (() => {
-  const g = [[-700, DRAINS[0]]];
-  for (let i = 0; i < DRAINS.length - 1; i++) {
-    const m = (DRAINS[i] + DRAINS[i + 1]) / 2;
-    g.push([m, DRAINS[i]], [m, DRAINS[i + 1]]);
-  }
-  g.push([X.edge + 500, DRAINS[DRAINS.length - 1]]);
-  return g;
-})();
-const hf = n => (hashN(n) % 10007) / 10007;
-// one layer of drops, on its own plane (so it slides by at its own speed). they fall to the ground at their own depth
-function rainLayer(i) {
-  const R = rainK();
-  if (!R) return;
-  const L = RAINL[i],
-    s = dS(L.z),
-    cc = camC(),
-    hz = DEPTH.HZ * (1 - s);
-  planeT(L.z);
-  const xa = cc + (G.cam - 20 - cc) / s,
-    xb = cc + (G.cam + G.viewW + 20 - cc) / s,
-    ya = (-GY / K - 10 - hz) / s,
-    yb = ((H - GY) / K - hz) / s + 20,
-    n = Math.round(L.n * R),
-    sl = RSLANT + windX() * 0.12,
-    lm = GLINT.last;
-  for (let k = Math.floor(xa / RTILE) - 1; k <= Math.floor(xb / RTILE); k++) {
-    const kv = hf(k + 9001);
-    for (let j = 0; j < n; j++) {
-      const d = DROPS[j],
-        y = -RSPAN + ((d[1] + kv + (RT * L.sp * d[2]) / RSPAN) % 1) * RSPAN,
-        len = L.len * d[3];
-      if (y < ya || y - len > yb) continue;
-      const x = (k + d[0]) * RTILE + sl * y;
-      if (x < xa || x > xb) continue;
-      // in a street lamp's light it shows up, warm
-      let b = 0;
-      const px = cc + (x - cc) * s,
-        py = hz + y * s;
-      for (let g = 0; g < lm.length; g += 5)
-        if (lm[g + 4] === 0) {
-          const q = proj(lm[g], lm[g + 1], lm[g + 2]),
-            dy = py - q.y;
-          if (dy > -8 && dy < 200) b = Math.max(b, lm[g + 3] * clamp(1 - Math.abs(px - q.x - dy * 0.12) / (12 + dy * 0.32), 0, 1));
-        }
-      Pen.line([x - sl * len, y - len, x, y], {
-        w: L.w * (1 + b * 0.3),
-        col: b > 0.15 ? '#f6ddb2' : '#c8cedb',
-        j: 0.35,
-        seed: j * 31 + k * 7 + i,
-        al: Math.min(0.9, L.al * (0.8 + 0.4 * d[3]) * (1 + b * 2.2))
-      });
-    }
-  }
-}
-const rainFar = () => rainLayer(0),
-  rainMid = () => rainLayer(1),
-  rainNear = () => rainLayer(2);
-// the wet ground, under everybody: the road darker, the lights in it, rings where drops land, water in the gutter running to the drains
-function wetGround() {
-  const R = rainK();
-  if (!R) return;
-  const lm = GLINT.now;
-  GLINT.now = GLINT.last;
-  GLINT.now.length = 0;
-  GLINT.last = lm;
-  worldT();
-  const x0 = G.cam - 20,
-    x1 = G.cam + G.viewW + 20,
-    kb = proj(0, 0, Z.kerb).y,
-    yb = (H - GY) / K + 4,
-    span = yb - kb - 8,
-    cc = camC();
-  Pen.fill([x0, kb + 5, x1, kb + 5, x1, yb + 10, x0, yb + 10], '#0b0b0e', 0.22 * R);
-  // the lights, upside down in the road: broken streaks of their own colour, wobbling slowly
-  for (let g = 0; g < lm.length; g += 5) {
-    const q = proj(lm[g], 0, lm[g + 2]),
-      a = lm[g + 3],
-      lampy = lm[g + 4] === 0,
-      sd = Math.round(lm[g] * 3),
-      n = lampy ? 6 : 4,
-      ln = lampy ? span : span * (0.4 + 0.25 * a),
-      cols = lampy ? [0] : lm[g + 4] > 40 ? [-0.17, 0.17] : [0];
-    if (q.x < x0 - 30 || q.x > x1 + 30) continue;
-    Pen.glow(q.x, kb + 8 + ln * 0.4, lampy ? 16 : 10 + lm[g + 4] * q.s * 0.2, ln * 0.55, (lampy ? 0.24 : 0.12) * a * R, COL.warm); // the light, soft in the wet
-    for (const cf of cols)
-      for (let i = 0; i < n; i++) {
-        const f = (i + 0.2 + hf(sd + i) * 0.6) / n,
-          y = kb + 8 + f * ln,
-          l = (ln / n) * (0.7 + 0.35 * hf(sd + i + 50)) * (0.8 + 0.25 * Math.sin(RT * 0.7 + i * 1.3)),
-          xx = q.x + cf * lm[g + 4] * q.s + (hf(sd + i + 90) - 0.5) * 3 * (1 + f) + Math.sin(RT * 1.1 + i * 1.7 + sd) * 1.2 * (0.5 + f);
-        Pen.line([xx, y, xx + Math.sin(RT * 0.8 + i) * 0.8, y + l], {
-          w: (lampy ? 5.5 : 3) * (1 - f * 0.25),
-          col: LIT,
-          j: 0.9,
-          seed: sd + i * 3,
-          al: Math.min(0.95, (lampy ? 1.1 : 0.75) * a) * R * (1 - f * 0.45) * (0.7 + 0.3 * Math.sin(RT * 0.9 + i * 2.1))
-        });
-      }
-  }
-  // rings where drops land, a few at a time, on the road and the pavement
-  {
-    const zb = DEPTH.F / (1 - yb / DEPTH.HZ) - DEPTH.F;
-    for (let i = 0, n = Math.round(18 * R); i < n; i++) {
-      const T = 0.7 + hf(i * 7 + 1) * 0.6,
-        tt = RT / T + hf(i * 13 + 5),
-        cy = Math.floor(tt),
-        u = (tt - cy) / 0.7;
-      if (u >= 1) continue;
-      const h = i * 7919 + cy * 104729,
-        z = lerp(Z.edge - 2, zb, Math.pow(hf(h + 1), 0.8)),
-        s = dS(z),
-        px = G.cam + hf(h) * G.viewW,
-        py = proj(0, 0, z).y,
-        r = (1.2 + u * 5) * s;
-      if (Math.abs(z - Z.kerb) < 4) continue; // not on the kerb's edge
-      Pen.line(Pen.arc(px, py, r, r * 0.3, 0, TAU, 10), {
-        kind: 'pencil',
-        close: true,
-        w: 0.9 * s,
-        col: '#c8cedb',
-        seed: i + 300,
-        al: (1 - u) * 0.42
-      });
-    }
-  }
-  // the gutter: a thin line of water, and bits drifting along it to the drains
-  {
-    const gy = proj(0, 0, ZG).y,
-      s = dS(ZG),
-      wa = cc + (x0 - cc) / s,
-      wb = cc + (x1 - cc) / s;
-    for (let k = Math.floor(wa / 70); k <= Math.floor(wb / 70); k++) {
-      const a = proj(k * 70 + hf(k + 600) * 12, 0, ZG).x,
-        b = proj(k * 70 + 56 - hf(k + 700) * 14, 0, ZG).x;
-      Pen.line([a, gy + 0.4, (a + b) / 2, gy + 0.9, b, gy + 0.3], { kind: 'pencil', w: 1.1, col: COOL, seed: k + 620, j: 0.4, al: 0.36 * R });
-    }
-    for (let sg = 0; sg < GUTTER.length; sg++) {
-      const [ga, gb] = GUTTER[sg],
-        len = Math.abs(gb - ga),
-        n = Math.round((len / 18) * R),
-        dir = Math.sign(gb - ga);
-      if (Math.max(ga, gb) < wa - 20 || Math.min(ga, gb) > wb + 20) continue;
-      for (let j = 0; j < n; j++) {
-        const q = (hf(sg * 1000 + j) + (RT * 26 * (0.8 + hf(sg * 1000 + j + 500) * 0.4)) / len) % 1,
-          wx = lerp(ga, gb, q);
-        if (wx < wa - 10 || wx > wb + 10) continue;
-        const end = clamp((q - 0.9) / 0.1, 0, 1), // at the drain it turns in towards the grate
-          z = lerp(ZG, ZG - 5, end),
-          p0 = proj(wx - dir * (3 + hf(j + 77) * 3), 0, lerp(ZG, ZG - 5, Math.max(0, end - 0.15))),
-          p1 = proj(wx, 0, z),
-          warm = lampNear(wx) > 0.35;
-        Pen.line([p0.x, p0.y + 0.5, p1.x, p1.y + 0.5], {
-          kind: 'pencil',
-          w: 1.2,
-          col: warm ? '#f6ddb2' : '#d6dbe6',
-          j: 0.3,
-          seed: j + sg * 50,
-          al: 0.55 * clamp(q * 8, 0, 1) * (1 - end * 0.8) * Math.min(1, R * 2)
-        });
-      }
-    }
-  }
-  // the drains: an iron grate in the road at the kerb, a slot in the kerb, and the water going round and in
-  for (const D of DRAINS) {
-    const s = dS(ZG);
-    if (proj(D + 30, 0, ZG).x < x0 || proj(D - 30, 0, ZG).x > x1) continue;
-    const al = Math.min(1, R * 3),
-      gr = P3([
-        D - 16,
-        0,
-        -39,
-        D - 14,
-        0,
-        -39,
-        D + 14,
-        0,
-        -39,
-        D + 16,
-        0,
-        -39,
-        D + 16.2,
-        0,
-        -41,
-        D + 16.8,
-        0,
-        -51,
-        D + 17,
-        0,
-        -53,
-        D + 15,
-        0,
-        -53,
-        D - 15,
-        0,
-        -53,
-        D - 17,
-        0,
-        -53,
-        D - 16.8,
-        0,
-        -51,
-        D - 16.2,
-        0,
-        -41
-      ]),
-      ka = proj(D - 15, 0, Z.kerb),
-      kc = proj(D + 15, 0, Z.kerb);
-    Pen.fill([ka.x, kb + 1.5, kc.x, kb + 1.5, kc.x, kb + 5.5, ka.x, kb + 5.5], '#101013', 0.9 * al);
-    PL([ka.x, kb + 1.2, kc.x, kb + 1.2], 1, { w: 1, seed: D + 1, al: 0.5 * al });
-    Pen.fill(gr, '#111114', 0.85 * al);
-    PL(gr, 1, { close: true, w: 1.3, seed: D + 2, al: 0.45 * al });
-    for (let b = 1; b < 6; b++) L3([D - 16 + b * 5.3, 0, -40, D - 16.5 + b * 5.5, 0, -52], 1, { w: 1, seed: D + 3 + b, al: 0.35 * al });
-    const cxy = proj(D, 0, -46);
-    for (let i = 0; i < 4; i++) {
-      const f = (RT * 0.55 + i / 4) % 1,
-        rr = (1 - f) * 11 * s,
-        a = -RT * 2.4 + i * (TAU / 4) + f * 3;
-      Pen.line(Pen.arc(cxy.x, cxy.y, rr, rr * 0.32, a, a + 1, 4), {
-        kind: 'pencil',
-        w: 1.1,
-        col: '#d6dbe6',
-        seed: D + 20 + i,
-        j: 0.2,
-        al: 0.5 * R * Math.min(1, (1 - f) * 2.5)
-      });
-    }
-  }
-}
-// how close the middle of the screen is to a drain, 0..1 (for the trickle)
-function drainNear() {
-  let w = 0;
-  for (const D of DRAINS) w = Math.max(w, clamp(1 - Math.abs(camC() - D) / 260, 0, 1));
-  return w;
-}
-
-// ---------- wendell's wagon, and what was in it ----------
-// a child's pull wagon: a shallow box with red strokes on its side, four small wheels, a long handle. G.wagon: { x, y, z, hf (which way the
-// handle points), rot (the wheels), load (what's in it), hand (where the handle ends, on the pavement's plane: the hand pulling it) }
-const WAGC = '#c8503f';
-const WPARK = { x: 3592, y: KL.yy, z: 160, hf: 1, rot: 0.4, load: [] }; // in mrs. klein's yard, by the hedge, all the first half of the evening
-function drawWagon(w, p) {
-  const c = Pen.c,
-    hf = w.hf || -1,
-    sd = 4900,
-    rat = Math.sin(RT * 31) * 0.5 * clamp(Math.abs(w.vx || 0) / 40, 0, 1); // it rattles when it rolls
-  c.save();
-  c.translate(w.x, (w.y || 0) + rat * 0.4);
-  c.scale(-hf * 1.25, 1.25); // drawn with the handle end at -x, a bit bigger than its numbers
-  // the far wheels first, a little up and along, fainter
-  const wheel = (wx, wy, r, al, k) => {
-    PL(Pen.oval(wx, wy, r, r, 9, sd + k, 0.08), p, { close: true, w: 1.6, seed: sd + k, al });
-    const a = (w.rot || 0) * -hf;
-    PL([wx - Math.cos(a) * r * 0.8, wy - Math.sin(a) * r * 0.8, wx + Math.cos(a) * r * 0.8, wy + Math.sin(a) * r * 0.8], p, {
-      w: 1,
-      seed: sd + k + 1,
-      al: al * 0.8
-    });
-    Pen.dot(wx, wy, 1.1, WL, al * p);
-  };
-  wheel(-11, -7.5, 5, 0.55, 10);
-  wheel(19, -7.5, 5, 0.55, 12);
-  // what's in it, sticking up over the side
-  const L = w.load || [];
-  if (L.includes('battery')) drawProp1('battery', 12, -21, p);
-  if (L.includes('drum')) drawProp1('drum', -1, -29, p);
-  if (L.includes('lights')) drawProp1('lights', 2, -38, p);
-  if (L.includes('lead')) drawProp1('lead', -15, -22, p);
-  // the box: its inside showing a little at the top, the near side with red strokes along it
-  const rim = [-23, -21, -20, -25, 26, -25, 23, -21],
-    side = [-22, -9, -23, -21, 23, -21, 22, -9];
-  PL(rim, p, { close: true, w: 1.4, seed: sd + 20, al: 0.8 });
-  Pen.fill(side, COL.paper, p);
-  Pen.hatch(side, { gap: 3.2, w: 1.3, col: WAGC, seed: sd + 21, p, slant: 0.35, al: 0.75 });
-  PL(side, p, { close: true, w: 2, seed: sd + 22, j: 0.4 });
-  PL([-21, -19, 21, -19], p, { w: 1.2, col: WAGC, seed: sd + 23, al: 0.9 });
-  wheel(-14, -5, 5, 1, 14);
-  wheel(16, -5, 5, 1, 16);
-  // the handle: from the front, out to the hand pulling it (or lying on the ground)
-  let hx = -48,
-    hy = -2;
-  if (w.hand) {
-    hx = ((w.hand.x - w.x) * -hf) / 1.25;
-    hy = (w.hand.y - (w.y || 0)) / 1.25;
-  }
-  const L2 = Math.hypot(hx + 23, hy + 13) || 1,
-    ux = (hx + 23) / L2,
-    uy = (hy + 13) / L2,
-    ex = -23 + ux * Math.min(L2, 46),
-    ey = -13 + uy * Math.min(L2, 46);
-  PL([-23, -13, (ex - 23) / 2, (ey - 13) / 2 + 0.6, ex, ey], p, { w: 1.8, seed: sd + 24, j: 0.3 });
-  PL([ex - uy * 3, ey + ux * 3, ex + uy * 3, ey - ux * 3], p, { w: 1.6, seed: sd + 25 }); // the grip across its end
-  c.restore();
-}
-// the things, by themselves: drawn round (x, y). in the wagon, in a hand, or set down
-function drawProp(kind, x, y, p, sd) {
-  sd = sd || 4950;
-  const c = Pen.c;
-  c.save();
-  c.translate(x, y);
-  c.scale(1.35, 1.35); // a little bigger than life: they have to read from across the street
-  x = y = 0;
-  drawProp1(kind, x, y, p, sd);
-  c.restore();
-}
-function drawProp1(kind, x, y, p, sd) {
-  if (kind === 'drum') {
-    // the washing machine's drum: a round face of holes, a rim, the depth of it behind
-    const o = Pen.oval(x, y, 10, 10, 14, sd, 0.05);
-    Pen.fill([x, y - 10, x + 6, y - 10, x + 6, y + 10, x, y + 10], COL.paper, p);
-    PL([x, y - 10, x + 6, y - 9.5, x + 7, y, x + 6, y + 9.5, x, y + 10], p, { w: 1.4, seed: sd + 1, al: 0.75 });
-    Pen.fill(o, COL.paper, p);
-    PL(o, p, { close: true, w: 1.8, seed: sd + 2, j: 0.35 });
-    PL(Pen.oval(x, y, 6, 6, 10, sd + 3, 0.08), p, { close: true, w: 1, seed: sd + 3, al: 0.6 });
-    for (let i = 0; i < 8; i++) Pen.dot(x + Math.cos(i * 0.785) * 8, y + Math.sin(i * 0.785) * 8, 0.8, WL, 0.65 * p);
-  } else if (kind === 'battery') {
-    const b = [x - 9, y + 6, x - 9, y - 6, x + 9, y - 6, x + 9, y + 6];
-    Pen.fill(b, COL.paper, p);
-    shade(b, p, { gap: 5, seed: sd + 10, slant: 0.5, al: 0.3 * p });
-    PL(b, p, { close: true, w: 1.7, seed: sd + 11 });
-    PL([x - 6, y - 6, x - 6, y - 8.5, x - 3.5, y - 8.5, x - 3.5, y - 6], p, { w: 1.1, seed: sd + 12 });
-    PL([x + 3.5, y - 6, x + 3.5, y - 8.5, x + 6, y - 8.5, x + 6, y - 6], p, { w: 1.1, seed: sd + 13 });
-  } else if (kind === 'lights') {
-    // a loose coil of old christmas lights, the bulbs dark
-    for (let i = 0; i < 3; i++)
-      PL(Pen.oval(x + i * 1.5 - 1.5, y + i * 0.8, 9 - i, 4.5 - i * 0.4, 11, sd + 20 + i, 0.15), p, {
-        close: true,
-        w: 0.9,
-        seed: sd + 20 + i,
-        al: 0.6,
-        j: 0.5
-      });
-    for (let i = 0; i < 7; i++) {
-      const a = i * 0.9 + 0.3;
-      Pen.dot(x + Math.cos(a) * 8, y + Math.sin(a) * 4 + 1, 1.2, XMAS[i % XMAS.length], 0.7 * p);
-    }
-  } else if (kind === 'lead') {
-    // the extension lead, coiled: fat loops of cable, the plug hanging off it
-    for (let i = 0; i < 3; i++)
-      PL(Pen.oval(x + i - 1, y + i * 0.7, 8 - i * 0.6, 4.6 - i * 0.3, 11, sd + 30 + i, 0.12), p, { close: true, w: 2.2, seed: sd + 30 + i, j: 0.4 });
-    PL([x + 7, y + 2, x + 11, y + 6, x + 12, y + 9], p, { w: 1.8, seed: sd + 34 });
-    PL([x + 10, y + 9, x + 14, y + 9, x + 14, y + 12, x + 10, y + 12], p, { close: true, w: 1.3, seed: sd + 35 });
-  }
-}
-// toby's front door, from inside: open (G.S.tDoor 0..1), a slab of warm hallway
-function tobyDoor(p) {
-  const a = clamp(G.S.tDoor || 0, 0, 1);
-  if (a < 0.02) return;
-  const x = X.toby + 110,
-    w = 52,
-    h = 140,
-    on = a * Pen.pw;
-  Pen.fill([x, 0, x, -h, x + w * a, -h, x + w * a, 0], '#e6c590', 0.5 * on * p);
-  Pen.glow(x + w * 0.5, -70, 70, 80, 0.3 * on * p, COL.warm);
-  Pen.glow(x + w * 0.5, 10, 80, 18, 0.25 * on * p, COL.warm);
-  PL([x + w * a, 0, x + w * a, -h], p, { w: 1.8, seed: 4990, al: 0.8 }); // the door's edge, swung in
 }
 
 // ---------- beyond the street: the trees, the hill, the old observatory ----------
@@ -3978,10 +2587,6 @@ function obsBox(p) {
   // the cable, down and off to the ring
   PL([x + 15, -50, x + 22, -30, x + 26, -4, x + 40, 0], p, { w: 1.3, seed: 5713, al: 0.7, j: 0.6 });
 }
-// where the button is, on the pavement's plane: for her finger and everyone's eyes
-const btnAt = () => proj(OB.box.x, -78, OB.box.z);
-const ringAt = () => proj(OB.hoop.x, OB.hoop.y, OB.hoop.z);
-const compAt = () => proj(OB.comp.x - 2, -64, OB.comp.z);
 // her computer: an old beige one, on a desk. a box monitor with its screen glowing (lines of type, a cursor), a keyboard. G.S.compT: when
 // it last complained (it shakes, a cross on the screen); G.S.compOk: when it last gave in (a tick)
 function obsComp(p) {
