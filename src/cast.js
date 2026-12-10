@@ -2624,7 +2624,7 @@ function drawDog(d) {
 // bounce a beat behind her head, a head torch on an elastic band (a.torch.on: it's hers, on batteries, and it obeys no power cut), and a
 // backpack bigger than she is, a coil of wire and a short aerial out of the top. a.pack false: it's off her back (G.natPack has it).
 // a.coil: an extension lead held coiled in her hands (0..1 how coiled). a.chalk: a stub of chalk in her hand. a.hP.B: her back hand, on her plane (the wagon's handle)
-const NAT_HAIR = '#7d5a4a';
+const NAT_HAIR = '#d08a5c'; // ginger: a dark brown vanished on the board, and with no hair showing she read as a boy in a helmet
 // the pack, its top front corner at (x, y), the far side at x - 25. drawn on her back, or on its own (a null: it hangs still)
 function natPack(a, x, y, sd, p) {
   for (let i = 0; i < 3; i++)
@@ -2760,9 +2760,9 @@ function drawNat(a) {
   a.hP.B = here(hB[2] + 0.5, hB[3] + 2);
   if (a.pack !== false) {
     c.save();
-    c.translate(-6, -71 + pk);
-    c.scale(1.12, 1.22);
-    natPack(a, 0, 0, sd, p); // the pack: bigger than her, up past her head
+    c.translate(-7, -66 + pk);
+    c.scale(0.9, 0.95);
+    natPack(a, 0, 0, sd, p); // the pack: big, but no longer up past her head: that hid her and she read as a boy in a helmet
     c.restore();
   }
   // the top: a crew neck and stripes showing above the bib
@@ -2823,7 +2823,7 @@ function drawNat(a) {
     };
   // the plaits: short, stiff, sticking out behind, one higher than the other. they come after her head a beat late
   const plait = (bx, by, ang, len, key, s2) => {
-    const q = trail(a, key, bx + Math.cos(ang) * len, by + Math.sin(ang) * len, 0, 2, 70, 0.16, 7, 14),
+    const q = trail(a, key, bx + Math.cos(ang) * len, by + Math.sin(ang) * len, 0, 12, 70, 0.16, 16, 14), // heavy: they hang down whatever her head does,
       ex = q.x,
       ey = q.y,
       dx = ex - bx,
@@ -2835,14 +2835,14 @@ function drawNat(a) {
       ny = ux;
     tone(
       [
-        bx + nx * 4.2,
-        by + ny * 4.2,
-        ex + nx * 2.4 - ux * 2,
-        ey + ny * 2.4 - uy * 2,
-        ex - nx * 2.4 - ux * 2,
-        ey - ny * 2.4 - uy * 2,
-        bx - nx * 4.2,
-        by - ny * 4.2
+        bx + nx * 5.4,
+        by + ny * 5.4,
+        ex + nx * 3.2 - ux * 2,
+        ey + ny * 3.2 - uy * 2,
+        ex - nx * 3.2 - ux * 2,
+        ey - ny * 3.2 - uy * 2,
+        bx - nx * 5.4,
+        by - ny * 5.4
       ],
       s2,
       0.3
@@ -2862,21 +2862,23 @@ function drawNat(a) {
     } // the crossings of the braid
     const tx = ex - ux * 2.6,
       ty = ey - uy * 2.6;
-    Pen.line([tx + nx * 2.4, ty + ny * 2.4, tx - nx * 2.4, ty - ny * 2.4], { w: 2.2, col: NC, seed: sd + s2 + 9, p, j: 0.1 }); // a pink band
+    Pen.shape(Pen.oval(tx, ty, 3.6, 3.6, 8, sd + s2 + 9, 0.15), { w: 1.4, seed: sd + s2 + 9, p, fill: NC }); // a pink bobble
     Pen.line([ex, ey, ex + ux * 3 + nx * 1.6, ey + uy * 3 + ny * 1.6], { w: 1.2, seed: sd + s2 + 10, p, j: 0.3 });
     Pen.line([ex, ey, ex + ux * 3.2 - nx * 1.4, ey + uy * 3.2 - ny * 1.4], { w: 1.2, seed: sd + s2 + 11, p, j: 0.3 }); // the tuft
   };
-  plait(-16, -6, 2.95, 20, 'plA', 30);
+  plait(-15, -2, 1.95, 34, 'plA', 30); // two long plaits, hanging down behind her ears to her shoulders
   tone([-2, -19, -11, -17, -17.5, -10, -19, 0, -17, 8, -12, 9, -8, 2, -4, -8], 34, 0.2); // the back of her hair
   const head = [
     0, -17, 8, -15.6, 14, -10.8, 17.4, -3.5, 18, 3.5, 17, 9.5, 14.4, 14, 9.6, 17, 5, 18.4, 0, 18, -6.5, 15.8, -12.5, 12, -16.6, 6.4, -18.2, -0.5, -17,
     -8, -12.6, -13.8, -6.8, -16.6
   ];
   Pen.shape(head, { w: 3, seed: sd + 13, p, fill: COL.skin });
-  plait(-14, 6, 2.55, 19, 'plB', 40);
+  plait(-11, 9, 1.75, 36, 'plB', 40);
   // on top: flat, a middle parting, pulled back tight to the plaits. a couple of short bits at the front that won't go
   tone([-14, 4, -17, -6, -12, -14, -3, -19, 7, -18.5, 14, -14, 17.5, -7, 13, -9, 7, -11.5, 2, -12.5, -4, -12, -9, -8, -11, -1], 14, 0.6);
   Pen.line([4, -18.2, 3, -12.6], { w: 1, col: COL.dark, seed: sd + 16, p, j: 0.1 });
+  // a fringe under the band, cut straight and a bit too short
+  tone([1, -11.5, 17.5, -9.5, 17, -4, 14.5, -6, 12.5, -3.4, 10, -5.6, 7.5, -3.2, 5, -5.4, 2, -4, 0.5, -7], 15, 0.9);
   if (a.hairPencil) {
     // a pencil, stuck through her hair over one ear, forgotten
     Pen.line([-15, -12, 1, -22], { w: 2.4, col: COL.gold, seed: sd + 140, p, j: 0.1 });
