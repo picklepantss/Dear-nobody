@@ -43,19 +43,10 @@ const POSES = {
     pocket: {}, // both hands in the hoodie pocket. how she walks
     hang: { hFx: 12, hFy: -37, hBx: -12, hBy: -37 },
     small: { lean: 0.04, ht: 0.1, hFx: 6, hFy: -43 }, // polite, with a grown-up
-    wave: { hFx: 21, hFy: -84, ht: -0.05, wag: 1 },
-    inhale: { lean: 0.07, ht: 0.12, cr: 2.5, hFx: 13, hFy: -61 }, // the breath before the yell
-    cup: { lean: -0.15, ht: -0.24, hFx: 17, hFy: -70, hBx: -4, hBy: -44 }, // a hand at her mouth, leaning back, yelling up
     look: { lean: -0.06, ht: -0.16 }, // looking up at the windows
-    back: { lean: -0.14, ht: -0.05, hFx: 10, hFy: -55, hBx: -9, hBy: -52 }, // whoa: a step back, hands up a little
-    laugh: { lean: -0.08, ht: -0.12, hFx: 13, hFy: -66 }, // half a laugh behind her sleeve
     roll: { ht: -0.14 }, // the eye roll is in the face and the gaze
     crouch: { lean: 0.34, ht: 0.42, cr: 9, st: 2, ff: 3, fb: 2, hFx: 7, hFy: -50, hBx: 3, hBy: -52 }, // the wind-up: down, head down, arms in. hold it
-    peel: { lean: -0.04, ht: -0.06, st: 3, ff: 9, fb: 6, arch: 0.5, ak: 1, tq: 0.5, hFx: 15, hFy: -76, hBx: -12, hBy: -36 }, // a hand up to her face. slowly
     clutch: { lean: -0.1, ht: 0.04, cr: 2, st: 2, hFx: 6, hFy: -64, hBx: -2, hBy: -58 }, // a hand on her heart. it is going very fast
-    hi: { lean: 0.02, ht: 0.02, hFx: 22, hFy: -80, wag: 0.4 }, // a small wave, the hand by her face, not over her head. polite
-    toes: { lean: 0.04, ht: -0.12, cr: -2.2 }, // up on her toes, waiting
-    heels: { lean: -0.04, ht: -0.1, cr: 0.8 }, // and back down on her heels
     watch: { lean: 0.05, ht: 0.24, hFx: 15, hFy: -61, hBx: 9, hBy: -60 }, // the wrist up, the sleeve pushed back with the other hand. the time
     peer: { lean: 0.15, ht: 0.26, cr: 1 }, // she leans in to look, hands staying in her pocket
     sneak: { lean: 0.12, ht: 0.06, cr: -1.5 }, // up on her toes, quiet, hands in her pocket
@@ -80,29 +71,16 @@ const POSES = {
   jess: {
     stand: {},
     slouch: { lean: -0.03, ht: 0.12, hip: 1, cr: 1, fBx: -5, fFx: 6, fFa: 0, hFx: 8, hFy: -43, hBx: -8, hBy: -42, hx: 2.5, pk: 1 }, // feet under her, a knee soft, head a little forward, hands in her pockets. in no hurry. (she used to lean back with her feet out in front, and the owner said nobody stands like that)
-    burst: { lean: 0.32, ht: 0.1, cr: 3, fBx: -16, fBy: -9, fBa: 0.5, fFx: 12, fFy: -6, fFa: -0.2, hFx: 24, hFy: -88, hBx: -6, hBy: -92 }, // out of the door, both shoes up
-    skid: { lean: -0.22, ht: -0.16, cr: 7, fBx: -12, fBy: 0, fFx: 15, fFy: 0, fFa: -0.3, hFx: 26, hFy: -70, hBx: -25, hBy: -62 }, // brakes, arms out
-    talk: { lean: -0.04, ht: -0.04, fBx: -6, fFx: 7, hFx: 18, hFy: -58, hBx: -16, hBy: -50 },
     reach: { lean: 0.42, ht: 0.2, cr: 6, fBx: -3, fFx: 17, fFy: -24, fFa: 0.15, hFx: 21, hFy: -32, hBx: 15, hBy: -30 }, // front foot up, both hands bring the shoe to it
-    // hopping down the steps and the path on her shod foot (B), the half-on one (F) held up off the ground, arms out for balance
-    hopC: { lean: 0.3, ht: 0.14, cr: 11, fBx: -2, fFx: 12, fFy: -13, fFa: -0.15, hFx: 27, hFy: -52, hBx: -24, hBy: -56 }, // the crouch before a hop
-    hopAir: { lean: 0.1, ht: -0.06, cr: -2, fBx: -1, fBy: -2, fBa: 0.15, fFx: 14, fFy: -18, fFa: -0.25, hFx: 31, hFy: -70, hBx: -29, hBy: -76 }, // up, stretched, arms out
-    hopLand: { lean: 0.24, ht: 0.12, cr: 8, fBx: -2, fFx: 13, fFy: -11, fFa: -0.1, hFx: 32, hFy: -60, hBx: -30, hBy: -58 }, // down, knee giving
     lean: { lean: 0.2, ht: -0.05, cr: 5, fBx: -4, fFx: 14, fFy: -22, fFa: 0.1, hFx: 30, hFy: -50, hBx: 13, hBy: -30 }, // a hand on the mailbox, the other on the shoe
-    tug: { lean: 0.3, ht: 0.25, cr: 8, fBx: -4, fFx: 13, fFy: -15, fFa: 0.05, hFx: 30, hFy: -50, hBx: 9, hBy: -22 }, // pulling the heel up
-    tug2: { lean: 0.22, ht: 0.12, cr: 5, fBx: -4, fFx: 13, fFy: -20, fFa: 0.1, hFx: 30, hFy: -52, hBx: 10, hBy: -36 },
-    stampUp: { lean: -0.1, ht: -0.12, cr: 0, fBx: -4, fFx: 12, fFy: -26, fFa: -0.1, hFx: 30, hFy: -55, hBx: -14, hBy: -64 }, // knee up high...
     stamp: { lean: 0.1, ht: 0.14, cr: 9, fBx: -5, fFx: 13, fFy: 0, fFa: 0, hFx: 28, hFy: -52, hBx: -18, hBy: -50 }, // ...and down
-    proud: { lean: -0.14, ht: -0.12, fBx: -7, fFx: 9, hFx: 20, hFy: -84, hBx: -14, hBy: -46 }, // a fist up
     hop: { lean: 0.1, ht: 0.05, cr: 2, fBx: -14, fBy: -14, fBa: 0.4, fFx: 4, hFx: 18, hFy: -60, hBx: -20, hBy: -66 }, // on the front foot, the back one up behind
     poke: { lean: 0.36, ht: 0.3, cr: 9, fBx: -12, fBy: -18, fBa: 1, fFx: 4, hFx: 30, hFy: -68, hBx: -12, hBy: -25 },
     done: { lean: -0.05, ht: -0.06, fBx: -8, fFx: 8, hFx: 22, hFy: -62, hBx: -13, hBy: -50 }, // dusts her hands. done. perfect
     yell: { lean: 0.18, ht: -0.12, hFx: 14, hFy: -66, hBx: -12, hBy: -52 },
-    wave: { lean: -0.05, ht: -0.08, hFx: 22, hFy: -96, hBx: -13, hBy: -44 },
     shove: { lean: 0.3, ht: 0.12, cr: 3, fBx: -14, fFx: 10, hFx: 33, hFy: -64, hBx: -16, hBy: -52 }, // a shoulder, shoved
     peek: { lean: 0.22, ht: 0.1, cr: 3, fBx: -9, fFx: 12, hFx: 40, hFy: -84, hBx: -14, hBy: -46 }, // a corner, lifted, read
     keep: { lean: -0.06, ht: -0.1, fBx: -7, fFx: 9, hFx: 20, hFy: -74, hBx: -13, hBy: -44 }, // the flyer, held up: theirs now
-    canHold: { lean: -0.03, ht: 0.06, hip: 0, fBx: -5, fFx: 7, hFx: 16, hFy: -54, hBx: -10, hBy: -43 }, // the can in front of her, the other hand at her side. easy
     hold: { lean: -0.06, ht: 0.06, fBx: -7, fFx: 10, hFx: 17, hFy: -56, hBx: -10, hBy: -43 }, // the ball, in her hand
     wipe: { lean: 0.02, ht: 0.12, fBx: -7, fFx: 9, hFx: 9, hFy: -34, hBx: -9, hBy: -43 }, // the wet hand down her jeans
     climb: { lean: 0.04, ht: -0.16, fBx: 2, fFx: 7, hFx: 12, hFy: -86, hBx: 9, hBy: -70 }, // on the ladder
@@ -111,7 +89,6 @@ const POSES = {
     sitG: { lean: -0.2, ht: -0.08, cr: 34, sit: 1, fBx: 16, fFx: 23, fBy: 0, fFy: 0, hFx: -16, hFy: -1, hBx: -22, hBy: -1 },
     torch: { lean: 0, ht: 0.04, fBx: -6, fFx: 7, hFx: 20, hFy: -52, hBx: -8, hBy: -42, pk: 0 }, // the torch in her front hand, out in front of her
     puff: { lean: 0.5, ht: 0.28, cr: 8, fBx: -9, fFx: 10, hFx: 19, hFy: -30, hBx: 8, hBy: -31 }, // bent over, hands on her knees, out of breath
-    pull: { lean: 0.1, ht: 0.06, fBx: -6, fFx: 7, hFx: 10, hFy: -44, hBx: -16, hBy: -38, pk: 0 }, // the wagon's handle behind her in her back hand
     set: { lean: 0.56, ht: 0.32, cr: 15, fBx: -9, fFx: 12, hFx: 26, hFy: -9, hBx: 18, hBy: -11 }, // down low, setting something on the ground
     // following natalie: half crouched (creep), right down (duckJ), a hand out to yank cleo down by her backpack (yank), behind a lamp post, stiff as one (post)
     // creep: stalking, hunched, her head down in her shoulders (hy), elbows out and hands up in front like claws, long steps (a.sneak)
@@ -135,9 +112,7 @@ const POSES = {
     turn: { lean: 0.5, ht: -0.25, cr: 6, hFx: 41, hFy: -60, hBx: 38, hBy: -84, wr: 1.1 }, // one turn of the wrench
     look: { lean: 0.36, ht: -0.05, cr: 4, hFx: 34, hFy: -62, hBx: 36, hBy: -82, wr: 0.4 }, // squints at it
     spin: { lean: 0.45, ht: -0.2, cr: 5, hFx: 30, hFy: -60, hBx: 46, hBy: -104, wr: 0.2 }, // gives the wheel a go
-    wipe: { lean: -0.02, ht: -0.12, cr: 0, hFx: 20, hFy: -56, hBx: 18, hBy: -112, wr: 0.3 }, // wipes his brow with his wrist
-    back: { lean: -0.14, ht: -0.1, cr: 0, hFx: 18, hFy: -54, hBx: -20, hBy: -40, wr: 0.3 }, // straightens up, a hand on his back
-    wave: { lean: -0.08, ht: -0.12, hFx: 22, hFy: -122, hBx: -18, hBy: -44, wr: -0.6 } // the wrench in the air
+    wipe: { lean: -0.02, ht: -0.12, cr: 0, hFx: 20, hFy: -56, hBx: 18, hBy: -112, wr: 0.3 } // wipes his brow with his wrist
   },
   // natalie: her front hand on the satchel's strap at her chest, the back one hanging. hands are in her body's units (shoulders at y -66,
   // her hips at -38); a crouch (cr) brings her body down with it, so a hand on the ground is at about -cr. pk: the satchel lifted (off over
@@ -153,7 +128,6 @@ const POSES = {
     hitch: { lean: -0.02, ht: 0.08, pk: 3, hFx: 1, hFy: -64, hBx: -12, hBy: -46 }, // the strap tugged up, a pat on the satchel
     crouch: { lean: 0.32, ht: 0.3, cr: 16, st: 2, ff: 6, fb: 3, hFx: 19, hFy: -18, hBx: 8, hBy: -28 }, // down, a hand to the ground
     rub: { lean: 0.08, ht: 0.4, cr: 1, ff: 6, lf: 3 }, // the front shoe scuffing the pavement, looking down at it
-    pull: { lean: 0.14, ht: 0.12, hBx: -22, hBy: -36 }, // something on a handle behind her, in her back hand
     coil: { lean: 0.1, ht: 0.3, cr: 1, hFx: 14, hFy: -46, hBx: 8, hBy: -48 }, // winding a lead between her hands
     hold: { lean: 0.04, ht: 0.12, hFx: 13, hFy: -48, hBx: 8, hBy: -47 }, // carrying something in front of her
     lower: { lean: 0.32, ht: 0.28, cr: 6, hFx: 26, hFy: -26, hBx: 19, hBy: -30 }, // handing something down, both arms out and down
@@ -169,7 +143,6 @@ const POSES = {
     scold2: { lean: 0.12, ht: 0.1, cr: 1, hFx: 23, hFy: -58, hBx: -4, hBy: -42 },
     put: { lean: 0.3, ht: 0.2, cr: 4, st: 2, ff: 4, hFx: 30, hFy: -50, hBx: 2, hBy: -44 }, // reaching in to put something somewhere
     glass: { lean: 0.12, ht: 0.02, cr: -1, hFx: 24, hFy: -86, hBx: 21, hBy: -73 }, // right up at the glass, her hands flat on it, out in front of her face
-    switch: { lean: -0.06, ht: -0.1, hFx: 22, hFy: -88, hBx: -2, hBy: -46 }, // a hand up on a switch
     open: { lean: -0.14, ht: 0.04, cr: 3, st: 2, hFx: 24, hFy: -52, hBx: 18, hBy: -54 }, // pulling a door open
     // the torch: the back hand into the satchel behind her, then into the front hand, then out ahead of her
     dig: { lean: 0.04, ht: 0.34, cr: 2, hFx: -1, hFy: -59, hBx: -24, hBy: -38 }, // feeling in the satchel, her head round to it
@@ -2445,21 +2418,6 @@ function drawNat(a) {
   }
   if (a.bite) Pen.shape(Pen.oval(jF[2] + 2, jF[3] - 1, 3.2, 3, 7, sd + 190, 0.12), { w: 1.2, seed: sd + 191, p, fill: '#3a2f24', fal: p }); // a biscuit
   if (a.ballN) tennisBall(jF[2] + 2, jF[3] - 3, 4.4, a.ballN.old, 0, p, sd + 192);
-  if (a.qm != null) {
-    // a chalk "?" over her head while she squints into the dark. it pops in, wobbles, and goes. a.qmS: bigger, when she has seen something
-    const t = RT - a.qm,
-      k = clamp(t / 0.12, 0, 1),
-      al = k * clamp((a.qmEnd != null ? a.qmEnd - RT : 1) / 0.25, 0, 1);
-    if (al > 0.01) {
-      c.save();
-      c.translate(hx + 4, -112 - k * 4 + Math.sin(RT * 5) * 1.2);
-      c.rotate(Math.sin(RT * 3.3) * 0.12);
-      const qs = a.qmS || 1;
-      c.scale(a.f * (0.6 + 0.4 * k + Math.max(0, 0.15 - t) * 2) * qs, (0.6 + 0.4 * k) * qs);
-      Hand.write(c, '?', 0, 0, 30, null, { align: 'center', al, seed: 41 });
-      c.restore();
-    }
-  }
   if (a.tellT != null) {
     // the tell before she looks back: three quivering strokes off the back of her head (a.tellT: when it started, a.tellD: how long)
     const t = RT - a.tellT,
