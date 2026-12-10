@@ -50,7 +50,6 @@ const COL = {
   gold: '#ecd27c',
   dad: '#d9606a',
   toby: '#eaa05a', // orange: the bike dropped on a lawn up the street
-  nat: '#d9a3ac', // natalie, from the narrow house next door to jess's: dusty pink
   warm: '255,204,140' // evening light: lamps, lit windows, the garage. used with Pen.glow
 };
 // one colour per person: cleo sage green, jess blue, her dad red flannel. gold is only ever you
@@ -94,7 +93,6 @@ const Pen = {
   c: null,
   boil: 0,
   k: 1,
-  pw: 1, // the power where the pen is drawing now (world.js, powerAt): warm light is multiplied by it, so a power cut takes it away
   fade: 1, // k: device pixels per drawing unit, so the grain stays the size of real chalk dust whatever the zoom. fade: further back is fainter
   pats: new Map(),
   pat(col, kind) {
@@ -309,7 +307,6 @@ const Pen = {
     const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
     col = col || '236,233,246';
     al *= this.fade;
-    if (col === COL.warm) al *= this.pw; // warm light is electric: it goes when the power goes
     g.addColorStop(0, `rgba(${col},${al})`);
     g.addColorStop(0.5, `rgba(${col},${al * 0.42})`);
     g.addColorStop(1, `rgba(${col},0)`);

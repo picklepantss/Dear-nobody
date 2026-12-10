@@ -1,14 +1,15 @@
-# Part one, as the owner's outline tells it (what is built and live)
+# The kerb, as built and live
 
-The owner: "Make the story as it is". Their outline, with Cleo and Jess, nothing added.
+One night, two friends, nothing to do. Cleo and Jess on the kerb outside Jess's; Mr. Pickett at his bike in the garage.
 
-1. The kerb outside Jess's. "what are we doing." / "i don't know."
-2. A window opens. A girl from their class climbs out with a backpack. "who's that." They follow.
-3. The following, played as sneaking: stay quiet, get behind things when she looks, don't lose her. Whispers between. At the end of the street she clicks on a torch and goes into the trees.
-4. The wood, her torch ahead. An old observatory on the hill.
-5. Through the window: lab coat, goggles, a biscuit, an argument with a computer, a little dance. A tennis ball into a big ring; it comes back grey and split.
-6. A sneeze. "are you two seriously spying on me?" "you can't tell anyone." "do you want to see?"
-7. Inside. "don't touch anything." A camera and a small telly: the same hilltop, long ago. "that's outside. it's just not now."
-8. The ring opens wide. "can we go in?" / "no." / "...two minutes." They step through. It shuts behind them. "(part one.)"
-
-Part two, not written: the other side, about thirty years back (the present is about 2000, so about 1970); the girl they follow there is Natalie's mother as a teenager; home at dawn.
+1. "what are we doing." / "i don't know." Then the walk is yours.
+2. Seven things, any order, each once:
+   - **The ball** on the lawn. Cleo picks it up. "that's not mine." / "it's on your lawn." / "it's been there since june." Throw it to her (she catches it one-handed, bounces it off the garage door, "thunk.", and her dad, not looking up: "that better be a bird."; it rolls back onto the lawn somewhere new) or put it back ("little to the left." / "perfect.").
+   - **Mr. Pickett.** "what's wrong with it." / "nothing. it's resting." / "it's been resting since i was nine." / "it's a long rest." Again: "pass me the... no. the other one. no." / "i'm not holding anything." / "then we're both stuck." After that he hums.
+   - **The bins.** Cleo straightens one. "it's bin night." / "you know when bin night is." / "everyone knows when bin night is." / "name one other person." Then "your dad." ("he put them out on a sunday once.") or "me." ("that's the same person.").
+   - **The lamp** and its moths. "that one's been there all week." / "it's not the same moth." / "it's gary."
+   - **The sky.** They lie back on the grass. Stars, a slow satellite, five seconds of nothing. "i'm hungry."
+   - **The house next door**, dark. "who lives there." / "people." / "which people." / "people with a car."
+   - **The kerb edge.** Jess walks it like a beam. "time me." ... "eleven seconds." / "is that good." / "there's nothing to compare it to."
+3. Stand about and Jess says "so." Wander too far and she says "where are you going."
+4. When all seven are done: "come on." / "where." / "somewhere." Jess ambles off up the street; Cleo looks back once and follows. "(more soon.)"
