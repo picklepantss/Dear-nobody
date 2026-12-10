@@ -46,6 +46,20 @@ const KL = {
   plat: -184, // the tree house floor, on the tree's plane
   rung: 16
 };
+// natalie's: a narrow two-storey house squeezed in before toby's, her window upstairs over a low porch roof. she climbs out of it.
+// win: her window on the house's plane [x, y, w, h]; top: the porch roof's front edge (lower than the others); wag: where the wagon waits, under the hedge
+const NAT = {
+  x: 2424,
+  w: 194,
+  h: 300,
+  roof: 100,
+  porch: [2446, 2556],
+  steps: [2484, 2520],
+  top: -150,
+  win: [2472, -234, 56, 48],
+  hedge: [2404, 2492],
+  wag: { x: 2452, z: 40 }
+};
 const Z = { bush: 30, house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
 // jess's house, on its own plane: windows [x, y, w, h], her two floors, the front door
 const HOUSE = {
@@ -922,7 +936,7 @@ function porch(x0, x1, p, seed, o) {
   const z = Z.house,
     zf = Z.porch,
     ph = -24,
-    top = -196,
+    top = o.top || -196,
     s0 = o.steps[0],
     s1 = o.steps[1];
   inWorld(() => {
@@ -1366,7 +1380,41 @@ function buildWorld() {
   );
   item(2080, 2380, p => porchSwing(2215, p), 1, null, Z.porch + 10);
   item(2240, 2280, p => lamp(2250, p, 1), 0.9, null, Z.lamp);
-  item(2400, 2510, p => fence(2404, 2500, p, 2400), 0.9, null, Z.fence);
+  // natalie's: narrow, two floors, her window upstairs over the porch roof (lit: she's up). a hedge along the front with the wagon under it
+  item(
+    NAT.x - 20,
+    NAT.x + NAT.w,
+    p => {
+      lawn(2404, 2512, p, 2410);
+      groundStrip(NAT.steps[0], NAT.steps[1], Z.steps, NAT.steps[0], NAT.steps[1], Z.edge, p, 2411, 6);
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(
+    NAT.x - 20,
+    NAT.x + NAT.w + 20,
+    p =>
+      house(NAT.x, NAT.w, NAT.h, NAT.roof, p, {
+        door: [70, 44, 120],
+        win: [
+          [140, -150, 46, 62, 0.45, { curtain: 1 }],
+          [12, -150, 40, 62, 0],
+          [140, -236, 44, 50, 0]
+        ],
+        peak: 0.5,
+        doorCol: '#9a7f8c',
+        beds: [[130, 190]]
+      }),
+    1.1,
+    null,
+    Z.house
+  );
+  item(NAT.x - 20, NAT.x + NAT.w + 20, p => natWindow(p), 1.1, 'natWin', Z.house - 0.3);
+  item(NAT.x - 20, NAT.x + NAT.w + 20, p => porch(NAT.porch[0], NAT.porch[1], p, 2430, { steps: NAT.steps, top: NAT.top }), 1, null, Z.house - 0.5); // drawn just in front of the wall: she climbs over its roof
+  item(NAT.hedge[0] - 10, NAT.hedge[1] + 10, p => thickHedge(NAT.hedge[0], NAT.hedge[1], p, 2440, 40), 0.9, null, Z.fence);
   item(2470, 2520, p => lamp(2490, p, 0.97 + 0.03 * Math.sin(RT * 19)), 0.9, null, Z.lamp);
   // toby's: a tidy house, a doorbell that works, and a big bush by the pavement that he has been inside since half past five
   item(
@@ -1409,6 +1457,7 @@ function buildWorld() {
   item(2520, 2960, p => porch(2724, 2816, p, 2525, { steps: [2746, 2790], mat: 1 }), 1, null, Z.porch);
   item(2860, 2920, p => bikeOnLawn(2890, p), 0.8, null, 120);
   item(X.bush - 60, X.bush + 60, p => drawBush(X.bush, p), 0.9, 'bush', Z.bush);
+  item(COVER.hedgeT[0] - 10, COVER.hedgeT[1] + 10, p => thickHedge(COVER.hedgeT[0], COVER.hedgeT[1], p, 2820, 54), 0.9, null, Z.fence); // a low hedge along the front of toby's lawn
   item(2740, 2812, p => tobyDoor(p), 1, null, Z.house - 1); // his front door, opened from inside (G.S.tDoor)
   item(WASH.x - 30, WASH.x + 30, p => washer(p), 0.9, 'washer', WASH.z);
   // the dog's: a low rail fence along the pavement, a lawn, a chewed-up house. the dog lives in the yard (G.dog, drawDog in cast.js)
@@ -1500,14 +1549,14 @@ function buildWorld() {
     Z.house
   );
   item(X.klein - 10, KL.yard[0], p => porch(3056, 3132, p, 3005, { steps: [3074, 3112], mat: 1 }), 1, null, Z.porch);
+  item(COVER.mailK - 20, COVER.mailK + 20, p => mailbox(COVER.mailK, p, 3040), 0.8, null, Z.mail); // mrs. klein's mailbox, by the kerb end of her lawn
   item(KL.yard[0] - 40, KL.yard[0] + 40, p => kleinLamp(p), 1, null, Z.house - 2);
   item(3610, 3650, p => lamp(3620, p, 0.96 + 0.04 * Math.sin(RT * 17)), 0.9, null, Z.lamp);
-  item(ARROW.x - 30, ARROW.x + 30, p => chalkArrow(p), 0.7, null, 0, true);
+  item(ARROW.x0 - 30, ARROW.nx + 30, p => chalkArrow(p), 0.7, null, 0, true);
   item(KL.yard[0] - 20, KL.yard[1], p => kleinLead(p), 1.1, 'kLead', Z.house - 1);
   item(KL.yard[0], KL.yard[1], p => kleinTree(p), 1.2, 'kTree', KL.tz);
   item(KL.yard[0], KL.yard[1], p => treeHouse(p), 1.2, 'treeHouse', KL.tz - 4);
-  item(WPARK.x - 40, WPARK.x + 40, p => !G.S.wagonOut && drawWagon(WPARK, p), 1, null, WPARK.z); // wendell's wagon, parked in her yard
-  item(KL.yard[1] + 10, KL.yard[1] + 100, p => hedge(KL.yard[1] + 14, KL.yard[1] + 96, p, 3580), 0.9, null, Z.fence);
+  item(KL.yard[1] + 10, KL.yard[1] + 100, p => thickHedge(COVER.hedgeK[0], COVER.hedgeK[1], p, 3580, 54), 0.9, null, Z.fence);
   // the quiet house, at the end of the street: blinds down, no porch light, the grass long, a low iron gate that hangs open. the lamp outside it is out.
   // one window upstairs, dimly lit (G.S.qLit; G.S.qCur: its curtain moving)
   item(
@@ -1530,7 +1579,71 @@ function buildWorld() {
   item(X.qLamp - 30, X.qLamp + 40, p => lamp(X.qLamp, p, 0), 0.9, null, Z.lamp);
   item(4120, 4300, p => hedge(4124, 4290, p, 4120), 0.9, null, Z.fence);
   item(4150, 4280, p => tree(4210, 230, 72, p, 4210), 1.1, null, 170);
+  // past the end of the street: long grass, the trees (behind the path and some big near ones in front of it), the hill, the observatory
+  item(OB.grass - 10, OB.x + OB.r + 400, p => woodsGround(p), 1.2, null, 0, true);
+  item(4330, 5400, p => woodRow(4360, 5310, 300, 62, p, 5001, { al: 0.42, lw: 1.6 }), 1.3, null, 300);
+  item(4330, 5420, p => woodRow(4380, 5360, 190, 84, p, 5002, { al: 0.5 }), 1.3, null, 190);
+  item(4330, 5360, p => woodRow(4420, 5300, 100, 150, p, 5003, { al: 0.6, roots: true, w: 24 }), 1.3, null, 100);
+  for (const [x, w, sd] of [
+    [4590, 44, 5011],
+    [4990, 52, 5012],
+    [5290, 40, 5013]
+  ])
+    item(x - 60, x + 60, p => trunk(x, w, 560, p, sd, { al: 0.75, roots: true, branch: true, lw: 2.4 }), 1, null, -70); // near: in front of the path
+  item(5560, 5640, p => trunk(5600, 26, 460, p, 5014, { al: 0.5, branch: true }), 1.2, null, 220);
+  item(6260, 6340, p => trunk(6300, 30, 460, p, 5015, { al: 0.55, branch: true, roots: true }), 1.2, null, 140);
+  item(OB.x - OB.r - 20, OB.x + OB.r + 20, p => obsIn(() => obsRoom(p)), 1.4, 'obsRoom', OB.zb);
+  item(OB.x - OB.r - 20, OB.x + OB.r + 20, p => obsIn(() => inWorld(() => obsFloor(p))), 1.4, null, OB.zb - 0.5);
+  item(OB.hoop.x - 80, OB.hoop.x + 80, p => obsIn(() => obsHoop(p)), 1.2, 'hoop', OB.hoop.z);
+  item(OB.drum.x - 80, OB.drum.x + 100, p => obsIn(() => obsMachine(p)), 1.2, 'machine', OB.drum.z);
+  item(OB.x - OB.r - 20, OB.x + OB.r + 20, p => obsDome(p), 1.4, 'dome', OB.z + 0.5);
+  item(OB.x - OB.r - 200, OB.x + OB.r + 20, p => obsFront(p), 1.4, 'obs', OB.z);
 }
+// natalie's window, upstairs over the porch roof: lit (G.S.natLit, 0..1), and the bottom half slides up (G.S.natSash, 0..1)
+function natWindow(p) {
+  const [x, y, w, h] = NAT.win,
+    S = G.S,
+    lit = S.natLit == null ? 1 : S.natLit,
+    o = clamp(S.natSash || 0, 0, 1),
+    c = Pen.c;
+  litWindow(x, y, w, h, p, lit, { curtain: 1 });
+  if (o > 0.01) {
+    // the bottom sash goes up over the top one: an opening under it, the room's warm light straight out of it
+    const oy = y + h * 0.5 * (1 - o),
+      gap = [x + 2, y + h - 1, x + 2, y + h - h * 0.5 * o, x + w - 2, y + h - h * 0.5 * o, x + w - 2, y + h - 1];
+    Pen.fill(gap, '#f6d9a4', 0.55 * p * lit * Pen.pw);
+    Pen.glow(x + w / 2, y + h * 0.8, w * 1.2, h * 0.9, 0.3 * p * lit * Pen.pw, COL.warm);
+    c.globalAlpha = 1;
+    PL([x + 1, oy + h * 0.5, x + w - 1, oy + h * 0.5], p, { w: 2.4, seed: 2471 });
+    PL([x + w / 2, oy, x + w / 2, oy + h * 0.5], p, { w: 1.3, seed: 2472, al: 0.8 });
+  }
+}
+// a hedge you could hide behind: a lumpy top, filled with the board so what's behind it is hidden, a few leaf strokes. h: how tall
+function thickHedge(x0, x1, p, seed, h) {
+  const r = mulberry(seed),
+    top = [];
+  for (let x = x0; x <= x1 + 0.1; x += 10) top.push(x, -h + r() * 9 - (x === x0 || x + 10 > x1 ? -8 : 0));
+  const sh = [x0 + 2, 0].concat(top, [x1 - 2, 0]);
+  Pen.fill(sh, COL.paper, p);
+  PL(top, p, { w: 1.8, seed, j: 1.4, col: '#a8c49a', al: 0.75 });
+  PL([x0, -6, x0 + 2, 0, x1 - 2, 0, x1, -6], p, { w: 1.2, seed: seed + 9, col: '#a8c49a', al: 0.45 });
+  for (let i = 0; i < (x1 - x0) / 12; i++)
+    PL(Pen.arc(x0 + 8 + i * 12 + (i % 3) * 2, -h * 0.4 - (i % 2) * h * 0.25, 6, 4, Math.PI * 1.1, Math.PI * 1.9, 5), p, {
+      w: 1,
+      col: '#a8c49a',
+      seed: seed + i,
+      al: 0.45
+    });
+}
+// a mailbox on a post, by the kerb end of a lawn
+function mailbox(x, p, seed) {
+  PL([x, 0, x + 0.5, -40], p, { w: 3, seed });
+  Pen.fill([x - 10, -40, x - 10, -50, x - 6, -55, x + 6, -55, x + 10, -50, x + 10, -40], COL.paper, p);
+  PL([x - 10, -40, x - 10, -50, x - 6, -55, x + 6, -55, x + 10, -50, x + 10, -40, x - 10, -40], p, { w: 2.2, seed: seed + 1 });
+  PL([x + 10, -46, x + 13, -46, x + 13, -54, x + 17, -52.5, x + 13, -51], p, { w: 1.6, col: '#a8c49a', seed: seed + 2, al: 0.8 });
+}
+// where to hide while following natalie: toby's hedge, mrs. klein's mailbox, the lamp post (and the hedge) before the quiet house
+const COVER = { hedgeT: [2822, 2906], mailK: 3046, lamp: 3620, hedgeK: [3584, 3666] };
 // a low fence along the pavement: posts and two rails, with a gap under the bottom one a ball fits through. the dog can see out
 function railFence(x0, x1, p, seed) {
   for (let x = x0, i = 0; x <= x1 + 1; x += 40, i++) PL([x, 1, x - 0.5, -27], p, { w: 1.8, seed: seed + i, al: 0.85 });
@@ -1667,7 +1780,7 @@ function kleinTree(p) {
   const lp = [x - 18, y + 1, x - 16, y - 8];
   for (let ly = y - 20, i = 0; ly > KL.plat + 10; ly -= 22, i++) lp.push(x - 15.5 + Math.sin(i * 1.9) * 1.6, ly);
   lp.push(x - 14, KL.plat + 8);
-  if (!G.S.stripped) {
+  if (LEAD_TREE && !G.S.stripped) {
     PL(lp, p, { w: 1.8, seed: 3135, j: 0.4, al: 0.9 });
     for (let i = 0; i < 5; i++) PL([x - 18, y - 46 - i * 26, x - 13, y - 46 - i * 26], p, { w: 0.9, seed: 3136 + i, al: 0.6 });
   }
@@ -1981,18 +2094,35 @@ function wheelTracks(p) {
   }
 }
 // a child's chalk arrow on the pavement, pointing on along the street. a bit wonky, gone over twice
-const ARROW = { x: 3168, z: 6 };
+// ARROW.x0: where it was first. natalie rubs it out with her boot (ARROW.a: 1 drawn .. 0 gone, a smudge left) and draws a new one a few steps on
+// (ARROW.nx, ARROW.nk: how much of it is drawn so far). ARROW.x is where the clue is: the new one, once it's there
+const ARROW = { x: 3168, z: 6, x0: 3168, a: 1, nx: 3240, nk: 0 };
+function arrowAt(x, z, k, al, col, s0) {
+  const segs = [
+    [x - 24, 0, z, x + 14, 0, z - 1, 2.6, 0.9],
+    [x - 22, 0, z + 1, x + 15, 0, z, 1.3, 0.5],
+    [x + 3, 0, z - 8, x + 16, 0, z - 1, 2.6, 0.9],
+    [x + 16, 0, z - 1, x + 4, 0, z + 8, 2.6, 0.9]
+  ];
+  for (let i = 0; i < 4; i++) {
+    const u = clamp(k * 4 - i, 0, 1);
+    if (u <= 0) break;
+    const g = segs[i];
+    L3([g[0], 0, g[2], lerp(g[0], g[3], u), 0, lerp(g[2], g[5], u)], 1, { w: g[6], col, seed: s0 + i, j: 0.6, al: g[7] * al });
+  }
+}
 function chalkArrow(p) {
-  const x = ARROW.x,
-    z = ARROW.z,
+  const A = ARROW,
     col = '#f3efe4';
   inWorld(() => {
-    L3([x - 24, 0, z, x + 14, 0, z - 1], p, { w: 2.6, col, seed: 3880, j: 0.6, al: 0.9 });
-    L3([x - 22, 0, z + 1, x + 15, 0, z], p, { w: 1.3, col, seed: 3881, j: 0.8, al: 0.5 });
-    L3([x + 3, 0, z - 8, x + 16, 0, z - 1, x + 4, 0, z + 8], p, { w: 2.6, col, seed: 3882, j: 0.6, al: 0.9 });
+    if (A.a > 0.01) arrowAt(A.x0, A.z, p, A.a, col, 3880);
+    if (A.a < 0.99)
+      L3([A.x0 - 22, 0, A.z + 2, A.x0 - 4, 0, A.z - 2, A.x0 + 12, 0, A.z + 1], p, { w: 6, col, seed: 3886, j: 1.2, al: 0.12 * (1 - A.a) }); // the smudge
+    if (A.nk > 0) arrowAt(A.nx, A.z + 1, A.nk * p, 1, col, 3890);
   });
 }
 // the extension lead out of mrs. klein's back door (in the side of her house), across her yard to the tree. the bit up the trunk is in kleinTree
+const LEAD_TREE = 0; // the lead used to run up the trunk to the tree house. now natalie takes it from the back step
 const LEAD = { x0: X.klein + 300, z0: Z.house + 16, x1: KL.trunk - 18, z1: KL.tz + 2 };
 function kleinLead(p) {
   const L = LEAD,
@@ -2004,13 +2134,20 @@ function kleinLead(p) {
       L3([L.x0, y, Z.house + 6, L.x0, y - 82, Z.house + 6, L.x0, y - 82, Z.house + 28, L.x0, y, Z.house + 28], p, { w: 1.6, seed: 3890 });
       L3([L.x0 + 6, y, Z.house + 4, L.x0 + 6, y, Z.house + 30], p, { w: 1.2, seed: 3891, al: 0.6 });
     }
-    // out under the door, across the grass in kinks, to the foot of the trunk
-    const pts = [L.x0 + 1, y - 2, L.z0, L.x0 + 9, y, L.z0 - 2];
-    for (let i = 1; i <= 8; i++) {
-      const k = i / 8;
-      pts.push(lerp(L.x0 + 9, L.x1, k) + Math.sin(i * 2.3) * 4, y, lerp(L.z0 - 2, L.z1, k) + Math.sin(i * 1.7) * 6);
-    }
+    if (G.S.leadGone) return; // natalie has it: coiled up, in her wagon
+    // out under the door and along the grass in kinks to a loose heap of it (not up the tree any more: natalie comes for it). as she winds it in (G.S.leadK) it gets shorter
+    const k0 = clamp(G.S.leadK || 0, 0, 1),
+      n = Math.max(1, Math.round(8 * (1 - k0))),
+      pts = [L.x0 + 1, y - 2, L.z0, L.x0 + 9, y, L.z0 - 2];
+    for (let i = 1; i <= n; i++) pts.push(L.x0 + 9 + i * 8 + Math.sin(i * 2.3) * 4, y, L.z0 - 2 - i * 3 + Math.sin(i * 1.7) * 5);
     L3(pts, p, { w: 3, seed: 3892, j: 0.4, al: 1 });
+    if (n > 3) {
+      const e = pts.length - 3;
+      for (let i = 0; i < 2; i++) {
+        const q = proj(pts[e] + 4, y, pts[e + 2] - 2);
+        PL(Pen.oval(q.x + i * 2, q.y, 7 * q.s, 2.6 * q.s, 10, 3893 + i, 0.15), p, { close: true, w: 2 * q.s, seed: 3893 + i, j: 0.4 });
+      }
+    } // a loose heap at the end
   });
 }
 // the big bush. round, lumpy, darker than the board inside, a few leaf strokes. it shakes (G.S.bushT: when, G.S.bushA: how hard)
@@ -2083,9 +2220,11 @@ function porchSwing(x, p) {
 // the pavement: its back edge (lawns start there), slabs, the kerb, and a faint road beyond
 function drawPavement(p) {
   const x0 = G.cam - 40,
-    x1 = G.cam + G.viewW + 40,
+    x1 = Math.min(G.cam + G.viewW + 40, X.edge), // the street stops: past it, grass
     be = proj(0, 0, Z.edge).y,
     kb = proj(0, 0, Z.kerb).y;
+  if (x1 < x0) return;
+  if (x1 === X.edge) PL([x1, be, x1 + 6, (be + kb) / 2, x1 - 2, kb], p, { w: 1.4, seed: 11, j: 1.2, al: 0.6 }); // its broken end
   Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#29292e', p * 0.8);
   if (rainK()) Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#18181c', 0.4 * rainK() * p); // wet slabs, darker
   PL([x0, be, x1, be], p, { w: 1.4, seed: 7, j: 0.9, al: 0.6 });
@@ -2228,7 +2367,10 @@ function drawFar(al) {
   const c = Pen.c,
     par = 0.2,
     x0 = G.cam * par - 20,
-    x1 = x0 + G.viewW + 40;
+    x1 = x0 + G.viewW + 40,
+    sink = climbK() * 58; // up the hill: the far hills go down, and there's more sky
+  c.save();
+  c.translate(0, sink);
   c.globalAlpha = al;
   c.fillStyle = '#242428';
   c.beginPath();
@@ -2258,6 +2400,7 @@ function drawFar(al) {
     Pen.glow(x, y, 6, 4, 0.4 * al, COL.warm);
     Pen.pw = 1;
   } // far windows, lit
+  c.restore();
 }
 
 // ---------- the garage, next to the house, the door rolled up. a bare bulb, a pegboard of tools he has never used, and jess's old bike, upside down ----------
@@ -2892,4 +3035,787 @@ function tobyDoor(p) {
   Pen.glow(x + w * 0.5, -70, 70, 80, 0.3 * on * p, COL.warm);
   Pen.glow(x + w * 0.5, 10, 80, 18, 0.25 * on * p, COL.warm);
   PL([x + w * a, 0, x + w * a, -h], p, { w: 1.8, seed: 4990, al: 0.8 }); // the door's edge, swung in
+}
+
+// ---------- beyond the street: the trees, the hill, the old observatory ----------
+// past the quiet house the pavement stops in long grass. then trees, no lamps, the path going up (the climb is sold by the layers behind:
+// the far hills and the street sink and more sky opens, climbK), and at the top an old round observatory nobody uses: a dome with a slot of
+// light, the dog house's christmas lights over its wide door, a telly aerial lashed to the dome, a low wide dusty window. natalie's.
+// OB: where it all is. the building's front wall is on plane z, its room goes back to zb. win / door: holes in the front wall, on its plane
+const OB = {
+  grass: 4300, // the pavement ends
+  woods: [4340, 5330],
+  crest: 5330, // the top of the climb: from here on it's the flat top of the hill
+  x: 5900, // the building's middle, on its own plane
+  r: 205, // half its width
+  z: 50,
+  zb: 150,
+  h: 150, // the wall's height (the dome sits on it)
+  win: [5726, 5890, -134, -38], // the low wide window: x0, x1, top, sill
+  door: [5944, 6020, -116], // the wide door: x0, x1, its top
+  drum: { x: 5822, z: 114 }, // the machine: the drum on its side on a crate
+  hoop: { x: 5952, z: 128, y: -88, r: 60 }, // the hoop of pipe, standing
+  wag: 5520 // where natalie lets go of the wagon on her way up: it stays on the grass, clear of the window and the door
+};
+// how dark it is out here: nothing on the street, all of it in the trees, a little less on the open hilltop
+const woodsDark = () => {
+  const c = camC();
+  return clamp((c - OB.grass + 60) / 300, 0, 1) * (1 - 0.35 * clamp((c - OB.crest - 60) / 300, 0, 1));
+};
+// how far up the hill she is (0 at the foot of the trees, 1 at the top), from where the camera is
+const climbK = () => clamp((camC() - OB.woods[0] - 40) / (OB.crest - OB.woods[0] - 80), 0, 1);
+// the power out here: the observatory runs off the street (the lead from mrs. klein's), but through natalie's own switch (G.S.obsPow).
+// a dip on the street dips it too. the street's sweep (a power cut) does not reach it
+const obsPow = () => clamp(G.S.obsPow == null ? 1 : G.S.obsPow, 0, 1) * (G.pow && G.pow.dip ? powerAt(OB.x) : 1);
+// ---------- the trees ----------
+// a trunk: two wobbly lines up out of the picture, filled with the board, bark in a few strokes, the moon down one edge
+function trunk(x, w, h, p, sd, o) {
+  o = o || {};
+  const r = mulberry(sd),
+    lean = (r() - 0.5) * 10,
+    L = [],
+    R = [];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6,
+      y = -h * t,
+      ww = w * (1 - t * 0.3) + (i === 0 ? w * 0.4 : 0),
+      cx = x + lean * t + Math.sin(t * 5 + sd) * w * 0.12;
+    L.push(cx - ww / 2, y);
+    R.unshift(cx + ww / 2, y);
+  }
+  const pts = L.concat(R);
+  Pen.fill(pts, COL.paper, p);
+  const al = o.al == null ? 0.7 : o.al;
+  PL(L, p, { w: o.lw || 2, seed: sd, j: 0.9, al });
+  PL(R, p, { w: (o.lw || 2) * 0.8, seed: sd + 1, j: 0.9, al: al * 0.8 });
+  PL(R.slice(0, 6), p, { w: 1.1, col: COOL, seed: sd + 2, al: al * 0.5 }); // the moon down its edge, up high
+  for (let i = 0; i < Math.round(h / 60); i++) {
+    const t = 0.1 + r() * 0.75,
+      y = -h * t,
+      cx = x + lean * t,
+      bw = w * 0.3 * (1 - t * 0.3);
+    PL([cx - bw + r() * 4, y, cx - bw * 0.2, y - 10 - r() * 14], p, { w: 1, seed: sd + 10 + i, al: al * 0.45 }); // bark, a stroke or two
+  }
+  if (o.branch) {
+    const t = 0.55 + r() * 0.3,
+      y = -h * t,
+      cx = x + lean * t,
+      s = r() < 0.5 ? -1 : 1;
+    PL([cx + s * w * 0.3, y, cx + s * (w + 30), y - 34, cx + s * (w + 54), y - 40], p, { w: 1.6, seed: sd + 30, j: 1, al: al * 0.8 });
+    PL([cx + s * (w + 30), y - 34, cx + s * (w + 40), y - 64], p, { w: 1.1, seed: sd + 31, j: 1, al: al * 0.6 });
+  }
+  if (o.roots)
+    for (const s of [-1, 1]) PL([x + s * w * 0.4, -4, x + s * w * 0.9, 1, x + s * w * 1.3, 2], p, { w: 1.4, seed: sd + 40 + s, al: al * 0.7 });
+}
+// a stand of trees on one plane: trunks along it, seeded, some leaning, the tops out of the picture
+function woodRow(x0, x1, z, gap, p, sd, o) {
+  o = o || {};
+  const r = mulberry(sd);
+  for (let x = x0 + r() * gap; x < x1; x += gap * (0.6 + r() * 0.8)) {
+    const w = o.w ? o.w * (0.7 + r() * 0.6) : 14 + r() * 12,
+      br = r() < 0.4;
+    if (o.skip && o.skip(x)) continue;
+    trunk(x, w, o.h || 460, p, sd + ((x * 7) | 0), { al: o.al, branch: br, roots: o.roots, lw: o.lw });
+  }
+}
+// the ground out past the pavement: long grass all the way, and the path, a worn line through it
+function woodsGround(p) {
+  const x0 = OB.grass - 10,
+    x1 = OB.x + OB.r + 400;
+  tufts(x0, x1, 14, 260, 300, 5101, p, 0, 2.4);
+  tufts(x0, x1, -34, -8, 90, 5102, p, 0, 3); // near, in front of their feet: tall
+  PL(P3([x0 + 20, 0, 12, x1 - 300, 0, 12]), p, { w: 1, seed: 5103, al: 0.22, j: 1.4 });
+  PL(P3([x0 + 20, 0, -14, x1 - 300, 0, -14]), p, { w: 1, seed: 5104, al: 0.18, j: 1.4 });
+}
+// fireflies: a few, slow, in the trees. a warm dot that comes and goes
+function fireflies() {
+  const c = camC();
+  if (c < OB.grass - 100 || c > OB.crest + 300) return;
+  const r = mulberry(5151);
+  for (let i = 0; i < 8; i++) {
+    const bx = OB.woods[0] + r() * (OB.woods[1] - OB.woods[0]),
+      by = -30 - r() * 90,
+      ph = r() * 20,
+      sp = 0.15 + r() * 0.15,
+      bs = 0.5 + r() * 0.5,
+      x = bx + Math.sin(RT * sp + ph) * 40 + Math.sin(RT * sp * 2.3 + ph) * 12,
+      y = by + Math.sin(RT * sp * 1.7 + ph * 2) * 14,
+      bl = Math.max(0, Math.sin(RT * bs + ph)),
+      a = bl * bl;
+    if (a < 0.02) continue;
+    Pen.glow(x, y, 9, 9, 0.5 * a, '236,220,140');
+    Pen.dot(x, y, 1.2, '#f4e8a8', a);
+  }
+}
+// ---------- the street, far off and small, from the hill ----------
+// seen back down the hill: a row of tiny roofs, warm windows, lamps. every window and lamp asks powerAt at its own place on the street,
+// so a sweep of G.pow puts it out house by house (either way: v < 0 sends the front left to right). PV: where it sits when the camera
+// is at PV.c, how wide it is, how much it moves with the camera (q), and its ground line on the screen (y)
+const PV = { c: 5440, x0: 5250, x1: 5590, q: 0.28, y: -104 };
+const FARST = [
+  // [x on the street, width, height, windows [dx, dy, lit 0..1], lamp?]
+  [-300, 160, 120, [[40, -60, 1]]],
+  [
+    100,
+    220,
+    130,
+    [
+      [60, -70, 1],
+      [150, -50, 0.8]
+    ]
+  ],
+  [300, 0, 0, [], 1],
+  [430, 280, 140, [[200, -96, 0.7]]],
+  [744, 0, 0, [], 1],
+  [790, 250, 120, [[125, -50, 1]]],
+  [
+    1070,
+    440,
+    160,
+    [
+      [340, -110, 1],
+      [160, -60, 1]
+    ]
+  ],
+  [1630, 0, 0, [], 1],
+  [
+    1700,
+    280,
+    130,
+    [
+      [90, -60, 1],
+      [200, -60, 0.7]
+    ]
+  ],
+  [2080, 300, 140, [[120, -70, 1]]],
+  [2250, 0, 0, [], 1],
+  [2424, 194, 150, [[70, -110, 1]]],
+  [2490, 0, 0, [], 1],
+  [
+    2640,
+    300,
+    140,
+    [
+      [110, -60, 1],
+      [220, -64, 0.7]
+    ]
+  ],
+  [2980, 0, 0, [], 1],
+  [3000, 300, 150, [[190, -70, 1]]],
+  [3620, 0, 0, [], 1],
+  [3760, 300, 150, [[50, -110, 0.35]]]
+];
+const PVK = (PV.x1 - PV.x0) / 4700;
+function farX(sx) {
+  // drawn with the far hills, in screen units: centred when the camera is at PV.c, sliding slowly (PV.q) as it moves
+  return G.viewW / 2 + (PV.x0 - PV.c) + (sx + 300) * PVK - (camC() - PV.c) * PV.q;
+}
+function drawValley(al) {
+  const k = climbK();
+  if (k <= 0.01 || al <= 0) return;
+  const a = al * clamp(k * 2 - 0.6, 0, 1),
+    sc = PVK,
+    gy = PV.y + (1 - k) * 30, // it sinks into place as she climbs
+    c = Pen.c,
+    fd = Pen.fade;
+  Pen.fade = 1;
+  Pen.line([farX(-400), gy + 1, farX(4400), gy + 2], { w: 1, col: WL, seed: 5201, al: a * 0.35, still: true, j: 0.5 });
+  for (const [sx, w, h, wins, lmp] of FARST) {
+    const x = farX(sx),
+      ww = w * sc,
+      hh = h * sc * 2.3; // taller than true: on a phone the street has to read as houses, not dots
+    if (lmp) {
+      const on = powerAt(sx + 24);
+      Pen.line([x, gy, x, gy - 11], { w: 0.7, col: WL, seed: 5210 + sx, al: a * 0.4, still: true });
+      if (on > 0.01) {
+        Pen.glow(x + 1, gy - 11, 8, 8, 0.6 * a * on, COL.warm);
+        Pen.dot(x + 1, gy - 11, 0.8, '#f6dcae', a * on);
+      }
+      continue;
+    }
+    // the house: a roof line, its walls hardly there
+    Pen.fill([x, gy, x, gy - hh * 0.62, x + ww * 0.5, gy - hh, x + ww, gy - hh * 0.62, x + ww, gy], COL.paper, a * 0.9);
+    Pen.line([x - 1, gy - hh * 0.6, x + ww * 0.5, gy - hh, x + ww + 1, gy - hh * 0.6], {
+      w: 0.8,
+      col: WL,
+      seed: 5220 + sx,
+      al: a * 0.45,
+      still: true,
+      j: 0.3
+    });
+    for (const [dx, dy, lit] of wins) {
+      const pw = powerAt(sx + dx) * lit,
+        wx = x + dx * sc,
+        wy = gy + dy * sc * 1.9;
+      if (pw > 0.01) {
+        Pen.glow(wx, wy, 9, 7, 0.6 * a * pw, COL.warm);
+        c.globalAlpha = a * pw * 0.85;
+        c.fillStyle = LIT;
+      } else {
+        c.globalAlpha = a * 0.6;
+        c.fillStyle = '#1e1e22';
+      }
+      c.fillRect(wx - 2.8, wy - 2.2, 5.6, 4.4);
+      c.globalAlpha = 1;
+    }
+  }
+  Pen.fade = fd;
+}
+// the street's glow, behind them on the left as they go into the trees: less of it the further in
+function streetGlow(al) {
+  const c = camC(),
+    k = clamp(1 - (c - OB.grass) / 900, 0, 1);
+  if (k <= 0 || c < OB.grass - 300) return;
+  Pen.pw = powerAt(3900);
+  Pen.glow(OB.grass - 220, -80, 360, 160, 0.16 * k * al, COL.warm);
+  Pen.pw = 1;
+}
+// ---------- the observatory ----------
+// the front of the building, on plane OB.z: a round wall (its front face, with the curve in its top and bottom lines), the dome on top,
+// paint peeling (hatched patches with curled edges, by hand), the slot of light, the aerial, the christmas lights over the door, the lead
+// running in under it, and the two holes: the window and the door. G.S.cut fades the wall away (seen from outside, like a stage)
+const obsCurve = x => Math.cos(((x - OB.x) / OB.r) * 1.2) * 8; // the wall is round: its bottom and top bow toward you
+function obsDome(p) {
+  const pw = obsPow(),
+    dr = OB.r * 0.86,
+    dcx = OB.x,
+    dcy = -OB.h - 4,
+    dome = Pen.arc(dcx, dcy, dr, dr * 0.62, Math.PI, TAU, 22);
+  Pen.fill(dome.concat([dcx + dr, dcy + 6, dcx - dr, dcy + 6]), COL.paper, p);
+  // the slot: a band up the dome, open, warm
+  const sx = dcx + 30,
+    slot = [sx - 8, dcy, sx - 9, dcy - dr * 0.58, sx + 9, dcy - dr * 0.6, sx + 8, dcy];
+  Pen.fill(slot, '#e6c590', 0.42 * p * pw);
+  Pen.glow(sx, dcy - dr * 0.32, 26, 70, 0.45 * p * pw, COL.warm);
+  if (G.S.slotFlare != null) {
+    // the lever: a flare out of the slot, white, and gone
+    const t = RT - G.S.slotFlare,
+      fl = t < 0.08 ? t / 0.08 : clamp(1 - (t - 0.08) / 0.7, 0, 1);
+    if (fl > 0) {
+      Pen.fill(slot, '#f4f0ff', 0.8 * p * fl);
+      Pen.glow(sx, dcy - dr * 0.32, 50, 120, 0.9 * p * fl, '236,233,246');
+    }
+  }
+  PL([sx - 8, dcy, sx - 9, dcy - dr * 0.58], p, { w: 1.4, seed: 5301, al: 0.8 });
+  PL([sx + 8, dcy, sx + 9, dcy - dr * 0.6], p, { w: 1.4, seed: 5302, al: 0.8 });
+  for (const k of [-0.62, -0.3, 0.55]) {
+    const rx = dcx + dr * k;
+    PL([rx, dcy, dcx + k * dr * 0.3, dcy - dr * 0.6 + Math.abs(k) * 6], p, { w: 1, seed: 5303 + ((k * 10) | 0), al: 0.4 }); // ribs
+  }
+  shade([dcx - dr * 0.9, dcy, dcx - dr * 0.5, dcy - dr * 0.48, dcx - dr * 0.3, dcy], p, { gap: 7, seed: 5306, slant: -0.6, al: 0.3 * p });
+  peel(dcx - 60, dcy - 70, 34, 18, p, 1);
+  peel(dcx + 70, dcy - 40, 26, 14, p, 1);
+  peel(dcx - 120, dcy - 24, 22, 12, p, 1);
+  PL(dome, p, { w: 2.4, seed: 5307, j: 0.8 });
+  PL(Pen.arc(dcx, dcy, dr * 0.97, dr * 0.6, Math.PI * 1.55, Math.PI * 1.85, 6), p, { w: 1.3, col: COOL, seed: 5308, al: 0.5 }); // the moon on it
+  // the aerial, lashed to the dome with string: a pole, a fishbone of rods, a wire down
+  const ax = dcx - 70,
+    ay = dcy - dr * 0.5,
+    sw = Math.sin(RT * 0.8) * 0.8 + windX() * 1.6;
+  PL([ax, ay + 12, ax + sw * 0.3, ay - 70], p, { w: 2, seed: 5310 });
+  for (let i = 0; i < 4; i++) {
+    const yy = ay - 30 - i * 11,
+      hw = 18 - i * 3;
+    PL([ax - hw + sw * (0.4 + i * 0.1), yy + 2, ax + hw + sw * (0.4 + i * 0.1), yy - 2], p, { w: 1.3, seed: 5311 + i, al: 0.9 });
+  }
+  for (let i = 0; i < 3; i++) PL([ax - 4, ay + 2 + i * 4, ax + 5, ay - 1 + i * 4], p, { w: 0.9, seed: 5316 + i, al: 0.6 }); // the string round it
+  PL([ax + 2, ay + 4, ax + 30, dcy - 8, ax + 40, -OB.h + 4], p, { w: 0.9, seed: 5320, al: 0.55, j: 0.8 });
+}
+// a patch where the paint has come away: hatched by hand, a curled edge
+function peel(px, py, w, h, p, al) {
+  const pt = [px, py, px + w * 0.6, py - h * 0.3, px + w, py + h * 0.2, px + w * 0.7, py + h, px + w * 0.1, py + h * 0.8];
+  Pen.hatch(pt, { gap: 3, w: 1, col: WL, seed: (px | 0) + 1, al: 0.35 * p * al, still: true, slant: 0.5 });
+  PL(pt, p, { close: true, w: 0.9, seed: (px | 0) + 2, al: 0.5 * al, j: 1 });
+  PL([px + w, py + h * 0.2, px + w + 5, py + h * 0.1, px + w + 4, py + h * 0.5], p, { w: 0.9, seed: (px | 0) + 3, al: 0.55 * al }); // the curl
+}
+function obsFront(p) {
+  const S = G.S,
+    x0 = OB.x - OB.r,
+    x1 = OB.x + OB.r,
+    h = OB.h,
+    [wx0, wx1, wy0, wy1] = OB.win,
+    [dx0, dx1, dy] = OB.door,
+    cut = clamp(S.cut || 0, 0, 1),
+    wa = 1 - cut, // how much of the front wall there is
+    pw = obsPow(),
+    c = Pen.c,
+    curve = obsCurve,
+    da = clamp(S.obsDoor || 0, 0, 1);
+  // the wall: filled with the board but for the window and the door, which are holes. with the cutaway it goes
+  c.save();
+  c.globalAlpha = p * wa;
+  c.fillStyle = COL.paper;
+  c.beginPath();
+  c.moveTo(x0, curve(x0));
+  for (let x = x0; x <= x1; x += 20) c.lineTo(x, curve(x));
+  c.lineTo(x1, curve(x1));
+  c.lineTo(x1, -h + curve(x1) * 0.5);
+  for (let x = x1; x >= x0; x -= 20) c.lineTo(x, -h + curve(x) * 0.5);
+  c.closePath();
+  c.moveTo(wx0, wy1);
+  c.lineTo(wx0, wy0);
+  c.lineTo(wx1, wy0);
+  c.lineTo(wx1, wy1);
+  c.closePath();
+  c.moveTo(dx0, curve(dx0));
+  c.lineTo(dx0, dy);
+  c.lineTo(dx1, dy);
+  c.lineTo(dx1, curve(dx1));
+  c.closePath();
+  c.fill('evenodd');
+  c.restore();
+  // the door: shut, it fills its hole; open, a slab of warm light and its edge swung in
+  const ex = lerp(dx1, dx0 + 6, da);
+  if (da < 0.98) {
+    const dp = [dx0, curve(dx0), dx0, dy, ex, dy, ex, curve(ex)];
+    Pen.fill(dp, COL.paper, p * wa);
+    shade(dp, p, { gap: 7, seed: 5330, slant: 0.3, al: 0.3 * p * wa });
+    PL([dx0 + 8, -60, dx0 + 12, -60], p, { w: 2, seed: 5331, al: wa }); // its handle
+    if (S.natIn && da < 0.02) PL([dx0 + 1, curve(dx0) - 1, dx0 + 1, dy + 1], p, { w: 1.4, col: '#f2c98c', seed: 5334, al: 0.5 * pw * wa }); // light round its edge
+  }
+  if (da > 0.01) {
+    Pen.fill([dx0, curve(dx0), dx0, dy, ex, dy, ex, curve(ex)], '#e6c590', 0.3 * p * pw * da * wa);
+    Pen.glow((ex + dx0) / 2, -50, 60, 70, 0.35 * p * pw * da, COL.warm);
+    Pen.glow((ex + dx0) / 2, 8, 70, 14, 0.3 * p * pw * da, COL.warm);
+    PL([ex, curve(ex), ex, dy], p, { w: 1.8, seed: 5332, al: 0.8 * wa });
+  }
+  PL([dx0, curve(dx0), dx0, dy, dx1, dy, dx1, curve(dx1)], p, { w: 2, seed: 5333, al: 0.15 + 0.75 * wa });
+  // the outline of the wall: its bottom and top bowed, the sides
+  const bot = [],
+    top = [];
+  for (let x = x0; x <= x1 + 1; x += 20) {
+    bot.push(x, curve(x));
+    top.push(x, -h + curve(x) * 0.5);
+  }
+  PL(top, p, { w: 2.4, seed: 5340, j: 0.6, al: 0.25 + 0.7 * wa });
+  PL(bot, p, { w: 1.8, seed: 5341, j: 0.6, al: 0.15 + 0.6 * wa });
+  PL([x0, curve(x0), x0, -h + curve(x0) * 0.5], p, { w: 2, seed: 5342, al: 0.2 + 0.7 * wa });
+  PL([x1, curve(x1), x1, -h + curve(x1) * 0.5], p, { w: 1.6, seed: 5343, al: 0.2 + 0.6 * wa });
+  if (wa > 0.05) {
+    // shading round the curve, both ends, and the peeling on the wall
+    shade([x0, 0, x0, -h, x0 + 50, -h + 2, x0 + 50, 2], p, { gap: 7, seed: 5344, slant: 0.2, al: 0.32 * p * wa });
+    shade([x1 - 40, 2, x1 - 40, -h + 2, x1, -h, x1, 0], p, { gap: 8, seed: 5345, slant: -0.2, al: 0.26 * p * wa });
+    peel(x0 + 40, -118, 26, 14, p, wa);
+    peel(OB.x + 10, -30, 22, 12, p, wa);
+    peel(x1 - 70, -96, 26, 16, p, wa);
+    peel(x0 + 22, -50, 18, 12, p, wa);
+  }
+  // the window: a frame, glazing bars, the sill, and the panes dusty (a few strokes in the corners, the moon in one)
+  const fa = 0.15 + 0.8 * wa;
+  PL([wx0, wy1, wx0, wy0, wx1, wy0, wx1, wy1, wx0, wy1], p, { w: 2.2, seed: 5350, al: fa });
+  PL([wx0 - 6, wy1 + 2, wx1 + 6, wy1 + 1], p, { w: 2.6, seed: 5351, al: fa });
+  for (let i = 1; i < 4; i++) {
+    const x = lerp(wx0, wx1, i / 4);
+    PL([x, wy0, x, wy1], p, { w: 1.4, seed: 5352 + i, al: fa * 0.85 });
+  }
+  PL([wx0, (wy0 + wy1) / 2, wx1, (wy0 + wy1) / 2 + 1], p, { w: 1.3, seed: 5356, al: fa * 0.8 });
+  if (wa > 0.05)
+    for (let i = 0; i < 4; i++) {
+      const x = lerp(wx0, wx1, i / 4) + 2,
+        q = (wx1 - wx0) / 4 - 4,
+        pane = i % 2 ? [x + q * 0.4, wy0 + 2, x + q, wy0 + 2, x + q, wy0 + 22] : [x, wy0 + 2, x + q * 0.7, wy0 + 2, x, wy0 + 20];
+      Pen.hatch(pane, { gap: 3.5, w: 0.9, col: WL, seed: 5360 + i, al: 0.2 * p * wa, still: true, slant: -0.8 }); // dust in the top corners
+      Pen.hatch([x, wy1 - 2, x + q, wy1 - 2, x + q, wy1 - 9, x, wy1 - 6], {
+        gap: 4,
+        w: 0.8,
+        col: WL,
+        seed: 5364 + i,
+        al: 0.14 * p * wa,
+        still: true,
+        slant: 0.6
+      });
+    }
+  PL([wx1 - 30, wy1 - 8, wx1 - 16, wy1 - 22], p, { w: 1, col: COOL, seed: 5366, al: 0.35 * wa });
+  // the christmas lights, sagging over the door, lit off her power: the dog house's
+  const xa = dx0 - 26,
+    xb = dx1 + 26,
+    ya = dy - 14,
+    pts = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    pts.push(lerp(xa, xb, t), ya + Math.sin(t * Math.PI) * 14 + Math.sin(t * 17) * 1);
+  }
+  PL(pts, p, { w: 1, seed: 5370, al: 0.6, j: 0.4 });
+  for (let i = 0; i < 11; i++) {
+    const t = (i + 0.5) / 11,
+      bx = lerp(xa, xb, t),
+      by = ya + Math.sin(t * Math.PI) * 14 + 3,
+      col = XMAS[i % XMAS.length],
+      lv = i === 3 || i === 8 ? 0 : pw * (hashN(i * 7 + Math.floor(RT * 1.1)) % 19 === 0 ? 0.5 : 1);
+    if (lv > 0.05) {
+      const rgb = parseInt(col.slice(1), 16);
+      Pen.glow(bx, by, 8, 8, 0.55 * lv * p, ((rgb >> 16) & 255) + ',' + ((rgb >> 8) & 255) + ',' + (rgb & 255));
+      Pen.dot(bx, by, 1.8, col, (0.5 + 0.5 * lv) * p);
+    } else Pen.dot(bx, by, 1.4, '#55525a', 0.8 * p);
+  }
+  // the lead, from the trees, along the ground and in under the door
+  PL([x0 - 160, 4, x0 - 60, 2, dx0 - 30, 3, dx0 + 8, 0], p, { w: 1.2, seed: 5380, al: 0.55, j: 1 });
+}
+// the room: on its back plane, the back wall, lit. the workbench, a shelf of jars, the old telescope pointing up at the slot, a desk
+// lamp, a star chart. drawn whole: the front wall hides it but for the window and the door (and the cutaway)
+// what is inside is seen only through the front wall (its holes), never round its sides: deeper planes slide out past the wall's
+// ends when the camera is off to one side. so until the wall is cut away, clip the inside to the wall and dome as seen from here
+function obsIn(fn) {
+  const cut = G.S.cut || 0;
+  if (cut > 0.5) return fn();
+  const c = Pen.c,
+    m = c.getTransform(),
+    dr = OB.r * 0.86,
+    pts = [
+      [OB.x - OB.r, 30],
+      [OB.x - OB.r, -OB.h]
+    ];
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI + (i / 10) * Math.PI;
+    pts.push([OB.x + Math.cos(a) * dr, -OB.h - 4 + Math.sin(a) * dr * 0.62]);
+  }
+  pts.push([OB.x + OB.r, -OB.h], [OB.x + OB.r, 30]);
+  c.save();
+  c.setTransform(Pen.world);
+  c.beginPath();
+  pts.forEach(([x, y], i) => {
+    const q = proj(x, y, OB.z);
+    i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y);
+  });
+  c.closePath();
+  c.setTransform(m);
+  c.clip();
+  fn();
+  c.restore();
+}
+function obsRoom(p) {
+  const x0 = OB.x - OB.r + 10,
+    x1 = OB.x + OB.r - 10,
+    h = OB.h + 40,
+    pw = obsPow(),
+    c = Pen.c;
+  c.globalAlpha = 0.26 * p * pw * Pen.fade;
+  c.fillStyle = '#e6c590';
+  c.fillRect(x0, -h, x1 - x0, h);
+  c.globalAlpha = 1;
+  Pen.glow(OB.x - 40, -90, 260, 150, 0.5 * p * pw, COL.warm);
+  PL([x0, 0, x1, 0], p, { w: 1.6, seed: 5401, al: 0.7 });
+  // the star chart, pinned up crooked, pencil all over it
+  const sc = [x0 + 40, -150, x0 + 110, -156, x0 + 112, -100, x0 + 42, -96];
+  PL(sc, p, { close: true, w: 1.3, seed: 5404, al: 0.8 });
+  for (let i = 0; i < 9; i++) Pen.dot(x0 + 50 + ((i * 37) % 55), -140 + ((i * 23) % 36), 1, COL.chalk, 0.8 * p);
+  PL([x0 + 52, -138, x0 + 70, -128, x0 + 92, -134, x0 + 99, -112], p, { w: 0.8, seed: 5405, al: 0.6 });
+  // a shelf of jars and tins, and a coil of wire hung on a nail
+  PL([x1 - 150, -120, x1 - 30, -122], p, { w: 2, seed: 5406 });
+  for (let i = 0; i < 6; i++) {
+    const jx = x1 - 144 + i * 19,
+      jh = 10 + ((i * 5) % 9);
+    PL([jx, -121, jx, -121 - jh, jx + 12, -121 - jh, jx + 12, -121], p, { w: 1.1, seed: 5407 + i, al: 0.75 });
+  }
+  PL(Pen.oval(x1 - 70, -76, 14, 10, 10, 5414, 0.2), p, { close: true, w: 1.1, seed: 5415, al: 0.6 });
+  // the old telescope, on its stand at the back, pointing up at the slot
+  const tx = OB.x - 120;
+  PL([tx - 16, 0, tx, -70, tx + 16, 0], p, { w: 1.6, seed: 5416, al: 0.7 });
+  const tb = [tx - 40, -60, tx + 30, -132, tx + 40, -124, tx - 30, -52];
+  Pen.fill(tb, COL.paper, p * 0.9);
+  PL(tb, p, { close: true, w: 1.8, seed: 5418, al: 0.8 });
+  // the workbench, along the back on the left: a desk lamp, papers, a mug of pencils
+  const bx0 = x0 + 20,
+    bx1 = x0 + 150;
+  PL([bx0, -52, bx1, -54], p, { w: 2.2, seed: 5420 });
+  PL([bx0 + 6, -52, bx0 + 6, 0], p, { w: 1.6, seed: 5421, al: 0.7 });
+  PL([bx1 - 6, -54, bx1 - 6, 0], p, { w: 1.6, seed: 5422, al: 0.7 });
+  PL([bx0 + 30, -54, bx0 + 34, -86, bx0 + 52, -96, bx0 + 62, -88], p, { w: 1.5, seed: 5423 });
+  Pen.glow(bx0 + 64, -80, 40, 34, 0.5 * p * pw, COL.warm);
+  PL([bx0 + 80, -55, bx0 + 110, -58, bx0 + 112, -56], p, { w: 1, seed: 5424, al: 0.7 });
+  PL([bx0 + 118, -54, bx0 + 118, -66, bx0 + 128, -66, bx0 + 128, -54], p, { w: 1.1, seed: 5425, al: 0.8 });
+  PL([bx0 + 121, -66, bx0 + 119, -74], p, { w: 1, col: COL.gold, seed: 5426 });
+  PL([bx0 + 125, -66, bx0 + 128, -73], p, { w: 1, col: COL.gold, seed: 5427 });
+  // the big switch, on the wall on the right: a knife switch on a board, up (off) or down (on): G.S.knife 0..1
+  const kx = x1 - 50,
+    kb = [kx - 12, -96, kx + 12, -96, kx + 12, -60, kx - 12, -60],
+    ka = lerp(-0.9, 0.9, clamp(G.S.knife || 0, 0, 1));
+  Pen.fill(kb, COL.paper, p);
+  PL(kb, p, { close: true, w: 1.6, seed: 5428 });
+  PL([kx, -78, kx + Math.sin(ka) * 16, -78 - Math.cos(ka) * 16], p, { w: 2.2, seed: 5429 });
+  Pen.dot(kx + Math.sin(ka) * 16, -78 - Math.cos(ka) * 16, 2, '#c8503f', p);
+  PL([kx + 12, -70, kx + 24, -40, kx + 26, 0], p, { w: 1, seed: 5430, al: 0.6 });
+}
+// the floor, between the front wall and the back: boards going back, lying on the ground across depths
+function obsFloor(p) {
+  const x0 = OB.x - OB.r + 10,
+    x1 = OB.x + OB.r - 10;
+  F3([x0, 0, OB.z, x1, 0, OB.z, x1, 0, OB.zb, x0, 0, OB.zb], COL.paper, p);
+  for (let i = 0; i < 7; i++) {
+    const x = lerp(x0 + 30, x1 - 30, i / 6);
+    L3([x, 0, OB.z + 2, x + 4, 0, OB.zb], p, { w: 0.9, al: 0.3, seed: 5431 + i });
+  }
+  const q = proj(OB.x - 30, 0, 100);
+  Pen.glow(q.x, q.y, 200, 30, 0.25 * p * obsPow(), COL.warm);
+}
+// a tennis ball: new (felt, its seam) or old (grey, bald, split along the seam). r: how big. rot: how it has rolled
+function tennisBall(x, y, r, old, rot, p, sd) {
+  const c = Pen.c;
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot || 0);
+  const b = Pen.oval(0, 0, r, r * 0.96, 12, sd, 0.06);
+  Pen.shape(b, { w: 1.4, seed: sd + 1, p, j: 0.25, fill: old ? '#3a3a3e' : '#2b2f22', fal: p });
+  if (!old) {
+    Pen.hatch(b, { gap: 1.6, w: 0.9, col: '#d6e07a', seed: sd + 2, al: 0.75 * p, still: true, slant: 0.6 }); // fuzzy, and new
+    Pen.line(Pen.arc(-r * 0.9, 0, r * 0.6, r * 0.85, -1.2, 1.2, 6), { w: 1, col: COL.chalk, seed: sd + 3, p, al: 0.85 });
+    Pen.line(Pen.arc(r * 0.9, 0, r * 0.6, r * 0.85, Math.PI - 1.2, Math.PI + 1.2, 6), { w: 1, col: COL.chalk, seed: sd + 4, p, al: 0.85 });
+  } else {
+    Pen.hatch(b, { gap: 2.4, w: 0.8, col: '#8a8a90', seed: sd + 5, al: 0.5 * p, still: true, slant: -0.4 }); // grey, worn smooth
+    Pen.line([-r * 0.9, -r * 0.2, -r * 0.2, r * 0.15, r * 0.3, -r * 0.15, r * 0.9, r * 0.2], { w: 1.4, col: COL.dark, seed: sd + 6, p }); // split
+    Pen.line([-r * 0.7, -r * 0.05, -r * 0.1, r * 0.3, r * 0.6, r * 0.05], { w: 0.8, col: WL, seed: sd + 7, p, al: 0.6 });
+    Pen.dot(r * 0.3, -r * 0.5, 0.9, WL, 0.6 * p); // a bald patch
+  }
+  c.restore();
+}
+// the machine, on its plane: the drum on its side on a crate, its open end toward the lever, wires to a car battery on the floor, the
+// lever (G.S.lever 0..1: pulled), and the ball (G.oball: { st: 'in' | 'gone' | 'out' | 'held', x, y, rot, old }, on this plane)
+function obsMachine(p) {
+  const x = OB.drum.x,
+    S = G.S,
+    sh = S.drumT != null ? Math.sin((RT - S.drumT) * 40) * Math.exp(-(RT - S.drumT) * 5) * 2 : 0; // it shakes when something happens in it
+  const cr = [x - 34, 0, x - 34, -34, x + 34, -34, x + 34, 0];
+  Pen.fill(cr, COL.paper, p);
+  shade(cr, p, { gap: 7, seed: 5501, slant: 0.4, al: 0.3 * p });
+  PL(cr, p, { close: true, w: 1.8, seed: 5502 });
+  PL([x - 34, -17, x + 34, -17], p, { w: 1.1, seed: 5503, al: 0.6 });
+  // the drum: a cylinder lying along x, its open end at the left (an oval, dark inside), holes all over the side
+  const dy = -56 + sh * 0.3,
+    dx = x + sh,
+    R = 22,
+    L2 = 26;
+  Pen.fill([dx - L2, dy - R, dx + L2, dy - R, dx + L2, dy + R, dx - L2, dy + R], COL.paper, p);
+  PL([dx - L2, dy - R, dx + L2, dy - R], p, { w: 1.8, seed: 5504 });
+  PL([dx - L2, dy + R, dx + L2, dy + R], p, { w: 1.8, seed: 5505 });
+  PL(Pen.arc(dx + L2, dy, 8, R, -Math.PI / 2, Math.PI / 2, 8), p, { w: 1.6, seed: 5506 });
+  for (let i = 0; i < 18; i++) Pen.dot(dx - L2 + 10 + (i % 6) * 8, dy - 14 + Math.floor(i / 6) * 14 + (i % 2) * 3, 1.1, WL, 0.7 * p);
+  const mouth = Pen.oval(dx - L2, dy, 9, R, 12, 5507, 0.05);
+  Pen.fill(mouth, '#151517', p);
+  if (S.drumGlow != null) {
+    const g = clamp(1 - (RT - S.drumGlow) / 0.7, 0, 1);
+    if (g > 0) Pen.glow(dx - L2, dy, 34, 40, 0.9 * g, '236,233,246');
+  }
+  PL(mouth, p, { close: true, w: 2, seed: 5508 });
+  // the battery on the floor, two wires off it, one to the drum and one away to the hoop
+  const bx = x + 50,
+    bat = [bx, 0, bx, -20, bx + 32, -20, bx + 32, 0];
+  Pen.fill(bat, COL.paper, p);
+  shade(bat, p, { gap: 6, seed: 5510, slant: 0.5, al: 0.3 * p });
+  PL(bat, p, { close: true, w: 1.8, seed: 5511 });
+  PL([bx + 5, -20, bx + 5, -24, bx + 10, -24, bx + 10, -20], p, { w: 1.1, seed: 5512 });
+  PL([bx + 22, -20, bx + 22, -24, bx + 27, -24, bx + 27, -20], p, { w: 1.1, seed: 5513 });
+  PL([bx + 7, -24, bx - 4, -40, dx + L2 - 4, dy + 10], p, { w: 1.1, seed: 5514, al: 0.7, j: 0.6 });
+  PL([bx + 24, -24, bx + 40, -10, bx + 70, -4, bx + 110, 0], p, { w: 1.1, seed: 5515, al: 0.7, j: 0.6 });
+  // the lever, in a box by the crate: up, or pulled down toward her
+  const lx = x - 52,
+    la = lerp(-0.5, 0.8, clamp(S.lever || 0, 0, 1)),
+    lb = [lx - 8, 0, lx - 8, -16, lx + 8, -16, lx + 8, 0];
+  Pen.fill(lb, COL.paper, p);
+  PL(lb, p, { close: true, w: 1.6, seed: 5516 });
+  const ex = lx - Math.sin(la) * 40,
+    ey = -16 - Math.cos(la) * 40;
+  PL([lx, -16, ex, ey], p, { w: 2.2, seed: 5517 });
+  Pen.shape(Pen.oval(ex, ey, 3.4, 3.4, 7, 5518, 0.1), { w: 1.4, seed: 5519, p, fill: '#c8503f', fal: 0.8 * p });
+  PL([lx + 8, -8, lx + 20, -4, x - 34, -8], p, { w: 1, seed: 5520, al: 0.6 });
+  const B = G.oball;
+  if (B && (B.st === 'in' || B.st === 'out')) tennisBall(B.x, B.y, 5, B.old, B.rot, p, 5530);
+}
+// where the lever's knob is, and the drum's mouth, on the pavement's plane: for her hands and eyes
+const leverTip = () => {
+  const la = lerp(-0.5, 0.8, clamp(G.S.lever || 0, 0, 1));
+  return proj(OB.drum.x - 52 - Math.sin(la) * 40, -16 - Math.cos(la) * 40, OB.drum.z);
+};
+const drumMouth = () => proj(OB.drum.x - 26, -56, OB.drum.z);
+// the hoop: a ring of pipe on two feet, taller than she is, wound with christmas lights (G.S.hoop 0..1: how far round they've come on).
+// through it, once it's on (G.S.past 0..1): the same hilltop, about thirty years ago
+function obsHoop(p) {
+  const H = OB.hoop,
+    x = H.x,
+    y = H.y,
+    r = H.r,
+    S = G.S,
+    pw = Math.max(obsPow(), S.hoopOwn || 0), // after the power cut it stays lit by itself
+    on = clamp(S.hoop || 0, 0, 1),
+    pa = clamp(S.past || 0, 0, 1),
+    c = Pen.c;
+  PL([x - 26, 0, x - 14, y + r - 6, x - 4, y + r], p, { w: 2, seed: 5601 });
+  PL([x + 26, 0, x + 14, y + r - 6, x + 4, y + r], p, { w: 2, seed: 5602 });
+  PL([x - 34, 0, x - 18, 0], p, { w: 1.6, seed: 5603 });
+  PL([x + 18, 0, x + 34, 0], p, { w: 1.6, seed: 5604 });
+  if (pa > 0.01) {
+    c.save();
+    c.beginPath();
+    c.ellipse(x, y, r - 5, r - 5, 0, 0, TAU);
+    c.clip();
+    pastView(x, y, r - 5, pa);
+    c.restore();
+  }
+  PL(Pen.oval(x, y, r, r, 26, 5605, 0.03), p, { close: true, w: 2.6, seed: 5606, j: 0.5 });
+  PL(Pen.oval(x, y, r - 5, r - 5, 24, 5607, 0.03), p, { close: true, w: 1.4, seed: 5608, j: 0.5, al: 0.8 });
+  for (const a of [0.4, 2.2, 4.1])
+    PL([x + Math.cos(a) * (r - 7), y + Math.sin(a) * (r - 7), x + Math.cos(a) * (r + 2), y + Math.sin(a) * (r + 2)], p, { w: 2, seed: 5609 + a * 3 }); // joints, taped
+  // the lights, wound round it: they come on one by one, round the ring from the bottom
+  const n = 18;
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI / 2 + (i / n) * TAU,
+      bx = x + Math.cos(a) * (r + 1),
+      by = y + Math.sin(a) * (r + 1),
+      col = XMAS[(i * 3) % XMAS.length],
+      lv = clamp(on * (n + 1) - i, 0, 1) * pw;
+    PL([bx, by, x + Math.cos(a + 0.17) * (r - 4), y + Math.sin(a + 0.17) * (r - 4)], p, { w: 0.8, seed: 5620 + i, al: 0.55 });
+    if (lv > 0.05) {
+      const rgb = parseInt(col.slice(1), 16);
+      Pen.glow(bx, by, 10, 10, 0.6 * lv * p, ((rgb >> 16) & 255) + ',' + ((rgb >> 8) & 255) + ',' + (rgb & 255));
+      Pen.dot(bx, by, 2, col, (0.5 + 0.5 * lv) * p);
+    } else Pen.dot(bx, by, 1.6, '#55525a', 0.85 * p);
+  }
+  if (on > 0.98) Pen.glow(x, y, r * 1.5, r * 1.5, 0.12 * pw * p, COL.warm);
+  if (S.hoopFlare != null) {
+    // somebody goes through: the ring flares, white, for a moment
+    const t = RT - S.hoopFlare,
+      fl = t < 0.06 ? t / 0.06 : clamp(1 - (t - 0.06) / 0.6, 0, 1);
+    if (fl > 0) {
+      Pen.glow(x, y, r * 1.3, r * 1.3, 0.75 * fl * p, '236,233,246');
+      PL(Pen.oval(x, y, r - 3, r - 3, 24, 5640, 0.03), p, { close: true, w: 2.4, col: '#f4f0ff', seed: 5641, al: fl });
+    }
+  }
+  if (S.open > 0.01) {
+    // it's open: a firefly from the other side drifts through the ring and into the room, and another, and another (one at a time)
+    const T = 7,
+      t = (RT - (S.openT || 0)) % T,
+      k = t / T,
+      n = Math.floor((RT - (S.openT || 0)) / T),
+      sd = n * 37,
+      fx = x + lerp(8 + (sd % 13), -110 - (sd % 40), k) + Math.sin(t * 1.7 + sd) * 7,
+      fy = y + lerp(18, -30 - (sd % 25), k) + Math.sin(t * 2.3) * 9,
+      bl = Math.max(0, Math.sin(t * 1.6 + sd)),
+      a = S.open * bl * bl * clamp(k * 8, 0, 1) * clamp((1 - k) * 4, 0, 1);
+    if (a > 0.02) {
+      Pen.glow(fx, fy, 9, 9, 0.6 * a * p, '236,220,140');
+      Pen.dot(fx, fy, 1.3, '#f4e8a8', a * p);
+    }
+  }
+}
+// the ones who have gone through, small, on the hilltop then: they walk away from the ring toward the car, and look back
+// (G.S.kids: { id, t0, x: where they end up }). in pastView's own units: the ground line is at 26, the car at -20
+const KIDC = { jess: [COL.blue, '#d8c690'], cleo: [COL.green, '#9a7658'], nat: [COL.nat, '#6e5a4e'] };
+function pastKids(a) {
+  for (const k of G.S.kids || []) {
+    const t = RT - k.t0,
+      e = EASE.out(clamp(t / 1.6, 0, 1)),
+      walking = t < 1.6,
+      kx = lerp(k.x0 == null ? 2 : k.x0, k.x, e),
+      ky = lerp(58, 26, e),
+      h = lerp(52, 17, e),
+      [col, hair] = KIDC[k.id],
+      sd = 5800 + k.id.length * 17,
+      ph = t * 9,
+      sw = walking ? Math.sin(ph) * 0.35 : 0,
+      hr = h * 0.13,
+      hy = ky - h + hr,
+      sh = ky - h * 0.74,
+      hip = ky - h * 0.42,
+      w = Math.max(0.6, h * 0.045),
+      look = !walking && t > 1.9; // and they turn and look back at the ring
+    // legs, a stride while walking
+    Pen.line([kx, hip, kx - h * 0.1 + sw * h * 0.3, ky], { w, col: COL.chalk, seed: sd, al: a });
+    Pen.line([kx, hip, kx + h * 0.1 - sw * h * 0.3, ky], { w, col: COL.chalk, seed: sd + 1, al: a });
+    Pen.line([kx - h * 0.05, hip + h * 0.05, kx - h * 0.08 + sw * h * 0.2, ky - h * 0.08], { w: w * 1.6, col, seed: sd + 2, al: a * 0.8 }); // her colour, a stroke or two
+    // the body, the arms
+    const bd = [kx - h * 0.12, sh, kx + h * 0.12, sh, kx + h * 0.1, hip, kx - h * 0.1, hip];
+    Pen.fill(bd, COL.dark, a);
+    Pen.line(bd, { w, col: COL.chalk, seed: sd + 3, al: a, close: true });
+    Pen.line([kx - h * 0.06, sh + h * 0.06, kx + h * 0.05, hip - h * 0.04], { w: w * 1.4, col, seed: sd + 4, al: a * 0.9 });
+    Pen.line([kx - h * 0.12, sh + 1, kx - h * 0.16 - sw * h * 0.2, hip + h * 0.04], { w, col: COL.chalk, seed: sd + 5, al: a });
+    Pen.line([kx + h * 0.12, sh + 1, kx + h * 0.16 + sw * h * 0.2, hip + h * 0.04], { w, col: COL.chalk, seed: sd + 6, al: a });
+    // the head, its hair; looking back: two dots
+    const hd = Pen.oval(kx, hy, hr, hr * 1.08, 9, sd + 7, 0.08);
+    Pen.fill(hd, COL.dark, a);
+    Pen.line(hd, { w, col: COL.chalk, seed: sd + 8, al: a, close: true });
+    Pen.line(Pen.arc(kx, hy - hr * 0.1, hr * 1.05, hr * 1.05, Math.PI * 1.05, Math.PI * 1.95, 6), { w: w * 1.5, col: hair, seed: sd + 9, al: a });
+    if (look) {
+      Pen.dot(kx - hr * 0.35, hy + hr * 0.1, Math.max(0.5, hr * 0.14), COL.chalk, a);
+      Pen.dot(kx + hr * 0.35, hy + hr * 0.1, Math.max(0.5, hr * 0.14), COL.chalk, a);
+    }
+  }
+}
+// through the hoop: the hilltop from the same spot, but then. a deeper sky, the dome new (clean lines, a painted band, no peeling),
+// saplings tied to stakes where the trees are now, and a car with tail fins parked outside. drawn to the ring, centred on it
+function pastView(cx, cy, r, a) {
+  const c = Pen.c,
+    s = r / 60;
+  c.save();
+  c.translate(cx, cy);
+  c.scale(s, s);
+  c.globalAlpha = (0.92 + 0.08 * (G.S.open || 0)) * a;
+  c.fillStyle = '#1b202c';
+  c.fillRect(-62, -62, 124, 124);
+  c.globalAlpha = 1;
+  const r2 = mulberry(5701);
+  for (let i = 0; i < 30; i++) Pen.dot(-58 + r2() * 116, -58 + r2() * 70, 0.5 + r2() * 0.6, '#ece6d6', a * (0.4 + r2() * 0.6));
+  Pen.fill([-62, 26, 62, 24, 62, 62, -62, 62], '#232328', a);
+  Pen.line([-62, 26, 62, 24], { w: 1.2, col: WL, seed: 5702, al: a * 0.8 });
+  {
+    const op = G.S.open || 0; // open: there's a wind over there, and the grass at its foot moves
+    for (let i = 0; i < 12; i++) {
+      const sw = op * (Math.sin(RT * 2.6 + i * 0.9) * 1.6 + Math.sin(RT * 5.1 + i * 2.3) * 0.6) * (Math.abs(-56 + i * 10) < 36 ? 1.3 : 0.6);
+      Pen.line([-56 + i * 10, 26, -55 + i * 10 + (i % 3) + sw, 21 - op * 1.5], {
+        w: 0.7 + op * 0.2,
+        col: '#a8c49a',
+        seed: 5730 + i,
+        al: a * (0.6 + 0.3 * op)
+      }); // grass, short: mown
+    }
+  }
+  // the dome, new: a round wall and a dome with a clean painted band, the slot lit
+  const ox = 10;
+  Pen.fill([ox - 26, 26, ox - 26, 4, ox + 26, 4, ox + 26, 26], '#2e2e36', a);
+  Pen.line([ox - 26, 26, ox - 26, 4, ox + 26, 4, ox + 26, 26], { w: 1.3, col: COL.chalk, seed: 5703, al: a });
+  const dm = Pen.arc(ox, 4, 23, 16, Math.PI, TAU, 14);
+  Pen.fill(dm, '#34343c', a);
+  Pen.line(dm, { w: 1.4, col: COL.chalk, seed: 5704, al: a });
+  Pen.line(Pen.arc(ox, 4, 23, 9, Math.PI, TAU, 12), { w: 0.9, col: COL.chalk, seed: 5705, al: a * 0.7 }); // the painted band
+  Pen.fill([ox + 3, 4, ox + 2, -11, ox + 7, -11, ox + 6, 4], '#e6c590', a * 0.6);
+  Pen.glow(ox + 5, -4, 8, 12, 0.5 * a, COL.warm);
+  Pen.line([ox - 9, 26, ox - 9, 15, ox - 1, 15, ox - 1, 26], { w: 0.9, col: COL.chalk, seed: 5706, al: a * 0.8 }); // its door
+  for (const [sx, h] of [
+    [-46, 22],
+    [-36, 17],
+    [48, 20]
+  ]) {
+    Pen.line([sx, 26, sx + 0.5, 26 - h], { w: 0.8, col: WL, seed: 5710 + sx, al: a });
+    Pen.line([sx + 3, 26, sx + 3, 26 - h * 0.6], { w: 0.7, col: WL, seed: 5711 + sx, al: a * 0.6 }); // the stake
+    for (let k = 0; k < 4; k++) Pen.dot(sx + Math.sin(k * 2.1) * 3, 26 - h + k * 2.5, 1, '#a8c49a', a * 0.8);
+  }
+  // the car, with fins: long and low, a rounded roof, fins at the back, round lights
+  const kx = -20,
+    ky = 26,
+    car = [
+      kx - 17,
+      ky - 2,
+      kx - 17,
+      ky - 7,
+      kx - 8,
+      ky - 8,
+      kx - 4,
+      ky - 13,
+      kx + 7,
+      ky - 13,
+      kx + 11,
+      ky - 8,
+      kx + 17,
+      ky - 8,
+      kx + 20,
+      ky - 12,
+      kx + 19,
+      ky - 2
+    ];
+  Pen.fill(car, '#2e2e36', a);
+  Pen.line(car, { w: 1, col: COL.chalk, seed: 5720, al: a, close: true });
+  Pen.line([kx - 3, ky - 12, kx - 1, ky - 8], { w: 0.7, col: COL.chalk, seed: 5725, al: a * 0.7 });
+  Pen.line(Pen.oval(kx - 10, ky - 1, 2.4, 2.4, 7, 5721, 0.1), { w: 0.8, col: COL.chalk, seed: 5722, al: a, close: true });
+  Pen.line(Pen.oval(kx + 11, ky - 1, 2.4, 2.4, 7, 5723, 0.1), { w: 0.8, col: COL.chalk, seed: 5724, al: a, close: true });
+  Pen.dot(kx - 16.5, ky - 5, 0.9, '#f2c98c', a);
+  pastKids(a);
+  c.restore();
 }

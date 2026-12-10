@@ -50,6 +50,7 @@ const COL = {
   gold: '#ecd27c',
   dad: '#d9606a',
   toby: '#eaa05a', // toby, the kid down the street: orange stripes
+  nat: '#d9a3ac', // natalie, from the house next to toby's: dusty pink
   mum: '#c3a8e2', // toby's mum, calling him in from somewhere up the street: lavender
   warm: '255,204,140' // evening light: lamps, lit windows, the garage. used with Pen.glow
 };
