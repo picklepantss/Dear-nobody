@@ -3296,6 +3296,11 @@ function coverNear(x) {
 }
 function duckDown(id) {
   if (!G || !(G.fol || G.sill) || state !== 'play') return false; // following: a duck. at her window (G.sill): a look over the sill
+  if (G.fol && !G.sill) {
+    // following: a press only hides while she's turning round, and you stay down till she turns away. any other press walks you
+    if (!G.lookBack) return false;
+    G.duckLatch = true;
+  }
   G.duckPtr = id;
   return true;
 }
@@ -3304,7 +3309,7 @@ function duckUp(id) {
   G.duckPtr = null;
   return true;
 }
-const duckHeld = () => G.duckPtr != null || !!G.duckKz;
+const duckHeld = () => G.duckPtr != null || !!G.duckKz || !!G.duckLatch;
 // where each of them hides behind a bit of cover
 function hideSpots(c, vx) {
   if (!c) return { v: [vx, 0, 0], j: [vx + 58, 0, -12] }; // jess ahead of her, as she walks: nobody crosses anybody getting up
@@ -3317,20 +3322,20 @@ function hideSpots(c, vx) {
 function* duckTo(by) {
   const v = G.cleo,
     j = G.jess,
-    c = by === 'you' ? coverNear(v.x) : null,
+    c = null, // down where they are: hopping to a hedge threw them forward at her and through each other (COVERS is kept, unused)
     sp = hideSpots(c, v.x);
   G.duck = { by, c, t0: RT, sp };
   G.lock = true;
   G.target = null;
-  G.hint = G.hint && G.hint.text === '(hold to hide)' ? null : G.hint;
+  G.hint = G.hint && G.hint.text === '(press to hide)' ? null : G.hint;
   G.hid = true;
   // jess
   side(function* () {
     if (by === 'jess') {
       // she grabs cleo by the backpack and pulls her down. a beat late
-      j.f = Math.sign(v.x - j.x) || 1;
-      yield* walkRoute(j, [[v.x - 44 * (v.f || 1), 0, -14]], 150);
-      j.f = v.x >= j.x ? 1 : -1;
+      // from where she is, ahead of cleo on the kerb side: back to her, never past her
+      yield* walkRoute(j, [[Math.max(v.x + 40, Math.min(j.x, v.x + 62)), 0, -16]], 150);
+      j.f = -1;
       pose(j, 'yank', { k: 260, z: 0.45 });
       yield secs(0.22);
       pose(j, 'duckJ', { k: 180, z: 0.5 });
@@ -3398,7 +3403,7 @@ function* natLook() {
   const n = G.nat,
     v = G.cleo;
   yield until(() => !G.look && !G.folTalk);
-  if (!G.hid && !G.hint) G.hint = { text: '(hold to hide)', after: RT, done: () => G.hid };
+  if (!G.hid && !G.hint) G.hint = { text: '(press to hide)', after: RT, done: () => G.hid };
   G.lookBack = { phase: 'tell', t0: RT };
   pose(n, 'tell', { k: 90, z: 0.6 });
   n.gaze = null;
@@ -3427,6 +3432,7 @@ function* natLook() {
   n.f = 1;
   pose(n, G.wagon && G.wagon.puller === n ? 'pull' : 'go', { k: 120 });
   G.lookBack = null;
+  G.duckLatch = false; // she's turned away: up you get
   yield secs(0.25);
 }
 // she waits at a stop (never frozen) until they're near enough, and until nobody's talking
@@ -3588,8 +3594,11 @@ function* natAlong() {
   yield* natArrow();
   yield* natWait(FOL.look);
   yield* natLook();
+  side(function* () {
+    yield until(() => G.S.leadK > 0); // they say it while she coils it up, not after a long wait
+    yield* folTalk();
+  });
   yield* natLead();
-  side(folTalk);
   yield* natTo([[3500, 0, 0]], 64);
   yield* natWait();
   yield* natTo([[3800, 0, 0]], 64);
@@ -3679,6 +3688,7 @@ function* followBeat() {
   G.walkK = null;
   G.folNx = null;
   G.duckPtr = null;
+  G.duckLatch = false;
   G.hint = null;
   run(quiet2Beat, true);
 }
