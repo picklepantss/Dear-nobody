@@ -268,7 +268,7 @@ const POSES = {
     whip: { lean: -0.14, ht: -0.16, cr: 3, st: 3, lb: 6, hFx: 17, hFy: -64, hBx: -9, hBy: -62 }, // spinning round, a little hop, arms out from it
     look: { lean: -0.06, ht: -0.06, st: 2, cr: 1 }, // turned right round, looking back the way she came
     peer: { lean: 0.2, ht: -0.04, st: 2, cr: 3, hFx: 13, hFy: -54 }, // leaning in, to see
-    push: { lean: 0.18, ht: -0.02, st: 2, cr: 3, hFx: 16, hFy: -69 }, // a finger on her glasses (a.specs), squinting
+    push: { lean: 0.18, ht: -0.02, st: 2, cr: 3, hFx: 17, hFy: -77 }, // a finger on her glasses (a.specs), squinting
     hitch: { lean: -0.02, ht: 0.1, pk: -4, hFx: 9, hFy: -55, hBx: 0, hBy: -55 }, // the pack shrugged up
     crouch: { lean: 0.34, ht: 0.34, cr: 17, st: 2, ff: 6, fb: 3, hFx: 20, hFy: -6, hBx: 9, hBy: -24 }, // down on the ground, a hand to it
     rub: { lean: 0.08, ht: 0.42, cr: 1, ff: 6, lf: 3, hFx: 9, hFy: -51 }, // the front boot scuffing the pavement, looking down at it
@@ -284,18 +284,18 @@ const POSES = {
     land: { lean: 0.32, ht: 0.22, cr: 15, st: 3, ff: 4, hFx: 24, hFy: -34, hBx: -16, hBy: -40 }, // down, knees giving, arms out
     // at her machine: quick and sure. reading her notebook, a biscuit, telling it off, the ball in, the lever, the ball weighed, the switch
     read: { lean: 0.04, ht: 0.34, hFx: 14, hFy: -56, hBx: 8, hBy: -50 }, // the notebook up in front, head down in it
-    eat: { lean: -0.02, ht: 0.1, hFx: 12, hFy: -66, hBx: 2, hBy: -46 }, // a biscuit to her mouth
+    eat: { lean: -0.02, ht: 0.1, hFx: 13, hFy: -73, hBx: 2, hBy: -46 }, // a biscuit to her mouth
     scold: { lean: 0.16, ht: 0.06, cr: 1, hFx: 26, hFy: -62, hBx: -4, hBy: -40 }, // a finger at it: no
     scold2: { lean: 0.12, ht: 0.1, cr: 1, hFx: 23, hFy: -58, hBx: -4, hBy: -40 },
     put: { lean: 0.3, ht: 0.2, cr: 4, st: 2, ff: 4, hFx: 30, hFy: -50, hBx: 2, hBy: -42 }, // reaching in to put something somewhere
     lever: { lean: -0.04, ht: -0.08, cr: 2, st: 2, hFx: 22, hFy: -76, hBx: 17, hBy: -74 }, // both hands up on the lever's knob
     heave: { lean: 0.3, ht: 0.12, cr: 9, st: 3, ff: 5, hFx: 24, hFy: -40, hBx: 19, hBy: -42 }, // and down with it, all her weight
     weigh: { lean: -0.04, ht: 0.24, hFx: 18, hFy: -56, hBx: -2, hBy: -42 }, // something on her palm, looked at, weighed
-    glass: { lean: 0.12, ht: 0.02, cr: -1, hFx: 18, hFy: -74, hBx: 13, hBy: -72 }, // right up at the glass, hands either side of her face
+    glass: { lean: 0.12, ht: 0.02, cr: -1, hFx: 19, hFy: -80, hBx: 13, hBy: -78 }, // right up at the glass, hands either side of her face
     switch: { lean: -0.06, ht: -0.1, hFx: 22, hFy: -86, hBx: 0, hBy: -46 }, // a hand up on a switch
     open: { lean: -0.14, ht: 0.04, cr: 3, st: 2, hFx: 24, hFy: -50, hBx: 18, hBy: -52 }, // pulling a door open
     // the torch: the back hand round to the pack's side pocket, then into the front hand, then out ahead of her
-    dig: { lean: 0.04, ht: 0.36, cr: 2, hFx: 6, hFy: -50, hBx: -24, hBy: -36 }, // feeling in the side pocket behind her, her head round to it
+    dig: { lean: 0.04, ht: 0.36, cr: 2, hFx: 6, hFy: -50, hBx: -22, hBy: -47 }, // feeling in the side pocket behind her, her head round to it
     swap: { lean: 0.06, ht: 0.22, cr: 1, hFx: 9, hFy: -47, hBx: 6, hBy: -46 }, // both hands in front: it goes into the front one
     lamp: { lean: 0.1, ht: 0.14, hFx: 19, hFy: -49, hBx: -1, hBy: -50 }, // walking, the torch out in front, the other hand on her strap
     lampS: { lean: 0.03, ht: 0.06, hFx: 17, hFy: -50, hBx: -1, hBy: -50 }, // standing, the torch out in front
@@ -305,8 +305,8 @@ const POSES = {
     coatOn: { lean: 0.16, ht: 0.16, cr: 4, st: 2, hFx: -12, hFy: -58, hBx: -20, hBy: -56 }, // arms back, into the sleeves
     shove: { lean: 0.04, ht: 0.32, hFx: 5, hFy: -47, hBx: 13, hBy: -50 }, // a hand shoving the other sleeve up
     shove2: { lean: 0.04, ht: 0.3, hFx: 14, hFy: -50, hBx: 4, hBy: -47 },
-    gogDn: { lean: -0.02, ht: -0.04, hFx: 16, hFy: -79, hBx: 7, hBy: -81 }, // goggles down over her eyes, both hands
-    gogUp: { lean: -0.04, ht: -0.12, hFx: 12, hFy: -93, hBx: 4, hBy: -94 }, // and up on her forehead
+    gogDn: { lean: -0.02, ht: -0.04, hFx: 17, hFy: -85, hBx: 7, hBy: -87 }, // goggles down over her eyes, both hands
+    gogUp: { lean: -0.04, ht: -0.12, hFx: 12, hFy: -98, hBx: 4, hBy: -99 }, // and up on her forehead
     sheet: { lean: 0.02, ht: 0.3, hFx: 21, hFy: -57, hBx: 1, hBy: -58 }, // a big sheet open in both hands
     type: { lean: 0.22, ht: 0.18, cr: 2, st: 2, hFx: 23, hFy: -45, hBx: 15, hBy: -44 }, // at the keyboard
     argue: { lean: 0.26, ht: -0.06, cr: 1, st: 3, hFx: 29, hFy: -67, hBx: -8, hBy: -40 }, // a finger at the screen
@@ -317,7 +317,7 @@ const POSES = {
     show: { lean: -0.08, ht: -0.18, hFx: 14, hFy: -94, hBx: -2, hBy: -46 }, // something held up to the light
     flour: { lean: -0.18, ht: -0.12, cr: -1, st: 2, hFx: -6, hFy: -98, hBx: -12, hBy: -48 }, // the wind-up: a hand right up and back
     press: { lean: 0.34, ht: 0.12, cr: 6, st: 3, ff: 4, hFx: 31, hFy: -62, hBx: -12, hBy: -46 }, // and a finger down on it
-    freeze: { lean: -0.08, ht: -0.1, cr: -2, hFx: 11, hFy: -68, hBx: -5, hBy: -64 }, // stopped dead, mid-bite, stiff
+    freeze: { lean: -0.08, ht: -0.1, cr: -2, hFx: 12, hFy: -74, hBx: -5, hBy: -68 }, // stopped dead, mid-bite, stiff
     fists: { lean: 0.2, ht: 0.04, cr: 3, st: 3, hFx: 9, hFy: -40, hBx: -7, hBy: -40 }, // fists down by her sides, leaning in: furious
     cam: { lean: 0.2, ht: 0.08, cr: 2, st: 2, hFx: 25, hFy: -60, hBx: 17, hBy: -57 }, // both hands on the camera, swinging it round
     tada: { lean: -0.06, ht: -0.06, st: 2, hFx: 27, hFy: -72, hBx: -17, hBy: -60 } // and there it is
@@ -2745,46 +2745,68 @@ function drawDog(d) {
 }
 
 // ---------- NATALIE: in their class, never speaks there. out here she walks fast with small steps, head down, and stops dead to look behind her ----------
-// dungarees over a striped long-sleeved top, wellingtons (bigger and squarer than the girls' sneakers), two short stiff plaits that stick out and
-// bounce a beat behind her head, and a backpack bigger than she is, a coil of wire and a short aerial out of the top. a.pack false: it's off
-// her back (G.natPack has it). a.torch: an ordinary hand torch, out of the pack's side pocket once she leaves the street lights (held: in her
-// front hand; on: lit; ang: where it points. it's batteries, and it obeys no power cut).
+// a gangly nerd of thirteen: as tall as cleo, narrow shoulders up round a long thin neck, thin arms and legs with knobbly knees, a stoop.
+// huge round glasses with thick rims, a high forehead, a centre parting, the hair pulled tight into two stiff plaits that stick out and
+// down from behind her ears and bounce. two front teeth, freckles, a pencil behind her ear. a collared shirt done up to the top under a
+// sweater vest (her dusty pink, a diamond pattern), a pleated grey skirt to the knee, white knee socks (one up, one slipped down round her
+// ankle), chunky lace-up shoes, a calculator watch. a small neat backpack worn high and tight, a ruler and a roll of paper out of the top.
+// a.pack false: it's off her back (G.natPack has it). a.torch: an ordinary hand torch, out of the pack's side pocket once she leaves the
+// street lights (held: in her front hand; on: lit; ang: where it points. it's batteries, and it obeys no power cut).
 // a.coil: an extension lead held coiled in her hands (0..1 how coiled). a.chalk: a stub of chalk in her hand. a.hP.B: her back hand, on her plane
 const NAT_HAIR = '#b47250'; // dark auburn: the hatching is a lighter warm brown over the dark, or a real dark brown vanishes on the board
-// the pack, its top front corner at (x, y), the far side at x - 25. drawn on her back, or on its own (a null: it hangs still)
+const NAT_PACK_H = 22; // how tall the pack is
+// the pack, its top front corner at (x, y) (against her back), the far side at x - 16, the bottom at y + NAT_PACK_H. drawn on her back,
+// or on its own (a null: it hangs still)
 function natPack(a, x, y, sd, p) {
-  for (let i = 0; i < 3; i++)
-    Pen.line(Pen.oval(x - 12 + i * 2.4, y - 3 - i * 1.2, 6 - i * 0.8, 3.4 - i * 0.3, 10, sd + 60 + i, 0.15), {
-      close: true,
-      w: 1.3,
-      col: COL.pencil,
-      seed: sd + 60 + i,
-      p,
-      j: 0.3,
-      al: 0.9
-    }); // the coil of wire, out of the top
-  const q = a ? trail(a, 'aer', x - 4, y - 26, 0, 0, 170, 0.12, 6, 6) : { x: x - 4, y: y - 26 }; // the aerial: a little stiff, it waves when she moves
-  Pen.line([x - 5, y + 1, (x - 5 + q.x) / 2 + 0.6, (y + q.y) / 2, q.x, q.y], { w: 1.4, seed: sd + 64, p, j: 0.2 });
-  Pen.dot(q.x, q.y, 1.6, COL.chalk, p);
-  const b = [x + 1, y + 2, x - 6, y - 1.5, x - 17, y - 1, x - 24.5, y + 5, x - 26, y + 22, x - 25, y + 37, x - 20, y + 40.5, x + 1, y + 40.5];
-  Pen.shape(b, { w: 2.6, seed: sd + 65, p, j: 0.35, fill: COL.dark });
-  Pen.hatch(b, { gap: 3.6, w: 1.1, col: COL.pencil, seed: sd + 66, p, slant: 0.5, al: 0.45 });
-  // the flap, a buckle, a side pocket with a screwdriver in it, a pink reflector strip half off
-  Pen.line([x + 0.5, y + 12, x - 8, y + 14, x - 18, y + 12.5, x - 25, y + 9], { w: 1.6, seed: sd + 67, p, j: 0.3, al: 0.9 });
-  Pen.line([x - 11, y + 13.5, x - 11.5, y + 18.5], { w: 1.4, seed: sd + 68, p, j: 0.2, al: 0.8 });
-  const sp = [x - 22, y + 24, x - 29, y + 24.5, x - 29.5, y + 35, x - 22.5, y + 36];
-  Pen.shape(sp, { w: 1.7, seed: sd + 69, p, j: 0.3, fill: COL.dark });
-  Pen.line([x - 27, y + 24, x - 27.5, y + 19, x - 25, y + 18.5, x - 24.5, y + 24], { w: 1.2, seed: sd + 70, p, j: 0.2, al: 0.8 });
-  Pen.line([x - 23, y + 30, x - 9, y + 30.5], { w: 1.4, col: COL.nat, seed: sd + 71, p, j: 0.3, al: 0.8 });
+  const H = NAT_PACK_H,
+    sw = a ? trail(a, 'ruler', x - 12, y - 13, 0, 0, 260, 0.14, 3, 3) : { x: x - 12, y: y - 13 }; // the ruler rattles a little in there
+  // a ruler, out of the top at the back, its ticks
+  {
+    const rx = sw.x,
+      ry = sw.y,
+      r = [x - 13.6, y + 2, rx - 1.6, ry, rx + 1.4, ry - 0.3, x - 10.6, y + 2];
+    Pen.shape(r, { w: 1.5, seed: sd + 60, p, j: 0.2, fill: COL.dark });
+    for (let i = 1; i < 5; i++) {
+      const t = i / 5,
+        mx = lerp(x - 10.6, rx + 1.4, t),
+        my = lerp(y + 2, ry - 0.3, t);
+      Pen.line([mx, my, mx - 1.3, my], { w: 0.9, col: COL.gold, seed: sd + 61 + i, p, j: 0.1, al: 0.8 });
+    }
+  }
+  // a roll of paper, out of the top nearer her
+  {
+    const rl = tube([x - 6.5, y + 2, x - 5.6, y - 7.5], [4.2, 4]);
+    Pen.shape(rl, { w: 1.4, seed: sd + 66, p, j: 0.25, fill: COL.dark });
+    Pen.hatch(rl, { gap: 1.8, w: 0.9, col: COL.chalk, seed: sd + 67, p, slant: 0.1, al: 0.5 });
+    Pen.line(Pen.oval(x - 5.6, y - 7.6, 2.1, 0.9, 7, sd + 68, 0.1), { close: true, w: 1.1, seed: sd + 68, p, j: 0.1 });
+  }
+  // the pack: small and square, a rounded top, a flap with a buckle, a side pocket
+  const b = [x + 0.5, y + 1, x - 3, y - 1.3, x - 12.5, y - 1.3, x - 15.6, y + 2, x - 16.2, y + H - 3, x - 14.6, y + H, x + 0.5, y + H];
+  Pen.shape(b, { w: 2.3, seed: sd + 70, p, j: 0.3, fill: COL.dark });
+  Pen.hatch(b, { gap: 3, w: 1, col: COL.pencil, seed: sd + 71, p, slant: 0.5, al: 0.45 });
+  Pen.line([x + 0.2, y + 7.5, x - 6, y + 9, x - 12, y + 8.6, x - 15.8, y + 6.6], { w: 1.5, seed: sd + 72, p, j: 0.25, al: 0.9 }); // the flap
+  Pen.line([x - 8, y + 9, x - 8.2, y + 13.5], { w: 1.4, seed: sd + 73, p, j: 0.15, al: 0.85 });
+  Pen.line([x - 9.6, y + 12, x - 6.8, y + 12, x - 6.8, y + 14.6, x - 9.6, y + 14.6], {
+    close: true,
+    w: 1.1,
+    col: COL.gold,
+    seed: sd + 74,
+    p,
+    j: 0.1,
+    al: 0.8
+  }); // the buckle
+  const sp = [x - 14.4, y + 11, x - 18.6, y + 11.5, x - 18.8, y + H - 1.5, x - 14.6, y + H - 1];
+  Pen.shape(sp, { w: 1.5, seed: sd + 75, p, j: 0.25, fill: COL.dark }); // the side pocket, where the torch lives
+  Pen.line([x - 15, y + H - 4.5, x - 2, y + H - 4.5], { w: 1.3, col: COL.nat, seed: sd + 76, p, j: 0.25, al: 0.8 }); // a pink stripe
 }
 // the pack by itself, standing on its bottom at (x, y) on whatever plane is set
-// natalie's lab coat: white, much too big (her shoulders are halfway down its sleeves, the hem nearly at her boots), open down the
-// front. drawn in white chalk hatching over the dark, so it reads white without being a flat fill. a.sleeve 0..1: the sleeves shoved up
-// (0: right down over her hands). a.coatHeld: the coat held up by its shoulders, before it goes on
+// natalie's lab coat: white, much too big (its shoulders out past hers, the hem below her knees), open down the front so the vest and the
+// skirt show in the gap, her socks and shoes below. drawn in white chalk hatching over the dark, so it reads white without being a flat fill.
+// a.sleeve 0..1: the sleeves shoved up (0: right down over her hands). a.coatHeld: the coat held up by its shoulders, before it goes on
 function natCoat(a, sd, p, mv) {
   const sw = mv ? Math.sin(a.ph) * 1.6 : Math.sin(RT * 1.2) * 0.5,
-    back = [-13.5, -63, -3, -64.5, -4.5, -48, -5.5, -28, -6.5, -7 + sw * 0.3, -19 - sw, -8, -17, -32, -15, -50],
-    front = [4.5, -64, 14, -62, 15.5, -46, 16.5, -28, 18 + sw, -7, 6.5, -6.5, 5.8, -28, 4.8, -48];
+    back = [-10.5, -66.5, -2.5, -67.5, -3.4, -50, -4.2, -32, -5, -15 + sw * 0.3, -14.5 - sw, -16, -12.8, -34, -11.8, -52],
+    front = [4, -67, 10.8, -65.5, 12.2, -50, 13, -32, 14.4 + sw, -15, 5, -14.5, 4.6, -32, 4, -50];
   for (const [pts, s2] of [
     [back, 120],
     [front, 124]
@@ -2792,12 +2814,12 @@ function natCoat(a, sd, p, mv) {
     Pen.shape(pts, { w: 2.4, seed: sd + s2, p, j: 0.45, fill: COL.dark });
     Pen.hatch(pts, { gap: 2.2, w: 1.2, col: COL.chalk, seed: sd + s2 + 1, p, slant: 0.35, al: 0.8 });
   }
-  Pen.line([-3, -64.5, 0.5, -55, 4.8, -64], { w: 1.9, seed: sd + 128, p, j: 0.3 }); // the collar
-  Pen.line([4.8, -64, 8.5, -56, 5.4, -50], { w: 1.4, seed: sd + 133, p, j: 0.3, al: 0.85 }); // a lapel
-  Pen.line([8, -34, 15.5, -34.5, 16, -24, 8.5, -23.5], { w: 1.3, seed: sd + 129, p, j: 0.3, al: 0.9 }); // the pocket
-  Pen.line([10, -34.5, 10.5, -40], { w: 1.4, col: COL.gold, seed: sd + 130, p, j: 0.1 });
-  Pen.line([12.5, -34.5, 13.5, -39], { w: 1.4, col: '#e8836e', seed: sd + 131, p, j: 0.1 }); // two pens
-  for (let i = 0; i < 3; i++) Pen.dot(6.4, -56 + i * 12, 1.1, COL.chalk, p * 0.9); // buttons, none of them done up
+  Pen.line([-2.5, -67.5, 0.8, -59, 4, -67], { w: 1.9, seed: sd + 128, p, j: 0.3 }); // the collar
+  Pen.line([4, -67, 7.4, -59, 4.6, -53], { w: 1.4, seed: sd + 133, p, j: 0.3, al: 0.85 }); // a lapel
+  Pen.line([6.8, -39, 12.4, -39.5, 12.8, -30, 7.2, -29.5], { w: 1.3, seed: sd + 129, p, j: 0.3, al: 0.9 }); // the pocket
+  Pen.line([8.4, -39.2, 8.9, -44], { w: 1.4, col: COL.gold, seed: sd + 130, p, j: 0.1 });
+  Pen.line([10.6, -39.4, 11.5, -43.5], { w: 1.4, col: '#e8836e', seed: sd + 131, p, j: 0.1 }); // two pens
+  for (let i = 0; i < 3; i++) Pen.dot(5.4, -58 + i * 12, 1.1, COL.chalk, p * 0.9); // buttons, none of them done up
 }
 function natSleeve(a, sx0, sy0, j, sdd, p) {
   const sl = clamp(a.sleeve == null ? 1 : a.sleeve, 0, 1),
@@ -2881,8 +2903,33 @@ function drawNatPackAt(x, y, p, rot) {
   c.save();
   c.translate(x, y);
   c.rotate(rot || 0);
-  natPack(null, 12, -41, 6100, p);
+  natPack(null, 8, -NAT_PACK_H, 6100, p);
   c.restore();
+}
+// standing about she is never still: her weight goes from foot to foot, and every few seconds she pushes her glasses up with one finger.
+// gives back how far into a push she is (0..1)
+function natFidget(a, mv) {
+  const dt = clamp(RT - (a.nLastT == null ? RT : a.nLastT), 0, 0.5), // by the clock, not by frames drawn
+    idle = !mv && a.hop <= 0 && (a.pose === 'stand' || a.pose === 'lampS') && !a.specs;
+  a.nLastT = RT;
+  a.nStill = idle ? (a.nStill || 0) + dt : 0;
+  if (a.nPushT == null) a.nPushT = 2.5 + Math.random() * 3;
+  if (a.nStill > 1.2) {
+    a.nPushT -= dt;
+    if (a.nPushT <= 0) {
+      a.nPush = RT;
+      a.nPushT = 4 + Math.random() * 5;
+    }
+  }
+  if (mv || a.specs) a.nPush = null; // walking off, or the story has her at her glasses itself
+  const t = a.nPush != null ? (RT - a.nPush) / 1.1 : 1;
+  if (t >= 1) return 0;
+  if (t > 0.45 && !a.nGl) {
+    a.glint = RT;
+    a.nGl = true;
+  }
+  if (t < 0.1) a.nGl = false;
+  return Math.sin(Math.PI * Math.min(1, t * 1.15)) ** 0.7;
 }
 function drawNat(a) {
   const F = FACES[a.face] || FACES.flat,
@@ -2892,115 +2939,177 @@ function drawNat(a) {
     p = a.p,
     c = Pen.c,
     NC = COL.nat,
-    HIP = 35,
+    HIP = 42,
+    UP = 3, // her body sits this much higher than the poses' frame: long legs
     cr = P.cr,
-    bob = mv ? Math.abs(Math.sin(a.ph)) * 2 : Math.sin(RT * 2.1) * 0.5;
+    bob = mv ? Math.abs(Math.sin(a.ph)) * 2 : Math.sin(RT * 2.1) * 0.5,
+    push = natFidget(a, mv),
+    still = clamp((a.nStill || 0) - 0.6, 0, 1), // standing about: the weight shifts, foot to foot, slowly
+    iw = still * Math.sin(RT * 0.55 + sd) * (Math.sin(RT * 0.55 + sd) > 0 ? 1 : 0.6);
   begin(a);
-  c.scale(1.06, 1.06); // she stoops under the pack, so she is drawn a touch big: standing, her head comes to just under cleo's (0.95 read as a nine-year-old)
-  // legs: the dungarees, tucked into wellingtons
-  const L = legs(a, 4.2, -HIP + cr, HIP - cr, {
+  c.scale(1.06, 1.06); // the skeleton is drawn in this frame (the poses were made for it): standing, she is as tall as cleo
+  // legs: long and thin, the knees close together, bare between the skirt and the socks
+  const L = legs(a, 2.6, -HIP + cr, HIP - cr, {
     sit: clamp(P.sit, 0, 1),
     L: HIP,
-    w: 2.4,
+    w: 1.4,
     bend: cr * 0.9,
     st: P.st,
     ff: P.ff,
     fb: P.fb,
     lf: P.lf,
     lb: P.lb,
-    shoeH: 6
+    shoeH: 5,
+    kF: Math.max(0, iw) * 2.2,
+    kB: Math.max(0, -iw) * 2.2,
+    hs: -iw * 1.1
   });
   for (const l of L) {
     const s = l.hx > 0 ? 1 : -1,
       ax = l.fx,
-      ay = l.fy - 6,
+      ay = l.fy - 5, // the ankle
       sx = ax - l.kx,
       sy = ay - l.ky,
       sl = Math.hypot(sx, sy) || 1,
       ux = sx / sl,
       uy = sy / sl,
+      nx = -uy,
+      ny = ux,
       at = d => [ax - ux * d, ay - uy * d],
-      top = at(12); // the top of the boot, halfway up her shin
-    const dg = tube([l.hx, -HIP - 1 + cr, l.kx, l.ky, top[0], top[1]], [9.4, 8, 7.4]); // a bit gangly: thin legs down into big boots
-    Pen.shape(dg, { w: 2.4, seed: sd + 40 + s, p, j: 0.45, fill: COL.dark });
-    Pen.hatch(dg, { gap: 3.2, w: 1.2, col: NC, seed: sd + 41 + s, p, slant: 0.5, al: 0.7 });
-    // the boot: a straight wide shaft and a big square foot, a band round the top, a thick sole
-    const sh = tube([top[0] - ux * 1.5, top[1] - uy * 1.5, ax, ay], [11.4, 10.6]),
-      fx = l.fx - 6.5,
-      fy = l.fy,
-      ft = [fx, fy, fx - 0.4, fy - 7.5, fx + 9, fy - 8.5, fx + 15.5, fy - 7.6, fx + 19.5, fy - 5.6, fx + 20, fy];
-    Pen.shape(sh, { w: 2.3, seed: sd + 44 + s, p, j: 0.35, fill: COL.dark });
-    Pen.hatch(sh, { gap: 2.4, w: 1, col: COL.pencil, seed: sd + 45 + s, p, slant: -0.2, al: 0.55 });
-    Pen.shape(ft, { w: 2.5, seed: sd + 46 + s, p, j: 0.3, fill: COL.dark });
-    Pen.hatch(ft, { gap: 2.4, w: 1, col: COL.pencil, seed: sd + 47 + s, p, slant: -0.2, al: 0.55 });
-    const b1 = at(10.5);
-    Pen.line([b1[0] - uy * 5.6, b1[1] + ux * 5.6, b1[0] + uy * 5.6, b1[1] - ux * 5.6], { w: 2, seed: sd + 48 + s, p, j: 0.2 });
-    Pen.line([fx - 0.6, fy + 0.3, fx + 20.4, fy + 0.3], { w: 3, seed: sd + 49, p, j: 0.3 });
+      up = s > 0; // the near sock is pulled right up to her knee; the far one has given up and slid round her ankle
+    const lg = tube([l.hx, -HIP + cr, l.kx, l.ky, ax, ay], [5.6, 4.4, 3.6]);
+    Pen.shape(lg, { w: 2.1, seed: sd + 40 + s, p, j: 0.35, fill: COL.skin });
+    Pen.line(Pen.arc(l.kx + 1.4, l.ky + 0.4, 2.4, 2.8, -1.5, 1.4, 6), { w: 1.7, seed: sd + 42 + s, p, j: 0.25 }); // a knobbly knee
+    if (up) {
+      const tp = at(Math.min(sl - 3.5, 14)),
+        so = tube([tp[0], tp[1], ax + ux * 1.2, ay + uy * 1.2], [5, 4.4]);
+      Pen.shape(so, { w: 1.8, seed: sd + 44, p, j: 0.3, fill: COL.dark });
+      Pen.hatch(so, { gap: 1.7, w: 1.1, col: COL.chalk, seed: sd + 45, p, slant: 0.1, al: 0.8 });
+      Pen.line([tp[0] - nx * 2.8, tp[1] - ny * 2.8, tp[0] + nx * 2.8, tp[1] + ny * 2.8], { w: 2.2, seed: sd + 46, p, j: 0.2 }); // the ribbed top
+    } else {
+      const tp = at(4.2),
+        so = tube([tp[0], tp[1], ax + ux * 1.2, ay + uy * 1.2], [6.6, 6.2]);
+      Pen.shape(so, { w: 1.8, seed: sd + 47, p, j: 0.35, fill: COL.dark });
+      Pen.hatch(so, { gap: 1.8, w: 1, col: COL.chalk, seed: sd + 48, p, slant: 0.4, al: 0.75 });
+      const m = at(2.2);
+      Pen.line([m[0] - nx * 3.4, m[1] - ny * 3.4, m[0], m[1] + 1, m[0] + nx * 3.4, m[1] + ny * 3.4], { w: 1.1, seed: sd + 49, p, j: 0.4 }); // bunched
+    }
   }
-  c.translate(0, -bob + cr);
-  c.translate(0, -HIP);
+  // chunky lace-up shoes: round toes, a thick sole, the laces
+  for (const l of L) {
+    const s = l.hx > 0 ? 1 : -1,
+      fx = l.fx - 5,
+      fy = l.fy,
+      ft = [fx, fy, fx - 0.4, fy - 5.6, fx + 3.4, fy - 7.4, fx + 8.6, fy - 6.8, fx + 13, fy - 5, fx + 15.4, fy - 2.4, fx + 15.6, fy];
+    Pen.shape(ft, { w: 2.3, seed: sd + 50 + s, p, j: 0.3, fill: COL.dark });
+    Pen.hatch(ft, { gap: 2.2, w: 1, col: '#a98262', seed: sd + 51 + s, p, slant: -0.3, al: 0.6 }); // brown leather, polished by her mum
+    Pen.line([fx + 4.5, fy - 7, fx + 7.5, fy - 4.6], { w: 1.1, seed: sd + 52 + s, p, j: 0.15, al: 0.9 });
+    Pen.line([fx + 7.5, fy - 7, fx + 4.6, fy - 4.6], { w: 1.1, seed: sd + 53 + s, p, j: 0.15, al: 0.9 }); // the laces, crossed
+    Pen.line([fx + 10.6, fy - 5.6, fx + 11.6, fy - 1.6], { w: 1, seed: sd + 54 + s, p, j: 0.2, al: 0.6 }); // the toe cap
+    Pen.line([fx - 0.6, fy + 0.3, fx + 16, fy + 0.3], { w: 3, seed: sd + 55, p, j: 0.3 }); // the sole
+  }
+  // the skirt: grey, pleated, to the knee. its hem goes where her knees go
+  {
+    const kF = L[0].kx > L[1].kx ? L[0] : L[1],
+      kB = kF === L[0] ? L[1] : L[0],
+      hy = -HIP + cr,
+      fE = [lerp(kF.hx, kF.kx, 0.8) + 9, lerp(hy, kF.ky, 0.8) - 0.5],
+      bE = [lerp(kB.hx, kB.kx, 0.8) - 9.6, lerp(hy, kB.ky, 0.8)],
+      sw = mv ? Math.sin(a.ph * 2) * 0.8 : 0,
+      top = [-7.6, hy - 2.5, 7.4, hy - 2.8],
+      hem = [], // the hem, front to back: a little zigzag where the pleats fold
+      sk = [top[0], top[1], top[2], top[3]];
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6,
+        x = lerp(fE[0] + sw, bE[0] - sw, t),
+        y = lerp(fE[1], bE[1], t) + Math.sin(Math.PI * t) * 1.6 - (i % 2 ? 1.5 : 0);
+      hem.push([x, y]);
+      sk.push(x, y);
+    }
+    Pen.shape(sk, { w: 2.3, seed: sd + 56, p, j: 0.35, fill: COL.dark });
+    Pen.hatch(sk, { gap: 2.6, w: 1, col: '#8f93a8', seed: sd + 57, p, slant: 0.5, al: 0.5 }); // grey, a little blue: a school skirt
+    for (let i = 1; i < 6; i += 2) {
+      const [hx, hyy] = hem[i],
+        x0 = lerp(top[2], top[0], i / 6),
+        y0 = lerp(top[3], top[1], i / 6) + 2;
+      Pen.line([x0, y0, lerp(x0, hx, 0.55), lerp(y0, hyy, 0.55), hx, hyy], { w: 1, seed: sd + 58 + i, p, j: 0.25, al: 0.7 }); // the pleats
+    }
+  }
+  c.translate(-iw * 1.1, -bob + cr - UP);
+  c.translate(0, -HIP + UP);
   c.rotate(P.lean + (mv ? Math.sin(a.ph * 2) * 0.015 : Math.sin(RT * 1.3) * 0.015));
-  c.translate(0, HIP);
-  // an arm: a striped sleeve to the wrist, a small hand
-  const arm = (sx0, sy0, hx, hy, sdd) => {
-    const j = ik(sx0, sy0, hx, hy, 13, 12.5, 2),
-      sl = tube([sx0, sy0, j[0], j[1], j[2], j[3]], [6.2, 5.4, 4.8]); // thin arms
-    Pen.shape(sl, { w: 2.2, seed: sdd, p, j: 0.35, fill: COL.dark });
-    for (let i = 1; i < 6; i++) {
-      const up = i < 3,
-        u = up ? i / 3 : (i - 3) / 3,
-        x0 = up ? lerp(sx0, j[0], u) : lerp(j[0], j[2], u),
-        y0 = up ? lerp(sy0, j[1], u) : lerp(j[1], j[3], u),
-        dx = up ? j[0] - sx0 : j[2] - j[0],
-        dy = up ? j[1] - sy0 : j[3] - j[1],
-        dl = Math.hypot(dx, dy) || 1;
-      Pen.line([x0 - (dy / dl) * 2.6, y0 + (dx / dl) * 2.6, x0 + (dy / dl) * 2.6, y0 - (dx / dl) * 2.6], {
-        w: 1.3,
-        col: i % 2 ? NC : COL.chalk,
-        seed: sdd + 3 + i,
-        p,
-        j: 0.25,
-        al: 0.85
-      });
-    } // stripes round the sleeve
-    Pen.shape(Pen.oval(j[2] + 0.5, j[3] + 1.6, 2.6, 2.8, 7, sdd + 1, 0.12), { w: 1.9, seed: sdd + 2, p, fill: COL.skin });
+  c.translate(0, HIP - UP);
+  // an arm: a thin white shirt sleeve to a buttoned cuff, a small hand. the front one has her calculator watch
+  const arm = (sx0, sy0, hx, hy, sdd, watch) => {
+    const j = ik(sx0, sy0, hx, hy, 14.5, 14, 2),
+      sl = tube([sx0, sy0, j[0], j[1], j[2], j[3]], [5.6, 4.6, 4.2]);
+    Pen.shape(sl, { w: 2, seed: sdd, p, j: 0.3, fill: COL.dark });
+    Pen.hatch(sl, { gap: 2.4, w: 1, col: COL.chalk, seed: sdd + 3, p, slant: 0.3, al: 0.45 });
+    const dx = j[2] - j[0],
+      dy = j[3] - j[1],
+      dl = Math.hypot(dx, dy) || 1,
+      ux = dx / dl,
+      uy = dy / dl,
+      cx = j[2] - ux * 2.2,
+      cy = j[3] - uy * 2.2;
+    Pen.line([cx - uy * 2.6, cy + ux * 2.6, cx + uy * 2.6, cy - ux * 2.6], { w: 1.4, seed: sdd + 4, p, j: 0.2 }); // the cuff
+    if (watch && !a.coat) {
+      const wx = j[2] - ux * 3.6,
+        wy = j[3] - uy * 3.6,
+        w = [
+          wx - uy * 2.6 - ux * 1.6,
+          wy + ux * 2.6 - uy * 1.6,
+          wx + uy * 2.6 - ux * 1.6,
+          wy - ux * 2.6 - uy * 1.6,
+          wx + uy * 2.6 + ux * 1.6,
+          wy - ux * 2.6 + uy * 1.6,
+          wx - uy * 2.6 + ux * 1.6,
+          wy + ux * 2.6 + uy * 1.6
+        ];
+      Pen.shape(w, { w: 1.3, seed: sdd + 5, p, j: 0.1, fill: COL.dark });
+      Pen.line([wx - uy * 1.4, wy + ux * 1.4, wx + uy * 1.4, wy - ux * 1.4], { w: 0.9, col: '#a8d0a0', seed: sdd + 6, p, j: 0.1, al: 0.8 }); // its little screen
+    }
+    Pen.shape(Pen.oval(j[2] + 0.5, j[3] + 1.6, 2.5, 2.7, 7, sdd + 1, 0.12), { w: 1.8, seed: sdd + 2, p, fill: COL.skin });
     if (a.coat) natSleeve(a, sx0, sy0, j, sdd, p); // the lab coat's sleeve, too long
     return j;
   };
   const pk = P.pk,
-    hB = arm(-5, -59 + pk * 0.3, P.hBx, P.hBy, sd + 70);
+    hB = arm(-4.5, -63 + pk * 0.3, P.hBx, P.hBy + UP, sd + 70);
   a.hP = a.hP || {};
   a.hP.B = here(hB[2] + 0.5, hB[3] + 2);
-  if (a.pack !== false) {
-    c.save();
-    c.translate(-7, -66 + pk);
-    c.scale(0.9, 0.95);
-    natPack(a, 0, 0, sd, p); // the pack: big, but no longer up past her head: that hid her and she read as a boy in a helmet
-    c.restore();
+  if (a.pack !== false) natPack(a, -6.2, -64.5 + pk, sd, p); // the pack: small, high and tight, well below her head
+  // the shirt and the vest over it: narrow shoulders, a round back, the vest a bit short
+  const body = [-6.5, -65.5, 5.6, -66, 7.4, -58, 7, -47, 7.8, -40, -8, -40, -7.6, -47, -8.8, -58];
+  Pen.shape(body, { w: 2.5, seed: sd + 4, p, j: 0.35, fill: COL.dark });
+  const vest = [-6.4, -64.2, -1.6, -64.6, 1.6, -56.5, 4.6, -64.8, 7.1, -58, 6.8, -47, 7.6, -41.4, -7.8, -41.4, -7.4, -47, -8.5, -58];
+  Pen.shape(vest, { w: 1.9, seed: sd + 5, p, j: 0.35, fill: COL.dark });
+  Pen.hatch(vest, { gap: 2, w: 1.3, col: NC, seed: sd + 6, p, slant: 0.15, al: 0.9 });
+  Pen.hatch(vest, { gap: 5.6, w: 0.8, col: COL.chalk, seed: sd + 7, p, slant: 1.1, al: 0.3 });
+  Pen.hatch(vest, { gap: 5.6, w: 0.8, col: COL.chalk, seed: sd + 8, p, slant: -1.1, al: 0.3 }); // the diamonds
+  Pen.line([-7.6, -43.6, 7.4, -43.8], { w: 1.4, seed: sd + 9, p, j: 0.25, al: 0.85 }); // the ribbed band
+  for (let i = 0; i < 6; i++) Pen.line([-6.4 + i * 2.6, -43.2, -6.3 + i * 2.6, -41.6], { w: 0.9, seed: sd + 140 + i, p, j: 0.1, al: 0.6 });
+  // in the vee: the shirt, buttoned to the top, and its collar points
+  Pen.line([1.5, -64.2, 1.7, -58], { w: 1, seed: sd + 10, p, j: 0.15, al: 0.7 });
+  Pen.dot(1.5, -62, 0.8, COL.chalk, p);
+  Pen.dot(1.6, -59.6, 0.8, COL.chalk, p);
+  for (const [pts, s2] of [
+    [[-3.2, -66.2, 1.3, -64.6, -1.4, -61.6], 11],
+    [[1.8, -64.6, 6, -66.4, 4.4, -61.4], 12]
+  ]) {
+    Pen.shape(pts, { w: 1.4, seed: sd + s2, p, j: 0.2, fill: COL.dark });
+    Pen.hatch(pts, { gap: 1.4, w: 0.9, col: COL.chalk, seed: sd + s2 + 20, p, slant: 0.4, al: 0.85 });
   }
-  // the top: a crew neck and stripes showing above the bib
-  const body = [-9, -62, 8.5, -62, 10.5, -48, 10, -36, -10.5, -36, -10.5, -48];
-  Pen.shape(body, { w: 2.6, seed: sd + 4, p, fill: COL.dark });
-  for (let i = 0; i < 3; i++)
-    Pen.line([-8.5, -59 + i * 3, 8.5, -59.5 + i * 3], { w: 1.5, col: i % 2 ? NC : COL.chalk, seed: sd + 50 + i, p, j: 0.3, al: 0.85 });
-  Pen.line([-3.5, -61.5, 0.5, -59, 4.5, -61.5], { w: 1.6, seed: sd + 6, p, j: 0.3 });
-  // the dungarees: a bib with a pocket (a pencil in it), two straps, two buttons. pink strokes, a bit faded
-  const bib = [-7.5, -53, 7.5, -53.5, 8.6, -40, 10.6, -35, -11, -35, -8.8, -40];
-  Pen.shape(bib, { w: 2.4, seed: sd + 7, p, j: 0.35, fill: COL.dark });
-  Pen.hatch(bib, { gap: 3, w: 1.2, col: NC, seed: sd + 8, p, slant: 0.5, al: 0.75 });
-  Pen.line([-3.5, -50, 3.5, -50.2, 3.2, -44.5, -3.2, -44.5, -3.5, -50], { w: 1.3, seed: sd + 9, p, j: 0.25, al: 0.85 });
-  Pen.line([1.5, -50, 2.6, -55.5], { w: 1.3, col: COL.gold, seed: sd + 10, p, j: 0.1, al: 0.85 });
-  Pen.line([-6.5, -53, -8, -62], { w: 2.2, seed: sd + 11, p, j: 0.3 });
-  Pen.line([6.5, -53.3, 5.5, -62], { w: 2.2, seed: sd + 12, p, j: 0.3 });
-  Pen.dot(-6.4, -52, 1.2, COL.chalk, p);
-  Pen.dot(6.4, -52.2, 1.2, COL.chalk, p);
+  // the front strap of the pack, over her shoulder and under her arm
+  if (a.pack !== false)
+    Pen.shape(tube([3, -66 + pk * 0.4, 6.6, -60, 7.6, -52, 6.8, -46], [2.4, 2.6, 2.6, 2.2]), { w: 1.3, seed: sd + 13, p, j: 0.2, fill: COL.dark });
   if (a.coat) natCoat(a, sd, p, mv); // the lab coat, over it all
-  // her head, on a short neck, turned on it
-  c.translate(1.5, -62);
+  // her neck: long and thin, and her head a little forward on it
+  Pen.shape(tube([1.2, -64, 2.4, -71.5], [4.6, 4.2]), { w: 1.9, seed: sd + 14, p, j: 0.25, fill: COL.skin });
+  c.translate(2, -66);
   c.rotate(P.ht);
-  c.translate(-1.5, 62);
-  const hx = 2 + a.lookX * 0.8,
-    hy = -76.5,
+  c.translate(-2, 66);
+  const hx = 3 + a.lookX * 0.8,
+    hy = -83,
     tilt = (mv ? Math.sin(a.ph) * 0.03 : 0) + a.lookY * 0.06;
   {
     c.save();
@@ -3011,16 +3120,16 @@ function drawNat(a) {
   c.save();
   c.translate(hx, hy);
   c.rotate(tilt);
-  c.scale(0.8, 0.8);
+  c.scale(0.75, 0.75);
   const hp = Math.min(1, p * 1.6),
-    tone = (pts, s2, slant) => {
+    tone = (pts, s2, slant, g) => {
       Pen.fill(pts, COL.dark, hp);
-      Pen.hatch(pts, { gap: 2.8, w: 1.3, col: NAT_HAIR, seed: sd + s2, p, slant, al: 0.8 });
+      Pen.hatch(pts, { gap: g || 2.6, w: 1.3, col: NAT_HAIR, seed: sd + s2, p, slant, al: 0.85 });
       Pen.line(pts, { close: true, w: 2.3, seed: sd + s2 + 1, p, j: 0.35 });
     };
-  // the plaits: short, stiff, sticking out behind, one higher than the other. they come after her head a beat late
+  // the plaits: stiff, sticking out and down from behind her ears like two handles. they bounce a beat after her head
   const plait = (bx, by, ang, len, key, s2) => {
-    const q = trail(a, key, bx + Math.cos(ang) * len, by + Math.sin(ang) * len, 0, 12, 70, 0.16, 16, 14), // heavy: they hang down whatever her head does,
+    const q = trail(a, key, bx + Math.cos(ang) * len, by + Math.sin(ang) * len, 0, 2, 240, 0.16, 7, 5),
       ex = q.x,
       ey = q.y,
       dx = ex - bx,
@@ -3029,92 +3138,109 @@ function drawNat(a) {
       ux = dx / dl,
       uy = dy / dl,
       nx = -uy,
-      ny = ux;
-    tone(
-      [
-        bx + nx * 5.4,
-        by + ny * 5.4,
-        ex + nx * 3.2 - ux * 2,
-        ey + ny * 3.2 - uy * 2,
-        ex - nx * 3.2 - ux * 2,
-        ey - ny * 3.2 - uy * 2,
-        bx - nx * 5.4,
-        by - ny * 5.4
-      ],
-      s2,
-      0.3
-    );
+      ny = ux,
+      bt = 0.74, // where the bobble is
+      mx = bx + dx * bt,
+      my = by + dy * bt;
+    tone([bx + nx * 4.6, by + ny * 4.6, mx + nx * 2.8, my + ny * 2.8, mx - nx * 2.8, my - ny * 2.8, bx - nx * 4.6, by - ny * 4.6], s2, 0.3, 2.2);
     for (let i = 1; i < 4; i++) {
-      const t = i / 4.4,
-        mx = lerp(bx, ex, t),
-        my = lerp(by, ey, t),
-        w = lerp(3, 1.8, t);
-      Pen.line([mx + nx * w, my + ny * w, mx + ux * 1.6, my + uy * 1.6, mx - nx * w, my - ny * w], {
+      const t = (i / 4) * bt,
+        px = bx + dx * t,
+        py = by + dy * t,
+        w = lerp(3.8, 2.4, t);
+      Pen.line([px + nx * w, py + ny * w, px + ux * 1.8, py + uy * 1.8, px - nx * w, py - ny * w], {
         w: 1,
         seed: sd + s2 + 5 + i,
         p,
         j: 0.2,
-        al: 0.8
+        al: 0.85
       });
     } // the crossings of the braid
-    const tx = ex - ux * 2.6,
-      ty = ey - uy * 2.6;
-    Pen.shape(Pen.oval(tx, ty, 3.6, 3.6, 8, sd + s2 + 9, 0.15), { w: 1.4, seed: sd + s2 + 9, p, fill: NC }); // a pink bobble
-    Pen.line([ex, ey, ex + ux * 3 + nx * 1.6, ey + uy * 3 + ny * 1.6], { w: 1.2, seed: sd + s2 + 10, p, j: 0.3 });
-    Pen.line([ex, ey, ex + ux * 3.2 - nx * 1.4, ey + uy * 3.2 - ny * 1.4], { w: 1.2, seed: sd + s2 + 11, p, j: 0.3 }); // the tuft
+    // the tuft past the bobble, splayed
+    for (const k of [-1, 0, 1])
+      Pen.line([mx, my, ex + nx * k * 2.2, ey + ny * k * 2.2, ex + ux * 1.2 + nx * k * 3.4, ey + uy * 1.2 + ny * k * 3.4], {
+        w: 1.3,
+        col: NAT_HAIR,
+        seed: sd + s2 + 12 + k,
+        p,
+        j: 0.3
+      });
+    Pen.line([mx, my, ex + nx * 0.4, ey + ny * 0.4], { w: 1.1, seed: sd + s2 + 16, p, j: 0.3, al: 0.8 });
+    Pen.shape(Pen.oval(mx, my, 3.4, 3.4, 8, sd + s2 + 9, 0.15), { w: 1.5, seed: sd + s2 + 9, p, fill: NC }); // a pink bobble
   };
-  plait(-15, -2, 1.95, 34, 'plA', 30); // two long plaits, hanging down behind her ears to her shoulders
-  tone([-2, -19, -11, -17, -17.5, -10, -19, 0, -17, 8, -12, 9, -8, 2, -4, -8], 34, 0.2); // the back of her hair
+  plait(-15.5, 1, 2.55, 24, 'plA', 30); // the far one, sticking out behind
+  tone([-2, -19, -11, -17, -17.5, -10, -19, 0, -17, 7, -12.5, 8.5, -9, 1, -5, -9], 34, 0.2);
   const head = [
     0, -17, 8, -15.6, 14, -10.8, 17.4, -3.5, 18, 3.5, 17, 9.5, 14.4, 14, 9.6, 17, 5, 18.4, 0, 18, -6.5, 15.8, -12.5, 12, -16.6, 6.4, -18.2, -0.5, -17,
     -8, -12.6, -13.8, -6.8, -16.6
   ];
   Pen.shape(head, { w: 3, seed: sd + 13, p, fill: COL.skin });
-  plait(-11, 9, 1.75, 36, 'plB', 40);
-  // on top: flat, a middle parting, pulled back tight to the plaits. a couple of short bits at the front that won't go
-  tone([-14, 4, -17, -6, -12, -14, -3, -19, 7, -18.5, 14, -14, 17.5, -7, 13, -9, 7, -11.5, 2, -12.5, -4, -12, -9, -8, -11, -1], 14, 0.6);
-  Pen.line([4, -18.2, 3, -12.6], { w: 1, col: COL.dark, seed: sd + 16, p, j: 0.1 });
-  // a fringe, cut straight and a bit too short
-  tone([1, -11.5, 17.5, -9.5, 17, -4, 14.5, -6, 12.5, -3.4, 10, -5.6, 7.5, -3.2, 5, -5.4, 2, -4, 0.5, -7], 15, 0.9);
+  plait(-12, 7.5, 2.05, 24, 'plB', 40); // the near one, out and down
+  // on top: flat and tight, a centre parting, scraped back to the plaits. the hairline high: a big forehead
+  tone([-14, 4, -17, -6, -12, -14, -3, -19, 7, -18.5, 12.8, -15.2, 14.2, -12.2, 9, -13.4, 3, -13.6, -3, -12.4, -8, -8.6, -11, -2], 14, 0.55);
+  Pen.line([5.5, -18.4, 4.2, -13.8], { w: 1.2, col: COL.dark, seed: sd + 16, p, j: 0.1 }); // the parting
+  Pen.line([4, -16, -3, -14.2, -9, -9], { w: 0.9, col: COL.chalk, seed: sd + 19, p, j: 0.3, al: 0.45 }); // combed back hard
+  // a few hairs that got away
+  Pen.line([-4, -18.6, -5.4, -21.6, -3.6, -23.4], { w: 1, seed: sd + 20, p, j: 0.3, al: 0.8 });
+  Pen.line([8.5, -17.6, 10.4, -21, 12.6, -20.6], { w: 1, seed: sd + 21, p, j: 0.3, al: 0.75 });
+  Pen.line([-15.5, -3, -19.4, -5.6], { w: 0.9, seed: sd + 22, p, j: 0.3, al: 0.7 });
+  Pen.line(Pen.arc(-8.6, 3.6, 2.3, 3.2, -1.7, 1.5, 6), { w: 1.5, seed: sd + 18, p, j: 0.2, al: 0.75 }); // her ear
   if (a.hairPencil) {
-    // a pencil, stuck through her hair over one ear, forgotten
+    // the pencil, stuck through her hair, forgotten
     Pen.line([-15, -12, 1, -22], { w: 2.4, col: COL.gold, seed: sd + 140, p, j: 0.1 });
     Pen.line([1, -22, 3.4, -23.4], { w: 1.4, col: COL.dark, seed: sd + 141, p, j: 0.1 });
+  } else {
+    // a pencil behind her ear
+    Pen.line([-15.6, 0.6, -4.4, -2.4], { w: 2.6, col: COL.gold, seed: sd + 142, p, j: 0.1 });
+    Pen.line([-4.4, -2.4, -2.2, -3], { w: 1.4, seed: sd + 143, p, j: 0.1, al: 0.9 }); // its point
+    Pen.line([-15.6, 0.6, -17.4, 1.1], { w: 2.4, col: '#e8a0a0', seed: sd + 144, p, j: 0.1, al: 0.9 }); // the rubber
   }
-  Pen.line([15.6, -9.5, 17.8, -6.2], { w: 1.1, seed: sd + 17, p, j: 0.2, al: 0.8 });
-  Pen.line(Pen.arc(-8.6, 3.6, 2.3, 3.2, -1.7, 1.5, 6), { w: 1.5, seed: sd + 18, p, j: 0.2, al: 0.75 }); // her ear
-  // her face: eyes with a shine behind big round glasses, straight brows over the rims, a small serious mouth, her front teeth just showing
+  // her face: eyes with a shine inside huge round glasses, brows up over the rims, a small serious mouth, her two front teeth, freckles
   const rest = a.face === 'flat' || !a.face,
     ly = F[0] === 'h' ? 'h' : F[0] >= 1 ? 1 : rest ? 0.08 : a.face === 'squint' ? 0.56 : Math.min(0.45, F[0] * 0.6),
     bt = F[1] == null ? null : rest ? 0.06 : F[1] * 0.8,
     wd = a.face === 'wide' || a.face === 'panic' ? 1.1 : 1,
     sly = a.face === 'sly', // the eyes slid right round into the corner, the head not turned yet
-    EO = { pupil: sly ? 0.46 : 0.62, reach: sly ? 1.05 : 0.8, shine: 1, browW: 1.25, browT: 1.8, browY: -2.8 },
+    EO = { pupil: sly ? 0.46 : 0.6, reach: sly ? 1.05 : 0.8, shine: 1, browW: 1.3, browT: 1.9, browY: -5 },
     gy = a.specY || 0; // the glasses slide down her nose, and get pushed back up
-  drawEye(a, 2.6, 4.2, 3.7 * wd, ly, bt, Object.assign({ sd: 1 }, EO));
-  drawEye(a, 13.2, 4.4, 3.5 * wd, ly, bt == null ? null : -bt, Object.assign({ sd: 5 }, EO));
+  drawEye(a, 1.2, 4.4, 3.7 * wd, ly, bt, Object.assign({ sd: 1 }, EO));
+  drawEye(a, 13.6, 4.8, 3.5 * wd, ly, bt == null ? null : -bt, Object.assign({ sd: 5 }, EO));
+  Pen.line([17.6, 6.6, 19.8, 9.6, 17.4, 10.4], { w: 1.4, seed: sd + 25, p, j: 0.2, al: 0.85 }); // her nose
+  for (const [x, y] of [
+    [5.8, 11.4],
+    [7.4, 12.4],
+    [4.6, 12.8],
+    [15.2, 11.8],
+    [16.6, 11]
+  ])
+    Pen.dot(x, y, 0.6, COL.chalk, p * 0.75); // freckles
   if (rest || F[2] === 'flat') {
-    drawMouth(a, 9.5, 13, 2.2, 'flat');
+    drawMouth(a, 10, 14, 2.4, 'flat');
     if (!talking(a)) {
-      const tt = [8.6, 13.4, 11, 13.2, 10.9, 15.2, 8.7, 15.3];
-      Pen.shape(tt, { w: 1.2, seed: sd + 23, p, j: 0.15, fill: '#3a3530' });
-      Pen.line([9.8, 13.4, 9.8, 15.1], { w: 0.9, seed: sd + 24, p, j: 0.1, al: 0.8 }); // two front teeth over her lip
+      for (const [x, s2] of [
+        [8.9, 23],
+        [10.6, 24]
+      ])
+        Pen.shape([x - 0.8, 14.2, x + 0.8, 14, x + 0.8, 16.6, x - 0.7, 16.8], { w: 1, seed: sd + s2, p, j: 0.1, fill: COL.chalk }); // two front teeth over her lip
     }
-  } else drawMouth(a, 9.5, 13, 2.6, F[2]);
-  // the glasses: two big round rims, a bridge, an arm back to her ear. a glint on the front lens
+  } else drawMouth(a, 10, 14, 2.7, F[2]);
+  // the glasses: two big round rims, thick (two lines), one sitting a touch lower than the other. a bridge, an arm back to her ear, a glint
   {
-    const lens = (x, y, r, s2) => Pen.line(Pen.oval(x, y, r, r * 0.97, 12, sd + s2, 0.05), { close: true, w: 2, seed: sd + s2, p, j: 0.22 });
-    lens(2.4, 4.6 + gy, 5.6, 200);
-    lens(13.4, 4.8 + gy, 5.3, 201);
-    Pen.line([7.6, 3.6 + gy, 8.2, 2.6 + gy, 9.3, 2.6 + gy, 8.9 + 0.3, 3.4 + gy], { w: 1.7, seed: sd + 202, p, j: 0.15 }); // the bridge
-    Pen.line([-3.2, 3.8 + gy, -6, 3.2 + gy, -8.6, 2.6 + gy], { w: 1.6, seed: sd + 203, p, j: 0.2 }); // the arm, to her ear
-    Pen.line([15.6, 1.6 + gy, 17, 0.1 + gy], { w: 1.3, seed: sd + 204, p, j: 0.1, al: 0.85 }); // the glint
-    Pen.line([4.2, 1.2 + gy, 5.4, 0.1 + gy], { w: 1.1, seed: sd + 205, p, j: 0.1, al: 0.55 });
+    const lens = (x, y, r, s2) => {
+      Pen.line(Pen.oval(x, y, r, r * 0.97, 12, sd + s2, 0.05), { close: true, w: 2, seed: sd + s2, p, j: 0.2 });
+      Pen.line(Pen.oval(x, y, r - 1.5, (r - 1.5) * 0.97, 12, sd + s2 + 3, 0.05), { close: true, w: 1.5, seed: sd + s2 + 3, p, j: 0.2, al: 0.9 });
+    };
+    lens(0.9, 4.6 + gy, 6.4, 200);
+    lens(14, 5.3 + gy, 6.1, 201);
+    Pen.line([7.2, 3.8 + gy, 7.6, 2.8 + gy, 8.2, 3 + gy], { w: 1.8, seed: sd + 202, p, j: 0.15 }); // the bridge
+    Pen.line([-5.4, 3.8 + gy, -7.4, 3.2 + gy, -9.2, 2.8 + gy], { w: 1.6, seed: sd + 203, p, j: 0.2 }); // the arm, to her ear
+    Pen.line([16.4, 1.2 + gy, 18.2, -0.6 + gy], { w: 1.5, seed: sd + 204, p, j: 0.1 }); // the glint
+    Pen.line([2.6, 0.6 + gy, 3.9, -0.6 + gy], { w: 1.2, seed: sd + 205, p, j: 0.1, al: 0.6 });
     const gk = a.glint != null ? clamp(1 - (RT - a.glint) / 0.45, 0, 1) : 0;
     if (gk > 0) {
       // pushed up: a flash off the lens
       const r = 2 + gk * 5,
-        gx = 16.2,
+        gx = 17,
         gyy = 1 + gy;
       Pen.line([gx - r, gyy, gx + r, gyy], { w: 1.4, seed: sd + 206, p, j: 0.05, al: gk });
       Pen.line([gx, gyy - r, gx, gyy + r], { w: 1.4, seed: sd + 207, p, j: 0.05, al: gk });
@@ -3125,7 +3251,7 @@ function drawNat(a) {
   const hM = c.getTransform(); // her head, for the finger on her glasses
   c.restore();
   // the front arm, over everything
-  const hF = arm(7, -59 + pk * 0.3, P.hFx, P.hFy, sd + 80);
+  const hF = arm(5.5, -63 + pk * 0.3, lerp(P.hFx, 17, push), lerp(P.hFy + UP, -78, push), sd + 80, true); // (push: up to her glasses, standing about)
   a.hP.F = here(hF[2] + 0.5, hF[3] + 2);
   // a hand torch, an ordinary one, in her front hand: pointed ahead of her and a little down. a.torch.held: in her hand, on or not.
   // the beam is drawn by render (torchBeam) from the end of it (a.torchM)
@@ -3141,13 +3267,13 @@ function drawNat(a) {
     a.torchM = on > 0 ? streetM() : null;
     c.restore();
   } else a.torchM = null;
-  if (a.specs) {
+  if (a.specs || push > 0.6) {
     // one finger up from her hand, pushing the glasses up by the bridge
     const bodyM = c.getTransform(),
       h = hM.inverse().transformPoint(bodyM.transformPoint(new DOMPoint(hF[2] + 0.5, hF[3] + 1)));
     c.save();
     c.setTransform(hM);
-    Pen.line([h.x, h.y, (h.x + 8.6) / 2 + 0.8, (h.y + 3.6 + (a.specY || 0)) / 2, 8.6, 3.6 + (a.specY || 0)], { w: 2.6, seed: sd + 209, p, j: 0.15 });
+    Pen.line([h.x, h.y, (h.x + 7.7) / 2 + 0.8, (h.y + 3.2 + (a.specY || 0)) / 2, 7.7, 3.2 + (a.specY || 0)], { w: 2.6, seed: sd + 209, p, j: 0.15 });
     c.restore();
   }
   if (a.coil) {
@@ -3191,7 +3317,7 @@ function drawNat(a) {
       al = k * clamp((a.qmEnd != null ? a.qmEnd - RT : 1) / 0.25, 0, 1);
     if (al > 0.01) {
       c.save();
-      c.translate(hx + 4, -97 - k * 4 + Math.sin(RT * 5) * 1.2);
+      c.translate(hx + 4, -108 - k * 4 + Math.sin(RT * 5) * 1.2);
       c.rotate(Math.sin(RT * 3.3) * 0.12);
       c.scale(a.f * (0.6 + 0.4 * k + Math.max(0, 0.15 - t) * 2), 0.6 + 0.4 * k);
       Hand.write(c, '?', 0, 0, 30, null, { align: 'center', al, seed: 41 });
