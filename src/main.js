@@ -129,7 +129,8 @@ function skipTo(w) {
   v.book = 0;
   fresh();
   natReset();
-  const nat = w === 'window' || w === 'follow' || w === 'quiet',
+  const obs = w === 'trees' || w === 'obs' || w === 'caught',
+    nat = w === 'window' || w === 'follow' || w === 'quiet' || obs,
     walk = w === 'dog' || w === 'soda' || w === 'toby' || nat,
     later = ['tree', 'alone', 'dark', 'lawn', 'home', 'garage'].includes(w),
     late = w === 'klein' || w === 'yard' || later,
@@ -143,7 +144,10 @@ function skipTo(w) {
         yard: X.kStop,
         window: X.tStop,
         follow: 2700,
-        quiet: 3640
+        quiet: 3640,
+        trees: 4330,
+        obs: 5420,
+        caught: OBP.cv
       }[w] || (later ? X.kStop : X.yard);
   G.pow = null;
   Object.assign(S, { stars: 0, flash: 0, xmas: 0, torch: 0, heads: 0, hf: null, hd: null, qLit: null, qCur: null, gateT: null });
@@ -259,7 +263,8 @@ function skipTo(w) {
       run(hideBeat);
     }
   }
-  if (nat) skipNat(w);
+  if (obs) skipObs(w);
+  else if (nat) skipNat(w);
   for (const b of after) run(b);
   camNow();
 }
@@ -326,8 +331,7 @@ function skipNat(w) {
       ],
       60
     );
-    n.born = false;
-    G.wagon = null;
+    yield* natWoods(); // on through the trees
   });
   G.lock = true;
   run(quiet2Beat);
@@ -544,7 +548,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (state !== 'play') down(W / 2, H / 2, -1);
-    else if (G && G.fol) G.duckKey = true;
+    else if (G && (G.fol || G.sill)) G.duckKey = true;
     else if (G && !lookKey()) aimDown('key');
   }
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
@@ -615,6 +619,7 @@ function update(dt) {
   const kz0 = (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0) || (Math.abs(G.joyY || 0) > 0.35 ? -Math.sign(G.joyY) : 0),
     kz = G.fol ? 0 : kz0; // following natalie: no walking up the lawns. down (the keys, the stick) ducks instead
   G.duckKz = !!G.fol && (kz0 < 0 || ((KEYS.Space || KEYS.Enter) && G.duckKey));
+  G.upKz = !!G.sill && kz0 > 0; // at natalie's window: up on the stick (or the keys) looks over the sill too
   let zmove = false;
   // on a diagonal she goes no faster than straight: both parts are cut back (DIAG)
   const diag = kz && !G.lock && !G.route && (kd || (G.target != null && Math.abs(G.target - v.x) > 2.5)) ? DIAG : 1;
@@ -646,7 +651,7 @@ function update(dt) {
   let moving = false;
   if (G.route) moving = routeInput(dt, kd);
   else if (G.target != null && !aimStill()) {
-    let tx = clamp(G.target, -170, X.edge - 70);
+    let tx = clamp(G.target, -170, G.xMax || X.edge - 70); // xMax: past the end of the street, once the story goes on there
     const blocked = (G.stopX != null && tx > G.stopX) || (G.stopL != null && tx < G.stopL);
     if (G.stopX != null && tx > G.stopX) tx = Math.max(v.x, G.stopX);
     if (G.stopL != null && tx < G.stopL) tx = Math.min(v.x, G.stopL); // the other way too (the dog's yard: she won't leave jess in it)
@@ -842,12 +847,15 @@ function render() {
   Pen.k = DPR * K;
   drawSky(wa);
   drawFar(wa * 0.95);
+  drawValley(wa); // up the hill: the street, far off and small
+  streetGlow(wa);
   {
-    const ky = GY + proj(0, 0, Z.kerb).y * K;
+    const ky = GY + proj(0, 0, Z.kerb).y * K,
+      ex = clamp(sx(X.edge), 0, W);
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     c.fillStyle = `rgba(12,12,15,${0.45 * wa})`;
-    c.fillRect(0, ky, W, H - ky);
-  } // the road, darker
+    c.fillRect(0, ky, ex, H - ky);
+  } // the road, darker (it ends with the street)
   worldT();
   // back to front: things lying on the ground first, then everything else by how far back it stands, people included
   const L = [];
@@ -995,6 +1003,22 @@ function render() {
     worldT();
   } // and the nearest drops, in front of everyone
   Pen.boil = Math.floor(RT * 6);
+  // out in the trees: really dark. the board goes darker, the further from the street (less on the hilltop), then what light there is
+  {
+    const dk = woodsDark();
+    if (dk > 0.01) {
+      screenT();
+      c.fillStyle = `rgba(9,9,12,${0.42 * dk * wa})`;
+      c.fillRect(0, 0, W, H);
+      worldT();
+      fireflies();
+      for (const a of [G.nat])
+        if (a.born && a.torch && a.torch.on > 0 && a.torchM) {
+          const q = a.torchM.transformPoint(new DOMPoint(12, 0));
+          Pen.glow(q.x, q.y, 22, 20, 0.6 * a.torch.on * dk, COL.warm); // her lamp, a point in the dark
+        }
+    }
+  }
   // the edges of the page fall into the evening
   screenT();
   {
