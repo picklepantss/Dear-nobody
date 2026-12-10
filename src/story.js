@@ -130,6 +130,12 @@ const TC = {
   thatsNat: ['toby', "that's natalie."],
   natWho: ['jess', 'who.'],
   whoThat: ['jess', "who's that."],
+  whatDoing: ['jess', 'what are we doing.'], // the new opening: on the kerb with nothing to do
+  youWant: ['cleo', "i don't know. what do you want to do."],
+  jDunno: ['jess', "i don't know."],
+  sinceWhen: ['jess', 'since when.'],
+  twoYears: ['cleo', 'two years.'],
+  jessC: ['cleo', 'jess.'],
   inClass: ['cleo', "natalie. she's in our class."],
   isNot: ['jess', 'she is not.'],
   sitsBehind: ['cleo', 'she sits behind you.'],
@@ -203,7 +209,8 @@ const FX = {
   bip: 'bip.',
   bip2: 'bip. bip.',
   bonk: 'bonk.',
-  dots: '...'
+  dots: '...',
+  skrrk: 'skrrk.'
 }; // noises, written where they happen
 for (const k in T) VOICE.want.add(voKey(T[k]));
 for (const k in TC) VOICE.want.add(voKey(TC[k][0] + ':' + TC[k][1]));
@@ -444,7 +451,7 @@ function* opening() {
   pose(v, 'pocket', { k: 90 });
   v.face = 'flat';
   G.lock = false;
-  G.hint = { text: 'touch the street. she walks there.', after: RT + 0.6, done: () => v.x > 50 };
+  G.hint = { text: 'touch the street. she walks there.', after: RT + 0.6, done: () => v.x > CLEO0 + 50 };
   side(strollLooks);
 }
 // she doesn't just walk: she looks at things. a star, a window, the lamp
@@ -598,7 +605,7 @@ function* runBeat() {
   const v = G.cleo,
     j = G.jess,
     S = G.S;
-  j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'hand' } }; // one on already. that's most of the way
+  j.shoes = FULL ? { B: { st: 'foot', on: 1 }, F: { st: 'hand' } } : { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } }; // one on already. that's most of the way (the new game: both, more or less)
   pose(j, 'stand', { snap: true });
   j.face = 'grin';
   Object.assign(j, { inside: true, p: 1, x: 1540, y: HOUSE.up, z: Z.house, f: -1, moving: true, vx: -200, hop: 0, hv: 0, gl: null });
@@ -2871,6 +2878,8 @@ function natReset() {
   });
   Object.assign(G, { quiet2: false, endText: null, hid: false, natLeadDone: false, sill: null, oball: null, xMax: null, upKz: false });
   Object.assign(G, { dipTalk: false, hill: false, lawnL: null });
+  Object.assign(G, { hide: null, caught: false, diveReq: false, lastCover: null, lbEnd: 0, pressT: 0, pressX: null }); // the new game's following (sneakBeat)
+  Object.assign(n, { qmS: 1, tellT: null });
   Object.assign(n, { coat: false, hairPencil: false, bisc: false, book: 0, bite: false, ballN: null, specs: false, specY: 0, glint: null, qm: null });
   Object.assign(n, { gog: null, sheet: false, coatHeld: false, sleeve: 1 });
   for (const a of [G.cleo, G.jess]) if (a) Object.assign(a, { sneak: false, hush: false });
@@ -2932,7 +2941,10 @@ const natGo = () => (G.nat.torch && G.nat.torch.held ? 'lamp' : 'go');
 // natalie walks somewhere along a route at her quick pace, head down. she stops dead
 function* natTo(pts, sp, ps) {
   const n = G.nat,
-    pz = () => pose(n, ps || natGo(), { k: 140 });
+    pz = () => {
+      n.sheet = false;
+      pose(n, ps || natGo(), { k: 140 });
+    };
   pz();
   if (!G.fol) {
     yield* walkRoute(n, pts, sp || 66);
@@ -2966,14 +2978,27 @@ function* natTo(pts, sp, ps) {
   n.vx = 0;
 }
 // following on a phone: the furthest the camera pulls back (FOL_Z), and so how far ahead of cleo natalie may get
-const FOL_Z = 0.62,
-  folLead = () => W / KB / FOL_Z - 92;
+const FOL_Z = FULL ? 0.62 : 0.58,
+  folLead = () => W / KB / FOL_Z - (FULL ? 92 : 146); // the new game frames jess too, half a step behind cleo
 // natalie: never frozen while she waits. she hitches the pack, glances along the way ahead (not the big look), looks down at her boots.
 // with the torch out it stays out in front of her
 function* natIdle() {
   const n = G.nat;
   for (let i = 0; ; i++) {
     const lit = n.torch && n.torch.held;
+    if (!FULL && !lit && G.fol && i % 4 === 3) {
+      // she checks a sheet of paper from her pocket: a look along it, a squint up the street, away again
+      pose(n, 'sheet', { k: 150, z: 0.5 });
+      n.sheet = true;
+      n.gaze = spot(n, 14, -40);
+      yield secs(1.3);
+      n.gaze = { x: n.x + 200, y: -60, z: 40, until: RT + 0.6 };
+      yield secs(0.6);
+      n.sheet = false;
+      pose(n, 'stand', { k: 110 });
+      yield secs(0.4);
+      continue;
+    }
     if (i % 3 === 1) {
       if (lit) nudge(n, { pk: -4, ht: 0.1 }, { k: 170, z: 0.45 });
       else pose(n, 'hitch', { k: 170, z: 0.45 });
@@ -3270,6 +3295,7 @@ function* natOut() {
   pose(n, 'land', { k: 260, z: 0.45 });
   Snd.sfx('thud');
   puff(proj(n.x, 0, n.z).x, 4, 0);
+  G.natStage = 'down'; // on the lawn
   yield secs(0.5);
   pose(n, 'stand', { k: 110 });
   yield secs(0.25);
@@ -3290,17 +3316,30 @@ function* natOut() {
   yield secs(0.8);
   n.f = 1;
   n.gaze = null;
+  if (!FULL) {
+    // the glasses have slid down her nose: one finger, up they go
+    n.specY = 1.8;
+    pose(n, 'push', { k: 300, z: 0.42 });
+    n.specs = true;
+    yield secs(0.18);
+    tween(n, 'specY', 0, 0.08, 'out');
+    n.glint = RT;
+    Snd.sfx('tick');
+    yield secs(0.3);
+    n.specs = false;
+  }
   pose(n, 'hitch', { k: 180, z: 0.45 });
   kick(n, 0.07);
   yield secs(0.35);
   pose(n, 'go', { k: 120 });
   G.natStage = 'street';
+  const nz = FULL ? 0 : NZ;
   yield* natTo(
     [
       [NAT.steps[0] + 14, 0, 62],
-      [NAT.steps[0] + 16, 0, 6],
-      [NAT.steps[0] + 40, 0, 0],
-      [2960, 0, 0]
+      [NAT.steps[0] + 16, 0, nz + 6],
+      [NAT.steps[0] + 40, 0, nz],
+      [FULL ? 2960 : NAT_GO, 0, nz]
     ],
     62,
     'go'
@@ -3311,7 +3350,7 @@ function* natOut() {
 
 // scene 5: following her. the walk is yours (left and right). press and hold anywhere to duck, let go to stand. she stops and looks back three times
 // G.fol: the following, while it lasts. G.duck: { by: 'you' | 'jess' } while cleo is down. G.lookBack: while natalie looks back (phase 'tell', then 'look')
-const FOL = { near: 230, wait: 430, far: 560, look: 310 }; // look: she turns round only once you are this near, so you see her do it
+const FOL = FULL ? { near: 230, wait: 430, far: 560, look: 310 } : { near: 190, wait: 380, far: 480, look: 262 }; // look: she turns round only once you are this near, so you see her do it
 // cover along the way: a hedge (you step back behind it), a mailbox (crouch behind it), the lamp post (jess, and none of her hidden) with a hedge for cleo
 const COVERS = [
   { x0: COVER.hedgeT[0], x1: COVER.hedgeT[1], z: 46, kind: 'hedge' },
@@ -3323,6 +3362,12 @@ function coverNear(x) {
 }
 function duckDown(id) {
   if (!G || !(G.fol || G.sill) || state !== 'play') return false; // following: a duck. at her window (G.sill): a look over the sill
+  if (G.fol && !G.sill && !FULL) {
+    // the new game: a press while she's turning round sends them for cover (sneakBeat). any other press walks
+    if (!G.lookBack || G.caught) return false;
+    G.diveReq = true;
+    return true;
+  }
   if (G.fol && !G.sill) {
     // following: a press only hides while she's turning round, and you stay down till she turns away. any other press walks you
     if (!G.lookBack) return false;
@@ -3465,15 +3510,21 @@ function* natLook(k) {
     v = G.cleo,
     j = G.jess,
     pl = natGo;
-  yield until(() => !G.look && !G.folTalk);
-  if (!G.hid && !G.hint) G.hint = { text: '(press to hide)', after: RT, done: () => G.hid };
+  yield until(() => !G.look && !G.folTalk && !G.caught);
+  n.sheet = false;
+  if (!G.hid && !G.hint) G.hint = { text: FULL ? '(press to hide)' : '(get behind something)', after: RT, done: () => G.hid };
   G.lookBack = { phase: 'tell', t0: RT };
   // the tell: stopped dead, a boot still up, and her eyes go round to the corner. the head hasn't moved yet
+  // (the new game: longer, and three quivering strokes off the back of her head, so a phone can see it coming)
+  const tell = FULL ? 0.6 : 0.9;
   pose(n, 'tell', { k: 300, z: 0.42 });
+  if (!FULL) nudge(n, { ht: -0.16, pk: 5 }, { k: 300, z: 0.42 }); // her shoulders come up
   kick(n, 0.06);
   n.face = 'sly';
   n.gaze = { x: n.x - 600, y: -60, z: 0 };
-  yield secs(0.6);
+  n.tellT = RT;
+  n.tellD = tell;
+  yield secs(tell);
   // round she goes, with a hop
   G.lookBack.phase = 'look';
   Snd.sfx('swish');
@@ -3487,8 +3538,21 @@ function* natLook(k) {
     yield until(() => n.hop <= 0);
     pose(n, 'look', { k: 260, z: 0.34 });
   });
-  const hidden = () => !!G.duck;
-  if (!G.duck) {
+  const hidden = () => (FULL ? !!G.duck : !!(G.hide && G.hide.st === 'down'));
+  if (!FULL) {
+    // the new game: round, and if they're not behind something by now, she sees them (caughtOpen)
+    yield secs(0.3);
+    if (!hidden()) {
+      yield* caughtOpen();
+      n.f = 1;
+      n.gaze = null;
+      pose(n, pl(), { k: 140 });
+      G.lookBack = null;
+      G.lbEnd = RT;
+      yield secs(0.25);
+      return;
+    }
+  } else if (!G.duck) {
     yield secs(0.25);
     if (!G.duck) side(() => duckTo('jess'));
   } else yield secs(0.25);
@@ -3513,7 +3577,7 @@ function* natLook(k) {
   n.gaze = { x: v.x - 30, y: -30, z: -10 };
   if (hidden()) {
     v.face = 'puff';
-    if (G.duck && G.duck.by && j.pose === 'duckJ') j.face = 'puff';
+    if (!FULL || (G.duck && G.duck.by && j.pose === 'duckJ')) j.face = 'puff';
   }
   const pk = k === 2 ? 0.42 : 0.55; // the fake-out has a look of its own to come: keep the whole thing under five seconds
   yield secs(pk);
@@ -3563,6 +3627,7 @@ function* natLook(k) {
   if (v.face === 'puff') v.face = 'wide';
   if (j.face === 'puff') j.face = 'flat';
   G.lookBack = null;
+  G.lbEnd = RT;
   G.duckLatch = false; // she's turned away: up you get
   yield secs(0.25);
 }
@@ -3570,8 +3635,9 @@ function* natLook(k) {
 function* natWait(near) {
   const n = G.nat;
   act(n, natIdle);
-  yield until(() => n.x - G.cleo.x < (near || FOL.wait) && !G.folTalk && !G.look);
+  yield until(() => n.x - G.cleo.x < (near || FOL.wait) && !G.folTalk && !G.look && !G.caught && !(G.hide && G.hide.st !== 'down'));
   act(n, null);
+  n.sheet = false;
   pose(n, natGo(), { k: 120 });
   n.gaze = null;
 }
@@ -3711,7 +3777,7 @@ function* folTalk() {
 function* folWhisper(keys) {
   const v = G.cleo,
     j = G.jess;
-  yield until(() => !G.lookBack && !G.duck && !G.look);
+  yield until(() => !G.lookBack && !G.duck && !G.look && !G.caught);
   G.folTalk = true;
   for (let i = 0; i < keys.length; i++) {
     const [a, k, gap] = keys[i],
@@ -3782,11 +3848,11 @@ function* natAlong() {
   const n = G.nat,
     v = G.cleo,
     j = G.jess;
-  if (G.folFrom !== 'end') yield* natStreet(); // (skipTo('quiet') starts at the end of the street: G.folFrom)
+  if (G.folFrom !== 'end') yield* FULL ? natStreet() : natStreet2(); // (skipTo('quiet') starts at the end of the street: G.folFrom)
   G.folFrom = null;
   // on, off the end of the pavement. the torch. into the trees
   G.natStage = 'past';
-  yield* natTo([[X.edge - 24, 0, 0]], 64);
+  yield* natTo([[X.edge - 24, 0, FULL ? 0 : NZ]], 64);
   yield* natTorch();
   side(function* () {
     yield until(() => n.x > X.edge + 40);
@@ -3810,6 +3876,10 @@ function* natAlong() {
 }
 // the following itself: the walk, the creeping, jess beside you, the duck, hanging back
 function* followBeat() {
+  if (!FULL) {
+    yield* sneakBeat(); // the new game: from cover to cover
+    return;
+  }
   const v = G.cleo,
     j = G.jess,
     n = G.nat;
@@ -3890,6 +3960,544 @@ function* followBeat() {
   side(function* () {
     j.f = 1;
   });
+}
+// ---------- the new game (not ?full): jess's door, the kerb, natalie's window next door, and following her from cover to cover ----------
+// where natalie stops after she's come out of her house, to wait for them (natIdle) till the following starts
+const NAT_GO = 1980;
+// out of the door: the same burst and skid as ever, both shoes on (more or less), down the two steps a hop each and down the path at a walk
+function* doorOut() {
+  const v = G.cleo,
+    j = G.jess,
+    d = G.dad,
+    S = G.S;
+  S.door = { a: 0 };
+  tween(S.door, 'a', 1.45, 0.12, 'out');
+  side(function* () {
+    yield secs(0.12);
+    tween(S.door, 'a', 1.05, 0.22, 'out');
+    yield secs(0.22);
+    tween(S.door, 'a', 1.25, 0.4, 'io');
+  }); // it hits the wall and bounces
+  const zh = Z.house,
+    dc = X.door + HOUSE.door[2] / 2,
+    yP = HOUSE.dn;
+  Snd.sfx('door');
+  S.shake = RT;
+  noise(FX.crash, dc - 56, HOUSE.door[1] + 20, { sz: 1.1, z: zh });
+  d.gaze = { x: dc, y: -100, z: zh, until: RT + 0.7 };
+  Object.assign(j, { born: true, inside: false, x: dc, y: yP, z: zh - 3, f: 1, gaze: { who: v }, gl: null, hop: 0, hv: 0, moving: false, vx: 0 });
+  j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
+  pose(j, 'burst', { snap: true });
+  j.face = 'yell';
+  jump(j, 200);
+  glide(j, dc - 3, 0.41, 'lin', yP, Z.porch + 11);
+  v.f = -1;
+  pose(v, 'back', { k: 240, z: 0.4 });
+  v.face = 'wide';
+  jump(v, 160);
+  kick(v, 0.2);
+  glide(v, v.x + 9, 0.34, 'out');
+  v.gaze = { who: j };
+  yield until(() => j.hop <= 0 && j.hv <= 0 && !j.gl);
+  pose(j, 'skid', { k: 300, z: 0.38 });
+  glide(j, dc - 5, 0.24, 'out', yP, Z.porch + 7);
+  j.face = 'wide';
+  Snd.sfx('stamp');
+  puff(j.x, 3, j.z, j.y);
+  yield secs(0.4);
+  pose(v, 'pocket', { k: 100 });
+  v.face = 'flat';
+  j.face = 'grin';
+  // down the steps, one hop each, and down the path
+  j.gaze = spot(j, 14, 16);
+  yield* hop1(j, 1175, -12, 201, 118, { wait: 0.1 });
+  yield* hop1(j, 1172, 0, 192, 112, { wait: 0.06 });
+  G.view = VIEW.bye;
+  pose(j, 'slouch', { k: 110 });
+  j.gaze = { who: v };
+  yield* walkRoute(
+    j,
+    [
+      [1173, 0, 120],
+      [1176, 0, 24],
+      [1200, 0, 0]
+    ],
+    80
+  );
+  j.f = 1;
+  pose(j, 'slouch', { k: 110 });
+}
+// the kerb: nothing to do. "what are we doing." they sit down on the kerb, a little along, by the next house
+const KERB = { j: 1392, c: 1470, z: -24 }; // where each of them sits, on the front edge of the pavement
+const KVIEW = { x0: 1352, x1: 1672, top: 300 }; // the two of them on the kerb, and natalie's house next door, her window and all
+function* kerbBeat() {
+  const v = G.cleo,
+    j = G.jess;
+  G.lock = true;
+  G.target = null;
+  v.f = -1;
+  v.gaze = { who: j };
+  j.gaze = { x: j.x + 200, y: -60, until: RT + 1.2 }; // up the street. nothing there
+  yield secs(0.5);
+  j.face = 'flat';
+  nudge(j, { ht: 0.1 }, { k: 90 });
+  say(j, 'whatDoing');
+  yield cleared(0.5);
+  v.face = 'flat';
+  pose(v, 'small', { k: 110, z: 0.6 }); // a shrug
+  nudge(v, { ht: 0.08 }, { k: 120, z: 0.5 });
+  say(v, 'youWant');
+  yield cleared(0.7);
+  pose(v, 'pocket', { k: 90 });
+  j.gaze = { x: j.x + 120, y: -300, until: RT + 1.4 };
+  nudge(j, { ht: -0.12, lean: -0.04 }, { k: 70 });
+  say(j, 'jDunno');
+  yield cleared(0.6);
+  // she wanders off along the kerb and flops down on it. cleo, after a moment, the same
+  G.view = KVIEW;
+  side(function* () {
+    yield* walkRoute(j, [[KERB.j, 0, KERB.z]], 62);
+    j.f = 1;
+    j.gaze = { x: j.x + 200, y: -40 };
+    pose(j, 'sitG', { k: 60, z: 0.7 });
+    yield secs(0.5);
+    Snd.sfx('thump');
+    kick(j, -0.12);
+  });
+  yield secs(0.5);
+  v.gaze = null;
+  yield* walkRoute(v, [[KERB.c, 0, KERB.z]], 62);
+  v.f = 1;
+  pose(v, 'sitG', { k: 50, z: 0.75 });
+  yield secs(0.5);
+  kick(v, -0.1);
+  // nothing. jess pulls at her shoelace. cleo looks up at the sky, and along the street
+  v.gaze = { x: v.x + 30, y: -480, until: RT + 1.3 };
+  j.gaze = spot(j, 22, 6);
+  nudge(j, { lean: 0.3, ht: 0.25, hFx: 26, hFy: -14 }, { k: 90, z: 0.6 });
+  yield secs(0.6);
+  nudge(j, { hFx: 24, hFy: -10 }, { k: 200, z: 0.5 });
+  yield secs(0.3);
+  nudge(j, { hFx: 27, hFy: -14 }, { k: 200, z: 0.5 });
+  yield secs(0.4);
+  v.gaze = { x: v.x - 160, y: -50, until: RT + 0.8 };
+  nudge(v, { ht: 0.06 }, { k: 70 });
+  yield secs(0.7);
+  pose(j, 'sitG', { k: 70, z: 0.7 });
+  j.gaze = { x: j.x + 260, y: -60 };
+  yield secs(0.3);
+  run(winBeat, true);
+}
+// the window next door. skrrk. a girl from their class climbs out, and the two of them get down behind the bins
+function* winBeat() {
+  const v = G.cleo,
+    j = G.jess,
+    n = G.nat,
+    S = G.S;
+  G.lock = true;
+  G.view = KVIEW;
+  G.natStage = 'window';
+  const W0 = NWIN();
+  // the sash goes up
+  tween(S, 'natSash', 1, 0.8, 'io');
+  Snd.sfx('creak');
+  noise(FX.skrrk, W0.x + 34, W0.y - 34, { z: Z.house, sz: 0.8 });
+  yield secs(0.35);
+  j.gaze = Object.assign(NWIN(), { keep: true });
+  j.face = 'wide';
+  nudge(j, { lean: -0.1, ht: -0.2 }, { k: 160, z: 0.5 });
+  yield secs(0.3);
+  v.gaze = Object.assign(NWIN(), { keep: true });
+  v.face = 'wide';
+  nudge(v, { ht: -0.22 }, { k: 140, z: 0.5 });
+  side(natOut);
+  yield until(() => G.natStage === 'out');
+  for (const a of [v, j]) a.gaze = { who: n, keep: true };
+  yield secs(0.6);
+  j.face = 'flat';
+  say(j, 'whoThat');
+  // she's down on the lawn: behind the bins, quick. jess first, a hand on cleo's sleeve
+  yield until(() => G.natStage === 'down' || G.natStage === 'tug');
+  yield cleared(0.1);
+  const c = HIDES[0];
+  pose(j, 'yank', { k: 260, z: 0.45 });
+  j.face = 'tight';
+  yield secs(0.15);
+  side(() => getUp(j, 'creep', 50));
+  yield* getUp(v, 'creep', 60);
+  v.sneak = j.sneak = true;
+  yield* tuckIn(c, true);
+  for (const a of [v, j]) a.gaze = { who: n, keep: true };
+  // she looks both ways from the end of her hedge, pushes her glasses up, and goes. they talk under their breath
+  yield secs(0.3);
+  v.hush = false;
+  pose(v, 'peekUp', { k: 140, z: 0.5 });
+  pose(j, 'peekJ', { k: 140, z: 0.5 });
+  yield secs(0.3);
+  say(v, 'inClass', { small: true });
+  yield cleared(0.5);
+  j.face = 'skept';
+  say(j, 'sinceWhen', { small: true });
+  yield cleared(0.6);
+  v.gaze = { who: j, until: RT + 1 };
+  say(v, 'twoYears', { small: true });
+  yield cleared(0.2);
+  j.face = 'flat';
+  for (const a of [v, j]) a.gaze = { who: n, keep: true };
+  yield until(() => G.natStage === 'gone' || n.x > NAT_GO - 200);
+  yield secs(0.2);
+  // up. jess: come on. and she's going, round in front of cleo along the kerb
+  v.face = 'phew';
+  pose(v, 'creep', { k: 120, z: 0.5 });
+  pose(j, 'creep', { k: 120, z: 0.5 });
+  G.hide = null;
+  yield secs(0.4);
+  j.face = 'smug';
+  j.gaze = { who: v, until: RT + 0.8 };
+  say(j, 'comeOn');
+  yield held(0.3, 0.3);
+  side(function* () {
+    yield* walkRoute(
+      j,
+      [
+        [v.x - 14, 0, -26],
+        [v.x + 70, 0, -24]
+      ],
+      60
+    );
+    j.f = 1;
+    j.gaze = { who: n, keep: true };
+  });
+  yield secs(0.3);
+  v.gaze = { who: j };
+  v.face = 'annoyed';
+  say(v, 'notFollowing');
+  yield cleared(0.3);
+  v.face = 'flat';
+  v.gaze = { who: j, until: RT + 1 };
+  say(v, 'jessC');
+  yield cleared(0.1);
+  v.gaze = null;
+  run(followBeat, true);
+}
+// cover: where cleo crouches against the left end of a thing (on the pavement's plane: the thing stands a little nearer than her), and jess
+// (along a long thing, a car or the van, anywhere along it: she crouches where she is, behind it)
+function tuckX(c, x) {
+  const a = proj(c.x0, 0, c.z).x - 8,
+    b = proj(c.x1, 0, c.z).x - 26;
+  return x != null && x > a && x < b ? x : a;
+}
+const coverSpan = c => [proj(c.x0, 0, c.z).x, proj(c.x1, 0, c.z).x];
+const JTUCK = 62; // jess, to her left: air between their heads
+// the nearest cover whose spot is from back behind her to ahead in front, and never right up against natalie
+function coverFor(x, back, ahead) {
+  const n = G.nat;
+  let best = null,
+    bd = 1e9;
+  for (const c of HIDES) {
+    const tx = tuckX(c, x);
+    if (tx < x - back || tx > x + ahead) continue;
+    if (n.born && tx > n.x - 150) continue;
+    const d = Math.abs(tx - x) + (tx > x ? 10 : 0); // behind her wins a tie: you don't sneak toward her to hide
+    if (d < bd) {
+      bd = d;
+      best = c;
+    }
+  }
+  return best;
+}
+// somebody walks there, unless the girls are caught in the open (G.caught) part way: then they stop dead where they are
+function* walkAb(a, pts, sp, keep) {
+  const R = mkRoute(a, pts, sp);
+  yield frames(dt => (G.caught && !keep ? true : !routeStep(a, R, sp * dt)));
+  a.moving = false;
+  a.vx = 0;
+  return !G.caught || keep;
+}
+// in behind it: small quick steps to the spot (fast: she's turning round; scramble: caught, so a dive), then down. jess squeezes in to her left
+function* tuckIn(c, fast, scramble) {
+  const v = G.cleo,
+    j = G.jess,
+    h = (G.hide = { c, st: 'go', t0: RT, fast });
+  G.lock = true;
+  G.target = null;
+  G.hid = true;
+  const tx = c ? tuckX(c, v.x) : v.x,
+    jx = tx - JTUCK,
+    sp = scramble ? 240 : fast ? 175 : 85;
+  if (scramble) v.sneak = j.sneak = false; // no tiptoeing now: run
+  side(function* () {
+    if (Math.abs(j.x - jx) > 3 || Math.abs(j.z - 4) > 2) {
+      pose(j, scramble ? 'creep' : 'creep', { k: 220 });
+      if (!(yield* walkAb(j, [[jx, 0, 4]], sp * 0.95, scramble))) return;
+    }
+    if (h !== G.hide) return;
+    j.f = 1;
+    if (scramble) jump(j, 70);
+    pose(j, 'duckJ', { k: 240, z: 0.38 });
+    kick(j, -0.12);
+    j.face = 'tight';
+  });
+  if (Math.abs(tx - v.x) > 2) {
+    pose(v, scramble ? 'dash' : 'creep', { k: 240 });
+    if (!(yield* walkAb(v, [[tx, 0, 0]], sp, scramble))) return; // frozen part way: the gag has her
+  }
+  if (h !== G.hide) return;
+  v.f = 1;
+  if (scramble) jump(v, 80); // a dive
+  pose(v, 'duck', { k: 300, z: 0.38 });
+  kick(v, -0.16);
+  puff(v.x + 8, 2, 0);
+  v.face = 'wide';
+  yield secs(scramble ? 0.2 : 0.1);
+  if (scramble) v.sneak = j.sneak = true;
+  h.st = 'down';
+  h.t1 = RT;
+  v.gaze = { who: G.nat, keep: true };
+  j.gaze = { who: G.nat, keep: true };
+}
+// up again: eyes over the top first, then up onto their toes. the walk is yours
+function* riseUp() {
+  const v = G.cleo,
+    j = G.jess,
+    h = G.hide;
+  h.st = 'up';
+  v.hush = false;
+  v.face = 'phew';
+  pose(v, 'peekUp', { k: 160, z: 0.5 });
+  yield secs(0.1);
+  pose(j, 'peekJ', { k: 150, z: 0.5 });
+  yield secs(0.2);
+  pose(v, 'creep', { k: 140, z: 0.45 });
+  pose(j, 'creep', { k: 130, z: 0.45 });
+  v.gaze = j.gaze = null;
+  v.face = 'flat';
+  j.face = 'flat';
+  G.lastCover = h.c;
+  G.hide = null;
+  G.lock = false;
+  if (!G.ptr && !G.kd && G.pressX != null && (G.pressT || 0) > h.t1) G.target = G.pressX; // a tap: on to where you tapped
+}
+// caught in the open: she's round and they're not behind anything. nobody fails. they freeze mid-tiptoe, she stares, the "?" grows, she
+// takes two steps back toward them, they bolt for the nearest cover behind them and drop. she squints a long while, and goes on
+function* caughtOpen() {
+  const v = G.cleo,
+    j = G.jess,
+    n = G.nat;
+  G.caught = true;
+  G.lock = true;
+  G.target = null;
+  yield secs(0.02); // whatever was walking them stops (walkAb)
+  for (const a of [v, j]) {
+    a.moving = false;
+    a.vx = 0;
+    a.face = 'wide';
+    a.gaze = { who: n, keep: true };
+  }
+  pose(v, 'creep', { k: 420, z: 0.5 });
+  nudge(v, { lf: 14, lean: 0.14, hFy: -70 }, { k: 420, z: 0.5 }); // a foot up, stuck there
+  pose(j, 'creep', { k: 420, z: 0.5 });
+  nudge(j, { fFy: -12, fFx: 16, lean: 0.2 }, { k: 420, z: 0.5 });
+  kick(v, 0.08);
+  kick(j, 0.08);
+  // she stares. the "?" comes up, and grows
+  n.face = 'squint';
+  pose(n, 'peer', { k: 160, z: 0.5 });
+  n.gaze = { x: v.x, y: -60, z: 0 };
+  n.qm = RT;
+  n.qmEnd = null;
+  n.qmS = 1;
+  tween(n, 'qmS', 1.8, 1.1, 'out');
+  yield secs(1.1);
+  // two steps toward them, leaning in
+  pose(n, 'peer', { k: 120 });
+  yield* walkRoute(n, [[n.x - 34, 0, n.z]], 30);
+  n.f = -1;
+  nudge(n, { lean: 0.34, ht: 0.12 }, { k: 140, z: 0.5 });
+  n.gaze = { x: v.x, y: -50, z: 0 };
+  yield secs(0.35);
+  // and they bolt: back to the nearest thing behind them, and down
+  v.face = 'panic';
+  j.face = 'panic';
+  const c = coverFor(v.x, 700, 0);
+  Snd.sfx('swish');
+  yield* tuckIn(c, true, true);
+  v.face = 'puff';
+  j.face = 'puff';
+  // she squints. a long while. glasses
+  n.face = 'squint';
+  yield secs(0.7);
+  n.specY = 1.8;
+  pose(n, 'push', { k: 300, z: 0.42 });
+  n.specs = true;
+  yield secs(0.18);
+  tween(n, 'specY', 0, 0.08, 'out');
+  n.glint = RT;
+  Snd.sfx('tick');
+  yield secs(0.3);
+  n.specs = false;
+  pose(n, 'peer', { k: 140, z: 0.5 });
+  nudge(n, { lean: 0.3, ht: -0.14, hFy: -50 }, { k: 120 });
+  n.gaze = { x: v.x + 20, y: -90, z: 30 };
+  yield secs(0.9);
+  // nothing. a shrug of the pack
+  n.qmEnd = RT + 0.25;
+  tween(n, 'qmS', 1, 0.3, 'in');
+  n.face = 'flat';
+  pose(n, 'hitch', { k: 200, z: 0.42 });
+  kick(n, 0.07);
+  yield secs(0.3);
+  G.caught = false;
+}
+// the following, from cover to cover. the walk is yours: any press or hold walks. she looks back now and then (natLook): get behind
+// something. stopped beside a bit of cover, or when she stiffens for a look (the tell) with cover near, they tuck in behind it by
+// themselves; a press (or Space, or down on the stick) while she stiffens sends them for cover further off. caught in the open: caughtOpen
+function* sneakBeat() {
+  const v = G.cleo,
+    j = G.jess,
+    n = G.nat;
+  Object.assign(G, { fol: true, view: null, lock: false, target: null, hide: null, caught: false, hid: false, diveReq: false, lastCover: null });
+  G.lastCover = coverFor(v.x, 20, 40); // (just up from behind the bins: not straight back down behind them)
+  j.follow = false;
+  pose(v, 'creep', { k: 100 });
+  pose(j, 'creep', { k: 100 });
+  v.sneak = j.sneak = true;
+  act(n, null);
+  side(natAlong);
+  let away = false,
+    stillT = RT,
+    kz0 = false,
+    key0 = false;
+  G.walkK = (a, dx) => (dx > 0 ? lerp(0.32, 0.8, clamp(((G.folNx || n.x) - FOL.near - a.x) / 110, 0, 1)) : 0.8) * sneakPace(a);
+  yield frames(dt => {
+    const nx = n.x;
+    G.folNx = nx;
+    if (n.born) G.stopX = Math.max(v.x, nx - FOL.near);
+    if (n.x > X.edge) G.xMax = X.edge + 120;
+    // the camera: jess at her left, natalie ahead, as far as both fit (natTo never lets natalie get further ahead than that)
+    if (n.born) {
+      const x0 = v.x - 82,
+        span = clamp(n.x + 64 - x0, 260, W / KB / FOL_Z);
+      G.folSpan = G.folSpan == null ? span : approach(G.folSpan, span, dt * 90);
+      G.view = { x0: Math.round(x0), x1: Math.round(x0 + G.folSpan), top: 300 };
+    }
+    // asking to hide: a press while she turns round (duckDown), or Space / down on the stick (each time they go down)
+    const kz = !!G.duckKz && !kz0,
+      key = !!G.duckKey && !key0;
+    kz0 = !!G.duckKz;
+    key0 = !!G.duckKey;
+    const ask = G.diveReq || kz || key,
+      lb = G.lookBack,
+      h = G.hide;
+    G.diveReq = false;
+    if (v.moving) stillT = RT;
+    if (G.lastCover) {
+      const [a, b] = coverSpan(G.lastCover);
+      if (v.x < a - 70 || v.x > b + 40) G.lastCover = null;
+    }
+    if (!h && !G.caught && !G.look && n.born && G.natStage !== 'woods' && !G.testNoHide) {
+      let c = null,
+        fast = false;
+      if (lb) {
+        if (lb.phase === 'tell' || ask) {
+          c = coverFor(v.x, ask ? 260 : 90, ask ? 60 : 90);
+          fast = true;
+        }
+      } else if (ask) c = coverFor(v.x, 140, 60);
+      else if (!v.moving && RT - stillT > 0.3 && !G.ptr && !G.kd) {
+        c = coverFor(v.x, 4, 40); // stopped just short of something: in behind it
+        if (c && c === G.lastCover) c = null;
+      }
+      if (c) side(() => tuckIn(c, fast));
+    }
+    if (h && h.st === 'down' && !G.caught) {
+      if (lb) {
+        // she's looking: right down, hands over her mouth
+        if (h.peek !== false) {
+          h.peek = false;
+          pose(v, 'duck', { k: 260, z: 0.4 });
+          nudge(v, { cr: 27, lean: 0.36 }, { k: 260, z: 0.4 }); // right down: her head under the top of it
+          pose(j, 'duckJ', { k: 240, z: 0.4 });
+          nudge(j, { cr: 27, lean: 0.46 }, { k: 240, z: 0.4 });
+        }
+        v.hush = true;
+      } else {
+        if (!h.peek && RT - (G.lbEnd || 0) > 0.45 && RT - h.t1 > 0.35) {
+          // she's turned away: a peek over the top. jess lower down, so their heads keep apart
+          h.peek = true;
+          v.hush = false;
+          if (v.face === 'puff') v.face = 'wide';
+          if (j.face === 'puff') j.face = 'tight';
+          pose(v, 'peekUp', { k: 140, z: 0.5 });
+          pose(j, 'peekJ', { k: 130, z: 0.5 });
+        }
+        if (G.kd || (G.ptr && G.ptr.mode === 'walk') || (G.pressT || 0) > h.t1 + 0.05) side(riseUp);
+      }
+    }
+    // jess, when nobody's hiding: half a step behind cleo on her left (the house side), never across her. ahead of her (just after
+    // "come on."), she waits for cleo to come past
+    if (!G.hide && !G.lock && !G.caught) {
+      const want = v.x - 64,
+        dx = want - j.x,
+        ahead = dx < -30,
+        dz = (ahead ? -24 : 4) - j.z;
+      if (!ahead && (Math.abs(dx) > (j.moving ? 3 : 16) || Math.abs(dz) > 2)) {
+        const sp = Math.abs(dx) > 60 ? 120 : clamp(Math.abs(v.vx) + Math.abs(dx) * 0.8, 24, 90) * sneakPace(j);
+        j.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * dt);
+        j.z += Math.sign(dz) * Math.min(Math.abs(dz), 30 * dt);
+        j.vx = Math.sign(dx) * sp;
+        if (Math.abs(dx) > 2) j.f = Math.sign(dx);
+        j.moving = true;
+      } else {
+        j.moving = false;
+        j.vx = 0;
+        j.f = 1;
+      }
+    }
+    if (!G.hide && !G.caught && v.pose !== 'creep' && !G.look && !G.lock) pose(v, 'creep', { k: 100 });
+    if (!G.hide && !G.caught && j.pose !== 'creep' && !G.lock) pose(j, 'creep', { k: 100 });
+    // hanging back: once, jess
+    if (!away && n.born && (n.x - v.x > FOL.far || (G.natHeldT && RT - G.natHeldT > 2.5)) && !G.lock && !G.said.length) {
+      away = true;
+      say(j, 'getAway', { small: true });
+    }
+    return G.natStage === 'woods' && v.x > X.edge + 52 && !G.hide && !G.caught;
+  });
+  G.fol = false;
+  v.sneak = j.sneak = false;
+  v.hush = false;
+  G.walkK = null;
+  G.folNx = null;
+  G.duckPtr = null;
+  G.duckLatch = false;
+  G.hint = null;
+  run(woodsBeat, true);
+}
+// the street, the new game: from her house to the end of the pavement, four looks back, spaced so you get past two or three bits of
+// cover between them. the second is the fake-out. she walks at NZ, behind the cover
+function* natStreet2() {
+  const v = G.cleo,
+    j = G.jess;
+  yield* natWait(FOL.look);
+  yield* natTo([[2380, 0, NZ]], 64);
+  yield* natWait(FOL.look);
+  yield* natLook(1);
+  side(function* () {
+    yield secs(1.2);
+    yield* folWhisper([
+      [j, 'whereGoing', 0.35],
+      [v, 'dunno', 0.2]
+    ]);
+  });
+  yield* natTo([[3124, 0, NZ]], 64);
+  yield* natWait(FOL.look);
+  yield* natLook(2);
+  yield* natTo([[3560, 0, NZ]], 64);
+  yield* natWait(FOL.look);
+  yield* natLook(3);
+  yield* natTo([[4086, 0, NZ]], 64);
+  yield* natWait(FOL.look);
+  yield* natLook(4);
 }
 // scene 6: the quiet house. she went right past it. the dare as before; this time they run on, after her
 function* quiet2Beat() {
@@ -6026,6 +6634,17 @@ function* bikeBeat() {
 
 // place-bound beats: they start when cleo gets there. `stop` is where she stops on her own until the beat lets go
 function mkTriggers() {
+  if (!FULL)
+    // the new game: she starts a little way along (CLEO0), jess's house, and then the two of them on the kerb with nothing to do (kerbBeat),
+    // natalie's window next door (winBeat), and the following
+    return [
+      { x: X.lamp2 - 170, run: houseBeat },
+      { x: X.gStop - 190, run: garageBeat, stop: X.gStop },
+      { x: X.yard - 3, run: yellBeat },
+      { x: X.yard - 3, run: runBeat },
+      { x: X.yard - 3, run: doorOut },
+      { x: X.yard - 3, run: kerbBeat }
+    ];
   return [
     { x: 70, run: jobBeat },
     { x: X.lamp1 - 50, run: lampBeat },
@@ -6036,16 +6655,11 @@ function mkTriggers() {
     { x: X.yard - 3, run: runBeat },
     { x: X.yard - 3, run: doorBeat },
     { x: X.yard - 3, run: byeBeat },
-    // after jess's house the first thing on the walk is natalie's window (natStop, then windowBeat). the dog and the shoe, the soda and
-    // toby's scare are no longer played (the owner: "first they meet and after they walk the first encounter is natalie"); ?full plays them
-    ...(URLQ.has('full')
-      ? [
-          { x: X.dogStop - 150, run: dogBeat, stop: X.dogStop },
-          { x: X.soda, run: sodaBeat },
-          { x: 2260, run: dipBeat, side: true },
-          { x: X.tStop - 150, run: tobyBeat, stop: X.tStop }
-        ]
-      : [{ x: X.tStop - 150, run: natStop, stop: X.tStop }])
+    // ?full: the old evening. the dog and the shoe, the soda, the lights dipping, toby's scare, and natalie's window by toby's bush
+    { x: X.dogStop - 150, run: dogBeat, stop: X.dogStop },
+    { x: X.soda, run: sodaBeat },
+    { x: 2260, run: dipBeat, side: true },
+    { x: X.tStop - 150, run: tobyBeat, stop: X.tStop }
   ];
 }
 // the walk from jess's ends here: they stop on the pavement by the bush, and the window next door opens (windowBeat). no toby
@@ -6366,9 +6980,9 @@ function* woodsBeat() {
         pose(j, 'slouch', { k: 90 });
       }
     } else {
-      const want = v.x + 42, // a step ahead of her, on the near side: never across her
+      const want = FULL ? v.x + 42 : v.x - 56, // a step ahead of her, on the near side: never across her (the new game: half a step behind on her left, as all the way along the street)
         dx = want - j.x,
-        dz = -16 - j.z;
+        dz = (FULL ? -16 : 4) - j.z;
       if (Math.abs(dx) > (j.moving ? 3 : 14) || Math.abs(dz) > 2) {
         const sp = Math.abs(dx) > 60 ? 120 : Math.max(50, Math.abs(v.vx) + 8);
         j.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * dt);
@@ -7906,8 +8520,8 @@ function skipObs(w) {
   G.quiet2 = true;
   G.toby.born = false;
   Object.assign(n, { born: true, p: 1, y: 0, z: 0, f: 1, pack: true, clipR: null, gl: null, moving: false, torch: { on: 1, len: 120, sp: 0.2 } });
-  pose(n, 'pull', { snap: true });
-  G.wagon = { nat: true, x: 0, y: 0, z: 0, hf: 1, rot: 0, vx: 0, load: ['lead'], hand: null, puller: n };
+  pose(n, 'go', { snap: true });
+  G.wagon = null; // (no wagon in the story as it's told)
   G.noLook = true;
   G.view = null;
   G.target = null;
