@@ -1,3 +1,20 @@
+# Part one, as the owner's outline tells it (what is built and live)
+
+The owner: "Make the story as it is". Their outline, with Cleo and Jess, nothing added. Where the sections below differ (the wagon, the head torch, the missing things, the quiet house, Northfield, the hill), this wins and those are out.
+
+1. Jess's house, as built. The two walk.
+2. A window opens. A girl from their class climbs out with a backpack. "who's that." They follow.
+3. The following. She looks back three times; they hide. Whispers between. At the end of the street she clicks on a torch and goes into the trees.
+4. The wood, her torch ahead. An old observatory on the hill.
+5. Through the window: lab coat, goggles, a biscuit, an argument with a computer, a little dance. A tennis ball into a big ring; it comes back grey and split.
+6. A sneeze. "are you two seriously spying on me?" "you can't tell anyone." "do you want to see?"
+7. Inside. "don't touch anything." A camera and a small telly: the same hilltop, long ago. "that's outside. it's just not now."
+8. The ring opens wide. "can we go in?" / "no." / "...two minutes." They step through. It shuts behind them. "(part one.)"
+
+Part two, not written: the other side, about thirty years back (the present is about 2000, so about 1970); the girl they follow there is Natalie's mother as a teenager; home at dawn.
+
+---
+
 # The night with Natalie (the direction now; part one)
 
 The owner, after working an outline through with another assistant: "I want to keep our 2 characters ... take this story and introduce Natalie ... this new plot and story is amazing immersive and atmospheric". So: Cleo and Jess, the street as built, and the outline's spine: a quiet girl sneaks out, they follow her, watch her at her machine through a window, get caught, and the machine really works. Lines below are Claude's; everything is to be reacted to.
