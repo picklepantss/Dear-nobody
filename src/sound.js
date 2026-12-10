@@ -218,6 +218,22 @@ const Snd = {
       case 'creak':
         this.tone(260, 0.3, 'sawtooth', 0.012, 200);
         break; // a dad's back
+      case 'crunch':
+        for (let i = 0; i < 6; i++) this.noise(0.04, 0.07 * (1 - i / 8), 1400 + Math.random() * 1800, 1.4, t + i * 0.03 + Math.random() * 0.015);
+        break; // leaves, gravel, underfoot
+      case 'clank':
+        this.tone(1180, 0.25, 'triangle', 0.05, 900);
+        this.tone(1730, 0.18, 'triangle', 0.03, 0, t + 0.02);
+        this.noise(0.06, 0.1, 3000, 2);
+        break; // a can, kicked
+      case 'clink':
+        this.tone(1500 + Math.random() * 300, 0.08, 'triangle', 0.025);
+        break; // a can, rolling into the kerb
+      case 'car':
+        // a car a long way up the street, coming: a low engine that swells, passes and goes
+        this.tone(70, 4.5, 'sawtooth', 0.012, 95);
+        this.noise(4.5, 0.05, 400, 0.6, t, 'lowpass');
+        break;
     }
   }
 };

@@ -17,24 +17,18 @@ let W = 0,
 let G = null;
 const GLIT = [COL.chalk, COL.green, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
 const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad, nat: COL.nat };
-// what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
-const VIEW = {
-  garage: { at: X.gStop + 40 },
-  house: { x0: 1205, x1: 1428, top: 300 },
-  bye: { at: 1240 } // at the garage it just holds still; at jess's it eases back only as far as her window needs
-};
 
 function newGame() {
   G = {
-    cleo: mkActor('cleo', CLEO0),
-    jess: mkActor('jess', 1450, { f: -1 }),
+    cleo: mkActor('cleo', KERB.c, { z: KERB.z, pose: 'sitG' }), // on the kerb outside jess's, both of them, from the start
+    jess: mkActor('jess', KERB.j, { z: KERB.z, born: true, pose: 'sitG' }),
     dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
     nat: mkActor('nat', NAT.win[0], { f: 1, z: Z.house - 1, pose: 'stand' }), // natalie: up in her room till the window opens
     route: null,
     cam: 0,
     viewW: W / KB,
     zoom: 1,
-    view: null,
+    view: KVIEW,
     S: {},
     said: [],
     target: null,
@@ -44,7 +38,6 @@ function newGame() {
     worldAl: 0,
     lamp: { t: 0 },
     bike: { rot: 0, w: 0 },
-    peb: { x: X.peb, vx: 0, vy: 0, h: 0, r: 0 },
     tw: [],
     fx: [],
     dust: [],
@@ -60,10 +53,15 @@ function newGame() {
     lead: 0.36,
     camV: 0
   };
-  G.cam = -G.viewW * 0.4;
+  const v = G.cleo,
+    j = G.jess;
+  v.born = true;
+  v.p = 1;
+  j.p = 1;
+  j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
   natReset();
-  G.triggers = mkTriggers();
   buildWorld();
+  for (const it of ITEMS) if (Math.abs((it.x0 + it.x1) / 2 - KERB.c) < 900) it.r = 1; // the street round them is already there
   Q.length = 0;
   cur = null;
   SIDE.length = 0;
@@ -73,119 +71,60 @@ function newGame() {
   camNow();
 }
 
-// for testing, and for going straight back to a moment: 'house' (just before the garage), 'yell', 'door', and natalie's part (skipNat: 'window',
-// 'follow', 'quiet'; skipObs: 'trees', 'obs', 'caught', 'inside', 'ring')
+// for testing, and for going straight back to a moment: 'window' (on the kerb, the window next door about to open), 'follow' (the following
+// just starting, behind the bins), 'quiet' (near the end of the street), and past the street (skipObs: 'trees', 'obs', 'caught', 'inside', 'ring')
 function skipTo(w) {
   const v = G.cleo,
-    j = G.jess,
-    S = G.S;
+    j = G.jess;
   Q.length = 0;
   cur = null;
   SIDE.length = 0;
   G.worldOn = true;
   G.worldAl = 1;
-  v.born = true;
-  v.p = 1;
-  G.drawCleo = 0;
   G.hint = null;
   natReset();
   const obs = ['trees', 'obs', 'caught', 'inside', 'ring'].includes(w),
-    nat = w === 'window' || w === 'follow' || w === 'quiet' || obs,
-    x =
-      {
-        house: X.garage - 230,
-        window: KERB.c,
-        follow: 1600,
-        quiet: 3840,
-        trees: 4330,
-        obs: 5420,
-        caught: OBP.cv,
-        inside: OBP.cIn[0],
-        ring: OBP.cIn[0]
-      }[w] || X.yard;
+    x = { window: KERB.c, follow: KERB.c, quiet: 3840, trees: 4330, obs: 5420, caught: OBP.cv, inside: OBP.cIn[0], ring: OBP.cIn[0] }[w] || KERB.c;
   G.said.length = 0;
-  for (const a of [v, j]) Object.assign(a, { tilt: 0, clipY: null, torch: null });
+  for (const a of [v, j]) Object.assign(a, { tilt: 0, clipY: null, torch: null, gl: null, hop: 0, hv: 0, y: 0 });
   v.x = x;
   v.f = 1;
   G.target = null;
   G.stopX = null;
-  G.lock = w !== 'house';
-  for (const t of G.triggers) if (t.x <= x + 1) t.fired = true;
+  G.lock = true;
   for (const it of ITEMS) if (it.x0 < x + REACH) it.r = 1;
   G.lamp.t = RT - 5;
-  S.hopped = true;
-  G.peb.x = X.garage - 60;
-  if (w !== 'house') {
-    S.house = true;
-    G.view = VIEW.house;
-    Object.assign(G.dad, { x: X.garage + 112, z: Z.dad, f: 1, gl: null, moving: false });
-    act(G.dad, dadWork);
-  }
-  const after = { yell: [yellBeat, runBeat, doorOut, kerbBeat], door: [doorOut, kerbBeat] }[w] || [];
-  if (w === 'door') {
-    S.bedLit = 1.2;
-    S.sash = 1;
-    Object.assign(j, { inside: false, x: X.door + 32, y: HOUSE.dn, z: Z.house - 2, f: -1 });
-    j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'hand' } };
-  }
-  if (nat) {
-    // walking them on, you holding the street ahead
-    Object.assign(j, { born: true, inside: false, x: x - 40, y: 0, z: 0, f: 1, p: 1, follow: true, hold: false, gl: null });
-    j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
-    pose(j, 'slouch', { snap: true });
-    act(j, null);
-    S.door = { a: 1.25 };
-    S.sash = 1;
-    G.view = null;
-    G.lock = false;
-    G.target = X.edge;
-  }
   G.route = null;
   if (obs) skipObs(w);
-  else if (nat) skipNat(w);
-  for (const b of after) run(b);
+  else skipNat(w);
   camNow();
 }
 // natalie's part, for skipTo: 'window' (the two of them sat on the kerb by jess's, nothing to do, the window next door about to open),
-// 'follow' (just up from behind the bins by her house, jess going on ahead, natalie waiting along the street), 'quiet' (the end of the
-// street: her last look back done, natalie just short of the end of the pavement, about to take her torch out and go into the trees)
+// 'follow' (behind the bins by her house, natalie just out on the pavement, the following yours), 'quiet' (the end of the street, the
+// third checkpoint passed, natalie near the end of the pavement)
 function skipNat(w) {
   const v = G.cleo,
     j = G.jess,
     n = G.nat,
     S = G.S;
-  Object.assign(j, { follow: false, x: v.x - 69, z: 0, f: 1 });
+  Object.assign(j, { born: true, follow: false, f: 1, p: 1 });
   act(j, null);
-  pose(j, 'slouch', { snap: true });
-  G.target = null;
   if (w === 'window') {
     Object.assign(v, { x: KERB.c, z: KERB.z, f: 1 });
     Object.assign(j, { x: KERB.j, z: KERB.z, f: 1 });
     pose(v, 'sitG', { snap: true });
     pose(j, 'sitG', { snap: true });
     G.view = KVIEW;
-    G.lock = true;
     run(winBeat);
     return;
   }
   S.natSash = 1;
   Object.assign(n, { born: true, p: 1, y: 0, z: NZ, f: 1, pack: true, clipR: null, gl: null, moving: false, torch: null });
   pose(n, 'go', { snap: true });
-  G.lock = false;
-  Object.assign(j, { x: v.x + 70, z: -20 });
-  pose(j, 'creep', { snap: true });
-  pose(v, 'creep', { snap: true });
-  if (w === 'follow') {
-    Object.assign(j, { x: v.x + 70, z: -24 });
-    n.x = NAT_GO;
-    G.natStage = 'gone';
-    run(sneakBeat);
-    return;
-  }
-  // quiet: the following goes on from here, natalie's way from just after her last look back
-  n.x = 4080;
-  G.natStage = 'past';
-  G.folFrom = 'end';
+  G.natStage = 'street';
+  G.cp = w === 'quiet' ? 2 : 0;
+  G.startAt = true; // sneakBeat starts at the checkpoint, the way a restart does
+  if (w === 'quiet') G.taught.heard = true;
   run(sneakBeat);
 }
 function resize() {
@@ -229,7 +168,7 @@ function resize() {
 const toWorld = (sx, sy) => [G.cam + sx / K, (sy - GY) / K];
 function personAt(wx, wy) {
   for (const a of [G.jess, G.cleo, G.dad]) {
-    if (!a.born || a.p < 1 || a.inside) continue;
+    if (!a.born || a.p < 1) continue;
     const h = headAt(a),
       f = a.pj || proj(a.x, a.y, a.z);
     if (Math.abs(wx - f.x) < 20 * f.s && wy < f.y + 6 && wy > h.y - 24 * f.s) return a;
@@ -267,14 +206,24 @@ function down(sx, sy, id) {
       return;
     }
   } // the chalk stick: a thumb on it walks her, and nothing else happens
-  if (duckDown(id)) return; // following natalie: a press while she turns round sends them for cover; at her window, a look over the sill
+  if (duckDown(id)) return; // at her window: a look over the sill
   const [wx, wy] = toWorld(sx, sy);
-  if (G.fol) {
-    G.pressT = RT; // following: a press while she's tucked in behind something gets her up and walking (sneakBeat)
+  if (G.fol && G.stealth) {
+    // following her: a tap on a bit of cover sends them to hide behind it. anywhere else walks (and gets them up from behind something)
+    if (G.failing) return;
+    const c = coverAt(wx, wy);
+    if (c) {
+      G.hideReq = c;
+      return;
+    }
+    G.pressT = RT;
     G.pressX = wx;
+    G.pressZ = zAtTap(wy);
+    G.tz = G.pressZ;
+    G.tapHurry = Math.abs(wx - G.cleo.x) > STL.hurryD;
   }
-  // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
-  const a = personAt(wx, wy),
+  // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped (not while following: you'd give yourselves away)
+  const a = G.fol ? null : personAt(wx, wy),
     air = wy < -20;
   if (a && !air) {
     poke(a);
@@ -332,8 +281,11 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (state !== 'play') down(W / 2, H / 2, -1);
-    else if (G && (G.fol || G.sill)) G.duckKey = true;
+    else if (G && G.fol && G.stealth)
+      G.hideReq = 'near'; // following her: behind the nearest thing
+    else if (G && G.sill) G.duckKey = true;
   }
+  if (G && state === 'play' && G.fol && G.stealth && (e.code === 'ArrowDown' || e.code === 'KeyS') && G.cleo.z <= 1) G.hideReq = 'near'; // down, on the pavement: the same
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
 });
 addEventListener('keyup', e => {
@@ -393,26 +345,35 @@ const DIAG = 0.72; // 66 along and 58 in depth at once would be 88: cut back, it
 function update(dt) {
   const v = G.cleo,
     j = G.jess,
-    d = G.dad;
-  if (G.drawCleo) v.p = clamp((RT - G.drawCleo) / 2.2, 0, 1);
+    d = G.dad,
+    fol = G.fol && G.stealth; // following her along the street: tiptoe or hurry, depth for going round things, down hides
   // keys walk her too
   const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0) || (Math.abs(G.joy || 0) > 0.25 ? Math.sign(G.joy) : 0);
   // up and down on the stick (or the keys): she walks back toward the houses, or down toward the road. depth does the rest: further back she is smaller and higher
-  const kz0 = (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0) || (Math.abs(G.joyY || 0) > 0.35 ? -Math.sign(G.joyY) : 0),
-    kz = G.fol ? 0 : kz0; // following natalie: no walking up the lawns. down (the keys, the stick) hides instead
-  G.duckKz = !!G.fol && (kz0 < 0 || ((KEYS.Space || KEYS.Enter) && G.duckKey));
-  G.upKz = !!G.sill && kz0 > 0; // at natalie's window: up on the stick (or the keys) looks over the sill too
+  let kz = (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0) || (Math.abs(G.joyY || 0) > 0.35 ? -Math.sign(G.joyY) : 0);
+  G.kz0 = kz;
+  if (fol) {
+    // down on the stick, on the pavement: behind the nearest thing (once per push)
+    const sd = (G.joyY || 0) > 0.5;
+    if (sd && !G.stickDn && v.z <= 1) G.hideReq = 'near';
+    G.stickDn = sd;
+    if (kz < 0 && v.z <= 1) kz = 0;
+    if (kz) G.tz = null;
+  }
+  G.upKz = !!G.sill && kz > 0; // at natalie's window: up on the stick (or the keys) looks over the sill too
   let zmove = false;
+  // where she's headed in depth: the stick or the keys, or (following) a tap on the grass
+  const zgo = kz || (fol && !G.lock && G.tz != null && Math.abs(G.tz - v.z) > 1 ? Math.sign(G.tz - v.z) : 0);
   // on a diagonal she goes no faster than straight: both parts are cut back (DIAG)
-  const diag = kz && !G.lock && !G.route && (kd || (G.target != null && Math.abs(G.target - v.x) > 2.5)) ? DIAG : 1;
+  const diag = zgo && !G.lock && !G.route && (kd || (G.target != null && Math.abs(G.target - v.x) > 2.5)) ? DIAG : 1;
   if (!G.route && !v.gl) {
-    if (kz && !G.lock) {
-      const nz = clamp(v.z + kz * 58 * diag * dt, Z.kerb + 8, zMax(v.x));
+    if (zgo && !G.lock) {
+      const nz = clamp(v.z + zgo * 58 * diag * dt, fol ? 0 : Z.kerb + 8, zMax(v.x));
       if (nz !== v.z && !barAt(v.x, nz)) {
-        v.z = nz;
+        v.z = kz ? nz : G.tz > v.z ? Math.min(nz, G.tz) : Math.max(nz, G.tz);
         zmove = G.freeZ = G.jessZ = true;
-      }
-    } else if (G.lock && G.freeZ) {
+      } else if (!kz) G.tz = null; // as far as it goes
+    } else if (G.lock && G.freeZ && !fol) {
       // the story has her: back to the pavement first, on her own feet
       const d = -v.z;
       if (Math.abs(d) < 1.5) {
@@ -429,6 +390,14 @@ function update(dt) {
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
   // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
   if (G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
+  // following: hurrying is Shift, the stick pushed right over, or a finger (or a tap) well out ahead of her
+  if (fol) {
+    const far = G.target != null && Math.abs(G.target - v.x) > STL.hurryD;
+    G.hurry =
+      !G.lock &&
+      G.target != null &&
+      ((kd && (KEYS.ShiftLeft || KEYS.ShiftRight)) || Math.abs(G.joy || 0) > 0.85 || (!kd && (G.ptr ? far : G.tapHurry)));
+  }
   // cleo, at an easy pace
   let moving = false;
   if (G.route) moving = routeInput(dt, kd);
@@ -441,13 +410,18 @@ function update(dt) {
     if (Math.abs(dx) > 2.5 && barAt(v.x + Math.sign(dx) * 66 * dt, v.z))
       G.target = null; // a fence or a hedge in the way
     else if (Math.abs(dx) > 2.5) {
-      const sp = (Math.abs(G.target - v.x) > 190 ? 82 : 66) * diag * (G.walkK ? G.walkK(v, dx) : 1); // walkK: slower to the gate, a run away from it
+      const sp = G.fol
+        ? (G.hurry ? STL.hurry : STL.tip * sneakPace(v)) * diag
+        : (Math.abs(G.target - v.x) > 190 ? 82 : 66) * diag * (G.walkK ? G.walkK(v, dx) : 1); // walkK: the run out of the street and up into the trees
       v.vx = Math.sign(dx) * sp;
       v.x += v.vx * dt;
       v.f = Math.sign(dx);
       moving = true;
       if (v.z > zMax(v.x)) v.z = Math.max(zMax(v.x), v.z - 110 * dt);
-    } else if (!blocked && !G.ptr && !kd) G.target = null;
+    } else if (!blocked && !G.ptr && !kd) {
+      G.target = null;
+      G.tapHurry = false;
+    }
   }
   if (zmove && !moving) {
     moving = true;
@@ -459,7 +433,9 @@ function update(dt) {
     const st = Math.floor(v.ph / Math.PI);
     if (st !== v.st) {
       v.st = st;
-      if (Snd.a && Snd.on) {
+      if (fol && G.hurry)
+        hurryStep(); // hurrying: every footstep, written. near her, she hears it
+      else if (Snd.a && Snd.on) {
         if (v.sneak)
           Snd.sfx('rub'); // on tiptoe: hardly a sound
         else Snd.noise(0.05, 0.028, 240 + Math.random() * 80, 1.4);
@@ -482,8 +458,8 @@ function update(dt) {
     }
   }
   for (const a of [v, j, d, G.nat]) {
-    if (!a.born && !a.inside) continue;
-    a.pj = proj(a.x, a.y, a.inside ? Z.house : a.z);
+    if (!a.born) continue;
+    a.pj = proj(a.x, a.y, a.z);
     if (a.gaze && a.gaze.until && RT > a.gaze.until) a.gaze = null;
     if (a !== G.nat) autoGaze(a); // natalie looks where she's going, and behind her. nobody else
     if (a.gaze && a.gaze.sx != null) {
@@ -493,10 +469,9 @@ function update(dt) {
     }
     stepActor(a, dt);
   }
-  stepTriggers();
   stepStory();
   stepTweens();
-  stepStreet(dt);
+  stepNoisy(dt);
   if (G.worldOn) {
     G.worldAl = Math.min(1, G.worldAl + dt / 2.5);
     stepWorld(dt);
@@ -641,7 +616,7 @@ function render() {
     }
     L.push({ z: it.flat ? 1e4 : it.z, it });
   } // ground too: a yard way off to the side isn't drawn
-  for (const a of [G.dad, G.cleo, G.jess, G.nat]) if (a.born && !a.inside) L.push({ z: a.z + 0.01, a });
+  for (const a of [G.dad, G.cleo, G.jess, G.nat]) if (a.born) L.push({ z: a.z + 0.01, a });
   if (G.natPack) L.push({ z: G.natPack.z, npack: G.natPack });
   L.sort((p, q) => q.z - p.z);
   Pen.boil = Math.floor(RT * 2.5);
@@ -664,13 +639,17 @@ function render() {
     Pen.boil = Math.floor(RT * 6);
     if (a === v && v.z < 4) {
       worldT();
-      drawPebble();
       Pen.glow(v.x, 3, 74, 10, 0.12 * v.p);
       const lw = lampNear(v.x);
       if (lw > 0) {
         Pen.glow(v.x, -50, 60, 84, 0.2 * lw, COL.warm);
         Pen.glow(v.x, 3, 80, 12, 0.2 * lw, COL.warm);
       }
+      const ml = G.fol && v.x > MLIGHT.x0 && v.x < MLIGHT.x1 ? mlightOn() : 0;
+      if (ml > 0) {
+        Pen.glow(v.x - 30, -50, 110, 90, 0.32 * ml, COL.warm);
+        Pen.glow(v.x - 30, 3, 120, 14, 0.3 * ml, COL.warm);
+      } // in the security light: lit up like a shop window
       planeT(a.z);
     } // a soft pool of light where she stands. under a street lamp, a warm one
     if (a.clipY != null) {
@@ -738,8 +717,10 @@ function render() {
   }
   drawFx();
   drawSaid();
+  drawSus();
   drawHint();
   drawStick();
+  drawWipe();
   if (G.curtain && G.curtain.a > 0.005) {
     // a dip to dark between two moments: the board, and a word on it
     const k = clamp(G.curtain.a, 0, 1);
@@ -810,7 +791,7 @@ function drawSaid() {
     blocks = [];
   // where everybody is on screen, head to feet, so no line is written over anyone
   for (const a of [G.cleo, G.jess, G.dad]) {
-    if (!a || (!a.born && !a.inside) || !(a.p > 0)) continue;
+    if (!a || !a.born || !(a.p > 0)) continue;
     const f = a.pj || proj(a.x, a.y, a.z),
       sc = f.s || 1,
       h = headAt(a),
@@ -906,6 +887,121 @@ function drawHint() {
     al
   });
 }
+// natalie's suspicion: a chalk "?" over her head. an outline at first, then it fills from the dot up with pink hatching as she grows
+// sure; near full it shakes. off the right of the picture, it waits at the edge with a little arrow
+const QM = [-0.38, -0.64, -0.3, -0.9, 0, -1.02, 0.32, -0.92, 0.38, -0.7, 0.18, -0.52, 0, -0.38, 0, -0.12]; // the hook and the stem, on a 1-high box
+function qmShape(x, y, s) {
+  // the stroke, fattened into an outline: out along one side, back along the other
+  const L = [],
+    R = [],
+    n = QM.length / 2,
+    w = 0.13 * s;
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1),
+      b = Math.min(n - 1, i + 1);
+    let dx = QM[b * 2] - QM[a * 2],
+      dy = QM[b * 2 + 1] - QM[a * 2 + 1];
+    const d = Math.hypot(dx, dy) || 1,
+      px = x + QM[i * 2] * s,
+      py = y + QM[i * 2 + 1] * s;
+    L.push(px - (dy / d) * w, py + (dx / d) * w);
+    R.unshift(px + (dy / d) * w, py - (dx / d) * w);
+  }
+  for (let i = 0; i < R.length; i += 2) L.push(R[i], R[i + 1]);
+  return L;
+}
+function drawSus() {
+  const n = G.nat;
+  if (!G.fol || !n.born || !G.stealth || G.failing) return;
+  const c = ctx,
+    s = clamp(G.sus || 0, 0, 1),
+    h = headAt(n),
+    sz = Math.max(34, 40 * K),
+    lb = G.lookBack;
+  let x = sx(h.x),
+    y = sy(h.y) - 40 * K - sz * 0.15;
+  const off = x > W - sz * 0.5;
+  if (off) x = W - sz * 0.55 - SAFE.r;
+  y = Math.max(y, SAFE.t + sz * 1.15);
+  // it shakes as it nears full, and jumps when it goes up in a rush
+  const sh = s > 0.7 ? (s - 0.7) * 10 : 0;
+  x += Math.sin(RT * 47) * sh * 0.5;
+  y += Math.cos(RT * 41) * sh * 0.35;
+  const pts = qmShape(x, y, sz),
+    dotY = y + 0.08 * sz,
+    dot = Pen.oval(x, dotY, 0.1 * sz, 0.1 * sz, 9, 7712, 0.1),
+    al = 0.4 + 0.6 * clamp(s * 4, 0, 1);
+  Pen.boil = Math.floor(RT * (s > 0.7 ? 10 : 4));
+  c.save();
+  c.shadowColor = 'rgba(20,20,24,1)';
+  c.shadowBlur = 8;
+  // the fill: hatching from the bottom (the dot first) up, as far as she suspects
+  if (s > 0.01) {
+    // the dot first: scribbled in, round and round
+    const sp = [];
+    for (let i = 0; i <= 28; i++) {
+      const a = i * 0.9,
+        r = 0.085 * sz * (1 - i / 34);
+      sp.push(x + Math.cos(a) * r, dotY + Math.sin(a) * r);
+    }
+    Pen.line(sp, { w: 3, col: COL.nat, seed: 7713, j: 0.3, p: clamp(s / 0.12, 0, 1) });
+    if (s > 0.12) {
+      // then the stem and the hook, from the bottom up
+      const lvl = lerp(y - 0.08 * sz, y - 1.08 * sz, (s - 0.12) / 0.88);
+      c.save();
+      c.beginPath();
+      c.rect(x - sz, lvl, sz * 2, sz * 2);
+      c.clip();
+      Pen.hatch(pts, { gap: 2.3, w: 2.6, col: COL.nat, slant: 0.7, seed: 7711, al: 1 });
+      Pen.hatch(pts, { gap: 3.2, w: 2, col: COL.nat, slant: -0.6, seed: 7721, al: 0.8 }); // and across: it reads as filled in
+      c.restore();
+    }
+  }
+  Pen.line(pts, { close: true, w: 2.2, seed: 7714, j: 0.6, al });
+  Pen.line(dot, { close: true, w: 2.2, seed: 7715, al });
+  if (lb && lb.phase === 'look' && G.seen)
+    Pen.line([x - sz * 0.62, y - sz * 0.62, x - sz * 0.5, y - sz * 0.5], { w: 2, col: COL.nat, seed: 7716, al: 0.9 }); // a tick of alarm: she sees you
+  if (off) {
+    const ax = W - SAFE.r - 8,
+      ay = y - sz * 0.4;
+    Pen.line([ax - 9, ay - 9, ax, ay, ax - 9, ay + 9], { w: 2.2, seed: 7717, al: 0.8 }); // she's on ahead, that way
+  }
+  c.restore();
+}
+// the chalk wipe after she gets away: the board comes across with a ragged edge, the words, then it goes on across and off
+function drawWipe() {
+  const w = G.wipe;
+  if (!w) return;
+  const c = ctx,
+    t = RT - w.t0,
+    inK = clamp(t / 0.4, 0, 1),
+    outK = w.out ? clamp((RT - w.out) / 0.38, 0, 1) : 0,
+    e = k => k * k * (3 - 2 * k),
+    x0 = W * e(outK) * 1.15 - 40,
+    x1 = (W + 40) * e(inK) * 1.1;
+  if (x1 <= x0) return;
+  // a ragged edge on both sides: the side of a stick of chalk
+  const P = [],
+    n = 14;
+  for (let i = 0; i <= n; i++) P.push(x1 + Math.sin(i * 2.7 + 1) * 14 - 10, (H * i) / n);
+  for (let i = n; i >= 0; i--) P.push(x0 + Math.sin(i * 3.1) * 14 + 10, (H * i) / n);
+  c.save();
+  c.beginPath();
+  c.moveTo(P[0], P[1]);
+  for (let i = 2; i < P.length; i += 2) c.lineTo(P[i], P[i + 1]);
+  c.closePath();
+  c.clip();
+  c.drawImage(paper, 0, 0, W, H);
+  // the rubbing: long rough strokes the way it went
+  Pen.boil = 1;
+  for (let i = 0; i < 9; i++) {
+    const yy = H * (0.08 + i * 0.11) + Math.sin(i * 5) * 10;
+    Pen.line([x0 - 20, yy, (x0 + x1) / 2, yy + 6, x1 + 20, yy - 3], { w: 10, seed: 7800 + i, j: 2, al: 0.05 });
+  }
+  if (inK >= 1 && t > 0.45) Hand.write(c, w.text, W / 2, H * 0.44, LAY.sz, clamp((t - 0.45) * 26, 0, 99), { align: 'center', kind: 'pencil' });
+  c.restore();
+  Pen.line([x1 - 6, 0, x1 + 4, H * 0.5, x1 - 4, H], { w: 3, seed: 7820, j: 3, al: 0.25 * (1 - outK) });
+}
 function renderTitle() {
   const c = ctx,
     cx = W / 2,
@@ -965,28 +1061,33 @@ function renderEnd() {
 let last = 0;
 // ---------- the stick: a chalk ring and a knob, bottom left, for a thumb. a try-out the owner asked for (?nostick hides it, ?stick shows it without a touch screen) ----------
 // where she can't go when the player walks her in depth: the fences and hedges along the pavement, the big bush, and how far back each stretch lets her
-// (FENCED: a stretch that was once a fenced yard, past natalie's house. nothing is drawn there now, but it still keeps her on the pavement)
-const FENCED = [1655, 1975];
 const BARS = [
   [-380, -296, Z.fence],
   [40, 136, Z.fence],
   [214, 370, Z.fence],
   [424, 490, Z.fence],
   [552, 712, Z.fence],
-  [1424, 1516, Z.fence],
-  [FENCED[0], FENCED[1], Z.fence - 10],
-  [2404, 2500, Z.fence],
+  [1424, 1516, Z.fence], // jess's hedge
+  [NAT.hedge[0], NAT.hedge[1], Z.fence], // natalie's
   [X.bush - 70, X.bush + 70, Z.bush]
 ];
 function barAt(x, z) {
-  if (x > FENCED[0] - 8 && x < FENCED[1] + 8 && z > Z.fence - 17) return true; // fenced at the sides too
   for (const [x0, x1, zb] of BARS) if (x > x0 - 8 && x < x1 + 8 && Math.abs(z - zb) < 7) return true;
-  if (z > zMax(x) + 0.5) return true; // too far back for the stretch she's walking into (the garage, mrs. klein's wall): she goes round
+  if (z > zMax(x) + 0.5) return true; // too far back for the stretch she's walking into: she goes round
   return false;
 }
 function zMax(x) {
   if (x > X.garage - 14 && x < X.garage + X.gW + 14) return 112; // up the drive, but not into the garage: that's his
-  return x > X.kStop - 240 ? 14 : Z.steps - 14; // mrs. klein's lot is a wall and a raised yard: the pavement only. elsewhere, up to the foot of the porch steps
+  if (x > KL.yard[0] - 6 && x < KL.yard[1] + 6) return KL.wall - 12; // the side yard: up to its wall
+  if (x > X.quiet - 70 && x < X.edge) return Z.fence - 8; // the quiet house's railings, then a hedge: the pavement and the strip of grass
+  return Z.steps - 14; // elsewhere, up to the foot of the porch steps
+}
+// following her: a tap on the grass (y on the pavement's plane, above its back edge) walks her up onto it, that far back. lower: the pavement
+function zAtTap(y) {
+  if (y < -64) return null; // up in the air: just along
+  if (y > -12) return 0;
+  const s = 1 - y / DEPTH.HZ;
+  return clamp(DEPTH.F / s - DEPTH.F, 0, 80);
 }
 function stickAt() {
   return [SAFE.l + 78, H - SAFE.b - 96];

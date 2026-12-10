@@ -18,12 +18,7 @@ BASE = {
  "dad": "Mr. Pickett, a warm goofy suburban dad fixing a bike in his garage, calling down the driveway. Cheerful, a bit gravelly, dad-joke energy, projecting his voice. "}
 # (who, written text, spoken text or None, direction)
 L = [
- # the walk to jess's is silent. at the garage cleo speaks first; he answers without looking up from the bike
- ("cleo", "hi mr. pickett.", "Hi, Mister Pickett.", "Polite, small, a bit shy, saying hello to her friend's dad across his driveway."),
- ("dad", "hi, cleopatra.", "Hi, Cleopatra.", "Warm and absent-minded, not looking up from the bike he is fixing. Fond, easy, a little sing-song on the nickname. Not shouted."),
- ("dad", "she said two minutes. an hour ago.", None, "Dry and amused, weary, calling from the garage. Beat between the sentences."),
- ("cleo", "JESS!", "JEEESS!", "Yelling up at a bedroom window from the lawn. Loud, drawn out, impatient."),
- ("jess", "i'm coming, i'm coming!", "I'm coming, I'm COMING!", "SHOUTED loudly from upstairs to someone outside, hurrying, half-dressed, a bit annoyed at being rushed. Loud and fast, the second one louder still."),
+ # on the kerb outside jess's: "what are we doing." "i don't know."
  ("cleo", "i don't know.", "I don't know.", "Quiet, doubtful, careful. She wants a plan first."),
  # pokes: tapping someone
  ("cleo", "hm?", "Hm?", "A small curious sound, noticing something."),
