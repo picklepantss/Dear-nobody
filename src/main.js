@@ -9,6 +9,7 @@ let W = 0,
   KB = 1,
   K = 1,
   GY = 0,
+  GY0 = 0,
   RT = 0,
   paper = null,
   state = 'title',
@@ -16,17 +17,18 @@ let W = 0,
   SAFE = { t: 0, b: 0, l: 0, r: 0 };
 let G = null;
 const GLIT = [COL.chalk, COL.green, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
-const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad };
+
+const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad, mum: LIT };
 
 function newGame() {
   G = {
-    cleo: mkActor('cleo', KERB.c, { z: KERB.z, pose: 'sitG' }), // on the kerb outside jess's, both of them, from the start
-    jess: mkActor('jess', KERB.j, { z: KERB.z, born: true, pose: 'sitG' }),
+    cleo: mkActor('cleo', DOOR4, { z: Z.house + 26, y: -24, pose: 'pocket' }), // inside, for now: out of her front door in a moment
+    jess: mkActor('jess', X.garage + 102, { z: GROOF.z, y: GROOF.y - 16, born: true, pose: 'roof', tilt: -Math.PI / 2, zs: Z.house - 1 }), // on the garage roof
     dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
     cam: 0,
     viewW: W / KB,
     zoom: 1,
-    view: KVIEW,
+    view: { at: X.start + 40 },
     said: [],
     lock: true,
     worldOn: false,
@@ -43,38 +45,42 @@ function newGame() {
     zb: 1,
     zt: { from: 1, to: 1, t0: -9, dur: 2.4 },
     lead: 0.36,
-    camV: 0
+    camV: 0,
+    camUp: 0
   };
-  const v = G.cleo,
-    j = G.jess;
-  v.born = true;
-  v.p = 1;
+  const j = G.jess;
   j.p = 1;
-  j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
-  v.sat = j.sat = true;
-  kerbReset();
+  j.f = 1;
+  j.gaze = { x: j.x - 40, y: -700, keep: true }; // the sky
+  walkReset();
   buildWorld();
-  for (const it of ITEMS) if (Math.abs((it.x0 + it.x1) / 2 - KERB.c) < 900) it.r = 1; // the street round them is already there
   Q.length = 0;
   cur = null;
   SIDE.length = 0;
   voStopAll();
   act(G.dad, dadWork);
+  act(j, jessRoof);
   run(opening);
   camNow();
 }
 
-// for testing: skipTo('kerb') is the kerb just as the walk is yours, both still sat, nothing done
+// for testing: skipTo('walk') is the walk just given to you, outside her house. skipTo('arrive'): a few steps short of jess's drive
 function skipTo(w) {
-  if (w !== 'kerb') return;
+  if (w !== 'walk' && w !== 'arrive') return;
   newGame();
   Q.length = 0;
   cur = null;
   G.worldOn = true;
   G.worldAl = 1;
   for (const it of ITEMS) it.r = 1;
-  G.lamp.t = RT - 5;
-  run(kerbBeat);
+  const v = G.cleo;
+  Object.assign(v, { born: true, x: w === 'walk' ? DOOR4 + 6 : ARRIVE - 70, y: 0, z: 6, f: 1 });
+  G.view = null;
+  if (w === 'arrive') {
+    G.walk.car = true;
+    G.lamp.t = RT - 5;
+  }
+  run(walkBeat);
   camNow();
 }
 function resize() {
@@ -93,7 +99,7 @@ function resize() {
   const tall = H > W * 1.15;
   KB = clamp(Math.min(W / 250, H / 440), 0.7, 2.4);
   K = KB * (G ? G.zoom : 1);
-  GY = Math.round(H * (tall ? 0.74 : 0.78));
+  GY0 = GY = Math.round(H * (tall ? 0.76 : 0.78));
   const sz = clamp(Math.round(Math.min(W * 0.078, H * 0.05)), 22, 36),
     m = Math.max(22, Math.round(W * (tall ? 0.07 : 0.08))) + SAFE.l;
   // on a tall phone her writing sits under the street, like a caption, and the whole sky stays free. on a wide screen it sits top left.
@@ -116,16 +122,13 @@ function resize() {
 
 // ---------- input: a tap (or a click) walks cleo there, or to a thing and does its bit. keys walk her too ----------
 const toWorld = (sx, sy) => [G.cam + sx / K, (sy - GY) / K];
-function choiceAt(px, py) {
-  const C = G.choice;
-  if (!C || C.picked) return -1;
-  return C.rects.findIndex(r => px > r[0] && px < r[2] && py > r[1] && py < r[3]);
-}
-function pickChoice(i) {
-  const C = G.choice;
-  if (!C || C.picked || i < 0 || i >= C.opts.length || RT - C.t0 < 0.3) return;
-  C.sel = i;
-  C.pick = i;
+// a finger held on the street: she keeps walking to wherever it is (the picture moves on under it)
+let PRESS = null;
+function pressWalk() {
+  if (!PRESS || !G.walk.on || G.lock) return;
+  const [wx, wy] = toWorld(PRESS[0], PRESS[1]),
+    [gx, gz] = groundAt(wx, wy);
+  walkGo(gx, gz);
 }
 function down(sx, sy) {
   Snd.wake();
@@ -141,46 +144,37 @@ function down(sx, sy) {
     newGame();
     return;
   }
-  if (G.choice) {
-    pickChoice(choiceAt(sx, sy));
-    return;
-  }
   if (G.wipe && G.wipe.stay) return;
-  // the kerb: a thing walks her there and does its bit; anywhere else, she walks there (on the grass too)
-  if (!G.kerb.on || G.lock) return;
+  // a thing walks her there and does it; anywhere else, she walks there
+  if (!G.walk.on || G.lock) return;
   const t = thingAt(sx, sy);
-  if (t) kerbThing(t);
+  if (t) walkThing(t);
   else {
-    const [wx, wy] = toWorld(sx, sy);
-    const [gx, gz] = groundAt(wx, wy);
-    kerbGo(gx, gz);
+    PRESS = [sx, sy];
+    pressWalk();
   }
 }
 cvs.addEventListener('pointerdown', e => {
   e.preventDefault();
   down(e.clientX, e.clientY);
 });
+cvs.addEventListener('pointermove', e => {
+  if (PRESS) PRESS = [e.clientX, e.clientY];
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
+  cvs.addEventListener(ev, () => {
+    PRESS = null;
+  });
 cvs.addEventListener('contextmenu', e => e.preventDefault());
 const KEYS = {};
 addEventListener('keydown', e => {
   if (e.repeat) return;
   KEYS[e.code] = true;
   Snd.wake();
-  const C = G && state === 'play' && G.choice;
-  if (C) {
-    // a choice: 1 or 2, or up and down and Enter
-    if (e.code === 'Digit1' || e.code === 'Numpad1') pickChoice(0);
-    else if (e.code === 'Digit2' || e.code === 'Numpad2') pickChoice(1);
-    else if (/ArrowUp|KeyW/.test(e.code)) C.sel = Math.max(0, C.sel - 1);
-    else if (/ArrowDown|KeyS/.test(e.code)) C.sel = Math.min(C.opts.length - 1, C.sel + 1);
-    else if (e.code === 'Enter' || e.code === 'Space') pickChoice(C.sel);
-    e.preventDefault();
-    return;
-  }
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (state !== 'play') down(W / 2, H / 2);
-    else if (G.kerb.on && !G.lock) kerbAct();
+    else if (G.walk.on && !G.lock) walkAct();
   }
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
 });
@@ -219,12 +213,11 @@ function update(dt) {
     j = G.jess,
     d = G.dad;
   // the keys walk her: along the street, and up and down in depth (further back she is smaller and higher)
-  const kd = G.choice ? 0 : (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0),
-    kz = G.choice ? 0 : (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0);
-  if (G.kerb.on) {
-    const moved = kerbMove(dt, kd, kz);
-    kerbCam(dt);
-    stepBall(dt);
+  const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0),
+    kz = (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0);
+  if (G.walk.on) {
+    pressWalk();
+    const moved = walkMove(dt, kd, kz);
     // the walk is yours, or a bit walks her
     if (!G.lock) {
       if (!moved) v.vx = 0;
@@ -237,8 +230,10 @@ function update(dt) {
     if (st !== v.st) {
       v.st = st;
       if (Snd.a && Snd.on) Snd.noise(0.05, 0.028, 240 + Math.random() * 80, 1.4);
+      if (RT < G.walk.bouncy && !v.hop) jump(v, 55); // pleased with herself: a spring in every step
     }
   }
+  stepThings(dt);
   for (const a of [v, j, d]) {
     if (!a.born) continue;
     a.pj = proj(a.x, a.y, a.z);
@@ -267,12 +262,14 @@ function update(dt) {
 // the camera. one steady scale for the whole evening (DZ): it only pans, gently, with her, a little ahead of where she's walking.
 // the scale changes only where you'd miss something otherwise (jess's window, on a phone) or where the move is the joke (her big moment).
 // every scale change goes through the same slow ease (ZOOM_T), and none starts while your finger is walking her
-const DZ = () => 1,
+// on a tall phone, a little closer, so she isn't a speck: about a quarter of the screen tall, with the sky still over the roofs
+const DZ = () => (LAY.tall ? clamp((0.23 * H) / (100 * KB), 1, 1.45) : 1),
   ZOOM_T = 2.4;
-// G.view: null (follow her), { at } (hold this x, default scale), or { x0, x1, top, zin } (fit that much of the street, never closer than zin, default DZ)
+// G.view: null (follow her), { at, zin } (hold this x, default scale or zin), or { x0, x1, top, zin } (fit that much of the street, never closer than zin, default DZ)
 function camZ() {
   const V = G.view;
-  if (!V || V.at != null) return DZ();
+  if (!V) return DZ();
+  if (V.at != null) return Math.max(DZ(), V.zin || 0); // held on a spot, maybe a little closer
   const avail = LAY.tall ? (GY - SAFE.t - 20) / KB : (GY - 24) / KB;
   const z = Math.min(V.zin || DZ(), W / KB / (V.x1 - V.x0), avail / V.top);
   return V.zin ? Math.max(DZ(), z) : z;
@@ -306,11 +303,20 @@ function stepCam(dt) {
   G.viewW = W / K;
   const lw = LAY.tall ? (G.cleo.f > 0 ? 0.36 : 0.56) : G.cleo.f > 0 ? 0.4 : 0.52;
   G.lead = approach(G.lead, lw, dt * 0.35); // turning round, the camera takes its time to swap sides
+  // a soft spring that knows where the target is going: walking, she keeps her room ahead instead of the camera trailing her
+  const T = camX(G.zoom),
+    jumpT = G.camT == null || Math.abs(T - G.camT) > 30 * dt * 60,
+    tv = jumpT || !dt ? 0 : (T - G.camT) / dt;
+  G.camT = T;
+  G.camTv = lerp(G.camTv || 0, tv, 1 - Math.exp(-dt * 5));
   const k = 5,
     cv = G.camV || 0,
-    a = k * (camX(G.zoom) - G.cam) - 2 * Math.sqrt(k) * cv;
+    a = k * (T - G.cam) - 2 * Math.sqrt(k) * (cv - G.camTv);
   G.camV = cv + a * dt;
   G.cam += G.camV * dt; // a soft spring: it starts gently and settles without a bump
+  // looking up (G.up, units): the street slides down the screen, more sky. slow in, slow out
+  G.camUp = approach(G.camUp, G.up || 0, dt * Math.max(8, Math.abs((G.up || 0) - G.camUp) * 1.4));
+  GY = GY0 + Math.round(G.camUp * K);
 }
 function camNow() {
   const z = camZ();
@@ -322,6 +328,10 @@ function camNow() {
   G.lead = LAY.tall ? 0.36 : 0.4;
   G.cam = camX(G.zoom);
   G.camV = 0;
+  G.camT = null;
+  G.camTv = 0;
+  G.camUp = G.up || 0;
+  GY = GY0 + Math.round(G.camUp * K);
 }
 
 // ---------- drawing a frame ----------
@@ -390,7 +400,7 @@ function render() {
     }
     L.push({ z: it.flat ? 1e4 : it.z, it });
   } // ground too: a yard way off to the side isn't drawn
-  for (const a of [G.dad, G.cleo, G.jess]) if (a.born) L.push({ z: a.z + 0.01, a });
+  for (const a of [G.dad, G.cleo, G.jess]) if (a.born) L.push({ z: (a.zs == null ? a.z : a.zs) + 0.01, a });
   L.sort((p, q) => q.z - p.z);
   Pen.boil = Math.floor(RT * 2.5);
   for (const e of L) {
@@ -413,8 +423,18 @@ function render() {
       }
       planeT(a.z);
     } // a soft pool of light where she stands. under a street lamp, a warm one
-    drawActor(a);
-    drawActor(a);
+    if (a.clip) {
+      // still inside: only what the doorway shows
+      const q = a.clip;
+      c.save();
+      planeT(q[4]);
+      c.beginPath();
+      c.rect(q[0], q[1], q[2], q[3]);
+      c.clip();
+      planeT(a.z);
+      drawActor(a);
+      c.restore();
+    } else drawActor(a);
     Pen.boil = Math.floor(RT * 2.5);
   }
   worldT();
@@ -450,8 +470,8 @@ function render() {
   drawFx();
   drawSaid();
   drawMarks();
-  drawChoice();
   drawHint();
+  drawNarr();
   drawWipe();
   c.globalAlpha = 0.5;
   Hand.write(c, Snd.on ? '♪' : '×', 20 + SAFE.l, 34 + SAFE.t, 24, null, { kind: 'pencil' });
@@ -577,74 +597,39 @@ function drawMarks() {
   c.save();
   c.shadowColor = 'rgba(20,20,24,1)';
   c.shadowBlur = 6;
-  if (G.kerb.on && !G.kerb.over) {
+  if (G.walk.on) {
     const v = G.cleo,
       M = (G.marks = G.marks || {});
-    KT.forEach((t, i) => {
-      const want = kFresh(t) && !(G.wipe && G.wipe.stay) ? (G.lock ? 0.35 : 1) : 0;
+    WT.forEach((t, i) => {
+      const want = wLive(t) && !(G.wipe && G.wipe.stay) ? (G.lock ? 0.35 : 1) : 0;
       M[t.id] = approach(M[t.id] == null ? 0 : M[t.id], want, FDT * 1.6);
       if (M[t.id] < 0.01) return;
-      let px, py;
-      if (t.mark) {
-        const m = t.mark(),
-          q = proj(m[0], m[1], m[2]);
-        px = sx(q.x);
+      const m = t.mark(),
+        q = proj(m[0], m[1], m[2]),
+        px = sx(q.x),
         py = sy(q.y);
-      } else if (G.moonS) [px, py] = [G.moonS[0] - 34, G.moonS[1] + 26];
-      else return;
       if (px < -20 || px > W + 20 || py < -20 || py > H + 20) return;
-      const s = t.spot(),
-        near = !G.lock && !TOUCH && Math.abs(s[0] - v.x) + Math.abs(s[1] - v.z) * 0.25 < 120;
-      chalkMark(px, py, M[t.id] * (0.6 + 0.3 * Math.sin(RT * 2.2 + i)), near, i + 1);
+      const near = !G.lock && !TOUCH && Math.abs(t.spot()[0] - v.x) < 130;
+      chalkMark(px, py, M[t.id] * (0.75 + 0.25 * Math.sin(RT * 2.2 + i)), near, i + 1);
     });
   }
   c.restore();
 }
-// cleo's choice: two short handwritten lines under the street, stacked, each with a chalk bullet, each a thumb high. tap one (or 1, 2)
-function drawChoice() {
-  const C = G.choice;
-  if (!C) return;
+// the three lines at the start, written onto the board one under another, then rubbed away
+function drawNarr() {
+  const N = G.narr;
+  if (!N) return;
   const c = ctx,
-    sz = Math.round(LAY.sz * 0.95),
-    rowH = Math.max(58, sz * 1.75),
-    t = RT - C.t0,
-    v = G.cleo;
-  let w = 0;
-  for (const o of C.opts) w = Math.max(w, Hand.width(c, o, sz));
-  const bw = Math.max(w + 70, 190),
-    cx = clamp(sx(ax(v)), bw / 2 + 14 + SAFE.l, W - bw / 2 - 14 - SAFE.r),
-    y0 = Math.min(sy(0) + Math.max(44, 30 * K), H - SAFE.b - rowH * C.opts.length - 30);
+    sz = Math.round(LAY.sz * 1.15),
+    rh = Math.round(sz * 1.5),
+    y0 = H * 0.42 - rh,
+    out = N.out ? clamp((RT - N.out) / 1, 0, 1) : 0;
   Pen.boil = Math.floor(RT * 3);
-  C.rects = [];
-  c.save();
-  c.shadowColor = 'rgba(20,20,24,1)';
-  c.shadowBlur = 10;
-  C.opts.forEach((o, i) => {
-    const yc = y0 + rowH * (i + 0.5),
-      x0 = cx - bw / 2,
-      gone = C.picked ? (C.pick === i ? 1 - clamp((RT - C.picked) / 0.4, 0, 1) * 0.3 : 1 - clamp((RT - C.picked) / 0.2, 0, 1)) : 1,
-      al = clamp((t - i * 0.15) / 0.3, 0, 1) * gone,
-      sel = !TOUCH && C.sel === i;
-    C.rects.push([x0, yc - rowH / 2, x0 + bw, yc + rowH / 2]);
-    if (al <= 0) return;
-    // the bullet: a little chalk dot, scribbled round
-    const bx = x0 + 22,
-      bp = [];
-    for (let k = 0; k <= 14; k++) bp.push(bx + Math.cos(k * 1.1) * 4.5 * (1 - k / 22), yc - sz * 0.18 + Math.sin(k * 1.1) * 4.5 * (1 - k / 22));
-    Pen.line(bp, { w: 2.4, col: COL.green, seed: 8900 + i, j: 0.4, al });
-    Hand.write(c, o, bx + 18, yc, sz, clamp((t - i * 0.15) * 30, 0, 99), { col: COL.chalk, al });
-    if (sel || C.pick === i) {
-      const lw = Hand.width(c, o, sz);
-      Pen.line([bx + 16, yc + sz * 0.24, bx + 18 + lw * 0.5, yc + sz * 0.28, bx + 20 + lw, yc + sz * 0.22], {
-        w: 2,
-        col: COL.green,
-        seed: 8910 + i,
-        j: 0.8,
-        al
-      });
-    }
+  N.lines.forEach((ln, i) => {
+    if (N.at[i] == null) return;
+    const n = (RT - N.at[i]) * NARR_RATE;
+    Hand.write(c, ln, W / 2, y0 + i * rh, sz, Math.floor(n) + 1, { align: 'center', al: 1 - out });
   });
-  c.restore();
 }
 // the chalk wipe at the end: the board comes across with a ragged edge, then the words (w.stay: it stays)
 function drawWipe() {
@@ -720,28 +705,6 @@ const TV = mkActor('cleo', 0, { born: true });
 
 // ---------- go ----------
 let last = 0;
-// where she can't go when the player walks her in depth: the fences and hedges along the pavement, the big bush, and how far back each stretch lets her
-const BARS = [
-  [-380, -296, Z.fence],
-  [40, 136, Z.fence],
-  [214, 370, Z.fence],
-  [424, 490, Z.fence],
-  [552, 712, Z.fence],
-  [1424, 1516, Z.fence], // jess's hedge
-  [NEXT.hedge[0], NEXT.hedge[1], Z.fence], // next door's
-  [X.bush - 70, X.bush + 70, Z.bush]
-];
-function barAt(x, z) {
-  for (const [x0, x1, zb] of BARS) if (x > x0 - 8 && x < x1 + 8 && Math.abs(z - zb) < 7) return true;
-  if (z > zMax(x) + 0.5) return true; // too far back for the stretch she's walking into: she goes round
-  return false;
-}
-function zMax(x) {
-  if (x > X.garage - 14 && x < X.garage + X.gW + 14) return 112; // up the drive, but not into the garage: that's his
-  if (x > KL.yard[0] - 6 && x < KL.yard[1] + 6) return KL.wall - 12; // the side yard: up to its wall
-  if (x > X.quiet - 70 && x < X.edge) return Z.fence - 8; // the quiet house's railings, then a hedge: the pavement and the strip of grass
-  return Z.steps - 14; // elsewhere, up to the foot of the porch steps
-}
 const URLQ = new URLSearchParams(location.search),
   TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0, // a finger, not a mouse: the hints say tap
   SPEED = Math.max(1, +URLQ.get('speed') || 1),

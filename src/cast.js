@@ -51,8 +51,12 @@ const POSES = {
     hold: { lean: 0.02, ht: 0.14, hFx: 16, hFy: -60, hBx: -3, hBy: -44 }, // something in her front hand, looked at
     lobBack: { lean: -0.12, ht: 0.02, cr: 4, st: 2, ff: 4, fb: 3, hFx: -16, hFy: -38, hBx: 10, hBy: -56 }, // the wind-up: the hand back and low
     lobGo: { lean: 0.16, ht: -0.12, cr: 1, st: 2, ff: 6, fb: 2, hFx: 24, hFy: -84, hBx: -6, hBy: -50 }, // and up and over: let go
-    bin: { lean: 0.22, ht: 0.12, cr: 3, st: 2, ff: 5, hFx: 24, hFy: -58, hBx: 19, hBy: -56 }, // both hands on a bin
-    // lie: on her back on the grass (the whole figure turned over, a.tilt: lieDown in story.js), her hands behind her head, legs out
+    // on the walk. pat: a hand patting her hoodie pocket (keys: there). offer: down a bit, a hand out to a dog through a fence
+    pat: { lean: 0.04, ht: 0.22, hFx: 9, hFy: -50, hBx: -3, hBy: -42 },
+    offer: { lean: 0.3, ht: 0.12, cr: 14, st: 2, ff: 6, fb: 2, hFx: 30, hFy: -50, hBx: 3, hBy: -50 },
+    flinch: { lean: -0.2, ht: -0.1, cr: 2, hFx: 14, hFy: -74, hBx: -12, hBy: -70 }, // water: arms up, away from it
+    shake: { lean: 0.05, ht: 0.25, hFx: 18, hFy: -54, hBx: -3, hBy: -42 }, // a wet hand held out, shaken dry
+    // lie: on her back on the grass (the whole figure turned over, a.tilt), her hands behind her head, legs out
     lie: { lean: 0, ht: -0.12, cr: 0, hFx: 4, hFy: -96, hBx: -6, hBy: -95 }
   },
   jess: {
@@ -68,7 +72,11 @@ const POSES = {
     pitchGo: { lean: 0.26, ht: 0.06, cr: 4, fBx: -12, fFx: 12, hFx: 30, hFy: -62, hBx: -8, hBy: -42, pk: 1, pf: 1 }, // and let go
     beam: { lean: 0, ht: 0.16, cr: 1, fBx: -6, fFx: 7, hFx: 36, hFy: -66, hBx: -32, hBy: -68, pk: 0 }, // along the kerb like a beam, arms out
     tada: { lean: -0.08, ht: -0.12, cr: 2, fBx: -8, fFx: 9, hFx: 22, hFy: -96, hBx: -30, hBy: -58, pk: 0 }, // off the end: ta-da
-    lie: { lean: 0, ht: -0.1, cr: 0, fBx: -4, fFx: 4, fFy: -14, hFx: -4, hFy: -88, hBx: -9, hBy: -86, pk: 0 } // on her back (a.tilt), hands behind her head, a knee up
+    lie: { lean: 0, ht: -0.1, cr: 0, fBx: -4, fFx: 4, fFy: -14, hFx: -4, hFy: -88, hBx: -9, hBy: -86, pk: 0 }, // on her back (a.tilt), hands behind her head, a knee up
+    // on the garage roof (a.tilt): flat on her back, one knee up, a hand under her head, the other arm hanging off the edge
+    roof: { lean: 0.04, ht: 0.3, cr: 0, sit: 1, hip: -4, fBx: -8, fBy: 0, fFx: 8, fFy: -26, hFx: 6, hFy: -92, hBx: -36, hBy: -66, pk: 0 },
+    // and that hand lifted, lazily: a wave, without getting up
+    roofWave: { lean: 0.04, ht: 0.34, cr: 0, sit: 1, hip: -4, fBx: -8, fBy: 0, fFx: 8, fFy: -26, hFx: 6, hFy: -92, hBx: 32, hBy: -74, pk: 0 }
   },
   dad: {
     stand: {},
@@ -686,7 +694,7 @@ function begin(a) {
   c.save();
   c.translate(a.x, a.y - a.hop);
   c.scale(a.f * (1 - a.sq * 0.5), 1 + a.sq);
-  if (a.tilt) c.rotate(a.tilt); // turned over whole, about the feet (lying on the grass: lieDown in story.js)
+  if (a.tilt) c.rotate(a.tilt); // turned over whole, about the feet (lying down: jess on the garage roof)
 }
 
 // ---------- CLEO: an ordinary kid, a bit of a tomboy. a sage green hoodie a size too big, sleeves over her hands ----------

@@ -1,15 +1,17 @@
-# The kerb, as built and live
+# Dear Nobody: the story
 
-One night, two friends, nothing to do. Cleo and Jess on the kerb outside Jess's; Mr. Pickett at his bike in the garage.
+## The plan: the list
 
-1. "what are we doing." / "i don't know." Then the walk is yours.
-2. Seven things, any order, each once:
-   - **The ball** on the lawn. Cleo picks it up. "that's not mine." / "it's on your lawn." / "it's been there since june." Throw it to her (she catches it one-handed, bounces it off the garage door, "thunk.", and her dad, not looking up: "that better be a bird."; it rolls back onto the lawn somewhere new) or put it back ("little to the left." / "perfect.").
-   - **Mr. Pickett.** "what's wrong with it." / "nothing. it's resting." / "it's been resting since i was nine." / "it's a long rest." Again: "pass me the... no. the other one. no." / "i'm not holding anything." / "then we're both stuck." After that he hums.
-   - **The bins.** Cleo straightens one. "it's bin night." / "you know when bin night is." / "everyone knows when bin night is." / "name one other person." Then "your dad." ("he put them out on a sunday once.") or "me." ("that's the same person.").
-   - **The lamp** and its moths. "that one's been there all week." / "it's not the same moth." / "it's gary."
-   - **The sky.** They lie back on the grass. Stars, a slow satellite, five seconds of nothing. "i'm hungry."
-   - **The house next door**, dark. "who lives there." / "people." / "which people." / "people with a car."
-   - **The kerb edge.** Jess walks it like a beam. "time me." ... "eleven seconds." / "is that good." / "there's nothing to compare it to."
-3. Stand about and Jess says "so." Wander too far and she says "where are you going."
-4. When all seven are done: "come on." / "where." / "somewhere." Jess ambles off up the street; Cleo looks back once and follows. "(more soon.)"
+At the kerb, bored, Jess writes a list on a receipt: things to do tonight. It stays on screen in her hand. Each item is a place with a small hands-on stunt for the two of them (knock-and-run, a prank call from the phone box, the corner shop at 11:58 with not enough coins, a boost over the fence into the closed pool, two on one bike down the hill), someone to run into, and walk-and-talk on the way. Failing is funny, never game over. Talk happens while walking (tap an option or say nothing); the game remembers whether Cleo went her careful way or Jess's way, and Jess brings it up later. 25 to 30 minutes. They don't finish the list; they walk home. First test: one stunt, knock-and-run.
+
+## The opening, as built
+
+1. Title. Then, written on the board, no voice: "1999." / "cleo lived at number 4." / "jess lived at number 10."
+2. Cleo's front door opens on the hall light; she comes out, the door shuts behind her. From inside, her mum: "keys?" She pats her pocket, a nod to nobody, down the path.
+3. The walk is yours, about a minute at her pace, along the street to Jess's. On the way, all optional (a gold chalk mark on anything with something to do):
+   - **Number 5:** a dog trots along its fence with her, one "woof." at the end. Tap: she crouches and offers a hand through the fence; it sniffs and sits.
+   - **Number 6:** a cat walks its wall a step ahead of her and sits at the end. Tap: a stare; it looks away first; she walks on bouncier.
+   - **Number 7:** nobody in, for sale. About here one old car rolls past on the road, lights on, a radio going.
+   - **Number 8:** the tv house, a laugh track through the wall. Tap: she watches the flicker; a big laugh.
+   - **Number 9:** a sprinkler ticks out over the pavement. Walk into it and she hops and shakes a hand dry; tap it (or wait at its edge) and she watches it go across and back, and nips through.
+4. The end of Jess's drive. Mr. Pickett at the bike, not looking up: "she's on the roof." Cleo looks up: Jess is lying on the garage roof, one knee up, an arm hanging off the edge. She lifts the hand in a lazy wave without sitting up. "(more soon.)"

@@ -5,9 +5,14 @@
 
 const X = {
   // where things are along the street. for things at the back, x is on their own plane
-  lamp1: 300,
+  cleo: -2150, // cleo's house, number 4 (on its own plane). her front door is at cleo + 80
+  start: -2040, // where her path meets the pavement
+  dog: -1640, // number 5: a dog behind its fence (DOG)
+  cat: -1080, // number 6: a cat on its low wall (CAT)
+  seven: -470, // number 7: nobody in, a tree
+  lamp1: 300, // outside the tv house: it comes on as she gets there
   lamp2: 744,
-  klamp: 1280, // the street lamp by the kerb where they sit: moths round it
+  klamp: 1280, // the street lamp by jess's kerb
   garage: 790,
   gW: 250,
   house: 1070,
@@ -44,7 +49,7 @@ const NEXT = {
   hedge: [1560, 1648]
 };
 const PLAIN = 2424; // a plain narrow house further along, nobody at the window
-const BINS = { x0: 1536, x1: 1614, z: -12 }; // the bins at the kerb, next door's
+const GROOF = { y: -190, z: 238 }; // the garage roof: its front edge (y, on the house's plane), and how far back jess lies on it
 const Z = { bush: 30, house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
 // jess's house, on its own plane: windows [x, y, w, h], her two floors, the front door
 const HOUSE = {
@@ -81,11 +86,12 @@ function itemSpan(it) {
   return [proj(it.x0, 0, z).x, proj(it.x1, 0, z).x];
 }
 function stepWorld(dt) {
-  const vx = G.cleo.x;
+  const vx = G.cleo.x,
+    right = Math.max(vx + REACH, G.cam + G.viewW - 10); // things draw themselves as they come into the picture
   for (const it of ITEMS)
     if (it.r < 1) {
       const s = itemSpan(it);
-      if (s[0] < vx + REACH && s[1] > vx - REACH * 2) it.r = Math.min(1, it.r + dt / it.dur);
+      if (s[0] < right && s[1] > vx - REACH * 2) it.r = Math.min(1, it.r + dt / it.dur);
     }
   // the first lamp has been waiting for her. it comes on as she gets there, after a think about it
   const L = G.lamp;
@@ -242,9 +248,22 @@ function house(x, w, h, roof, p, o) {
       dw = o.door[1],
       dh = o.door[2],
       dp = [dx, -24, dx, -24 - dh, dx + dw, -24 - dh, dx + dw, -24];
-    Pen.fill(dp, '#202024', p);
-    PL(dp, p, { close: true, w: 2.2, col: o.doorCol || WL, seed: (x | 0) + 6 });
-    Pen.dot(dx + dw - 9, -24 - dh * 0.45, 2.4, '#e8d2a0', p);
+    const op = o.open || 0;
+    if (op > 0) {
+      // open: the hall light behind it, spilling out, and the door swung in on its hinges
+      Pen.glow(dx + dw / 2, -24 - dh * 0.5, dw * 1.6, dh * 0.8, 0.3 * p * Math.min(1, op * 3), COL.warm);
+      Pen.fill(dp, LIT, 0.75 * p * Math.min(1, op * 3));
+      Pen.glow(dx + dw / 2, -20, dw * 1.4, 16, 0.3 * p * Math.min(1, op * 3), COL.warm);
+      const pw = dw * (1 - 0.82 * op),
+        pn = [dx, -24, dx, -24 - dh, dx + pw, -24 - dh - 3 * op, dx + pw, -24 + 3 * op];
+      Pen.fill(pn, '#202024', p);
+      PL(pn, p, { close: true, w: 1.8, col: o.doorCol || WL, seed: (x | 0) + 16 });
+      PL(dp, p, { close: true, w: 2.2, col: o.doorCol || WL, seed: (x | 0) + 6 });
+    } else {
+      Pen.fill(dp, '#202024', p);
+      PL(dp, p, { close: true, w: 2.2, col: o.doorCol || WL, seed: (x | 0) + 6 });
+      Pen.dot(dx + dw - 9, -24 - dh * 0.45, 2.4, '#e8d2a0', p);
+    }
     if (o.bell) {
       Pen.glow(dx + dw + 13, -24 - dh * 0.55, 10, 10, 0.4 * p, COL.warm);
       PL(
@@ -453,6 +472,9 @@ function hedge(x0, x1, p, seed) {
 }
 // how much a street lamp is lighting someone at x (0..1)
 const LAMPS = () => [
+  [-1890, 1],
+  [-1176, 1],
+  [-566, 1],
   [X.lamp1, lampOn()],
   [X.lamp2, 1],
   [X.klamp, 1],
@@ -523,57 +545,278 @@ function gnome(x, p) {
   Pen.shape([-6, -19, 0, -34, 6, -19], { kind: 'pencil', w: 1.2, seed: 55, p, fill: COL.dad, fal: 0.7 * p });
   c.restore();
 } // he nods off, now and then
-function sprinkler(x, p) {
-  const a = Math.sin(RT * 1.6) * 0.9;
-  PL([x - 4, 0, x, -6, x + 4, 0], p, { w: 1.3, seed: 61 });
-  for (let i = 1; i < 6; i++) {
-    const t = i / 6,
-      d = 34 * t;
-    Pen.dot(x + Math.sin(a) * d, -6 - Math.cos(a) * d * 0.7 + t * t * 26, 1.1, '#a8c4e8', p * (1 - t * 0.6));
-  }
+// the sprinkler at number 9: it ticks across the lawn and out over the pavement, then whips back (G.spr: th, the way it points; SPR).
+// the water lands R from it. sprAt: where it lands now, on the ground [x, z]
+const SPR = { x: 664, z: 110, R: 128, th0: -0.95, th1: 0.95 };
+const sprAt = th => [SPR.x + SPR.R * Math.sin(th), SPR.z - SPR.R * Math.cos(th)];
+function sprinkler(p) {
+  const S = G.spr,
+    x = SPR.x;
+  PL([x - 5, 0, x, -7, x + 5, 0], p, { w: 1.4, seed: 61 });
+  PL([x, -7, x, -11], p, { w: 1.6, seed: 62 });
+  const fl = S.flick > 0 ? S.flick : 0; // the arm that knocks it round, flicking back each tick
+  PL([x, -11, x + Math.sin(S.th) * 7, -13 - fl * 4], p, { w: 1.2, seed: 63, al: 0.8 });
 }
-// the ball on jess's lawn (G.ball): where it is, which way up, in flight or in a hand
-function kerbBall(p) {
-  const B = G.ball,
+// the water: a stream of drops up and over, out to where it lands, and the splash there. across depths, so on the pavement's plane
+function spray(p) {
+  const S = G.spr;
+  inWorld(() => {
+    const [lx, lz] = sprAt(S.th),
+      a = [SPR.x, -11, SPR.z],
+      pts = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12,
+        q = proj(lerp(a[0], lx, t), lerp(a[1], 0, t) - 46 * 4 * t * (1 - t), lerp(a[2], lz, t));
+      pts.push(q.x, q.y);
+    }
+    Pen.line(pts, { w: 1.2 * dS(lz), col: COOL, seed: 64, j: 0.6, al: 0.35 * p });
+    for (let i = 0; i < 14; i++) {
+      const t = (i / 14 + RT * 1.7) % 1,
+        q = proj(lerp(a[0], lx, t), lerp(a[1], 0, t) - 46 * 4 * t * (1 - t), lerp(a[2], lz, t));
+      Pen.dot(q.x, q.y, 1.2 * q.s, '#cfd8e8', p * 0.85);
+    }
+    for (let i = 0; i < 6; i++) {
+      const t = (RT * 2.3 + i / 6) % 1,
+        q = proj(lx + Math.cos(i * 2.1) * 9 * t, -8 * Math.sin(t * Math.PI), lz + Math.sin(i * 2.1) * 6 * t);
+      Pen.dot(q.x, q.y, 1.1 * q.s, '#cfd8e8', p * (1 - t) * 0.8);
+    }
+  });
+}
+// the ball on jess's lawn. it's been there since june
+function lawnBall(p) {
+  const x = 1490,
     r = 7,
-    x = B.x,
-    y = B.y - r,
     c = Pen.c;
-  NAMED.ball.z = B.z;
-  if (!B.fly && !B.held) PL([x - r - 1, B.y + 0.5, x + r + 2, B.y + 0.8], p, { w: 1, seed: 70, al: 0.35 }); // where it sits in the grass
+  PL([x - r - 1, 0.5, x + r + 2, 0.8], p, { w: 1, seed: 70, al: 0.35 });
   c.save();
-  c.translate(x, y);
-  c.rotate(B.rot);
-  const pts = Pen.oval(0, 0, r, r, 12, 71, 0.05);
-  Pen.shape(pts, { kind: 'pencil', w: 1.3, seed: 72, p, fill: '#2a3a55', fal: 0.7 * p });
+  c.translate(x, -r);
+  c.rotate(0.4);
+  Pen.shape(Pen.oval(0, 0, r, r, 12, 71, 0.05), { kind: 'pencil', w: 1.3, seed: 72, p, fill: '#2a3a55', fal: 0.7 * p });
   PL([-4, -3, 3, 4], p, { w: 1, col: COL.blue, seed: 73 });
   PL([2, -6, -1, 1], p, { w: 1, col: COL.blue, seed: 74 });
   c.restore();
 }
-// moths round a lamp's head: a few chalk flecks on wobbly paths, wings flicking
-function moths(x, p) {
-  for (let i = 0; i < 4; i++) {
-    const t = RT * (1.1 + i * 0.37) + i * 2.1,
-      rx = 11 + i * 3 + Math.sin(RT * 2.3 + i) * 3,
-      mx = x + 24 + Math.cos(t) * rx + Math.sin(t * 2.7) * 2,
-      my = -164 + Math.sin(t * 1.3) * (6 + i * 2) + Math.cos(t * 3.1) * 2,
-      fl = Math.sin(RT * 31 + i * 5) > 0 ? 1 : -1;
-    PL([mx - 1.6, my - 1.2 * fl, mx, my, mx + 1.6, my - 1.2 * fl], p, { w: 1.2, col: '#ece6d6', seed: 140 + i, j: 0.2, al: 0.8 });
+// ---------- the walk's animals: a dog behind its fence (number 5), a cat on a wall (number 6) ----------
+// the dog (G.dog): x along its fence, f, run (0 still .. 1 trotting), ph (its trot), wag, sit (0..1), sniff (0..1), lie (0..1), bark (when it last woofed)
+const DOG = { x0: -1680, x1: -1272, z: 44, s: 1.4 }; // s: how big it is against how it's drawn
+function drawDog(p) {
+  const D = G.dog,
+    c = Pen.c,
+    sd = 1700;
+  c.save();
+  c.translate(D.x, 0);
+  c.scale(D.f * DOG.s, DOG.s);
+  const run = D.run,
+    sit = D.sit,
+    lie = D.lie,
+    bob = -run * Math.abs(Math.sin(D.ph)) * 2.4,
+    down = lie * 9,
+    rx = lerp(-13, -9, sit),
+    ry = lerp(-19, -8, sit) + down,
+    fx = 12,
+    fy = lerp(-21, -27, sit) + bob + down,
+    L = (pts, w, s, o) => Pen.line(pts, Object.assign({ w, seed: sd + s, j: 0.45, p }, o || {}));
+  // the legs: trotting in diagonal pairs. sat: the back ones folded under. lying: tucked
+  const leg = (hx, hy, ph, s, back) => {
+    const sw = Math.sin(D.ph + ph) * 6 * run,
+      up = Math.max(0, Math.cos(D.ph + ph)) * 4 * run;
+    if (back && sit > 0.3) return L([hx, hy, hx - 4, -4, hx + 7, 0], 2.6, s);
+    if (lie > 0.3) return L([hx, hy, hx + 8, -1], 2.6, s);
+    L([hx, hy, hx + sw * 0.5 + 1, (hy - up) / 2, hx + sw, -up], 2.6, s);
+  };
+  leg(fx - 3, fy + 4, Math.PI, 1);
+  leg(rx + 3, ry + 4, 0, 2, true);
+  // the tail: up, and going
+  const wg = Math.sin(RT * 15) * D.wag;
+  L([rx - 1, ry - 3, rx - 6 + wg * 3, ry - 9, rx - 9 + wg * 7, ry - 15 + Math.abs(wg) * 2], 2.4, 3);
+  const body = Pen.oval((rx + fx) / 2, (ry + fy) / 2, (fx - rx) / 2 + 6, 7.5, 12, sd + 4, 0.12);
+  {
+    // tilted along the back, from the rump to the shoulders
+    const cx = (rx + fx) / 2,
+      cy = (ry + fy) / 2,
+      an = Math.atan2(fy - ry, fx - rx),
+      cs = Math.cos(an),
+      sn = Math.sin(an);
+    for (let k = 0; k < body.length; k += 2) {
+      const dx = body[k] - cx,
+        dy = body[k + 1] - cy;
+      body[k] = cx + dx * cs - dy * sn;
+      body[k + 1] = cy + dx * sn + dy * cs;
+    }
+  }
+  Pen.shape(body, { w: 2.2, seed: sd + 4, p, j: 0.5 });
+  for (let i = 0; i < 4; i++) L([rx + 2 + i * 5, (ry + fy) / 2 - 5, rx + 4 + i * 5, (ry + fy) / 2 - 8], 1, 10 + i, { al: 0.6 }); // scruffy
+  leg(fx + 1, fy + 4, 0, 5);
+  leg(rx + 6, ry + 4, Math.PI, 6, true);
+  // the neck, and the head: up and forward, and down to sniff. ears up
+  const hx = fx + 7 + D.sniff * 6,
+    hy = fy - 13 + D.sniff * 11 + lie * 4,
+    ear = Math.sin(D.ph) * run * 1.5;
+  Pen.shape(tube([fx - 2, fy - 2, hx - 2, hy + 2], [10, 8]), { w: 2, seed: sd + 6, p, j: 0.4 });
+  Pen.shape([hx - 5, hy - 4, hx - 6 + ear, hy - 14, hx - 1, hy - 6], { w: 1.8, seed: sd + 11, p }); // the ears: up
+  Pen.shape([hx - 1, hy - 5, hx + 1 + ear, hy - 13, hx + 3, hy - 5], { w: 1.6, seed: sd + 12, p });
+  Pen.shape(Pen.oval(hx, hy, 7, 6, 10, sd + 7, 0.1), { w: 2.2, seed: sd + 8, p });
+  Pen.shape([hx + 4, hy - 2, hx + 14, hy + 0.5, hx + 13.5, hy + 5, hx + 4, hy + 5], { w: 2, seed: sd + 9, p }); // the snout
+  Pen.dot(hx + 13.5, hy + 0.5, 1.8, COL.chalk, p);
+  Pen.dot(hx + 2.5, hy - 2, 1.2, COL.chalk, p);
+  if (RT - D.bark < 0.35) L([hx + 5, hy + 5, hx + 12, hy + 9], 1.4, 13); // mouth open
+  c.restore();
+}
+// the cat (G.cat): x along the top of the wall, f, walk (0..1), ph, sit (0..1), look (1: at cleo, -1: away), tail
+const WALL = { x0: -946, x1: -648, z: 26, h: 30 };
+function drawCat(p) {
+  const C = G.cat,
+    c = Pen.c,
+    sd = 1800,
+    L = (pts, w, s, o) => Pen.line(pts, Object.assign({ w, seed: sd + s, j: 0.35, p }, o || {}));
+  c.save();
+  c.translate(C.x, -WALL.h);
+  c.scale(C.f, 1);
+  const lk = C.look,
+    wt = Math.sin(RT * 1.3) * 0.5;
+  if (C.sit > 0.5) {
+    // sat: a pear with a head on it, the tail round its feet
+    L([-6, -1, -11, -2 + wt, -12, -8 + wt * 2, -9, -12], 2, 1);
+    Pen.shape(Pen.oval(0, -8, 6.5, 8.5, 10, sd + 2, 0.12), { w: 2, seed: sd + 3, p });
+  } else {
+    const sw = Math.sin(C.ph) * 4 * C.walk,
+      bb = -Math.abs(Math.cos(C.ph)) * 0.8 * C.walk;
+    L([-8, -9 + bb, -13, -16, -11 + wt * 2, -24, -7 + wt * 2, -26], 2, 4); // the tail, up
+    for (const [hx, o, s] of [
+      [6, 0, 5],
+      [-6, Math.PI, 6]
+    ])
+      L([hx, -7 + bb, hx + Math.sin(C.ph + o) * 3 * C.walk, -0.5 - Math.max(0, Math.cos(C.ph + o)) * 2 * C.walk], 1.8, s);
+    Pen.shape(tube([-9, -9 + bb, 0, -10 + bb, 8, -10 + bb], [8, 9, 8]), { w: 2, seed: sd + 7, p });
+    for (const [hx, o, s] of [
+      [7, Math.PI, 8],
+      [-5, 0, 9]
+    ])
+      L([hx, -7 + bb, hx + Math.sin(C.ph + o) * 3 * C.walk + sw * 0, -0.5 - Math.max(0, Math.cos(C.ph + o)) * 2 * C.walk], 1.8, s);
+  }
+  // the head: turned to her, or away. ears always
+  const hx = C.sit > 0.5 ? 1 : 10,
+    hy = C.sit > 0.5 ? -19 : -14,
+    tx = lk * 1.5;
+  Pen.shape(Pen.oval(hx + tx, hy, 4.8, 4.2, 9, sd + 10, 0.1), { w: 1.9, seed: sd + 11, p });
+  Pen.shape([hx - 3.5 + tx, hy - 2.5, hx - 3 + tx, hy - 8, hx - 0.5 + tx, hy - 4], { w: 1.5, seed: sd + 12, p });
+  Pen.shape([hx + 1 + tx, hy - 4, hx + 3 + tx, hy - 8.5, hx + 4 + tx, hy - 2.5], { w: 1.5, seed: sd + 13, p });
+  if (lk > -0.3) {
+    // eyes: two gold glints, the way a cat's catch the light
+    const ex = hx + tx + lk * 1.2,
+      bl = Math.sin(RT * 0.7 + 1) > 0.985 ? 0.2 : 1;
+    Pen.glow(ex, hy, 6, 4, 0.25 * p * bl, COL.warm);
+    Pen.dot(ex - 1.8, hy - 0.3, 0.9 * bl + 0.2, COL.gold, p);
+    Pen.dot(ex + 1.8, hy - 0.3, 0.9 * bl + 0.2, COL.gold, p);
+  }
+  c.restore();
+}
+// a low brick wall along the pavement: a coping on top, a few bricks sketched in
+function brickWall(x0, x1, p, seed) {
+  const h = WALL.h,
+    face = [x0, 0, x0, -h, x1, -h, x1, 0];
+  Pen.fill(face, COL.paper, p);
+  PL([x0 - 3, -h, x1 + 3, -h], p, { w: 2.4, seed });
+  PL([x0 - 3, -h + 4, x1 + 3, -h + 4], p, { w: 1.2, seed: seed + 1, al: 0.6 });
+  PL([x0, -h + 4, x0, 0], p, { w: 1.6, seed: seed + 2 });
+  PL([x1, -h + 4, x1, 0], p, { w: 1.6, seed: seed + 3 });
+  const r = mulberry(seed);
+  for (let i = 0; i < (x1 - x0) / 34; i++) {
+    const x = lerp(x0 + 8, x1 - 20, r()),
+      y = -6 - ((r() * 3) | 0) * 7;
+    PL([x, y, x + 13, y, x + 13, y - 6], p, { w: 1, seed: seed + 10 + i, al: 0.4 });
+  }
+}
+// a kennel at the back of number 5's yard
+function kennel(x, p) {
+  const sh = [x - 16, 0, x - 16, -22, x, -34, x + 16, -22, x + 16, 0];
+  Pen.fill(sh, COL.paper, p);
+  PL(sh, p, { w: 1.8, seed: 1750 });
+  Pen.fill(Pen.arc(x, -2, 7, 12, Math.PI, TAU, 8), '#151517', p);
+  PL(Pen.arc(x, 0, 7, 12, Math.PI, TAU, 8), p, { w: 1.4, seed: 1751 });
+}
+// a for sale board on a post, at number 7. nobody in
+function saleBoard(x, p) {
+  PL([x, 0, x + 1, -62], p, { w: 2.2, seed: 1770 });
+  const b = [x - 22, -62, x + 24, -62, x + 24, -36, x - 22, -36];
+  Pen.fill(b, COL.paper, p);
+  PL(b, p, { close: true, w: 1.8, seed: 1771 });
+  Hand.write(Pen.c, 'for sale', x + 1, -45, 11, null, { align: 'center', kind: 'pencil', al: 0.75 * p * Pen.fade });
+}
+// ---------- the one car, once: a big old saloon rolling by on the road, headlights on, a radio going (G.car) ----------
+const CAR = { z: -62 };
+function drawCar(p) {
+  const A = G.car;
+  if (!A || A.gone) return;
+  const x = A.x,
+    c = Pen.c,
+    sd = 1900,
+    rk = Math.sin(RT * 9) * 0.4; // it rocks on its springs
+  // the headlights, out ahead along the road, and the wash of them on whatever's in front
+  c.save();
+  const g = c.createLinearGradient(x - 96, 0, x - 460, 0);
+  g.addColorStop(0, `rgba(${COL.warm},0.16)`);
+  g.addColorStop(1, `rgba(${COL.warm},0)`);
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(x - 94, -30);
+  c.lineTo(x - 460, -64);
+  c.lineTo(x - 460, 12);
+  c.lineTo(x - 94, -18);
+  c.closePath();
+  c.fill();
+  c.restore();
+  Pen.glow(x - 230, -90, 240, 170, 0.1, COL.warm);
+  const body = [x - 96, -12, x - 98, -30, x - 92, -36, x - 60, -38, x - 42, -60, x + 30, -61, x + 52, -40, x + 92, -38, x + 97, -30, x + 96, -12];
+  Pen.fill(
+    body.map((v, i) => (i % 2 ? v + rk : v)),
+    COL.paper,
+    p
+  );
+  PL(
+    body.map((v, i) => (i % 2 ? v + rk : v)),
+    p,
+    { close: true, w: 2.6, seed: sd, j: 0.6 }
+  );
+  PL([x - 38, -56 + rk, x - 8, -57 + rk, x - 8, -41 + rk, x - 52, -40 + rk], p, { close: true, w: 1.5, seed: sd + 1, al: 0.8 }); // the windows
+  PL([x - 2, -57 + rk, x + 26, -57 + rk, x + 44, -41 + rk, x - 2, -41 + rk], p, { close: true, w: 1.5, seed: sd + 2, al: 0.8 });
+  Pen.fill(Pen.oval(x - 22, -47 + rk, 5, 6, 8, sd + 3, 0.1), '#151517', p); // somebody driving
+  PL([x - 92, -24 + rk, x + 94, -24 + rk], p, { w: 1.2, seed: sd + 4, al: 0.6 }); // the trim along the side
+  PL([x - 4, -38 + rk, x - 4, -14 + rk], p, { w: 1.2, seed: sd + 5, al: 0.6 }); // the doors
+  PL([x - 86, -14 + rk, x + 86, -14 + rk], p, { w: 1, seed: sd + 6, al: 0.4 });
+  Pen.glow(x - 94, -27, 16, 10, 0.6, COL.warm);
+  Pen.shape([x - 98, -31 + rk, x - 90, -31 + rk, x - 90, -23 + rk, x - 98, -23 + rk], {
+    kind: 'pencil',
+    w: 1.4,
+    seed: sd + 7,
+    p,
+    fill: '#fbe4b4',
+    fal: p
+  });
+  PL([x + 92, -32 + rk, x + 96, -32 + rk, x + 96, -24 + rk], p, { w: 1.4, seed: sd + 8, al: 0.7 });
+  for (const wx of [x - 62, x + 60]) {
+    chalkWheel(wx, -12, 12, p, sd + 10 + (wx > x ? 5 : 0));
+    PL([wx + Math.cos(A.x * 0.08) * 8, -12 + Math.sin(A.x * 0.08) * 8, wx - Math.cos(A.x * 0.08) * 8, -12 - Math.sin(A.x * 0.08) * 8], p, {
+      w: 1,
+      seed: sd + 20,
+      al: 0.5
+    }); // the wheels turning
   }
 }
 
 function buildWorld() {
   ITEMS.length = 0;
+  item(-1e5, 1e5, p => drawCar(p), 0.01, 'car', CAR.z).r = 1;
   // the pavement: a back edge, slabs, and the kerb in front
-  item(-400, X.edge, p => drawPavement(p), 0.9, null, 0, true);
-  // cleo's house, behind her. somebody left the kitchen light on
+  item(-2700, X.edge, p => drawPavement(p), 0.9, null, 0, true);
+  // number 3, before cleo's. somebody's up late upstairs
   item(
-    -380,
-    -90,
+    -2600,
+    -2190,
     p => {
-      lawn(-392, -84, p, 30);
-      groundStrip(-276, -236, Z.steps, -276, -236, Z.edge, p, 31, 6);
-      tufts(-380, -90, Z.edge, 200, 14, 33, p);
+      lawn(-2600, -2186, p, 3030);
+      groundStrip(-2414, -2376, Z.steps, -2414, -2376, Z.edge, p, 3031, 6);
+      tufts(-2590, -2196, Z.edge, 210, 16, 3033, p);
     },
     1.1,
     null,
@@ -581,11 +824,46 @@ function buildWorld() {
     true
   );
   item(
-    -380,
-    -90,
+    -2600,
+    -2190,
     p =>
-      house(-370, 270, 230, 120, p, {
+      house(-2570, 300, 220, 110, p, {
+        door: [150, 52, 140],
+        win: [
+          [30, -150, 90, 70, 0],
+          [30, -210, 70, 56, 1, { curtain: 1 }],
+          [200, -210, 70, 56, 0]
+        ],
+        chim: 1,
+        peak: 0.42
+      }),
+    1.1,
+    null,
+    Z.house
+  );
+  item(-2600, -2190, p => porch(-2440, -2340, p, 3035, { steps: [-2418, -2372], rail: false }), 1, null, Z.porch);
+  item(-2600, -2400, p => hedge(-2596, -2424, p, 3036), 0.9, null, Z.fence);
+  // number 4: cleo's. somebody left the kitchen light on. her mum's in there somewhere (G.door4: how open the front door is)
+  item(
+    -2180,
+    -1860,
+    p => {
+      lawn(-2172, -1864, p, 30);
+      groundStrip(-2056, -2016, Z.steps, -2056, -2016, Z.edge, p, 31, 6);
+      tufts(-2160, -1870, Z.edge, 200, 14, 33, p);
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(
+    -2180,
+    -1860,
+    p =>
+      house(X.cleo, 270, 230, 120, p, {
         door: [80, 52, 140],
+        open: G.door4,
         win: [
           [160, -150, 70, 66, 1, {}],
           [40, -220, 66, 56, 0.6, { curtain: 1 }],
@@ -599,9 +877,130 @@ function buildWorld() {
     null,
     Z.house
   );
-  item(-380, -90, p => porch(-310, -200, p, 35, { steps: [-286, -236] }), 1, null, Z.porch);
-  item(-390, -100, p => fence(-380, -296, p, 70), 1, null, Z.fence);
-  item(X.lamp1 - 30, X.lamp1 + 40, p => lamp(X.lamp1, p, lampOn()), 0.9, 'lamp1', Z.lamp);
+  item(-2180, -1860, p => porch(-2090, -1980, p, 35, { steps: [-2066, -2016] }), 1, null, Z.porch);
+  item(-2170, -2070, p => fence(-2160, -2076, p, 70), 1, null, Z.fence);
+  item(-2010, -1980, p => mailbox(-1996, p, 3040, '4'), 0.8, null, Z.mail);
+  item(-1980, -1860, p => hedge(-1970, -1870, p, 3041), 0.9, null, Z.fence);
+  item(-1830, -1730, p => tree(-1784, 210, 64, p, 3042), 1.1, null, 150);
+  item(-1910, -1840, p => lamp(-1890, p, 0.96 + 0.04 * Math.sin(RT * 19)), 0.9, null, Z.lamp);
+  // number 5: a dog lives here. it has a kennel and doesn't use it
+  item(
+    -1700,
+    -1250,
+    p => {
+      lawn(-1700, -1250, p, 3050);
+      groundStrip(-1516, -1478, Z.steps, -1516, -1478, Z.edge, p, 3051, 6);
+      tufts(-1690, -1260, Z.edge, 210, 18, 3053, p);
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(
+    -1700,
+    -1250,
+    p =>
+      house(-1670, 260, 210, 110, p, {
+        door: [150, 50, 136],
+        win: [
+          [26, -140, 82, 64, 1, {}],
+          [30, -196, 70, 52, 0],
+          [160, -196, 66, 52, 0.7, { curtain: 1 }]
+        ],
+        peak: 0.55,
+        light: 210,
+        doorCol: '#8a7a5a'
+      }),
+    1.1,
+    null,
+    Z.house
+  );
+  item(-1700, -1250, p => porch(-1540, -1440, p, 3055, { steps: [-1520, -1476], rail: false }), 1, null, Z.porch);
+  item(-1660, -1620, p => kennel(-1640, p), 0.9, null, 150);
+  item(DOG.x0 - 30, DOG.x1 + 30, p => drawDog(p), 0.6, 'dog', DOG.z);
+  item(-1700, -1250, p => fence(-1694, -1262, p, 3056), 0.9, null, Z.fence);
+  // between 5 and 6: a side gate, and a lamp
+  item(-1240, -1110, p => sideGate(-1214, p), 1, null, 200);
+  item(-1200, -1130, p => lamp(-1176, p, 0.95 + 0.05 * Math.sin(RT * 27)), 0.9, null, Z.lamp);
+  // number 6: the cat's. a low brick wall along the front, for sitting on
+  item(
+    -1100,
+    -640,
+    p => {
+      lawn(-1100, -640, p, 3060);
+      groundStrip(-1002, -966, Z.steps, -1002, -966, Z.edge, p, 3061, 6);
+      tufts(-1090, -650, Z.edge, 210, 16, 3063, p);
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(
+    -1100,
+    -640,
+    p =>
+      house(-1070, 290, 230, 125, p, {
+        door: [60, 52, 140],
+        win: [
+          [150, -150, 100, 70, 1, { curtain: 1 }],
+          [30, -220, 66, 56, 0],
+          [170, -220, 76, 56, 0]
+        ],
+        chim: 1,
+        peak: 0.45,
+        light: 126,
+        beds: [[140, 270]],
+        doorCol: '#6a8a6a'
+      }),
+    1.1,
+    null,
+    Z.house
+  );
+  item(-1100, -640, p => porch(-1030, -930, p, 3065, { steps: [-1006, -962], mat: 1 }), 1, null, Z.porch);
+  item(-1100, -1010, p => brickWall(-1096, -1012, p, 3066), 0.9, null, WALL.z);
+  item(WALL.x0, WALL.x1, p => brickWall(WALL.x0, WALL.x1, p, 3067), 0.9, null, WALL.z);
+  item(WALL.x0 - 20, WALL.x1 + 20, p => drawCat(p), 0.6, 'cat', WALL.z - 0.5);
+  // between 6 and 7: a tree, a lamp
+  item(-620, -500, p => tree(-560, 200, 60, p, 3070), 1.1, null, 140);
+  item(-590, -520, p => lamp(-566, p, 0.97 + 0.03 * Math.sin(RT * 23)), 0.9, null, Z.lamp);
+  // number 7: nobody in. for sale since the spring
+  item(
+    -480,
+    10,
+    p => {
+      lawn(-480, 10, p, 3080);
+      groundStrip(-346, -310, Z.steps, -346, -310, Z.edge, p, 3081, 6);
+      tufts(-470, 0, Z.edge, 210, 26, 3083, p, 0, 1.6); // nobody's mown it
+    },
+    1.1,
+    null,
+    0,
+    true
+  );
+  item(
+    -480,
+    10,
+    p =>
+      house(-450, 240, 200, 120, p, {
+        door: [100, 50, 136],
+        win: [
+          [20, -140, 66, 60, 0],
+          [20, -196, 60, 50, 0],
+          [160, -196, 60, 50, 0],
+          [160, -140, 60, 60, 0]
+        ],
+        peak: 0.5
+      }),
+    1.1,
+    null,
+    Z.house
+  );
+  item(-480, 10, p => porch(-370, -280, p, 3085, { steps: [-350, -306], rail: false, dark: true }), 1, null, Z.porch);
+  item(-200, -100, p => tree(-150, 180, 56, p, 3086), 1.1, null, 110);
+  item(-260, -230, p => saleBoard(-246, p), 0.8, null, 40);
+  item(-480, -380, p => hedge(-476, -380, p, 3087), 0.9, null, Z.fence);
   // next door: the tv is on. it's always on. a flamingo nobody admits to
   item(
     60,
@@ -679,7 +1078,8 @@ function buildWorld() {
   );
   item(420, 720, p => porch(480, 560, p, 95, { steps: [498, 540], rail: false }), 1, null, Z.porch);
   item(590, 640, p => gnome(612, p), 0.8, null, 60);
-  item(640, 700, p => sprinkler(664, p), 0.8, null, 110);
+  item(640, 700, p => sprinkler(p), 0.8, 'spr', SPR.z);
+  item(520, 800, p => spray(p), 0.8, 'spray', -16);
   item(420, 500, p => fence(424, 490, p, 420), 0.9, null, Z.fence);
   item(540, 720, p => fence(552, 712, p, 540), 0.9, null, Z.fence);
   item(X.lamp2 - 30, X.lamp2 + 40, p => lamp(X.lamp2, p, 0.95 + 0.05 * Math.sin(RT * 23)), 0.9, null, Z.lamp);
@@ -711,8 +1111,8 @@ function buildWorld() {
     'porch',
     Z.porch
   );
-  item(800, 1720, p => kerbBall(p), 0.8, 'ball', 130);
-  item(X.klamp - 30, X.klamp + 50, p => (lamp(X.klamp, p, 0.97 + 0.03 * Math.sin(RT * 21)), moths(X.klamp, p)), 0.9, 'klamp', Z.lamp);
+  item(1470, 1510, p => lawnBall(p), 0.8, null, 96);
+  item(X.klamp - 30, X.klamp + 50, p => lamp(X.klamp, p, 0.97 + 0.03 * Math.sin(RT * 21)), 0.9, 'klamp', Z.lamp);
   item(X.mail - 14, X.mail + 14, p => drawMailbox(p), 0.8, 'mail', Z.mail);
   item(1420, 1520, p => hedge(1424, 1516, p, 1424), 0.9, null, Z.fence);
   // the house after: a porch swing, going on its own
@@ -837,7 +1237,6 @@ function buildWorld() {
     Z.house
   );
   item(PLAIN - 20, PLAIN + 214, p => porch(PLAIN + 22, PLAIN + 132, p, 2418, { steps: [PLAIN + 60, PLAIN + 96] }), 1, null, Z.porch);
-  item(BINS.x0 - 30, BINS.x1 + 30, p => kerbBins(p), 0.9, null, BINS.z);
   // a tidy house, a doorbell that works, and a big bush by the pavement
   item(
     2520,
@@ -947,6 +1346,17 @@ function buildWorld() {
   item(4150, 4280, p => tree(4210, 230, 72, p, 4210), 1.1, null, 170);
 }
 // a hedge you could hide behind: a lumpy top, filled with the board so what's behind it is hidden, a few leaf strokes. h: how tall
+// a tall wooden side gate between two houses, set back: a few planks, a crossbar, a latch
+function sideGate(x, p) {
+  const w = 50,
+    h = 90,
+    g = [x, 0, x, -h, x + w, -h - 4, x + w, 0];
+  Pen.fill(g, COL.paper, p);
+  for (let i = 0; i <= 5; i++) PL([x + i * 10, 0, x + i * 10, -h - i * 0.8], p, { w: i % 5 ? 1.1 : 1.8, seed: 3090 + i, al: 0.75 });
+  PL([x, -h, x + w, -h - 4], p, { w: 1.8, seed: 3097 });
+  PL([x + 2, -h * 0.3, x + w - 2, -h * 0.75], p, { w: 1.4, seed: 3098, al: 0.7 });
+  Pen.dot(x + w - 6, -h * 0.5, 1.6, COL.pencil, p);
+}
 function thickHedge(x0, x1, p, seed, h) {
   const r = mulberry(seed),
     top = [];
@@ -970,44 +1380,12 @@ function chalkWheel(x, y, r, p, sd) {
   PL(o, p, { close: true, w: 2, seed: sd + 1, j: 0.5 });
   PL(Pen.oval(x, y, r * 0.42, r * 0.42, 8, sd + 2, 0.15), p, { close: true, w: 1.2, seed: sd + 3, al: 0.6 });
 }
-// the bins at the kerb outside next door: two wheelie bins, side by side, wider at the top, a lid with a lip and a handle, a wheel at the
-// bottom. one lid not quite shut. all lines on the board, filled with the board. on the ground at y 0 of their own plane (BINS)
-function kerbBins(p) {
-  const x0 = BINS.x0,
-    w = BINS.x1 - x0,
-    sd = (x0 * 3) | 0;
-  {
-    for (let i = 0; i < 2; i++) {
-      const sk = !i ? G.binSk || 0 : 0; // one bin squint, till somebody straightens it
-      Pen.c.save();
-      if (sk) {
-        Pen.c.translate(x0 + 14 - sk * 5, 0);
-        Pen.c.rotate(-0.07 * sk);
-        Pen.c.translate(-x0 - 14, 0);
-      }
-      const a = x0 + i * (w / 2 + 1),
-        b = a + w / 2 - 3,
-        h = 72 - i * 3,
-        body = [a + 3, 0, a, -h, b, -h, b - 3, 0];
-      Pen.fill(body, COL.paper, p);
-      shade([a + 2, -h + 6, a + 10, -h + 6, a + 12, -4, a + 4, -4], p, { gap: 7, seed: sd + i, slant: 0.5 });
-      PL(body, p, { close: true, w: 2, seed: sd + 10 + i, j: 0.6 });
-      const tilt = i ? -5 : 0,
-        lid = [a - 3, -h, a - 2, -h - 6 + tilt * 0.2, b + 3, -h - 7 + tilt, b + 3, -h - 1];
-      Pen.fill(lid, COL.paper, p);
-      PL(lid, p, { close: true, w: 2, seed: sd + 20 + i, j: 0.5 });
-      PL([b - 6, -h + 3, b + 1, -h + 3, b + 1, -h + 8], p, { w: 1.4, seed: sd + 30 + i, al: 0.7 }); // the handle
-      PL([a + 6, -h * 0.55, b - 6, -h * 0.55], p, { w: 1, seed: sd + 40 + i, al: 0.35 });
-      chalkWheel(b - 5, -5, 5, p, sd + 50 + i * 7);
-      Pen.c.restore();
-    }
-  }
-}
 // a mailbox on a post, by the kerb end of a lawn
-function mailbox(x, p, seed) {
+function mailbox(x, p, seed, num) {
   PL([x, 0, x + 0.5, -40], p, { w: 3, seed });
   Pen.fill([x - 10, -40, x - 10, -50, x - 6, -55, x + 6, -55, x + 10, -50, x + 10, -40], COL.paper, p);
   PL([x - 10, -40, x - 10, -50, x - 6, -55, x + 6, -55, x + 10, -50, x + 10, -40, x - 10, -40], p, { w: 2.2, seed: seed + 1 });
+  if (num) Hand.write(Pen.c, num, x, -42.5, 10, null, { align: 'center', al: 0.85 * p * Pen.fade }); // the house number, painted on
   PL([x + 10, -46, x + 13, -46, x + 13, -54, x + 17, -52.5, x + 13, -51], p, { w: 1.6, col: '#a8c49a', seed: seed + 2, al: 0.8 });
 }
 // the side yard: the lawn in front of it, the side path, three steps, the yard's front wall, the top of the yard and its grass, a lit path when her lamp is on
@@ -1306,12 +1684,6 @@ function drawSky(al0) {
     Pen.line(q, { w: 0.8, col: COL.pencil, seed: (390 + ox * 10) | 0, j: 0.3, al: al * 0.22, still: true });
   }
   const mx = drawMoon(al0, vw, top);
-  G.moonS = [mx * K, GY + (top + 44) * K]; // where the moon is on the screen (a tap on it)
-  if (G.sat2) {
-    // a satellite: one faint dot, crossing slowly, high up
-    const k = (RT - G.sat2.t0) / G.sat2.dur;
-    if (k > 0 && k < 1) Pen.dot(vw * lerp(-0.05, 1.05, k), top + 64 + k * 36, 1.1, '#ece6d6', al * 0.55 * Math.min(1, k * 8, (1 - k) * 8));
-  }
   // a thin cloud or two, line only, drifting. the edge nearest the moon catches it
   for (let i = 0; i < 2; i++) {
     const ca = al0;
@@ -1388,25 +1760,30 @@ function drawGarage(p) {
     h = 170,
     sw = Math.sin(RT * 1.3) * 0.07,
     cc = camC();
-  if (x > cc)
-    inWorld(() => {
-      F3([x, 0, Z.house, x, 0, Z.house + 120, x, -h, Z.house + 120, x, -h, Z.house], COL.paper, p);
-      L3([x, 0, Z.house + 120, x, -h, Z.house + 120, x, -h, Z.house], p, { w: 1.3, seed: 1000, al: 0.6 });
-    });
+  // a flat roof, a lip of felt along the front, and the top of it showing a little: jess's spot (GROOF)
+  const t = GROOF.y;
+  inWorld(() => {
+    if (x > cc) {
+      F3([x - 10, 0, Z.house, x - 10, 0, Z.house + 120, x - 10, t, Z.house + 120, x - 10, t, Z.house], COL.paper, p);
+      L3([x - 10, 0, Z.house + 120, x - 10, t, Z.house + 120, x - 10, t, Z.house], p, { w: 1.3, seed: 1000, al: 0.6 });
+    }
+    const top = [x - 14, t, Z.house, x + w + 12, t, Z.house, x + w + 12, t, Z.house + 120, x - 14, t, Z.house + 120];
+    F3(top, COL.paper, p);
+    shade(P3(top), p, { gap: 7, seed: 1005, slant: 0.2, al: 0.2 * p });
+    L3([x - 14, t, Z.house + 120, x + w + 12, t, Z.house + 120], p, { w: 1.3, seed: 1006, al: 0.55 });
+  });
   {
-    const gw = [x - 10, 0, x - 10, -h - 8, x + w + 8, -h - 8, x + w + 8, 0],
-      gb = [x - 18, -h - 8, x + w * 0.5, -h - 62, x + w + 16, -h - 8];
+    const gw = [x - 10, 0, x - 10, t, x + w + 8, t, x + w + 8, 0];
     Pen.fill(gw, COL.paper, p);
-    Pen.fill(gb, COL.paper, p);
     shade([x - 10, -h - 8, x + w + 8, -h - 8, x + w + 8, -h + 2, x - 10, -h + 2], p, { gap: 7, seed: 1003 });
-    shade([x + w * 0.5, -h - 54, x + w * 0.75, -h - 31, x + w * 0.5, -h - 31], p, { gap: 6, seed: 1004, slant: -0.5 });
   }
   Pen.fill([x, 0, x, -h, x + w, -h, x + w, 0], '#221f20', p);
   POOLS.push([x + w * 0.5, w * 0.7]);
-  PL([x - 18, -h - 7, x + w * 0.5, -h - 62, x + w + 16, -h - 7], p, { w: 2.8, seed: 1001, j: 0.8, al: 0.95 });
-  PL([x + w * 0.5 + 4, -h - 58, x + w * 0.86, -h - 26], p, { w: 1.3, col: COOL, seed: 1009, al: 0.45 });
-  PL([x - 10, 0, x - 10, -h - 8], p, { w: 2, seed: 999 });
-  PL([x + w + 8, 0, x + w + 8, -h - 8], p, { w: 2, seed: 998 });
+  PL([x - 14, t, x + w + 12, t], p, { w: 2.8, seed: 1001, j: 0.8, al: 0.95 });
+  PL([x - 14, t + 6, x + w + 12, t + 6], p, { w: 1.4, seed: 1008, al: 0.6 }); // the felt lip
+  PL([x + w * 0.3, t - 0.5, x + w * 0.8, t - 0.5], p, { w: 1.3, col: COOL, seed: 1009, al: 0.4 });
+  PL([x - 10, 0, x - 10, t], p, { w: 2, seed: 999 });
+  PL([x + w + 8, 0, x + w + 8, t], p, { w: 2, seed: 998 });
   // inside: warm, and a bit of a mess
   const on = clamp((p - 0.5) * 2, 0, 1),
     m = 12;
@@ -1433,6 +1810,20 @@ function drawGarage(p) {
   PL([x, 0, x, -h, x + w, -h, x + w, 0], p, { w: 2.2, seed: 1013 });
   for (let i = 0; i < 3; i++) PL([x + 3, -h + 6 + i * 6, x + w - 3, -h + 6 + i * 6], p, { w: 1.2, seed: 1014 + i, al: 0.7 });
   Pen.glow(x + w * 0.5, 14, w * 1.1, 40, 0.32 * on, COL.warm); // light out onto the driveway
+  // a ladder up the side of it. that's how
+  inWorld(() => {
+    const a = [x - 30, 0, Z.house - 34],
+      b = [x - 16, t - 12, Z.house - 2];
+    for (const dx of [-7, 7]) L3([a[0] + dx, a[1], a[2], b[0] + dx, b[1], b[2]], p, { w: 1.7, seed: 1020 + dx });
+    for (let i = 1; i < 10; i++) {
+      const k = i / 10.5;
+      L3([lerp(a[0], b[0], k) - 7, lerp(a[1], b[1], k), lerp(a[2], b[2], k), lerp(a[0], b[0], k) + 7, lerp(a[1], b[1], k), lerp(a[2], b[2], k)], p, {
+        w: 1.2,
+        seed: 1030 + i,
+        al: 0.8
+      });
+    }
+  });
 }
 // a kid's bike, upside down on its seat and handlebars. streamers. a bell. the back wheel has a wobble nobody can fix
 function drawBike(p) {
@@ -1574,5 +1965,6 @@ function drawMailbox(p) {
   Pen.line([0, 0, 0.5, -40], { w: 3, seed: 1262, p });
   Pen.shape([-10, -40, -10, -50, -6, -55, 6, -55, 10, -50, 10, -40], { w: 2.4, seed: 1263, p });
   Pen.line([10, -46, 13, -46, 13, -56, 18, -54, 13, -52], { w: 1.8, col: COL.dad, seed: 1264, j: 0.2, p }); // the flag
+  Hand.write(c, '10', 0, -42.5, 10, null, { align: 'center', al: 0.85 * p * Pen.fade });
   c.restore();
 }

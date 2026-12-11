@@ -18,8 +18,7 @@ BASE = {
  "dad": "Mr. Pickett, a warm goofy suburban dad fixing a bike in his garage, calling down the driveway. Cheerful, a bit gravelly, dad-joke energy, projecting his voice. "}
 # (who, written text, spoken text or None, direction)
 L = [
- # on the kerb outside jess's: "what are we doing." "i don't know."
- ("cleo", "i don't know.", "I don't know.", "Quiet, doubtful, careful. She wants a plan first."),
+ # nothing recorded for now: every line in the game is written only
 ]
 def one(job):
     i, (who, text, spoken, note) = job

@@ -120,10 +120,43 @@ const Snd = {
     g.connect(this.m);
     s.start(t);
   },
-  sfx(n) {
+  sfx(n, v) {
     if (!this.a || !this.on) return;
     const t = this.a.currentTime;
+    v = v == null ? 1 : v;
     switch (n) {
+      case 'door':
+        this.tone(90, 0.12, 'sine', 0.12, 55);
+        this.noise(0.06, 0.06, 900, 2, t + 0.02);
+        this.noise(0.03, 0.05, 3400, 6, t + 0.09);
+        break; // a front door shutting, and the latch
+      case 'keys':
+        for (let i = 0; i < 4; i++) this.tone(3600 + Math.random() * 1400, 0.09, 'sine', 0.012, 0, t + i * 0.05 + Math.random() * 0.02);
+        break; // keys in a pocket
+      case 'woof':
+        this.tone(210, 0.16, 'sawtooth', 0.05 * v, 130);
+        this.noise(0.12, 0.08 * v, 520, 1.2);
+        break;
+      case 'sniff':
+        for (let i = 0; i < 3; i++) this.noise(0.05, 0.03, 2600, 2, t + i * 0.11);
+        break;
+      case 'spr':
+        this.noise(0.02, 0.05 * v, 3800, 5);
+        break; // the sprinkler, one tick
+      case 'whoosh':
+        this.noise(0.5, 0.04 * v, 2200, 0.8);
+        break; // and back it goes
+      case 'laugh':
+        // a studio audience through a wall: lots of little bursts, rising and falling together
+        for (let k = 0; k < 3; k++)
+          for (let i = 0; i < 9; i++) {
+            const e = Math.sin((i / 9) * Math.PI);
+            this.noise(0.1, 0.05 * v * e, 700 + k * 380 + Math.random() * 300, 3, t + i * 0.12 + k * 0.04 + Math.random() * 0.03);
+          }
+        break;
+      case 'cricket':
+        for (let i = 0; i < 3; i++) this.tone(4300 + Math.random() * 200, 0.04, 'sine', 0.006 * v, 0, t + i * 0.07);
+        break;
       case 'tick':
         this.tone(1568, 0.12, 'sine', 0.03);
         break;
