@@ -1179,9 +1179,10 @@ function buildWorld() {
     NEXT.x + NEXT.w + 20,
     p =>
       house(NEXT.x, NEXT.w, NEXT.h, NEXT.roof, p, {
+        open: G.S.nextDoor || 0,
         door: [70, 44, 120],
         win: [
-          [140, -150, 46, 62, 0],
+          [140, -150, 46, 62, G.S.caught ? 1 : 0],
           [12, -150, 40, 62, 0],
           [140, -236, 44, 50, 0],
           [12, -236, 44, 50, 0]
@@ -1876,6 +1877,8 @@ function drawJessHouse(p) {
     x = X.house,
     w = X.hW,
     h = HOUSE.h,
+    S = G.S,
+    sh = S.shake ? clamp(1 - (RT - S.shake) / 0.3, 0, 1) : 0,
     cc = camC(),
     peak = x + w * 0.55;
   if (x + w < cc)
@@ -1899,13 +1902,12 @@ function drawJessHouse(p) {
   PL([x - 4, 0, x + w + 4, 0], p, { w: 2, seed: 1146, al: 0.8 }); // where the floors meet, the ground
   bed(x + 140, x + 270, p, 1147);
   bed(x + 300, x + 420, p, 1148); // her mum's flowers
-  const on0 = clamp((p - 0.6) * 2.5, 0, 1),
-    on = on0;
-  if (on0 <= 0) return;
-  // the rooms, lit
+  const on = clamp((p - 0.6) * 2.5, 0, 1);
+  if (on <= 0) return;
+  // the rooms, lit. the landing light comes on when somebody thunders down the stairs
   const W = [
-    [HOUSE.bed, 0.8],
-    [HOUSE.land, 0.3],
+    [HOUSE.bed, S.bedLit == null ? 0.8 : S.bedLit],
+    [HOUSE.land, S.landLit || 0.3],
     [HOUSE.down, 0.9]
   ];
   for (const [r, lit] of W) {
@@ -1913,58 +1915,82 @@ function drawJessHouse(p) {
     c.globalAlpha = Math.min(0.85, 0.66 * on * lit) * Pen.fade;
     c.fillStyle = LIT;
     c.fillRect(r[0], r[1], r[2], r[3]);
-    c.globalAlpha = 0.9 * on0 * (1 - Math.min(1, on * lit * 1.5)) * Pen.fade;
-    c.fillStyle = '#1e1e22';
-    c.fillRect(r[0], r[1], r[2], r[3]); // dark glass, when it's out
     c.globalAlpha = 1;
   }
   Pen.glow(HOUSE.down[0] + 52, 12, 130, 32, 0.24 * on, COL.warm);
   POOLS.push([HOUSE.down[0] + 52, 120]); // the front room's light, out on the lawn
-  const dr = HOUSE.door;
-  // what's inside: a poster in her room, a picture on the landing, a lamp downstairs
+  const dr = HOUSE.door,
+    da = S.door ? S.door.a : 0; // the door open: a warm slab of hallway
+  if (da > 0.02) {
+    c.globalAlpha = 0.45 * on * clamp(da * 3, 0, 1) * Pen.fade;
+    c.fillStyle = '#e6c590';
+    c.fillRect(dr[0], dr[1], dr[2], dr[3]);
+    c.globalAlpha = 1;
+    Pen.glow(dr[0] + 32, -80, 90, 80, 0.25 * on * clamp(da * 2, 0, 1), COL.warm);
+  }
+  // what's inside: a poster in her room, a picture on the landing that does not like being thumped past, a lamp downstairs
   c.save();
   c.beginPath();
   for (const [r] of W) c.rect(r[0], r[1], r[2], r[3]);
+  if (da > 0.02) c.rect(dr[0], dr[1], dr[2], dr[3]);
   c.clip();
   PL([1462, -282, 1484, -279, 1483, -250, 1461, -253], p, { close: true, w: 1.4, seed: 1150 });
   PL([1465, -273, 1478, -262], p, { w: 1.2, seed: 1151, al: 0.7 }); // a poster: a band nobody else likes
   {
+    const pr = (S.frameR || 0) + sh * Math.sin(RT * 60) * 0.18;
     c.save();
     c.translate(1372, -262);
+    c.rotate(pr);
     PL([-11, 0, 11, 0, 11, 17, -11, 17], p, { close: true, w: 1.4, seed: 1152 });
     PL([-6, 11, -2, 5, 3, 9, 7, 3], p, { w: 1.1, seed: 1153, al: 0.7 });
     c.restore();
   } // the picture, on its nail
-  Pen.glow(1300, -122, 36, 30, 0.4 * on, COL.warm);
-  PL([1291, -130, 1309, -130, 1306, -114, 1294, -114], p, { close: true, w: 1.4, seed: 1155 });
-  PL([1300, -114, 1300, -66], p, { w: 1.3, seed: 1156 }); // a lamp
+  {
+    const wb = S.lampWob ? clamp(1 - (RT - S.lampWob) / 1.2, 0, 1) : 0,
+      lx = 1300 + wb * Math.sin(RT * 24) * 2.4,
+      lt = 1 + wb * Math.sin(RT * 31) * 0.45;
+    Pen.glow(lx, -122, 36, 30, 0.4 * on * lt, COL.warm);
+    PL([lx - 9, -130, lx + 9, -130, lx + 6, -114, lx - 6, -114], p, { close: true, w: 1.4, seed: 1155 });
+    PL([lx, -114, 1300, -66], p, { w: 1.3, seed: 1156 });
+  } // a lamp
+  const j = G.jess;
+  if (j.inside) DRAW.jess(j); // jess, running through
   c.restore();
   for (const [r] of W) {
     PL([r[0], r[1], r[0] + r[2], r[1], r[0] + r[2], r[1] + r[3], r[0], r[1] + r[3]], p, { close: true, w: 1.8, seed: (r[0] | 0) + 7 });
     PL([r[0] - 6, r[1] + r[3] + 3, r[0] + r[2] + 6, r[1] + r[3] + 3], p, { w: 2, seed: (r[0] | 0) + 8 });
   }
   PL([HOUSE.down[0] + 52, HOUSE.down[1], HOUSE.down[0] + 52, HOUSE.down[1] + HOUSE.down[3]], p, { w: 1.3, seed: 1160 });
+  // her window slides up when she opens it
   {
-    const r = HOUSE.bed;
-    PL([r[0], r[1] + r[3] / 2, r[0] + r[2], r[1] + r[3] / 2], p, { w: 1.7, seed: 1161 });
-  } // her window's sash
+    const r = HOUSE.bed,
+      o = S.sash || 0,
+      sy = r[1] + r[3] / 2 - o * r[3] * 0.45;
+    PL([r[0], sy, r[0] + r[2], sy], p, { w: 1.7, seed: 1161 });
+  }
+  // the front door. it swings open on its left hinge (from the front, it gets thinner), and it bounces
   {
-    const dx = dr[0],
+    const hw = dr[2] * Math.cos(Math.min(1.45, da)),
+      dx = dr[0],
       b = -24;
-    Pen.shape([dx, b, dx, b - dr[3], dx + dr[2], b - dr[3], dx + dr[2], b], { col: WL, w: 2, seed: 1163, p, fill: '#202024' });
-    Pen.dot(dx + dr[2] - 7, b - 66, 2, COL.pencil, p);
-  } // the front door, shut
+    Pen.shape([dx, b, dx, b - dr[3], dx + hw, b - dr[3] - da * 5, dx + hw, b + da * 3], { col: WL, w: 2, seed: 1163, p, fill: '#202024' });
+    if (hw > 8) Pen.dot(dx + hw - 7, b - 66, 2, COL.pencil, p);
+  }
   PL([dr[0] - 6, dr[1], dr[0] + dr[2] + 6, dr[1]], p, { w: 1.6, seed: 1164 }); // the frame
-  porchLight(dr[0] + dr[2] + 22, dr[1] + 10, on0, 1170);
+  porchLight(dr[0] + dr[2] + 22, dr[1] + 10, on, 1170);
 }
 // the mailbox, by the pavement. chalk, because people lean on it
 function drawMailbox(p) {
-  const c = Pen.c;
+  const S = G.S,
+    k = S.mailWob ? Math.sin((RT - S.mailWob) * 26) * Math.exp(-(RT - S.mailWob) * 5) * 0.07 : 0,
+    c = Pen.c;
   c.save();
   c.translate(X.mail, 0);
+  c.rotate(k);
   Pen.line([0, 0, 0.5, -40], { w: 3, seed: 1262, p });
   Pen.shape([-10, -40, -10, -50, -6, -55, 6, -55, 10, -50, 10, -40], { w: 2.4, seed: 1263, p });
   Pen.line([10, -46, 13, -46, 13, -56, 18, -54, 13, -52], { w: 1.8, col: COL.dad, seed: 1264, j: 0.2, p }); // the flag
   Hand.write(c, '10', 0, -42.5, 10, null, { align: 'center', al: 0.85 * p * Pen.fade });
   c.restore();
 }
+

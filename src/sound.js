@@ -125,6 +125,23 @@ const Snd = {
     const t = this.a.currentTime;
     v = v == null ? 1 : v;
     switch (n) {
+      case 'knock':
+        this.tone(175, 0.09, 'sine', 0.16, 85);
+        this.noise(0.045, 0.11, 680, 2);
+        break;
+      case 'squeak':
+        this.tone(670, 0.09, 'sine', 0.025, 990);
+        break;
+      case 'step':
+      case 'swish':
+      case 'flick':
+        this.noise(0.07, 0.04, n === 'step' ? 290 : 2200, 1);
+        break;
+      case 'stamp':
+      case 'clunk':
+      case 'thud':
+        this.sfx('thump');
+        break;
       case 'door':
         this.tone(90, 0.12, 'sine', 0.12, 55);
         this.noise(0.06, 0.06, 900, 2, t + 0.02);
@@ -282,3 +299,4 @@ function voStopAll() {
     }
   Music.duck = 1;
 }
+

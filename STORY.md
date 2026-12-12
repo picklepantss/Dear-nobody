@@ -8,10 +8,12 @@ At the kerb, bored, Jess writes a list on a receipt: things to do tonight. It st
 
 1. Title. Then, written on the board, no voice: "1999." / "cleo lived at number 4." / "jess lived at number 10."
 2. Cleo's front door opens on the hall light; she comes out, the door shuts behind her. From inside, her mum: "keys?" She pats her pocket, a nod to nobody, down the path.
-3. The walk is yours, about a minute at her pace, along the street to Jess's. On the way, all optional (a gold chalk mark on anything with something to do):
+3. The walk is yours, about 47 seconds at her pace, along the street to Jess's. On the way, all optional (a gold chalk mark on anything with something to do):
    - **Number 5:** a dog trots along its fence with her, one "woof." at the end. Tap: she crouches and offers a hand through the fence; it sniffs and sits.
    - **Number 6:** a cat walks its wall a step ahead of her and sits at the end. Tap: a stare; it looks away first; she walks on bouncier.
    - **Number 7:** nobody in, for sale. About here one old car rolls past on the road, lights on, a radio going.
    - **Number 8:** the tv house, a laugh track through the wall. Tap: she watches the flicker; a big laugh.
    - **Number 9:** a sprinkler ticks out over the pavement. Walk into it and she hops and shakes a hand dry; tap it (or wait at its edge) and she watches it go across and back, and nips through.
-4. The end of Jess's drive. Mr. Pickett at the bike, not looking up: "she's on the roof." Cleo looks up: Jess is lying on the garage roof, one knee up, an arm hanging off the edge. She lifts the hand in a lazy wave without sitting up. "(more soon.)"
+4. Mr. Pickett is fixing the bike. Cleo calls up to Jess, who shouts back, races past three windows, then hops down the path trying to put on a shoe. She crushes the heel.
+5. At the kerb Jess notices if Cleo got wet. The list is on the back of a receipt.
+6. Tap to go next door, tap to knock, then tap to run. Escape and Jess loses her shoe. Wait and the neighbour says hello. Both lead to a replay card.
