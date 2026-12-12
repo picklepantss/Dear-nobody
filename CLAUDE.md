@@ -1,75 +1,111 @@
 # Working on this game
 
-A small hand-drawn browser game: two friends, Cleo and Jess, one night on the street they grew up on. Chalk on a dark board. The working title "dear nobody" is still on the title page; the owner hasn't picked a name.
+A small hand-drawn browser game about two friends, Cleo and Jess, on their street at night. Chalk on a dark board. It was called Dear Nobody; the owner is renaming it (the repo and title still carry the old name until they choose one). The first build of Dear Nobody is gone from the tree; commit `36c5794` is the last one that has it.
 
-## The direction
+## What it should feel like
 
-One plotless night, hanging out. The girls are about seventeen (still drawn at about 13 until the redraw). Both feelings at once, never either/or: the older side (they can go further and stay out late, a last-summer undertone, anything rougher only at the edges) and the childhood side (the kerb, the lawn, the dad, silly games, quiet moments).
-
-What makes it enjoyable: people you want to hang around with (plenty of plain, funny talk), a place that answers when you poke it, and a say in the talk. A plotless night still needs places to drift between, people to run into, one loose thread, and an ending (home).
-
-The feeling comes from scenes and atmosphere, never from characters saying it. Ordinary things, given time, no magic. Humour keeps it from going sentimental; quiet moments stay quiet. Hand-made is the soul: nothing smooth or computer-looking. Animation is alive everywhere: pose to pose, anticipation, overshoot, nobody frozen.
-
-**OUT, never reuse, mention or offer:** Natalie and her whole story (window, sneaking, wood, observatory, time machine), and everything from older directions. `HISTORY.md` is old notes; read it only if the owner asks about the past.
-
-## Where things stand
-
-- **The plan: the list** (`STORY.md`). Jess writes a list of things to do tonight; each item is a place with a small hands-on stunt for the two of them. Failing is funny. Talk while walking. They don't finish it; they walk home.
-- **Built: the opening walk** (`src/story.js`). Three handwritten lines ("1999." / "cleo lived at number 4." / "jess lived at number 10."), Cleo out of her door ("keys?"), a minute's walk along the street (dog, TV house, cat, sprinkler, one car, all optional), Mr. Pickett: "she's on the roof.", Jess lying on the garage roof waves, "(more soon.)". The kerb scene and the two-option choices are cut.
-- **Controls:** tap/click or hold to walk, tap a thing to do it; arrows/WASD and Enter/Space. Gold chalk marks on things with something new.
-- **Next:** the owner plays the walk; then the list scene on the roof/kerb; then the first stunt, knock-and-run, as the test of the whole idea.
-- **Weak:** sprinkler spray faint; dog and cat small on a phone; Jess visible on the roof from afar before the reveal. The owner may rename Cleo to Sam.
-- Nobody but the owner has checked sound, real touch or phone frame rate.
+- The owner's words: "those little moments I remember from childhood that feel so natural, innocent and nostalgic", "wonder or amazement at existence". That feeling comes from the **scenes and atmosphere**, never from characters saying it. Ordinary things, given time. No added magic.
+- Humour and silly names keep it from going sentimental. Quiet moments stay quiet.
+- Hand-made is the soul of it. Nothing may look smooth or computer-generated.
+- Animation must be alive, expressive and polished everywhere: pose to pose, anticipation, overshoot. Nobody is ever frozen.
 
 ## The people
 
-- **Cleo** (lead, sage green). Slightly shorter than Jess. Curious and careful: watches first, makes a plan, wants it done properly. Brown shoulder-length hair in uneven locks, green clip, green hoodie with sleeves a bit long, backpack on both shoulders. Big eyes with shine (`CLEO_EYE` r 4.5, pupil 0.66) and a nearly level resting mouth (`'easy'`), freckles, blush only when set, off-centre idle with a fidget. Do not shrink or dull her eyes: the sparkle is her life; white all round a small pupil reads as fear; a constant smile read as smug. Make her ordinary through hair, stance and movement.
-- **Jess** (blue). Laid back, outgoing, tomboyish, overconfident; hears half the plan and goes. Attitude reference: Chloe from Life is Strange. White ringer tee, blue plaid flannel tied round her waist, baggy jeans over small old sneakers (`SHOE`), ripped knee. Dusty blonde choppy jaw-length hair drawn as separate locks (never one filled shape: reads as a bowl). Stands upright, feet under hips, hands in pockets (`slouch`); no backward lean. No headwear, ever (cap and beanie both rejected).
+- **Cleo** (lead, sage green). Slightly shorter than Jess, the same age. Curious, and careful about it: she has to know things, watches first, makes a plan, wants it done properly. The brain. Not a tomboy, not a dreamer.
+- **Jess** (blue). Laid back, outgoing, tomboyish, overconfident, and that gets her into trouble. Hears half the plan and goes. The nerve. The owner's reference is Chloe from Life is Strange, for the attitude only. The owner chose an 80s/90s feel for her over "indie": a white ringer tee, a blue plaid flannel shirt tied round her waist (its tail swings), baggy jeans and old canvas sneakers. No hat: a backwards blue ball cap was built, read as "Justin Bieber era" with a jacket, came back with the 90s outfit, and was then removed by the owner ("she looks better without it"); a beanie looked like a helmet. Don't offer headwear again (`jessCap` is still in `src/cast.js`, unused). Tone is drawn as chalk strokes, never a flat fill (a flat grey tee and flat grey sneakers looked dull). She has dusty blonde hair (bright yellow hair with a blue cap and blue jacket felt "too coloured") in a choppy jaw-length cut drawn as separate overlapping locks (short at the nape, a long pointed piece in front of her ear, a fringe swept forward; the owner's reference was Chloe's haircut, and two attempts drawn as one filled shape were rejected because they read as a bowl), shoved-up sleeves, and slouches with her hands in her pockets (`slouch` is her idle pose).
+- Both girls are about 13 (my suggestion; the owner had not picked an age and did not object).
 - Their friction: Cleo wants it done right, Jess wants it done now.
-- **Mr. Pickett** (`dad`, red). Jess's dad, lives in the garage at his bike, never leaves it. Warm, a bit silly. Sandy moustache, work shirt, dad jeans.
+- **Mr. Pickett** (`dad`, red). Jess's dad. Lives in the garage, mostly. Warm, a bit silly.
+- Other kids (Toby, next) show up for one thing and leave. The game stays about the two.
 
-## Look
+## Where things stand
 
-- Dark chalkboard at night, lines only, warm light the only colour. People outlined in white chalk, near black inside (`COL.dark`), their colours as chalk strokes. Colour outlines, grey fills and dim colour fills were all tried and rejected.
-- Era about 1999 to 2001. No phones. Props and cars of that time.
-- Mood reference: 80s/90s Spielberg kids' films. Most of that is light (torches, haze, backlight): the world's job, not the clothes'.
-- Camera: wide by default (the owner wants the sky); close only when a moment needs it.
-- The owner has loved: the depth (houses set back behind lawns and paths, parallax), night with warm windows and lamps, richer faces when close but not at the cost of the sky.
+- Built: one scene. Cleo walks to Jess's (quietly: the lamp and the crack happen without comment), the dad shouts hello from the garage, Jess comes out with one shoe on and hops into the other down the path, "what are we doing?" / "i don't know. what do you want to do?", bye to the dad, Jess drags a hand through her hair (`ruffle`), "our story" and the flyer. Fully voiced.
+- The house scene was rewritten once already: the owner said the writing was the weakest thing, and agreed the old version was a run of clever comebacks about a shoe. The girls have no plan for the evening on purpose; "home by nine" is the only clock.
+- Decided, not done: rename the game (the title page still says "dear nobody").
+- Idea on the table for the next scene: Jess opens a soda as they walk; they go to ding-dong-ditch Toby; Toby jumps out of the bushes; he is still playing a hide and seek that ended hours ago, and they get him to home base (the lamp post).
 
-## Rules learned the hard way
+## Decisions so far, and why
 
-- Tone by hand-hatching only; speckle fills look computer-made.
-- Two people close merge into one white blob: keep air between heads.
-- Anyone walking the street must be at the right depth first; check by playing through, not only `skipTo`.
-- Travel is many small steps, feet in the direction of travel at a stride matching speed (`strideFor`). Never pop or park someone and correct later.
-- A big pose needs a wind-up. Props are chalk lines too.
-- Dialogue: lines never overlap; vary pauses (0.3 s comebacks, 0.6 to 0.8 s looks, over 1 s stubborn silence).
-- Writing: plain talk between friends, gags as things you see. No setup-comeback ping-pong, no quirky lines to the audience, nothing that tries to impress. The owner's ideas come in rough words: shape them, don't replace them.
-- The gold-ink drawing mechanic was removed on purpose.
+- **Camera.** The default view is wide (scale 1), because the owner wants the sky and the whole scene in frame. Close shots make faces richer but hide the world: "we will use both appropriately", decided moment by moment later. The only zooms now are a small pull-back at Jess's house, the hero-pose push-in and a lean-in on the dad's goodbye.
+- **Era.** The game is set in an 80s/90s childhood (the owner's choice, made while dressing Jess). No phones, ever; Cleo would check a wristwatch; cars and props should be of that time.
+- **Look.** Dark chalkboard at night, lines only, warm light as the only colour. People are outlined in white chalk like everything else, near black inside (`COL.dark`, `#151517`), with their colours as chalk strokes inside the clothes and hair. Three experiments were tried and all reverted at the owner's word, so do not bring them back unasked: outlines in each thing's own colour (`LOOK = 1` in `src/cast.js`), a soft grey inside (faded), and dim colours inside (warm skin, denim, colour under the strokes: "it looks bad"). The switches remain in the code (`LOOK`, `COL.skin`, `COL.jean`, `CF`), all off.
+- **The dad stays at the bike.** He shouts down the drive and goes back to work; he reads fine from that distance.
+- **Dialogue timing.** Lines must not step on each other, and pauses should vary: quick comebacks about 0.3 s, a look before a line 0.6 to 0.8 s, a stubborn silence over a second. A uniform gap sounds rushed.
+- **Writing, what went wrong before.** Every exchange was setup and comeback, Cleo's handwriting was quirky one-liners to the audience, and the girls talked about nothing. Plain talk between friends, with the gags left as things you see, was received as "much better".
+- **Writing.** The owner dislikes AI writing that tries to impress and has no human core. They like the current casual jokes. New story and moments come from them, in rough words; shape and tighten, don't replace.
+- **Toby.** Not a third lead. He turns up, does one small thing with the girls, and leaves. Jess (not Cleo) should be the one to suggest the ding-dong-ditch; Cleo wants a plan. The scare should land as a finger reaches for the bell, and Jess's soda goes everywhere.
+- **Drawing.** The gold-ink drawing mechanic was removed on purpose. Don't bring it back.
 
-## Cut first
+## What the owner has loved (don't break these)
 
-The owner: "you have a tendency of inertia or griping on existing things even if it's better to cut it out and freshen things out". So:
+- The depth: houses set back behind lawns, paths and porches, with parallax. They said it "expanded my vision".
+- Night, the dark board, warm windows and lamps.
+- The "our story" beat, which is theirs: "this is my story" / "OUR story, jerk", the hero pose, the passing car, the wet flyer in the face.
+- Richer faces when close, but not at the price of losing the sky.
+- The dad shouting from the garage without leaving his work.
 
-- What is built has no claim. When a design changes, build from the new thing down.
-- When the owner says something is wrong, replace it; don't patch it twice.
-- Delete what is dropped, code and notes, in the same commit. No switches for old versions; git has it.
-- Before building, list what is being cut.
-- Keep these notes to the game as it is now, and short.
+## Lessons that each cost a round
+
+- **Cleo's body.** She was a big head on a bell-shaped smock with stick legs, and read as about seven next to Jess. She was rebuilt on a taller frame: a smaller head, real sleeves with elbows, longer legs, a backpack worn on both shoulders (she is the prepared one), long brushed hair drawn as locks with one side tucked behind her ear, and a green clip in her fringe. Her face was kept.
+- **Cleo's look.** A bun, grey hair and a forward head made her read as an old woman. She has brown hair worn down with side bangs, an upright head, light brows, the green hoodie. A lid line on every face made her look glum; it belongs only on heavy-lidded faces.
+- **Texture.** Speckle or stucco fills look computer-generated. If something needs tone, hatch it by hand, or leave it as line.
+- **Two people close together** merge into one blob of white outline. Keep air between heads and use a straight arm for a lean.
+- **Depth after a scripted move.** Jess once followed Cleo along the lawn because a beat left her at the mailbox's depth. Anyone who will walk the street must be brought to `z` 0 first, and `skipTo` shortcuts can hide this, so check by playing through from the beat before.
+- **Feet** must step in the direction of travel at a stride that matches speed (`strideFor`). Sliding or backward feet get noticed at once.
+- **A big pose needs a wind-up.** The hero pose was weak until it had a crouch before it.
+- **Props must be chalk too.** A smooth filled car looked wrong; it was redrawn in lines.
+- **Voices.** A scene timed for silent text is too fast once spoken. Each speaker has their own audio channel (`VO_CH`). Three clips are treated on purpose: "story." is cut short, "mmf." is muffled, "i'm coming!" has indoor echo. The listening model catches wrong words, not charm. A full re-record costs well under a dollar.
+- **Ideas from the game's current state are not automatically good.** A character idea built on one improvised gag was rejected; a fresh one was accepted.
+
+## How a piece of work goes
+
+1. Say honestly what you think first, including if the idea is weak.
+2. Build it. Look at the result yourself in still frames at phone and desktop size before saying anything.
+3. Merge, then report in plain words: what changed, what to look for, what you could not check.
+4. The owner plays it on a phone and reacts. Short replies like "sure" or "ok" mean go ahead. They type fast, so read past typos (they once wrote "tony" for Toby).
+
+## Open threads
+
+- The owner has a story line and many small moments in mind and has not shared them yet. Ask for them before inventing.
+- The owner has not yet answered the hide-and-seek idea for Toby.
+- The owner said they have several fixes to discuss; so far they have named Jess's look. Ask for the rest.
+- New name for the game.
+- Known weak spots nobody has fixed: sparse lawns; dark blocky hills between houses; the voices sound older than thirteen (the listening model hears adults).
+- Never checked by anyone but the owner: sound, real touch, frame rate on a real phone.
+
+## How the code is laid out
+
+Plain JavaScript, one canvas, no build step, no libraries. Classic script tags sharing one global scope. `GUIDE.md` says what lives in which file and how depth, poses and the story conductor work. Read it before changing code.
+
+The code is formatted with Prettier (`.prettierrc`). After editing, run `npx prettier@3 --write "src/*.js"`. Find things with `grep -n` and read only the lines you need: `src/cast.js` and `src/world.js` are over a thousand lines each.
+
+## Run and test
+
+```sh
+python3 -m http.server 8811     # from the repo root; voice clips need a server
+```
+
+- `?speed=3` plays fast. `?manual` stops the clock: `adv(seconds)` steps it.
+- `skipTo('house' | 'yell' | 'run' | 'door' | 'bye' | 'story')` in the console jumps to a moment.
+- Check changes with Playwright screenshots at phone size (390x844) and desktop (1280x720), and look at the frames. Sound, touch and real-phone frame rate can't be checked this way: say so.
+- With voices, check timing at real speed (not `?speed`): no line should start while another is playing unless it is meant to. `held(seconds, air)` in `src/story.js` is the pause that waits for a spoken line.
+
+## Voices
+
+Clips are in `vo4/<key>.mp3`, lengths in `data/vo4-durations.js`. The key is a hash of the line (`voKey` in `src/sound.js`): narration by its text, speech by `who:text`. Change a line's words and it needs a new clip.
+
+`tools/voice-gen.py` (with `tools/lib.py`) holds every line, its voice and its acting direction, and generates takes through OpenRouter (`google/gemini-3.8-flash-tts`; Cleo = Achernar, Jess = Leda, Mr. Pickett = Umbriel). The owner picked Leda for Jess "for now" from `voices.html` because Zephyr sounded too nerdy. To finish clips after generating, convert the best takes to 24 kHz mono mp3 in `vo4/`, update `data/vo4-durations.js`, and delete clips for lines that no longer exist. It has a second model listen to each take. Nobody who can hear has cast these voices except the owner, by playing.
+
+## Shipping
+
+- The site deploys from `main` (GitHub Pages). The owner has given standing permission to merge to `main` without asking: check the work, merge, then tell them what went live.
+- Before every merge, bump the `?v=` stamp on every script tag in `index.html`. Phones keep old scripts otherwise.
+- Tags cannot be pushed from a Claude cloud session. Milestones are listed here by commit: `36c5794` last commit with the old Dear Nobody build; `82ffb41` clean start for the new game.
 
 ## Working with the owner
 
-- They play on a phone, aren't technical, type fast (read past typos). "sure" / "ok" means go.
-- Decide for them: they asked me to direct. Build, put it live, say plainly what to look at. One strong recommendation at a time, small finishable steps.
-- Be honest; never flatter or agree just to agree.
-- Save tokens: delegate big builds to Opus subagents, but do small changes directly. Scale testing to the change (one play-through for small things). Test an idea with one small scene before building it out.
-- Report: what changed, what to look for, what couldn't be checked (sound, real touch, phone frame rate).
-
-## Code, test, ship
-
-- Plain JavaScript, one canvas, classic script tags, no build. `GUIDE.md` says what lives where; read it before changing code. Find things with `grep -n`; read only the lines needed.
-- After editing: `npx prettier@3 --write "src/*.js"`.
-- Run: `python3 -m http.server 8811` from the repo root. `?manual` stops the clock (`adv(s)` steps it); `?speed=3` plays fast. `skipTo('walk')`, `skipTo('arrive')`, `walkInfo()`.
-- Check with Playwright at 390x844 and 1280x720 and look at the frames.
-- Voices: clips in `vo4/<key>.mp3` (key hashes the line, `voKey` in `src/sound.js`), lengths in `data/vo4-durations.js`, generated by `tools/voice-gen.py` via OpenRouter (Cleo = Achernar, Jess = Leda, Mr. Pickett = Umbriel). Check voiced timing at real speed. Delete clips for lines that no longer exist.
-- Ship: GitHub Pages from `main`; standing permission to merge. Before every merge bump the `?v=` stamp on every script tag in `index.html`.
+- Be honest, never flatter, never agree just to agree. Challenge their ideas when there is a reason.
+- Do not treat what is already in the game as fixed. Much of it was improvised. Start from what would be best.
+- One strong recommendation at a time, not a menu. Finishable steps: their time and energy are limited.
+- They jump between ideas. If a change means starting over, make the case first.
