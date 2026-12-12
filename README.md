@@ -1,8 +1,8 @@
 # Dear Nobody
 
-One night in 1999, in chalk. Cleo walks along her street from her house to her best friend Jess's. What's built is the opening: out of her front door, the walk, and Jess on the garage roof. `STORY.md` has the plan for the rest (the list).
+One night in 1999, in chalk. Cleo walks along her street from her house to her best friend Jess's. Meet Mr. Pickett, call up to Jess, then take the receipt next door for a game of knock-and-run. See `STORY.md` for the rest of the night.
 
-**How it plays.** Tap or click the street and Cleo walks there (hold and she keeps walking). Tap a thing with a gold chalk mark and she goes to it. Arrow keys and Enter work too.
+**How it plays.** Tap or click the street and Cleo walks there (hold and she keeps walking). Tap a thing with a gold chalk mark and she goes to it. Arrow keys and Enter work too. Tap or press Enter at the receipt, to knock, and again to run. Wait to see what happens if you get caught.
 
 **How it looks.** A chalkboard just after dark: the street drawn in chalk lines on the dark board, stars and a chalk moon overhead. The only warm colour is the light from windows, porches, the garage and the street lamps. Further back is smaller, higher and fainter, and slides by slower as you walk. One colour per person: Cleo sage green, Jess blue, Mr. Pickett red.
 

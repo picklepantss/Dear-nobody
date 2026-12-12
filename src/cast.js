@@ -40,6 +40,17 @@ const RIG = {
 const QUICK = { ht: 0.55, hx: 0.55, hy: 0.55, hFx: 1.5, hFy: 1.5, hBx: 1.3, hBy: 1.3, wr: 2.2, wag: 2 }; // heads follow, hands lead
 const POSES = {
   cleo: {
+    small: { lean: 0.04, ht: 0.1, hFx: 6, hFy: -43 }, // polite, with a grown-up
+    inhale: { lean: 0.07, ht: 0.12, cr: 2.5, hFx: 13, hFy: -61 }, // the breath before the yell
+    cup: { lean: -0.15, ht: -0.24, hFx: 17, hFy: -70, hBx: -4, hBy: -44 }, // a hand at her mouth, leaning back, yelling up
+    back: { lean: -0.14, ht: -0.05, hFx: 10, hFy: -55, hBx: -9, hBy: -52 }, // whoa: a step back, hands up a little
+    hi: { lean: 0.02, ht: 0.02, hFx: 22, hFy: -80, wag: 0.4 }, // a small wave, the hand by her face, not over her head. polite
+    toes: { lean: 0.04, ht: -0.12, cr: -2.2 }, // up on her toes, waiting
+    heels: { lean: -0.04, ht: -0.1, cr: 0.8 }, // and back down on her heels
+    beckon: { lean: 0.07, ht: 0.02, hFx: 25, hFy: -58 }, // come on: the hand out...
+    beckon2: { lean: 0.05, ht: 0.03, hFx: 17, hFy: -64 }, // ...and in
+    pointDn: { lean: 0.1, ht: 0.18, hFx: 26, hFy: -45 }, // a straight arm, pointing down at the shoe
+    peer: { lean: 0.15, ht: 0.26, cr: 1 }, // she leans in to look, hands staying in her pocket
     pocket: {}, // both hands in the hoodie pocket. how she walks
     look: { lean: -0.06, ht: -0.16 }, // looking up at the windows
     crouch: { lean: 0.34, ht: 0.42, cr: 9, st: 2, ff: 3, fb: 2, hFx: 7, hFy: -50, hBx: 3, hBy: -52 }, // the wind-up: down, head down, arms in. hold it
@@ -60,6 +71,20 @@ const POSES = {
     lie: { lean: 0, ht: -0.12, cr: 0, hFx: 4, hFy: -96, hBx: -6, hBy: -95 }
   },
   jess: {
+    burst: { lean: 0.32, ht: 0.1, cr: 3, fBx: -16, fBy: -9, fBa: 0.5, fFx: 12, fFy: -6, fFa: -0.2, hFx: 24, hFy: -88, hBx: -6, hBy: -92 }, // out of the door, both shoes up
+    skid: { lean: -0.22, ht: -0.16, cr: 7, fBx: -12, fBy: 0, fFx: 15, fFy: 0, fFa: -0.3, hFx: 26, hFy: -70, hBx: -25, hBy: -62 }, // brakes, arms out
+    reach: { lean: 0.42, ht: 0.2, cr: 6, fBx: -3, fFx: 17, fFy: -24, fFa: 0.15, hFx: 21, hFy: -32, hBx: 15, hBy: -30 }, // front foot up, both hands bring the shoe to it
+    hopC: { lean: 0.3, ht: 0.14, cr: 11, fBx: -2, fFx: 12, fFy: -13, fFa: -0.15, hFx: 27, hFy: -52, hBx: -24, hBy: -56 }, // the crouch before a hop
+    hopAir: { lean: 0.1, ht: -0.06, cr: -2, fBx: -1, fBy: -2, fBa: 0.15, fFx: 14, fFy: -18, fFa: -0.25, hFx: 31, hFy: -70, hBx: -29, hBy: -76 }, // up, stretched, arms out
+    hopLand: { lean: 0.24, ht: 0.12, cr: 8, fBx: -2, fFx: 13, fFy: -11, fFa: -0.1, hFx: 32, hFy: -60, hBx: -30, hBy: -58 }, // down, knee giving
+    stumble: { lean: 0.7, ht: 0.34, cr: 10, fBx: -4, fFx: 17, fFy: -5, fFa: -0.3, hFx: 36, hFy: -40, hBx: -22, hBy: -92 }, // pitching forward, one arm windmilling
+    hopFix: { lean: 0.4, ht: 0.32, cr: 9, fBx: -2, fFx: 15, fFy: -27, fFa: 0.25, hFx: 18, hFy: -30, hBx: 13, hBy: -28 }, // mid-hop, both hands down at the heel: nearly
+    lean: { lean: 0.2, ht: -0.05, cr: 5, fBx: -4, fFx: 14, fFy: -22, fFa: 0.1, hFx: 30, hFy: -50, hBx: 13, hBy: -30 }, // a hand on the mailbox, the other on the shoe
+    tug: { lean: 0.3, ht: 0.25, cr: 8, fBx: -4, fFx: 13, fFy: -15, fFa: 0.05, hFx: 30, hFy: -50, hBx: 9, hBy: -22 }, // pulling the heel up
+    tug2: { lean: 0.22, ht: 0.12, cr: 5, fBx: -4, fFx: 13, fFy: -20, fFa: 0.1, hFx: 30, hFy: -52, hBx: 10, hBy: -36 },
+    stampUp: { lean: -0.1, ht: -0.12, cr: 0, fBx: -4, fFx: 12, fFy: -26, fFa: -0.1, hFx: 30, hFy: -55, hBx: -14, hBy: -64 }, // knee up high...
+    stamp: { lean: 0.1, ht: 0.14, cr: 9, fBx: -5, fFx: 13, fFy: 0, fFa: 0, hFx: 28, hFy: -52, hBx: -18, hBy: -50 }, // ...and down
+    yell: { lean: 0.18, ht: -0.12, hFx: 14, hFy: -66, hBx: -12, hBy: -52 },
     stand: {},
     slouch: { lean: -0.03, ht: 0.12, hip: 1, cr: 1, fBx: -5, fFx: 6, fFa: 0, hFx: 8, hFy: -43, hBx: -8, hBy: -42, hx: 2.5, pk: 1 }, // feet under her, a knee soft, head a little forward, hands in her pockets. in no hurry. (she used to lean back with her feet out in front, and the owner said nobody stands like that)
     // sitG: sat with her knees up, propped on her hands behind her
@@ -837,7 +862,7 @@ function drawCleo(a) {
     sd = a.seed,
     p = a.p,
     cr = P.cr,
-    HIP = 38;
+    HIP = 42;
   // standing about with nothing asked of her (her 'pocket' pose, still for a moment) she stands the way kids do: the weight on one leg,
   // the other knee soft, a thumb hooked under a strap of her pack, the other hand in her pocket. now and then, at no set rhythm, she
   // shifts her weight or tugs the strap. idK: how far into that she is (a spring), idW: where her weight is (+1 the back leg, -1 the front)
@@ -1063,7 +1088,7 @@ function drawCleo(a) {
   c.save();
   c.translate(hx, hy);
   c.rotate(tiltH);
-  c.scale(0.87, 0.87); // a head the size a thirteen year old has
+  c.scale(0.76, 0.76);
   const hw = trail(a, 'hw', -14, 6, 0, 0, 85, 0.2, 2, 24),
     wdx = clamp(hw.x + 14, -27, 20),
     wdy = clamp(hw.y - 6, -12, 6); // the wind in her hair. when it drops, the hair swings back past where it was, and settles
@@ -1277,10 +1302,10 @@ function heldShoe(a, k, hx, hy, sd) {
 const TALKY = { stand: 1, slouch: 1, talk: 1, proud: 1, done: 1, skid: 1 };
 // her frame. she is cleo's age and only a little taller. JL stretches her legs (and JHD shrinks her head) if she is ever to be lankier,
 // so a short neck shows. the poses were made for the old frame, so their hand and foot heights are stretched to fit (jessY)
-const JL = 1, // legs. at 1.35 she stood a head over cleo and read as an older girl: the owner asked for the same age
-  JT = 0.98, // the body, from hips to shoulders
+const JL = 1.08, // legs. at 1.35 she stood a head over cleo and read as an older girl: the owner asked for the same age
+  JT = 1.02, // the body, from hips to shoulders
   JW = 0.98, // and how wide it is
-  JHD = 1, // her head
+  JHD = 0.87, // her head
   JHIP = 40 * JL, // hips over the ground, standing
   JTH = 20.5 * JL, // thigh
   JSH = 19 * JL, // shin
@@ -1747,3 +1772,4 @@ function headAt(a) {
   const q = a.headM.transformPoint(new DOMPoint(0, 0));
   return { x: q.x, y: q.y };
 }
+

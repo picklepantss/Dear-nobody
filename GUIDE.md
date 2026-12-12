@@ -2,7 +2,7 @@
 
 Cleo is `cleo` in the code (`G.cleo`, `drawCleo`, `COL.green`). Jess is `jess` (`G.jess`, `COL.blue`). Jess's dad, Mr. Pickett, is `dad` (`G.dad`, `COL.dad`, red).
 
-What plays is the opening: three written lines, Cleo out of her front door (number 4), and her walk along the street to Jess's (number 10), with a few things on the way, to a card. Nothing else is in the code.
+The opening runs from number 4 through the first dare next door to Jess.
 
 One canvas, plain JavaScript, no build step, no libraries, no image files. The scripts are classic `<script>` tags sharing one global scope, loaded in this order by `index.html`.
 
@@ -28,7 +28,7 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
   - People have `a.z` too. `glide(a, x, dur, ease, y, z)` moves them in depth; `a.pj` is where their feet are on the pavement's plane, `ax(a)` its x, and `headAt(a)` is always on the pavement's plane, so speech and taps find people wherever they stand.
   - Looking at things: `a.gaze` can be `{ who: someone }`, `{ x, y, z }`, `spot(a, dx, dy)`, or plain `{ x, y }` on the pavement's plane. `noise` and `say(..., { at: [x, y, z] })` take a z the same way.
   - The player walks Cleo along the pavement: a tap on the ground gives an x and a depth (`groundAt`), and `walkMove` walks her straight there at `WALK` (45); a finger held down keeps her going (`PRESS`). The arrow keys change `v.x` and `v.z` directly. She stays on the pavement (`WZ`) and between the end of her own house and Jess's drive (`WX`).
-  - `a.zs` draws someone at another depth than they stand at (Cleo on her porch, after it; Jess on the roof, after the garage). `a.clip` draws them only through a doorway (Cleo inside her house).
+  - `a.zs` draws someone at another depth than they stand at (Cleo on her porch, after it). `a.clip` draws them only through a doorway (Cleo inside her house).
 - **Poses, not drawings.** A body is a few numbers (`RIG`). `pose(a, 'name', { k, z })` sets where they're going and a spring per number takes them there, so they overshoot and settle. `nudge(a, {...})` changes a few numbers and keeps the rest. Heads are slower than hands (`QUICK`).
 - **Squash and hops.** `jump(a, v)` is a real hop with gravity; landing squashes (`kick`).
 - **Things that trail.** `trail(a, key, ...)` is a spring in screen space for hair, drawstrings and a shoe held by the heel. `rope(...)` is a dangling lace. Both lag behind when someone moves; both read the wind through `windX()` (`G.wind` is 0 in play).
@@ -58,7 +58,7 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
    - **The tv house** (`TVW`): a laugh track through the wall, louder as she nears. Tapped (`tvBit`): she watches the flicker; a big laugh; on.
    - **The sprinkler** at number 9 (`G.spr`, `stepSpr`): ticks across the lawn and out over the pavement, then whips back. Walk into where it lands (`sprAt`) and she flinches, hops, shakes a hand dry (`wetBit`). Tap it, or stand at its edge (`SPR_EDGE`) a moment, and she watches it go across and back, then nips through behind it (`sprBit`).
    Number 7 is empty, for sale. Lamps along the way; the one by the tv house comes on as she gets there (`lampOn`).
-5. **The arrival** (`arrive`): at the end of Jess's drive (`ARRIVE`) the walk is taken. Mr. Pickett at the bike (`dadWork`), not looking up: "she's on the roof." Cleo looks up; the camera eases up (`G.up`) and a little in. Jess has been lying on the garage roof all along (`roof` pose, `a.tilt`, `jessRoof` keeps her knee and hand moving); she lifts the hanging hand in a lazy wave (`roofWave`) without sitting up. The wipe and "(more soon.)", which stays.
+5. `arrive` takes over at the drive, then `yellBeat`, `runBeat`, and `doorBeat` stage Jess's entrance. While `j.inside`, `drawJessHouse` clips her to the lit windows. `kerb` handles the sprinkler callback, the receipt and the first dare. `ask` waits for a fresh tap or Enter. Only the escape prompt has a timeout. `drawDare` paints the receipt and prompts.
 
 ## Testing
 

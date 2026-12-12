@@ -18,12 +18,13 @@ let W = 0,
 let G = null;
 const GLIT = [COL.chalk, COL.green, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
 
-const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad, mum: LIT };
+const SAY_COL = { neighbour: LIT, cleo: COL.green, jess: COL.blue, dad: COL.dad, mum: LIT };
 
 function newGame() {
   G = {
     cleo: mkActor('cleo', DOOR4, { z: Z.house + 26, y: -24, pose: 'pocket' }), // inside, for now: out of her front door in a moment
-    jess: mkActor('jess', X.garage + 102, { z: GROOF.z, y: GROOF.y - 16, born: true, pose: 'roof', tilt: -Math.PI / 2, zs: Z.house - 1 }), // on the garage roof
+    jess: mkActor('jess', X.door, { pose: 'stand' }),
+    S: { bedLit: 0 },
     dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
     cam: 0,
     viewW: W / KB,
@@ -48,10 +49,6 @@ function newGame() {
     camV: 0,
     camUp: 0
   };
-  const j = G.jess;
-  j.p = 1;
-  j.f = 1;
-  j.gaze = { x: j.x - 40, y: -700, keep: true }; // the sky
   walkReset();
   buildWorld();
   Q.length = 0;
@@ -59,7 +56,6 @@ function newGame() {
   SIDE.length = 0;
   voStopAll();
   act(G.dad, dadWork);
-  act(j, jessRoof);
   run(opening);
   camNow();
 }
@@ -144,7 +140,11 @@ function down(sx, sy) {
     newGame();
     return;
   }
-  if (G.wipe && G.wipe.stay) return;
+  if (G.wipe && G.wipe.stay) {
+    if (RT - G.wipe.t0 > 3) newGame();
+    return;
+  }
+  if (G.prompt) { G.prompt.hit = true; return; }
   // a thing walks her there and does it; anywhere else, she walks there
   if (!G.walk.on || G.lock) return;
   const t = thingAt(sx, sy);
@@ -173,7 +173,8 @@ addEventListener('keydown', e => {
   Snd.wake();
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
-    if (state !== 'play') down(W / 2, H / 2);
+    if (state !== 'play' || G.wipe?.stay) down(W / 2, H / 2);
+    else if (G.prompt) G.prompt.hit = true;
     else if (G.walk.on && !G.lock) walkAct();
   }
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
@@ -235,7 +236,7 @@ function update(dt) {
   }
   stepThings(dt);
   for (const a of [v, j, d]) {
-    if (!a.born) continue;
+    if (!a.born && !a.inside) continue;
     a.pj = proj(a.x, a.y, a.z);
     if (a.gaze && a.gaze.until && RT > a.gaze.until) a.gaze = null;
     autoGaze(a);
@@ -438,6 +439,22 @@ function render() {
     Pen.boil = Math.floor(RT * 2.5);
   }
   worldT();
+  if (G.S.lost) {
+    c.save();
+    planeT(212);
+    c.translate(1628, -29);
+    c.scale(SHOE, SHOE);
+    sneaker(G.jess, "lost", 1, 841);
+    c.restore();
+  }
+  if (G.S.receipt) {
+    c.save();
+    planeT(G.jess.z);
+    c.translate(G.jess.x + 25, -33);
+    c.rotate(-0.2);
+    Pen.shape([-5,-9,5,-9,5,9,-5,9], { fill: COL.chalk, seed: 771, w: 1 });
+    c.restore();
+  }
   for (const p of G.dust) {
     const t = (RT - p.t) / 0.7,
       q = proj(p.x + p.vx * t * 0.7, (p.y || 0) - 3 - t * 5, p.z || 0);
@@ -471,6 +488,7 @@ function render() {
   drawSaid();
   drawMarks();
   drawHint();
+  drawDare();
   drawNarr();
   drawWipe();
   c.globalAlpha = 0.5;
@@ -663,6 +681,7 @@ function drawWipe() {
   }
   const tw = t - (w.dur || 0.4) - 0.05;
   if (inK >= 1 && tw > 0) Hand.write(c, w.text, W / 2, H * 0.44, LAY.sz, clamp(tw * (w.stay ? 14 : 26), 0, 99), { align: 'center', kind: 'pencil' });
+  if (w.stay && t > 3) Hand.write(c, TOUCH ? 'tap to play again' : 'click or enter to play again', W / 2, H * 0.54, 21, null, { align: 'center', col: COL.gold });
   c.restore();
   Pen.line([x1 - 6, 0, x1 + 4, H * 0.5, x1 - 4, H], { w: 3, seed: 7820, j: 3, al: 0.25 * (1 - outK) });
 }
@@ -743,3 +762,33 @@ fontsIn.then(
   },
   () => requestAnimationFrame(frame)
 );
+
+
+function drawDare() {
+  const p = G.prompt;
+  if (!p) return;
+  const c = ctx;
+  c.save();
+  if (G.S.showList) {
+    c.save();
+    c.translate(W / 2, SAFE.t + Math.min(132, H * 0.28));
+    c.rotate(-0.05);
+    const scale = Math.min(1, H / 440, W / 280);
+    c.scale(scale, scale);
+    Pen.shape([-111,-83,110,-85,108,81,-110,84], { fill: '#e2d9be', w: 2, seed: 819 });
+    ['tonight', '1. knock & run', '2. phone box', '3. corner shop', '4. pool'].forEach((line, i) =>
+      Hand.write(c, line, -87, -50 + 28 * i, 23, null, { col: '#253958' }));
+    c.restore();
+  }
+  const y = H - SAFE.b - 44;
+  const text = (TOUCH ? 'tap' : 'enter') + '  ·  ' + p.label;
+  const r = Math.min(W / 2 - 12, Hand.width(c, text, 23) / 2 + 24);
+  c.translate(W / 2, y);
+  Pen.shape([-r,-24,r,-24,r,23,-r,23], { fill: COL.paper, col: COL.gold, seed: 784, w: 1.8 });
+  Hand.write(c, text, 0, 7, 23, null, { align: 'center', col: COL.gold });
+  if (p.duration) {
+    const left = clamp(1 - (RT - p.start) / p.duration, 0, 1);
+    Pen.line([-r, 24, -r + 2*r*left, 24], { col: COL.gold, w: 4, seed: 793 });
+  }
+  c.restore();
+}
