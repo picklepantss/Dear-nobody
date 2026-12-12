@@ -1,4 +1,4 @@
 'use strict';
 // how long each voice clip is, in seconds. key = voKey(line) (see src/sound.js), file = vo4/<key>.mp3
 // voices: Gemini 3.8 Flash TTS. cleo = Achernar, jess = Leda, mr. pickett = Umbriel. tools/voice-gen.py has every line and its direction
-const VO_DUR = {}; // nothing recorded for now: every line is written
+const VO_DUR = {"v1fvjyr3": 2.02, "v10w6q5r": 5.45, "v1qihhcz": 3.96, "vuejxmx": 2.3, "vl4xqxf": 0.67, "v1dx0nn6": 0.41, "vtxmkw6": 3.26, "vkvpph3": 2.35, "v1bvf354": 3.48, "v1pigtyb": 1.51, "v1yqttdb": 2.23, "v16kbnv": 1.22, "v1xt4gp7": 2.18, "v15wbtlw": 2.47, "v1p2n1e4": 1.44, "v1p0njdj": 1.63, "v1ncyk3l": 1.37, "voxiqtu": 1.73, "vsxv77g": 1.06, "v19t9118": 1.1, "vwxuq7p": 0.53, "v1ck27bq": 1.32, "v1ma8bfe": 1.34, "vrn4zft": 1.25, "v178cvb7": 1.01, "v1cjzms6": 0.53, "v142f9id": 0.31, "v1u7nuz0": 0.5, "v98rnri": 2.14, "vbwz3b3": 2.11, "v1xx44uj": 1.82, "v1h3co8p": 1.22, "vk87k1n": 2.3, "vmm3dgh": 1.27, "vlu4rip": 1.68, "v1y11b50": 3.12};

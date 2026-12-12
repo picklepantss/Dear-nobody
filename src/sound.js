@@ -120,66 +120,34 @@ const Snd = {
     g.connect(this.m);
     s.start(t);
   },
-  sfx(n, v) {
+  sfx(n) {
     if (!this.a || !this.on) return;
     const t = this.a.currentTime;
-    v = v == null ? 1 : v;
     switch (n) {
-      case 'knock':
-        this.tone(175, 0.09, 'sine', 0.16, 85);
-        this.noise(0.045, 0.11, 680, 2);
-        break;
-      case 'squeak':
-        this.tone(670, 0.09, 'sine', 0.025, 990);
-        break;
-      case 'step':
-      case 'swish':
-      case 'flick':
-        this.noise(0.07, 0.04, n === 'step' ? 290 : 2200, 1);
-        break;
-      case 'stamp':
-      case 'clunk':
-      case 'thud':
-        this.sfx('thump');
-        break;
-      case 'door':
-        this.tone(90, 0.12, 'sine', 0.12, 55);
-        this.noise(0.06, 0.06, 900, 2, t + 0.02);
-        this.noise(0.03, 0.05, 3400, 6, t + 0.09);
-        break; // a front door shutting, and the latch
-      case 'keys':
-        for (let i = 0; i < 4; i++) this.tone(3600 + Math.random() * 1400, 0.09, 'sine', 0.012, 0, t + i * 0.05 + Math.random() * 0.02);
-        break; // keys in a pocket
-      case 'woof':
-        this.tone(210, 0.16, 'sawtooth', 0.05 * v, 130);
-        this.noise(0.12, 0.08 * v, 520, 1.2);
-        break;
-      case 'sniff':
-        for (let i = 0; i < 3; i++) this.noise(0.05, 0.03, 2600, 2, t + i * 0.11);
-        break;
-      case 'spr':
-        this.noise(0.02, 0.05 * v, 3800, 5);
-        break; // the sprinkler, one tick
-      case 'whoosh':
-        this.noise(0.5, 0.04 * v, 2200, 0.8);
-        break; // and back it goes
-      case 'laugh':
-        // a studio audience through a wall: lots of little bursts, rising and falling together
-        for (let k = 0; k < 3; k++)
-          for (let i = 0; i < 9; i++) {
-            const e = Math.sin((i / 9) * Math.PI);
-            this.noise(0.1, 0.05 * v * e, 700 + k * 380 + Math.random() * 300, 3, t + i * 0.12 + k * 0.04 + Math.random() * 0.03);
-          }
-        break;
-      case 'cricket':
-        for (let i = 0; i < 3; i++) this.tone(4300 + Math.random() * 200, 0.04, 'sine', 0.006 * v, 0, t + i * 0.07);
-        break;
+      case 'scratch':
+        this.noise(0.035, 0.022, 3600 + Math.random() * 1500, 2.2);
+        break; // chalk on paper, one letter
+      case 'draw':
+        for (let i = 0; i < 9; i++) this.noise(0.07, 0.05, 2400 + Math.random() * 2200, 1.6, t + i * 0.075);
+        break; // something being drawn in
       case 'tick':
         this.tone(1568, 0.12, 'sine', 0.03);
         break;
       case 'page':
         this.noise(0.6, 0.1, 2600, 0.4, 0, 'highpass');
         break;
+      case 'boing':
+        this.tone(180, 0.22, 'triangle', 0.07, 420);
+        break;
+      case 'rain':
+        for (let i = 0; i < 22; i++) this.noise(0.05, 0.03, 3000 + Math.random() * 3000, 3, t + i * 0.09 + Math.random() * 0.04);
+        break;
+      case 'swish':
+        this.noise(0.35, 0.07, 1800, 0.9);
+        break;
+      case 'erase':
+        for (let i = 0; i < 6; i++) this.noise(0.08, 0.05, 700 + Math.random() * 500, 1.1, t + i * 0.085);
+        break; // a rubber eraser, quick and cross
       case 'rub':
         this.noise(0.07, 0.02, 1500 + Math.random() * 700, 1.3);
         break; // pencil lead on its side
@@ -188,13 +156,84 @@ const Snd = {
         this.tone(1900, 0.05, 'square', 0.01, 0, t + 0.1);
         this.tone(1900, 0.05, 'square', 0.01, 0, t + 0.3);
         break; // a street lamp thinking about it
+      case 'flick':
+        this.noise(0.03, 0.08, 3200, 3);
+        break; // a light switch
       case 'thump':
         this.tone(70 + Math.random() * 20, 0.16, 'sine', 0.14, 45);
         this.noise(0.08, 0.08, 240, 1);
         break; // a foot on a stair, inside a house
+      case 'thud':
+        this.tone(55, 0.35, 'sine', 0.18, 35);
+        this.noise(0.2, 0.12, 180, 0.8);
+        break; // something upstairs, falling over
+      case 'door':
+        this.noise(0.35, 0.25, 300, 0.7);
+        this.tone(80, 0.3, 'sine', 0.18, 50);
+        this.noise(0.15, 0.12, 2200, 1.5, t + 0.02);
+        break; // a front door hitting the wall
+      case 'stamp':
+        this.tone(90, 0.12, 'sine', 0.12, 60);
+        this.noise(0.07, 0.07, 500, 1.2);
+        break;
+      case 'step':
+        this.noise(0.05, 0.05, 420, 1.3);
+        break;
+      case 'squeak':
+        this.tone(900 + Math.random() * 300, 0.1, 'triangle', 0.02, 1300);
+        break; // a sneaker that doesn't want a foot in it
+      case 'clunk':
+        this.noise(0.12, 0.12, 700, 2);
+        this.tone(220, 0.14, 'square', 0.015, 160);
+        break; // the mailbox
       case 'ratchet':
         for (let i = 0; i < 4; i++) this.noise(0.02, 0.05, 4200, 5, t + i * 0.035);
         break; // the wrench
+      case 'clank':
+        this.noise(0.07, 0.08, 3000 + Math.random() * 2000, 4);
+        this.tone(1200 + Math.random() * 700, 0.08, 'square', 0.016);
+        break;
+      case 'whoosh': {
+        // a car going by, close: a rush of noise that rises and falls, and an engine dropping in pitch as it passes
+        const a = this.a,
+          src = a.createBufferSource(),
+          f = a.createBiquadFilter(),
+          g = a.createGain();
+        src.buffer = this.nb;
+        src.loop = true;
+        f.type = 'bandpass';
+        f.Q.value = 0.8;
+        f.frequency.setValueAtTime(500, t);
+        f.frequency.exponentialRampToValueAtTime(2600, t + 0.3);
+        f.frequency.exponentialRampToValueAtTime(300, t + 0.9);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.32, t + 0.28);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+        src.connect(f);
+        f.connect(g);
+        g.connect(this.m);
+        src.start(t);
+        src.stop(t + 1.2);
+        this.tone(150, 0.35, 'sawtooth', 0.025, 120, t + 0.05);
+        this.tone(110, 0.6, 'sawtooth', 0.02, 60, t + 0.3);
+        break;
+      }
+      case 'rustle':
+        for (let i = 0; i < 26; i++)
+          this.noise(0.06 + Math.random() * 0.05, 0.025 + Math.random() * 0.02, 2500 + Math.random() * 3500, 2, t + i * 0.04 + Math.random() * 0.03);
+        this.noise(1, 0.06, 700, 0.5, t, 'lowpass');
+        break; // leaves going up, and the wind
+      case 'splat':
+        this.tone(120, 0.14, 'sine', 0.2, 50);
+        this.noise(0.16, 0.22, 900, 0.7, t, 'lowpass');
+        this.noise(0.06, 0.08, 2400, 1.5, t + 0.01);
+        break; // wet paper, flat on a face
+      case 'peel':
+        for (let i = 0; i < 10; i++) this.noise(0.05, 0.018, 1800 + i * 120, 3, t + i * 0.11);
+        break; // and off it comes, slowly
+      case 'creak':
+        this.tone(260, 0.3, 'sawtooth', 0.012, 200);
+        break; // a dad's back
     }
   }
 };
@@ -299,4 +338,3 @@ function voStopAll() {
     }
   Music.duck = 1;
 }
-

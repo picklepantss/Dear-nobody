@@ -1,12 +1,14 @@
 # Dear Nobody
 
-One night in 1999, in chalk. Cleo walks along her street from her house to her best friend Jess's. Meet Mr. Pickett, call up to Jess, then take the receipt next door for a game of knock-and-run. See `STORY.md` for the rest of the night.
+One evening, in chalk. Cleo walks to her best friend Jess's house, the way she does most evenings. Slice of life: nothing big happens, and that's the point.
 
-**How it plays.** Tap or click the street and Cleo walks there (hold and she keeps walking). Tap a thing with a gold chalk mark and she goes to it. Arrow keys and Enter work too. Tap or press Enter at the receipt, to knock, and again to run. Wait to see what happens if you get caught.
+**Scene one (built).** Low sun, first stars, the lamps coming on. Cleo strolls and introduces herself, dry and short. You walk her. At Jess's house, Jess's dad, Mr. Pickett, is in the open garage fixing an old bike, and yells hello. Cleo yells for Jess. Jess pops up at her window, shouts "i'm coming!", and you hear her come down through the house, window by window. The door flies open and she comes out in socks with her sneakers in her hand, and puts them on hopping about, talking the whole time. They say bye to her dad and walk off, and argue about whose story this is, until a passing car's wind does something about it. "(to be continued.)"
 
-**How it looks.** A chalkboard just after dark: the street drawn in chalk lines on the dark board, stars and a chalk moon overhead. The only warm colour is the light from windows, porches, the garage and the street lamps. Further back is smaller, higher and fainter, and slides by slower as you walk. One colour per person: Cleo sage green, Jess blue, Mr. Pickett red.
+**How it plays.** Touch the street and Cleo walks there (hold and she keeps walking). Arrow keys work too. Tap someone and they react.
 
-Every line is written for now; nothing waits on a sound.
+**How it looks.** A chalkboard, just after dark: the street drawn in chalk lines on the dark board, never coloured in, with stars and a chalk moon overhead. The only warm colour is the light from windows, porches, the garage and the street lamps. The street is seen from the pavement: front yards, paths and porches, the houses set back behind them. Further back is smaller, higher and fainter, and slides by slower as you walk. One colour per person: Cleo sage green, Jess blue, Mr. Pickett red.
+
+Every line is voiced. A line without a clip is written out at reading speed; nothing waits on a sound.
 
 ## Before merging to main
 
@@ -14,15 +16,18 @@ Bump the `?v=` stamp on every script in `index.html`. Phones keep old scripts ot
 
 ## Run it
 
+Voice clips load with `fetch`, so serve the folder:
+
 ```sh
-python3 -m http.server 8811
+python3 -m http.server
 ```
 
-Then open http://localhost:8811. Add `?speed=3` to play fast. `?manual` stops the clock for scripted tests (`adv(seconds)` steps it, `skipTo('walk' | 'arrive')` jumps, `walkInfo()` reports).
+Then open http://localhost:8000. Add `?speed=3` to play fast. `?manual` stops the clock for scripted tests (`adv(seconds)` steps it, `skipTo('house' | 'yell' | 'run' | 'door' | 'bye' | 'story')` jumps).
 
 ## Where things are
 
 - `index.html`, `src/`: the game. `GUIDE.md` says what lives in which file.
-- `vo4/`, `data/vo4-durations.js`: voice clips and their lengths (none at the moment). `tools/`: the script that generates them.
+- `vo4/`, `data/vo4-durations.js`: the voice clips and their lengths. `tools/`: the script that generates them.
 - `cast-sheet.html`: Cleo, Jess and Mr. Pickett in a few poses.
-- `CLAUDE.md`: what the game should feel like, who the people are, and how to test and ship.
+- `CLAUDE.md`: what the game should feel like, who the people are, where things stand, and how to test and ship.
+- The first build of Dear Nobody is no longer in the tree. Commit `36c5794` is the last one that has it.

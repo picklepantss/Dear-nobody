@@ -9,7 +9,6 @@ let W = 0,
   KB = 1,
   K = 1,
   GY = 0,
-  GY0 = 0,
   RT = 0,
   paper = null,
   state = 'title',
@@ -17,40 +16,57 @@ let W = 0,
   SAFE = { t: 0, b: 0, l: 0, r: 0 };
 let G = null;
 const GLIT = [COL.chalk, COL.green, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
-
-const SAY_COL = { neighbour: LIT, cleo: COL.green, jess: COL.blue, dad: COL.dad, mum: LIT };
+const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad };
+// what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
+const VIEW = {
+  garage: { at: X.gStop + 40 },
+  house: { x0: 1205, x1: 1428, top: 300 },
+  bye: { at: 1240 }, // at the garage it just holds still; at jess's it eases back only as far as her window needs
+  byeDad: { x0: X.garage + 40, x1: X.garage + 200, top: 240, zin: 1.55 }
+}; // the bye pans across to him for his line and leans in a little, he's small way up the drive, then back
 
 function newGame() {
   G = {
-    cleo: mkActor('cleo', DOOR4, { z: Z.house + 26, y: -24, pose: 'pocket' }), // inside, for now: out of her front door in a moment
-    jess: mkActor('jess', X.door, { pose: 'stand' }),
-    S: { bedLit: 0 },
+    cleo: mkActor('cleo', 0),
+    jess: mkActor('jess', 1450, { f: -1 }),
     dad: mkActor('dad', X.garage + 112, { f: 1, born: true, tool: true, z: Z.dad }),
     cam: 0,
     viewW: W / KB,
     zoom: 1,
-    view: { at: X.start + 40 },
+    view: null,
+    S: {},
     said: [],
+    target: null,
+    stopX: null,
     lock: true,
     worldOn: false,
     worldAl: 0,
     lamp: { t: 0 },
     bike: { rot: 0, w: 0 },
+    peb: { x: X.peb, vx: 0, vy: 0, h: 0, r: 0 },
     tw: [],
     fx: [],
     dust: [],
     sparks: [],
     hint: null,
+    endT: 0,
+    ptr: null,
     wind: { x: 0 },
+    leaves: [],
+    car: null,
+    fly: null,
+    push: 0,
     starB: 0,
     zb: 1,
     zt: { from: 1, to: 1, t0: -9, dur: 2.4 },
     lead: 0.36,
-    camV: 0,
-    camUp: 0
+    camV: 0
   };
-  walkReset();
+  G.cam = -G.viewW * 0.4;
+  G.triggers = mkTriggers();
   buildWorld();
+  D.rows = [];
+  D.y = 0;
   Q.length = 0;
   cur = null;
   SIDE.length = 0;
@@ -60,23 +76,67 @@ function newGame() {
   camNow();
 }
 
-// for testing: skipTo('walk') is the walk just given to you, outside her house. skipTo('arrive'): a few steps short of jess's drive
+// for testing, and for going straight back to a moment: 'house' (just before the garage), 'yell', 'run', 'door', 'bye', 'story' (walking off, just before "our story")
 function skipTo(w) {
-  if (w !== 'walk' && w !== 'arrive') return;
-  newGame();
+  const v = G.cleo,
+    j = G.jess,
+    S = G.S;
   Q.length = 0;
   cur = null;
+  SIDE.length = 0;
   G.worldOn = true;
   G.worldAl = 1;
-  for (const it of ITEMS) it.r = 1;
-  const v = G.cleo;
-  Object.assign(v, { born: true, x: w === 'walk' ? DOOR4 + 6 : ARRIVE - 70, y: 0, z: 6, f: 1 });
-  G.view = null;
-  if (w === 'arrive') {
-    G.walk.car = true;
-    G.lamp.t = RT - 5;
+  v.born = true;
+  v.p = 1;
+  G.drawCleo = 0;
+  G.hint = null;
+  fresh();
+  const x = w === 'house' ? X.garage - 230 : w === 'story' ? X.story - 60 : X.yard;
+  v.x = x;
+  v.f = 1;
+  G.target = null;
+  G.stopX = null;
+  G.lock = w !== 'house';
+  for (const t of G.triggers) if (t.x <= x + 1) t.fired = true;
+  for (const it of ITEMS) if (it.x0 < x + REACH) it.r = 1;
+  G.lamp.t = RT - 5;
+  S.hopped = true;
+  G.peb.x = X.garage - 60;
+  if (w !== 'house') {
+    S.house = true;
+    G.view = w === 'bye' ? VIEW.bye : VIEW.house;
+    Object.assign(G.dad, { x: X.garage + 112, z: Z.dad, f: 1, gl: null, moving: false });
+    act(G.dad, dadWork);
   }
-  run(walkBeat);
+  const after =
+    { yell: [yellBeat, runBeat, doorBeat, byeBeat], run: [runBeat, doorBeat, byeBeat], door: [doorBeat, byeBeat], bye: [byeBeat] }[w] || [];
+  if (w === 'run' || w === 'door') {
+    S.bedLit = 1.2;
+    S.sash = 1;
+  }
+  if (w === 'door') {
+    Object.assign(j, { inside: false, x: X.door + 32, y: HOUSE.dn, z: Z.house - 2, f: -1 });
+    j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'hand' } };
+  }
+  if (w === 'bye') {
+    Object.assign(j, { born: true, inside: false, x: v.x - 34, y: 0, z: 0, f: 1, p: 1 });
+    j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
+    pose(j, 'slouch', { snap: true });
+    v.f = -1;
+    S.door = { a: 1.25 };
+    S.sash = 1;
+  }
+  if (w === 'story') {
+    Object.assign(j, { born: true, inside: false, x: x - 40, y: 0, z: 0, f: 1, p: 1, follow: true, hold: false });
+    j.shoes = { B: { st: 'foot', on: 1 }, F: { st: 'foot', on: 1, crush: 1 } };
+    pose(j, 'slouch', { snap: true });
+    S.door = { a: 1.25 };
+    S.sash = 1;
+    G.view = null;
+    G.lock = false;
+    G.target = X.edge;
+  } // walking them off, you holding the street ahead
+  for (const b of after) run(b);
   camNow();
 }
 function resize() {
@@ -95,7 +155,7 @@ function resize() {
   const tall = H > W * 1.15;
   KB = clamp(Math.min(W / 250, H / 440), 0.7, 2.4);
   K = KB * (G ? G.zoom : 1);
-  GY0 = GY = Math.round(H * (tall ? 0.76 : 0.78));
+  GY = Math.round(H * (tall ? 0.74 : 0.78));
   const sz = clamp(Math.round(Math.min(W * 0.078, H * 0.05)), 22, 36),
     m = Math.max(22, Math.round(W * (tall ? 0.07 : 0.08))) + SAFE.l;
   // on a tall phone her writing sits under the street, like a caption, and the whole sky stays free. on a wide screen it sits top left.
@@ -116,17 +176,18 @@ function resize() {
   }
 }
 
-// ---------- input: a tap (or a click) walks cleo there, or to a thing and does its bit. keys walk her too ----------
+// ---------- input: one gesture, one meaning, decided by where the touch starts ----------
 const toWorld = (sx, sy) => [G.cam + sx / K, (sy - GY) / K];
-// a finger held on the street: she keeps walking to wherever it is (the picture moves on under it)
-let PRESS = null;
-function pressWalk() {
-  if (!PRESS || !G.walk.on || G.lock) return;
-  const [wx, wy] = toWorld(PRESS[0], PRESS[1]),
-    [gx, gz] = groundAt(wx, wy);
-  walkGo(gx, gz);
+function personAt(wx, wy) {
+  for (const a of [G.jess, G.cleo, G.dad]) {
+    if (!a.born || a.p < 1 || a.inside) continue;
+    const h = headAt(a),
+      f = a.pj || proj(a.x, a.y, a.z);
+    if (Math.abs(wx - f.x) < 20 * f.s && wy < f.y + 6 && wy > h.y - 24 * f.s) return a;
+  }
+  return null;
 }
-function down(sx, sy) {
+function down(sx, sy, id) {
   Snd.wake();
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) {
     Snd.setOn(!Snd.on);
@@ -140,31 +201,53 @@ function down(sx, sy) {
     newGame();
     return;
   }
-  if (G.wipe && G.wipe.stay) {
-    if (RT - G.wipe.t0 > 3) newGame();
+  if (state === 'end') {
+    if (RT - G.endShown > 2.2) {
+      state = 'play';
+      Snd.sfx('page');
+      newGame();
+    }
     return;
   }
-  if (G.prompt) { G.prompt.hit = true; return; }
-  // a thing walks her there and does it; anywhere else, she walks there
-  if (!G.walk.on || G.lock) return;
-  const t = thingAt(sx, sy);
-  if (t) walkThing(t);
-  else {
-    PRESS = [sx, sy];
-    pressWalk();
+  const [wx, wy] = toWorld(sx, sy);
+  // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
+  const a = personAt(wx, wy),
+    air = wy < -20;
+  if (a && !air) {
+    poke(a);
+    return;
+  }
+  G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: air ? 'air' : 'walk', who: a, t0: RT, moved: 0 };
+  if (!air && !G.lock) G.target = wx;
+}
+function move(sx, sy, id) {
+  const p = G && G.ptr;
+  if (!p || p.id !== id) return;
+  const d = Math.hypot(sx - p.sx, sy - p.sy);
+  p.moved += d;
+  if (p.mode === 'walk' && !G.lock) G.target = toWorld(sx, sy)[0];
+  p.sx = sx;
+  p.sy = sy;
+}
+function up(id) {
+  const p = G && G.ptr;
+  if (!p || p.id !== id) return;
+  G.ptr = null;
+  if (p.mode === 'walk' && RT - p.t0 > 0.4 && !G.lock)
+    G.target = null; // let go after holding: she stops. a tap still walks her to the spot
+  else if (p.mode === 'air') {
+    if (p.who) poke(p.who);
+    else if (!G.lock) G.target = toWorld(p.sx, p.sy)[0];
   }
 }
 cvs.addEventListener('pointerdown', e => {
   e.preventDefault();
-  down(e.clientX, e.clientY);
+  cvs.setPointerCapture && cvs.setPointerCapture(e.pointerId);
+  down(e.clientX, e.clientY, e.pointerId);
 });
-cvs.addEventListener('pointermove', e => {
-  if (PRESS) PRESS = [e.clientX, e.clientY];
-});
-for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
-  cvs.addEventListener(ev, () => {
-    PRESS = null;
-  });
+cvs.addEventListener('pointermove', e => move(e.clientX, e.clientY, e.pointerId));
+cvs.addEventListener('pointerup', e => up(e.pointerId));
+cvs.addEventListener('pointercancel', e => up(e.pointerId));
 cvs.addEventListener('contextmenu', e => e.preventDefault());
 const KEYS = {};
 addEventListener('keydown', e => {
@@ -173,14 +256,13 @@ addEventListener('keydown', e => {
   Snd.wake();
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
-    if (state !== 'play' || G.wipe?.stay) down(W / 2, H / 2);
-    else if (G.prompt) G.prompt.hit = true;
-    else if (G.walk.on && !G.lock) walkAct();
+    if (state !== 'play') down(W / 2, H / 2, -1);
   }
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
 });
 addEventListener('keyup', e => {
   KEYS[e.code] = false;
+  if (G && /Arrow|Key[AD]/.test(e.code)) G.target = null;
 });
 
 // ---------- little effects ----------
@@ -199,45 +281,75 @@ function spark(x, y, s, col, al) {
 }
 
 // ---------- one step of the world ----------
+function follow(a, gap, dt) {
+  // jess, a step behind her. never slower than her when she's behind, or she'd never catch up
+  if (a.hold) return;
+  const v = G.cleo,
+    want = v.x - gap * (v.f || 1),
+    dx = want - a.x,
+    far = Math.abs(dx);
+  if (far > (a.moving ? 3 : 14)) {
+    const vs = Math.abs(v.vx),
+      sp = far > 70 ? 125 : far > 20 ? Math.max(80, vs + 20) : Math.max(60, vs);
+    a.vx = Math.sign(dx) * sp;
+    a.x += a.vx * dt;
+    a.f = Math.sign(dx);
+    a.moving = true;
+  } else {
+    a.moving = false;
+    a.vx = 0;
+    if (!talking(a)) a.f = v.x >= a.x ? 1 : -1;
+  }
+}
 // whoever is talking, the others look at them. otherwise jess and the dad keep an eye on cleo
 function autoGaze(a) {
   if (a.gaze && !a.gaze.auto) return;
   const s = G.said.filter(s => s.a !== a && RT - s.t0 < s.dur).pop();
   if (s) {
-    const h = s.edge ? { x: G.cam + (s.edge > 0 ? G.viewW : 0), y: -140 } : s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(s.a);
+    const h = s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(s.a);
     a.gaze = { x: h.x, y: h.y, auto: true };
   } else a.gaze = a === G.cleo ? null : { x: G.cleo.x, y: -80, auto: true };
 }
-const DIAG = 0.72; // 66 along and 58 in depth at once would be 88: cut back, it's about 66
 function update(dt) {
   const v = G.cleo,
     j = G.jess,
     d = G.dad;
-  // the keys walk her: along the street, and up and down in depth (further back she is smaller and higher)
-  const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0),
-    kz = (KEYS.ArrowUp || KEYS.KeyW ? 1 : 0) - (KEYS.ArrowDown || KEYS.KeyS ? 1 : 0);
-  if (G.walk.on) {
-    pressWalk();
-    const moved = walkMove(dt, kd, kz);
-    // the walk is yours, or a bit walks her
-    if (!G.lock) {
-      if (!moved) v.vx = 0;
-      if (moved && !v.moving) kick(v, -0.05);
-      v.moving = moved;
-    }
+  if (G.drawCleo) v.p = clamp((RT - G.drawCleo) / 2.2, 0, 1);
+  // keys walk her too
+  const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0);
+  if (kd && !G.lock) G.target = v.x + kd * 80;
+  // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
+  // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
+  if (G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
+  // cleo, at an easy pace
+  let moving = false;
+  if (G.target != null) {
+    let tx = clamp(G.target, -170, X.edge - 70);
+    const blocked = G.stopX != null && tx > G.stopX;
+    if (blocked) tx = Math.max(v.x, G.stopX);
+    const dx = tx - v.x;
+    if (Math.abs(dx) > 2.5) {
+      const sp = Math.abs(G.target - v.x) > 190 ? 82 : 66;
+      v.vx = Math.sign(dx) * sp;
+      v.x += v.vx * dt;
+      v.f = Math.sign(dx);
+      moving = true;
+    } else if (!blocked && !G.ptr && !kd) G.target = null;
   }
-  if (v.moving) {
+  if (moving && !v.moving) kick(v, -0.05);
+  v.moving = moving;
+  if (!moving) v.vx = 0;
+  if (moving) {
     const st = Math.floor(v.ph / Math.PI);
     if (st !== v.st) {
       v.st = st;
       if (Snd.a && Snd.on) Snd.noise(0.05, 0.028, 240 + Math.random() * 80, 1.4);
-      if (RT < G.walk.bouncy && !v.hop) jump(v, 55); // pleased with herself: a spring in every step
     }
   }
-  stepThings(dt);
+  if (j.follow) follow(j, j.gap || 40, dt);
   for (const a of [v, j, d]) {
     if (!a.born && !a.inside) continue;
-    a.pj = proj(a.x, a.y, a.z);
+    a.pj = proj(a.x, a.y, a.inside ? Z.house : a.z);
     if (a.gaze && a.gaze.until && RT > a.gaze.until) a.gaze = null;
     autoGaze(a);
     if (a.gaze && a.gaze.sx != null) {
@@ -247,8 +359,10 @@ function update(dt) {
     }
     stepActor(a, dt);
   }
+  stepTriggers();
   stepStory();
   stepTweens();
+  stepStreet(dt);
   if (G.worldOn) {
     G.worldAl = Math.min(1, G.worldAl + dt / 2.5);
     stepWorld(dt);
@@ -258,19 +372,22 @@ function update(dt) {
   G.sparks = G.sparks.filter(s => RT - s.t < s.life);
   G.fx = G.fx.filter(f => RT - f.t0 < 1.3);
   G.dust = G.dust.filter(p => RT - p.t < 0.7);
+  D.rows = D.rows.filter(r => r.fade == null || RT - r.fade < 0.7);
   G.said = G.said.filter(s => RT - s.t0 < s.dur + 0.4);
+  if (G.endT && RT - G.endT > 0.2 && state === 'play') {
+    state = 'end';
+    G.endShown = RT;
+  }
 }
 // the camera. one steady scale for the whole evening (DZ): it only pans, gently, with her, a little ahead of where she's walking.
 // the scale changes only where you'd miss something otherwise (jess's window, on a phone) or where the move is the joke (her big moment).
 // every scale change goes through the same slow ease (ZOOM_T), and none starts while your finger is walking her
-// on a tall phone, a little closer, so she isn't a speck: about a quarter of the screen tall, with the sky still over the roofs
-const DZ = () => (LAY.tall ? clamp((0.23 * H) / (100 * KB), 1, 1.45) : 1),
+const DZ = () => 1,
   ZOOM_T = 2.4;
-// G.view: null (follow her), { at, zin } (hold this x, default scale or zin), or { x0, x1, top, zin } (fit that much of the street, never closer than zin, default DZ)
+// G.view: null (follow her), { at } (hold this x, default scale), or { x0, x1, top, zin } (fit that much of the street, never closer than zin, default DZ)
 function camZ() {
   const V = G.view;
-  if (!V) return DZ();
-  if (V.at != null) return Math.max(DZ(), V.zin || 0); // held on a spot, maybe a little closer
+  if (!V || V.at != null) return DZ();
   const avail = LAY.tall ? (GY - SAFE.t - 20) / KB : (GY - 24) / KB;
   const z = Math.min(V.zin || DZ(), W / KB / (V.x1 - V.x0), avail / V.top);
   return V.zin ? Math.max(DZ(), z) : z;
@@ -289,8 +406,9 @@ function camX(z) {
 }
 function stepCam(dt) {
   const Zt = G.zt,
-    want = camZ();
-  if (Math.abs(want - Zt.to) > 0.002) {
+    want = camZ(),
+    held = G.ptr && G.ptr.mode === 'walk' && !G.lock; // never change scale under a walking finger
+  if (Math.abs(want - Zt.to) > 0.002 && !held) {
     if (RT - Zt.t0 >= Zt.dur || Math.abs(want - Zt.to) > 0.05) {
       Zt.from = G.zb;
       Zt.t0 = RT;
@@ -299,40 +417,27 @@ function stepCam(dt) {
     Zt.to = want;
   } // a new target starts a fresh ease from where it is; a view that drifts just carries the ease along
   G.zb = lerp(Zt.from, Zt.to, ease(clamp((RT - Zt.t0) / Zt.dur, 0, 1)));
-  G.zoom = G.zb;
+  G.zoom = G.zb * (1 + (G.push || 0));
   K = KB * G.zoom;
-  G.viewW = W / K;
+  G.viewW = W / K; // push: her big moment, the one showy move
   const lw = LAY.tall ? (G.cleo.f > 0 ? 0.36 : 0.56) : G.cleo.f > 0 ? 0.4 : 0.52;
   G.lead = approach(G.lead, lw, dt * 0.35); // turning round, the camera takes its time to swap sides
-  // a soft spring that knows where the target is going: walking, she keeps her room ahead instead of the camera trailing her
-  const T = camX(G.zoom),
-    jumpT = G.camT == null || Math.abs(T - G.camT) > 30 * dt * 60,
-    tv = jumpT || !dt ? 0 : (T - G.camT) / dt;
-  G.camT = T;
-  G.camTv = lerp(G.camTv || 0, tv, 1 - Math.exp(-dt * 5));
   const k = 5,
     cv = G.camV || 0,
-    a = k * (T - G.cam) - 2 * Math.sqrt(k) * (cv - G.camTv);
+    a = k * (camX(G.zoom) - G.cam) - 2 * Math.sqrt(k) * cv;
   G.camV = cv + a * dt;
   G.cam += G.camV * dt; // a soft spring: it starts gently and settles without a bump
-  // looking up (G.up, units): the street slides down the screen, more sky. slow in, slow out
-  G.camUp = approach(G.camUp, G.up || 0, dt * Math.max(8, Math.abs((G.up || 0) - G.camUp) * 1.4));
-  GY = GY0 + Math.round(G.camUp * K);
 }
 function camNow() {
   const z = camZ();
   G.zb = z;
   G.zt = { from: z, to: z, t0: -9, dur: ZOOM_T };
-  G.zoom = z;
+  G.zoom = z * (1 + (G.push || 0));
   K = KB * G.zoom;
   G.viewW = W / K;
   G.lead = LAY.tall ? 0.36 : 0.4;
   G.cam = camX(G.zoom);
   G.camV = 0;
-  G.camT = null;
-  G.camTv = 0;
-  G.camUp = G.up || 0;
-  GY = GY0 + Math.round(G.camUp * K);
 }
 
 // ---------- drawing a frame ----------
@@ -342,7 +447,6 @@ function worldT() {
   ctx.setTransform(DPR * K, 0, 0, DPR * K, -G.cam * K * DPR, GY * DPR);
   Pen.k = Pen.k0 = DPR * K;
   Pen.fade = 1;
-  Pen.z = 0;
   Pen.world = Pen.base = ctx.getTransform();
   Pen.worldInv = Pen.baseInv = Pen.base.inverse();
 }
@@ -360,7 +464,6 @@ function planeT(z) {
   c.scale(s, s);
   Pen.k = Pen.k0 * s;
   Pen.fade = clamp(1 - z / 700, 0.55, 1);
-  Pen.z = z;
   Pen.base = c.getTransform();
   Pen.baseInv = Pen.base.inverse();
 }
@@ -384,12 +487,11 @@ function render() {
   drawSky(wa);
   drawFar(wa * 0.95);
   {
-    const ky = GY + proj(0, 0, Z.kerb).y * K,
-      ex = clamp(sx(X.edge), 0, W);
+    const ky = GY + proj(0, 0, Z.kerb).y * K;
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     c.fillStyle = `rgba(12,12,15,${0.45 * wa})`;
-    c.fillRect(0, ky, ex, H - ky);
-  } // the road, darker (it ends with the street)
+    c.fillRect(0, ky, W, H - ky);
+  } // the road, darker
   worldT();
   // back to front: things lying on the ground first, then everything else by how far back it stands, people included
   const L = [];
@@ -401,7 +503,9 @@ function render() {
     }
     L.push({ z: it.flat ? 1e4 : it.z, it });
   } // ground too: a yard way off to the side isn't drawn
-  for (const a of [G.dad, G.cleo, G.jess]) if (a.born) L.push({ z: (a.zs == null ? a.z : a.zs) + 0.01, a });
+  for (const a of [G.dad, G.cleo, G.jess]) if (a.born && !a.inside) L.push({ z: a.z + 0.01, a });
+  if (G.car) L.push({ z: G.car.z, car: G.car });
+  for (const l of G.leaves) if (RT >= l.t0) L.push({ z: l.mode === 'hat' ? -1 : l.z, leaf: l });
   L.sort((p, q) => q.z - p.z);
   Pen.boil = Math.floor(RT * 2.5);
   for (const e of L) {
@@ -411,50 +515,43 @@ function render() {
       e.it.draw(e.it.r);
       continue;
     }
+    if (e.car) {
+      planeT(e.car.z);
+      drawCar(e.car);
+      continue;
+    }
+    if (e.leaf) {
+      if (e.leaf.mode === 'hat') worldT();
+      else planeT(e.leaf.z);
+      drawLeaf(e.leaf);
+      continue;
+    }
     const a = e.a;
     planeT(a.z);
     Pen.boil = Math.floor(RT * 6);
-    if (a === v && v.z < 4) {
+    if (a === v) {
       worldT();
+      drawPebble();
       Pen.glow(v.x, 3, 74, 10, 0.12 * v.p);
       const lw = lampNear(v.x);
       if (lw > 0) {
         Pen.glow(v.x, -50, 60, 84, 0.2 * lw, COL.warm);
         Pen.glow(v.x, 3, 80, 12, 0.2 * lw, COL.warm);
       }
-      planeT(a.z);
     } // a soft pool of light where she stands. under a street lamp, a warm one
-    if (a.clip) {
-      // still inside: only what the doorway shows
-      const q = a.clip;
-      c.save();
-      planeT(q[4]);
-      c.beginPath();
-      c.rect(q[0], q[1], q[2], q[3]);
-      c.clip();
-      planeT(a.z);
-      drawActor(a);
-      c.restore();
-    } else drawActor(a);
+    drawActor(a);
     Pen.boil = Math.floor(RT * 2.5);
+    {
+      const cl = carLight(ax(a));
+      if (cl > 0) {
+        Pen.glow(a.x + 10 * a.f, -52, 26, 62, 0.42 * cl, COL.warm);
+        Pen.glow(a.x, 3, 70, 10, 0.4 * cl, COL.warm);
+      }
+    } // the car's lights go over them
   }
   worldT();
-  if (G.S.lost) {
-    c.save();
-    planeT(212);
-    c.translate(1628, -29);
-    c.scale(SHOE, SHOE);
-    sneaker(G.jess, "lost", 1, 841);
-    c.restore();
-  }
-  if (G.S.receipt) {
-    c.save();
-    planeT(G.jess.z);
-    c.translate(G.jess.x + 25, -33);
-    c.rotate(-0.2);
-    Pen.shape([-5,-9,5,-9,5,9,-5,9], { fill: COL.chalk, seed: 771, w: 1 });
-    c.restore();
-  }
+  if (G.fly) drawFly(G.fly);
+  worldT();
   for (const p of G.dust) {
     const t = (RT - p.t) / 0.7,
       q = proj(p.x + p.vx * t * 0.7, (p.y || 0) - 3 - t * 5, p.z || 0);
@@ -467,7 +564,6 @@ function render() {
     });
   } // a puff of dust
   Pen.boil = Math.floor(RT * 6);
-  // the edges of the page fall into the evening
   // the edges of the page fall into the evening
   screenT();
   {
@@ -486,69 +582,69 @@ function render() {
   }
   drawFx();
   drawSaid();
-  drawMarks();
+  drawDiary();
   drawHint();
-  drawDare();
-  drawNarr();
-  drawWipe();
   c.globalAlpha = 0.5;
   Hand.write(c, Snd.on ? '♪' : '×', 20 + SAFE.l, 34 + SAFE.t, 24, null, { kind: 'pencil' });
   c.globalAlpha = 1;
+  if (state === 'end') renderEnd();
 }
+function drawDiary() {
+  const c = ctx,
+    L = LAY;
+  Pen.boil = Math.floor(RT * 2.5);
+  for (const r of D.rows) {
+    const fade = r.fade == null ? 1 : 1 - clamp((RT - r.fade) / 0.3, 0, 1),
+      n = ((RT - r.t0) / r.dur) * r.len,
+      sz = (r.kind === 'pencil' ? L.sz * 0.84 : L.sz) * (r.big || 1),
+      bx = r.blow && r.fade != null ? -Math.pow(RT - r.fade, 1.6) * 1400 : 0; // blown off the page
+    let done = 0;
+    r.lines.forEach((ln, i) => {
+      const y = L.top + (r.y + i) * L.rowH * (r.big || 1) + sz * 0.8,
+        nn = clamp(n - done, 0, 1e9);
+      c.save();
+      c.shadowColor = 'rgba(24,24,28,.95)';
+      c.shadowBlur = 10;
+      c.translate(L.m + bx, y);
+      if (r.rot) c.rotate(r.rot);
+      Hand.write(c, ln, 0, 0, sz, nn, { kind: r.kind, al: fade * (r.kind === 'pencil' ? 0.95 : 1) });
+      c.restore(); // rot: a movie title, on a slant
+      done += Hand.len(ln) + 1;
+    });
+    if (!r.voiced && n < r.len && Math.floor(n) !== r.lastN) {
+      r.lastN = Math.floor(n);
+      if (r.lastN % 2 === 0) Snd.sfx('scratch');
+    }
+  }
+}
+// what people say, over their heads. newest sits lowest; older lines get pushed up out of its way
 function drawSaid() {
   const c = ctx,
-    sz0 = Math.round(LAY.sz * (LAY.tall ? 0.9 : 0.82)),
-    blocks = [];
-  // where everybody is on screen, head to feet, so no line is written over anyone
-  for (const a of [G.cleo, G.jess, G.dad]) {
-    if (!a || !a.born || !(a.p > 0)) continue;
-    const f = a.pj || proj(a.x, a.y, a.z),
-      sc = f.s || 1,
-      h = headAt(a),
-      hw = 25 * sc * K;
-    if (a.tilt)
-      blocks.push([Math.min(sx(h.x), sx(f.x)) - hw, Math.min(sy(h.y), sy(f.y)) - 34 * sc * K, Math.max(sx(h.x), sx(f.x)) + hw, sy(f.y) + 4 * K]);
-    else blocks.push([Math.min(sx(h.x), sx(f.x)) - hw, sy(h.y - 26 * sc), Math.max(sx(h.x), sx(f.x)) + hw, sy(f.y)]);
-  } // lying down, a person is a long low box
+    sz = Math.round(LAY.sz * 0.82),
+    lh = sz * 0.95,
+    placed = [];
   Pen.boil = Math.floor(RT * 3);
   for (const s of G.said.slice().sort((a, b) => b.t0 - a.t0)) {
     const a = s.a,
       t = RT - s.t0,
       al = clamp(t / 0.15, 0, 1) * (1 - clamp((t - s.dur) / 0.4, 0, 1)),
-      h = s.edge ? { x: G.cam + (s.edge > 0 ? G.viewW - 4 : 4), y: s.ey == null ? -170 : s.ey } : s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(a),
+      h = s.at ? proj(s.at[0], s.at[1], s.at[2]) : headAt(a),
       ax = h.x,
-      ay = s.at || s.edge ? h.y : h.y - 26,
-      col = SAY_COL[a.id],
-      sz = s.small ? Math.round(sz0 * 0.74) : s.big ? Math.round(sz0 * 1.6) : sz0, // somebody far off, out of the picture: small, at the edge it comes from. big: a shout
-      lh = sz * 0.95;
+      ay = s.at ? h.y : h.y - 26,
+      col = SAY_COL[a.id];
     const lines = Hand.wrap(c, s.text, sz, Math.min(230, W - 40));
     let w = 0;
     for (const ln of lines) w = Math.max(w, Hand.width(c, ln, sz));
-    const cx0 = clamp(sx(ax), w / 2 + 14, W - w / 2 - 14),
-      by = Math.max(sy(ay) - 12 - (lines.length - 1) * lh, SAFE.t + sz),
-      rect = (cx, y0) => [cx - w / 2 - 6, y0 - sz, cx + w / 2 + 6, y0 + (lines.length - 1) * lh + 8],
-      hits = R => blocks.some(q => R[0] < q[2] && R[2] > q[0] && R[1] < q[3] && R[3] > q[1]);
-    // never on top of anybody: the nearest clear spot, up first, then aside
-    let best = null;
-    for (let dy = 0; dy <= 420 && !(best && best.c <= dy); dy += 6) {
-      const y0 = by - dy;
-      if (y0 < SAFE.t + sz) break;
-      for (const n of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
-        const cx = clamp(cx0 + n * 28, w / 2 + 14, W - w / 2 - 14),
-          c = dy + Math.abs(cx - cx0) * 1.4;
-        if (best && c >= best.c) continue;
-        if (!hits(rect(cx, y0))) best = { cx, y0, c };
-      }
+    const cx = clamp(sx(ax), w / 2 + 14, W - w / 2 - 14);
+    let y0 = sy(ay) - 12 - (lines.length - 1) * lh;
+    for (let n = 0; n < 6; n++) {
+      const R = [cx - w / 2 - 6, y0 - sz, cx + w / 2 + 6, y0 + (lines.length - 1) * lh + 8],
+        hit = placed.find(q => R[0] < q[2] && R[2] > q[0] && R[1] < q[3] && R[3] > q[1]);
+      if (!hit) break;
+      y0 -= R[3] - hit[1] + 2;
     }
-    if (!best) best = { cx: cx0, y0: by };
-    if (s.px == null || t < 0.05) [s.px, s.py] = [best.cx, best.y0];
-    else {
-      s.px += (best.cx - s.px) * 0.2;
-      s.py += (best.y0 - s.py) * 0.2;
-    } // it eases to a new spot rather than jumping
-    const cx = s.px,
-      y0 = s.py;
-    blocks.push(rect(cx, y0));
+    y0 = Math.max(y0, SAFE.t + sz);
+    placed.push([cx - w / 2 - 6, y0 - sz, cx + w / 2 + 6, y0 + (lines.length - 1) * lh + 8]);
     c.save();
     c.shadowColor = 'rgba(20,20,24,1)';
     c.shadowBlur = 12;
@@ -557,7 +653,7 @@ function drawSaid() {
     });
     c.restore();
     const ty = y0 + (lines.length - 1) * lh + 8;
-    if (!s.edge && Math.abs(sx(ax) - cx) < w / 2 && sy(ay) - ty < 60) Pen.line([sx(ax), ty, sx(ax) + 1, ty + 9], { w: 2, col, seed: 9, j: 0.3, al });
+    if (Math.abs(sx(ax) - cx) < w / 2 && sy(ay) - ty < 60) Pen.line([sx(ax), ty, sx(ax) + 1, ty + 9], { w: 2, col, seed: 9, j: 0.3, al });
   }
 }
 // noises: thud, thump, bang. written where they happen, and gone
@@ -566,7 +662,7 @@ function drawFx() {
   Pen.boil = Math.floor(RT * 4);
   for (const f of G.fx) {
     const t = RT - f.t0,
-      al = clamp(t / 0.06, 0, 1) * clamp((1.3 - t) / 0.5, 0, 1) * (f.al == null ? 1 : f.al),
+      al = clamp(t / 0.06, 0, 1) * clamp((1.3 - t) / 0.5, 0, 1),
       sz = Math.round(LAY.sz * 0.8 * (f.sz || 1) * Math.min(1.2, G.zoom + 0.2));
     const q = proj(f.x, f.y, f.z);
     c.save();
@@ -596,94 +692,6 @@ function drawHint() {
     align: 'center',
     al
   });
-}
-// a chalk mark by everything that has something new to do: a little asterisk, three strokes, wobbling. it fades once that's done.
-// near cleo (Enter would do it), it's a touch bigger
-function chalkMark(x, y, al, big, sd) {
-  const r = 8 * (big ? 1.25 : 1),
-    rot = Math.sin(RT * 1.7 + sd) * 0.25 + sd;
-  for (let i = 0; i < 3; i++) {
-    const a = rot + (i * Math.PI) / 3,
-      dx = Math.cos(a) * r,
-      dy = Math.sin(a) * r;
-    Pen.line([x - dx, y - dy, x + dx * 0.1 + 0.6, y + dy * 0.1, x + dx, y + dy], { w: 2.2, col: COL.gold, seed: 8800 + sd * 7 + i, j: 0.7, al });
-  }
-}
-function drawMarks() {
-  const c = ctx;
-  Pen.boil = Math.floor(RT * 3);
-  c.save();
-  c.shadowColor = 'rgba(20,20,24,1)';
-  c.shadowBlur = 6;
-  if (G.walk.on) {
-    const v = G.cleo,
-      M = (G.marks = G.marks || {});
-    WT.forEach((t, i) => {
-      const want = wLive(t) && !(G.wipe && G.wipe.stay) ? (G.lock ? 0.35 : 1) : 0;
-      M[t.id] = approach(M[t.id] == null ? 0 : M[t.id], want, FDT * 1.6);
-      if (M[t.id] < 0.01) return;
-      const m = t.mark(),
-        q = proj(m[0], m[1], m[2]),
-        px = sx(q.x),
-        py = sy(q.y);
-      if (px < -20 || px > W + 20 || py < -20 || py > H + 20) return;
-      const near = !G.lock && !TOUCH && Math.abs(t.spot()[0] - v.x) < 130;
-      chalkMark(px, py, M[t.id] * (0.75 + 0.25 * Math.sin(RT * 2.2 + i)), near, i + 1);
-    });
-  }
-  c.restore();
-}
-// the three lines at the start, written onto the board one under another, then rubbed away
-function drawNarr() {
-  const N = G.narr;
-  if (!N) return;
-  const c = ctx,
-    sz = Math.round(LAY.sz * 1.15),
-    rh = Math.round(sz * 1.5),
-    y0 = H * 0.42 - rh,
-    out = N.out ? clamp((RT - N.out) / 1, 0, 1) : 0;
-  Pen.boil = Math.floor(RT * 3);
-  N.lines.forEach((ln, i) => {
-    if (N.at[i] == null) return;
-    const n = (RT - N.at[i]) * NARR_RATE;
-    Hand.write(c, ln, W / 2, y0 + i * rh, sz, Math.floor(n) + 1, { align: 'center', al: 1 - out });
-  });
-}
-// the chalk wipe at the end: the board comes across with a ragged edge, then the words (w.stay: it stays)
-function drawWipe() {
-  const w = G.wipe;
-  if (!w) return;
-  const c = ctx,
-    t = RT - w.t0,
-    inK = clamp(t / (w.dur || 0.4), 0, 1),
-    outK = w.out ? clamp((RT - w.out) / 0.38, 0, 1) : 0,
-    e = k => k * k * (3 - 2 * k),
-    x0 = W * e(outK) * 1.15 - 40,
-    x1 = (W + 40) * e(inK) * 1.1;
-  if (x1 <= x0) return;
-  // a ragged edge on both sides: the side of a stick of chalk
-  const P = [],
-    n = 14;
-  for (let i = 0; i <= n; i++) P.push(x1 + Math.sin(i * 2.7 + 1) * 14 - 10, (H * i) / n);
-  for (let i = n; i >= 0; i--) P.push(x0 + Math.sin(i * 3.1) * 14 + 10, (H * i) / n);
-  c.save();
-  c.beginPath();
-  c.moveTo(P[0], P[1]);
-  for (let i = 2; i < P.length; i += 2) c.lineTo(P[i], P[i + 1]);
-  c.closePath();
-  c.clip();
-  c.drawImage(paper, 0, 0, W, H);
-  // the rubbing: long rough strokes the way it went
-  Pen.boil = 1;
-  for (let i = 0; i < 9; i++) {
-    const yy = H * (0.08 + i * 0.11) + Math.sin(i * 5) * 10;
-    Pen.line([x0 - 20, yy, (x0 + x1) / 2, yy + 6, x1 + 20, yy - 3], { w: 10, seed: 7800 + i, j: 2, al: 0.05 });
-  }
-  const tw = t - (w.dur || 0.4) - 0.05;
-  if (inK >= 1 && tw > 0) Hand.write(c, w.text, W / 2, H * 0.44, LAY.sz, clamp(tw * (w.stay ? 14 : 26), 0, 99), { align: 'center', kind: 'pencil' });
-  if (w.stay && t > 3) Hand.write(c, TOUCH ? 'tap to play again' : 'click or enter to play again', W / 2, H * 0.54, 21, null, { align: 'center', col: COL.gold });
-  c.restore();
-  Pen.line([x1 - 6, 0, x1 + 4, H * 0.5, x1 - 4, H], { w: 3, seed: 7820, j: 3, al: 0.25 * (1 - outK) });
 }
 function renderTitle() {
   const c = ctx,
@@ -721,13 +729,31 @@ function renderTitle() {
   });
 }
 const TV = mkActor('cleo', 0, { born: true });
+// the end of the scene: the page goes quiet, and asks
+function renderEnd() {
+  const c = ctx,
+    t = RT - G.endShown,
+    k = clamp(t / 2, 0, 1);
+  c.globalAlpha = ease(k);
+  c.drawImage(paper, 0, 0, W, H);
+  c.globalAlpha = 1;
+  if (k < 1) return;
+  Pen.boil = Math.floor(RT * 2.5);
+  const sz = LAY.sz;
+  Hand.write(c, T.tbc, W / 2, H * 0.44, sz, clamp((t - 2.1) * 22, 0, 99), { align: 'center', kind: 'pencil' });
+  if (t > 3.2)
+    Hand.write(c, 'again?', W / 2, H * 0.44 + sz * 2, sz * 0.9, null, {
+      align: 'center',
+      al: (0.55 + 0.3 * Math.sin(RT * 2.2)) * clamp(t - 3.2, 0, 1)
+    });
+}
 
 // ---------- go ----------
 let last = 0;
 const URLQ = new URLSearchParams(location.search),
-  TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0, // a finger, not a mouse: the hints say tap
   SPEED = Math.max(1, +URLQ.get('speed') || 1),
   MANUAL = URLQ.has('manual'); // ?speed=4 plays fast; ?manual steps only when told (tests)
+if (URLQ.has('look')) LOOK = +URLQ.get('look') || 0; // ?look=1 or ?look=2: the outline experiment (cast.js)
 function frame(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0);
   last = ts;
@@ -762,33 +788,3 @@ fontsIn.then(
   },
   () => requestAnimationFrame(frame)
 );
-
-
-function drawDare() {
-  const p = G.prompt;
-  if (!p) return;
-  const c = ctx;
-  c.save();
-  if (G.S.showList) {
-    c.save();
-    c.translate(W / 2, SAFE.t + Math.min(132, H * 0.28));
-    c.rotate(-0.05);
-    const scale = Math.min(1, H / 440, W / 280);
-    c.scale(scale, scale);
-    Pen.shape([-111,-83,110,-85,108,81,-110,84], { fill: '#e2d9be', w: 2, seed: 819 });
-    ['tonight', '1. knock & run', '2. phone box', '3. corner shop', '4. pool'].forEach((line, i) =>
-      Hand.write(c, line, -87, -50 + 28 * i, 23, null, { col: '#253958' }));
-    c.restore();
-  }
-  const y = H - SAFE.b - 44;
-  const text = (TOUCH ? 'tap' : 'enter') + '  ·  ' + p.label;
-  const r = Math.min(W / 2 - 12, Hand.width(c, text, 23) / 2 + 24);
-  c.translate(W / 2, y);
-  Pen.shape([-r,-24,r,-24,r,23,-r,23], { fill: COL.paper, col: COL.gold, seed: 784, w: 1.8 });
-  Hand.write(c, text, 0, 7, 23, null, { align: 'center', col: COL.gold });
-  if (p.duration) {
-    const left = clamp(1 - (RT - p.start) / p.duration, 0, 1);
-    Pen.line([-r, 24, -r + 2*r*left, 24], { col: COL.gold, w: 4, seed: 793 });
-  }
-  c.restore();
-}
