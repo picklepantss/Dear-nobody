@@ -238,6 +238,64 @@ const Snd = {
   }
 };
 
+// rain, all evening: a soft bed of it, drops pattering, and water trickling into a drain when one is near. r: how hard (G.S.rain, 0..1)
+const RainSnd = {
+  bed: null,
+  tr: null,
+  tf: null,
+  next: 0,
+  wob: 0,
+  start() {
+    const a = Snd.a,
+      src = a.createBufferSource(),
+      hp = a.createBiquadFilter(),
+      lp = a.createBiquadFilter(),
+      t2 = a.createBufferSource(),
+      bp = a.createBiquadFilter();
+    src.buffer = t2.buffer = Snd.nb;
+    src.loop = t2.loop = true;
+    hp.type = 'highpass';
+    hp.frequency.value = 500;
+    lp.type = 'lowpass';
+    lp.frequency.value = 4200;
+    this.bed = a.createGain();
+    this.bed.gain.value = 0;
+    src.connect(hp);
+    hp.connect(lp);
+    lp.connect(this.bed);
+    this.bed.connect(Snd.m);
+    src.start();
+    bp.type = 'bandpass';
+    bp.Q.value = 5;
+    bp.frequency.value = 1800;
+    this.tf = bp;
+    this.tr = a.createGain();
+    this.tr.gain.value = 0;
+    t2.connect(bp);
+    bp.connect(this.tr);
+    this.tr.connect(Snd.m);
+    t2.start(0, 0.37);
+  },
+  step(r, near) {
+    const a = Snd.a;
+    if (!a || a.state !== 'running') return;
+    if (!this.bed) this.start();
+    const t = a.currentTime;
+    this.bed.gain.setTargetAtTime(0.045 * r, t, 0.6);
+    this.tr.gain.setTargetAtTime(0.05 * r * near, t, 0.4);
+    if (t > this.wob) {
+      this.tf.frequency.setTargetAtTime(1300 + Math.random() * 1500, t, 0.05);
+      this.wob = t + 0.06 + Math.random() * 0.14;
+      if (near > 0.2 && Math.random() < 0.3 * near) Snd.tone(700 + Math.random() * 900, 0.05, 'sine', 0.01 * r * near, 1200 + Math.random() * 600, t);
+    } // the trickle: a wandering gurgle, and now and then a bubble
+    if (this.next < t) this.next = t;
+    while (this.next < t + 0.15 && r > 0.02) {
+      Snd.noise(0.025 + Math.random() * 0.02, (0.006 + Math.random() * 0.01) * r, 2500 + Math.random() * 4500, 3, this.next);
+      this.next += (0.03 + Math.random() * 0.1) / r;
+    } // drops, here and there
+  }
+};
+
 // a slow guitar under the walk. it ducks under her voice.
 const Music = {
   on: false,

@@ -368,6 +368,7 @@ function litWindow(x, y, w, h, p, lit, o) {
     c.globalAlpha = 1;
     Pen.glow(x + w / 2, y + h / 2, w * 1.2, h * 1.2, 0.14 * f * p, '150,180,240');
   }
+  if (lit) glint(x + w / 2, y + h, 0.7 * lit * p, w);
   if (o.curtain) {
     const sw = Math.sin(RT * 0.8 + x) * 3 + Math.sin(RT * 2.1) * 1.2;
     for (const [a, b, sd] of [
@@ -467,6 +468,7 @@ function porchLight(x, y, p, seed) {
   Pen.glow(x, y, 70, 60, 0.5 * p, COL.warm);
   Pen.glow(x - 20, -14, 90, 26, 0.24 * p, COL.warm);
   POOLS.push([x - 20, 90]);
+  glint(x, y, 0.6 * p, 16);
   Pen.shape(Pen.oval(x, y, 5.5, 7.5, 8, seed + 40, 0.1), { kind: 'pencil', w: 1.6, seed: seed + 41, p, fill: '#fbe4b4', fal: p });
   for (let i = 0; i < 3; i++) {
     const t = RT * (2.2 + i * 0.7) + i * 2.1 + seed,
@@ -663,6 +665,7 @@ function lamp(x, p, on) {
     c.restore();
     Pen.glow(x + 24, -170, 32, 32, 0.45 * a, COL.warm);
     Pen.glow(x + 24, 3, 90, 16, 0.34 * a, COL.warm);
+    glint(x + 24, -172, a, 0);
   }
   Pen.shape([x + 16, -177, x + 33, -177, x + 31, -170, x + 18, -170], {
     kind: 'pencil',
@@ -939,6 +942,7 @@ function drawPavement(p) {
     be = proj(0, 0, Z.edge).y,
     kb = proj(0, 0, Z.kerb).y;
   Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#29292e', p * 0.8);
+  if (rainK()) Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#18181c', 0.4 * rainK() * p); // wet slabs, darker
   PL([x0, be, x1, be], p, { w: 1.4, seed: 7, j: 0.9, al: 0.6 });
   Pen.line([x0, kb, x1, kb], { w: 2.6, seed: 8, j: 0.9, p, al: 0.85 });
   PL([x0, kb + 6, x1, kb + 6], p, { w: 1.2, seed: 9, al: 0.5 });
@@ -1101,6 +1105,7 @@ function drawGarage(p) {
   }
   Pen.fill([x, 0, x, -h, x + w, -h, x + w, 0], '#221f20', p);
   POOLS.push([x + w * 0.5, w * 0.7]);
+  glint(x + w * 0.5, -90, 0.8 * p, w * 0.5);
   PL([x - 18, -h - 7, x + w * 0.5, -h - 62, x + w + 16, -h - 7], p, { w: 2.8, seed: 1001, j: 0.8, al: 0.95 });
   PL([x + w * 0.5 + 4, -h - 58, x + w * 0.86, -h - 26], p, { w: 1.3, col: COOL, seed: 1009, al: 0.45 });
   PL([x - 10, 0, x - 10, -h - 8], p, { w: 2, seed: 999 });
@@ -1221,6 +1226,7 @@ function drawJessHouse(p) {
     c.fillStyle = LIT;
     c.fillRect(r[0], r[1], r[2], r[3]);
     c.globalAlpha = 1;
+    glint(r[0] + r[2] / 2, r[1] + r[3], 0.7 * on * lit, r[2]);
   }
   Pen.glow(HOUSE.down[0] + 52, 12, 130, 32, 0.24 * on, COL.warm);
   POOLS.push([HOUSE.down[0] + 52, 120]); // the front room's light, out on the lawn
@@ -1307,4 +1313,271 @@ function drawPebble() {
   c.rotate(b.r);
   Pen.shape(Pen.oval(0, 0, 3, 2.3, 7, 691, 0.2), { w: 1.6, seed: 692, j: 0.2 });
   c.restore();
+}
+
+// ---------- rain: it rains all evening. G.S.rain is how hard it is, 0..1 (set in newGame), and everything here scales with it ----------
+// (so the story can bring it on slowly later: drops, the lights in the wet road, the water in the gutter and the sound all follow it)
+const rainK = () => (G && G.S.rain) || 0;
+// the lights that show in the wet road, gathered as they're drawn this frame and used the next: x, y, z (their plane), how bright, how wide (0: a street lamp)
+const GLINT = { now: [], last: [] };
+function glint(x, y, a, w) {
+  if (!rainK() || a <= 0.02) return;
+  GLINT.now.push(x, y, Pen.z || 0, a, w);
+}
+const DRAINS = [380, 1290, 1625], // grates in the kerb: past the first lamp, below jess's yard, and where "our story" happens (clear of lamps and props)
+  ZG = -43, // the gutter, just in front of the kerb
+  RAINL = [
+    // the drops, at three depths: far ones fainter, shorter and slower. n: how many per RTILE of the street at full rain
+    { z: 300, n: 60, len: 22, w: 1.6, al: 0.6, sp: 420 },
+    { z: 70, n: 50, len: 22, w: 1.3, al: 0.55, sp: 480 },
+    { z: -50, n: 22, len: 26, w: 1.4, al: 0.55, sp: 560 }
+  ],
+  RTILE = 500,
+  RSPAN = 640,
+  RSLANT = 0.17;
+const DROPS = (() => {
+  const r = mulberry(4401),
+    a = [];
+  for (let i = 0; i < 70; i++) a.push([r(), r(), 0.85 + r() * 0.3, 0.7 + r() * 0.6]);
+  return a;
+})();
+// the gutter in stretches, each running along to a drain: [from, to]. the water parts halfway between two drains
+const GUTTER = (() => {
+  const g = [[-700, DRAINS[0]]];
+  for (let i = 0; i < DRAINS.length - 1; i++) {
+    const m = (DRAINS[i] + DRAINS[i + 1]) / 2;
+    g.push([m, DRAINS[i]], [m, DRAINS[i + 1]]);
+  }
+  g.push([X.edge + 500, DRAINS[DRAINS.length - 1]]);
+  return g;
+})();
+const hf = n => (hashN(n) % 10007) / 10007;
+// one layer of drops, on its own plane (so it slides by at its own speed). they fall to the ground at their own depth
+function rainLayer(i) {
+  const R = rainK();
+  if (!R) return;
+  const L = RAINL[i],
+    s = dS(L.z),
+    cc = camC(),
+    hz = DEPTH.HZ * (1 - s);
+  planeT(L.z);
+  const xa = cc + (G.cam - 20 - cc) / s,
+    xb = cc + (G.cam + G.viewW + 20 - cc) / s,
+    ya = (-GY / K - 10 - hz) / s,
+    yb = ((H - GY) / K - hz) / s + 20,
+    n = Math.round(L.n * R),
+    sl = RSLANT + windX() * 0.12,
+    lm = GLINT.last,
+    heads = [];
+  if (i === 2) for (const a of [G.cleo, G.jess, G.dad]) if (a.born && !a.inside && a.p > 0) heads.push(headAt(a)); // the nearest drops keep off faces
+  for (let k = Math.floor(xa / RTILE) - 1; k <= Math.floor(xb / RTILE); k++) {
+    const kv = hf(k + 9001);
+    for (let j = 0; j < n; j++) {
+      const d = DROPS[j],
+        y = -RSPAN + ((d[1] + kv + (RT * L.sp * d[2]) / RSPAN) % 1) * RSPAN,
+        len = L.len * d[3];
+      if (y < ya || y - len > yb) continue;
+      const x = (k + d[0]) * RTILE + sl * y;
+      if (x < xa || x > xb) continue;
+      // in a street lamp's light it shows up, warm
+      let b = 0;
+      const px = cc + (x - cc) * s,
+        py = hz + y * s;
+      for (let g = 0; g < lm.length; g += 5)
+        if (lm[g + 4] === 0) {
+          const q = proj(lm[g], lm[g + 1], lm[g + 2]),
+            dy = py - q.y;
+          if (dy > -8 && dy < 200) b = Math.max(b, lm[g + 3] * clamp(1 - Math.abs(px - q.x - dy * 0.12) / (12 + dy * 0.32), 0, 1));
+        }
+      let fc = 1;
+      for (const hd of heads) fc = Math.min(fc, 0.15 + 0.85 * clamp((Math.hypot(px - hd.x, (py - hd.y) * 0.8) - 22) / 18, 0, 1));
+      Pen.line([x - sl * len, y - len, x, y], {
+        w: L.w * (1 + b * 0.3),
+        col: b > 0.15 ? '#f6ddb2' : '#c8cedb',
+        j: 0.35,
+        seed: j * 31 + k * 7 + i,
+        al: Math.min(0.9, L.al * (0.8 + 0.4 * d[3]) * (1 + b * 2.2)) * fc
+      });
+    }
+  }
+}
+const rainFar = () => rainLayer(0),
+  rainMid = () => rainLayer(1),
+  rainNear = () => rainLayer(2);
+// the wet ground, under everybody: the road darker, the lights in it, rings where drops land, water in the gutter running to the drains
+function wetGround() {
+  const R = rainK();
+  if (!R) return;
+  const lm = GLINT.now;
+  GLINT.now = GLINT.last;
+  GLINT.now.length = 0;
+  GLINT.last = lm;
+  worldT();
+  const x0 = G.cam - 20,
+    x1 = G.cam + G.viewW + 20,
+    kb = proj(0, 0, Z.kerb).y,
+    yb = (H - GY) / K + 4,
+    span = yb - kb - 8,
+    cc = camC();
+  Pen.fill([x0, kb + 5, x1, kb + 5, x1, yb + 10, x0, yb + 10], '#0b0b0e', 0.22 * R);
+  // the lights, upside down in the road: broken streaks of their own colour, wobbling slowly
+  for (let g = 0; g < lm.length; g += 5) {
+    const q = proj(lm[g], 0, lm[g + 2]),
+      a = lm[g + 3],
+      lampy = lm[g + 4] === 0,
+      sd = Math.round(lm[g] * 3),
+      n = lampy ? 6 : 4,
+      ln = lampy ? span : span * (0.4 + 0.25 * a),
+      cols = lampy ? [0] : lm[g + 4] > 40 ? [-0.17, 0.17] : [0];
+    if (q.x < x0 - 30 || q.x > x1 + 30) continue;
+    Pen.glow(q.x, kb + 8 + ln * 0.4, lampy ? 16 : 10 + lm[g + 4] * q.s * 0.2, ln * 0.55, (lampy ? 0.24 : 0.12) * a * R, COL.warm); // the light, soft in the wet
+    for (const cf of cols)
+      for (let i = 0; i < n; i++) {
+        const f = (i + 0.2 + hf(sd + i) * 0.6) / n,
+          y = kb + 8 + f * ln,
+          l = (ln / n) * (0.7 + 0.35 * hf(sd + i + 50)) * (0.8 + 0.25 * Math.sin(RT * 0.7 + i * 1.3)),
+          xx = q.x + cf * lm[g + 4] * q.s + (hf(sd + i + 90) - 0.5) * 3 * (1 + f) + Math.sin(RT * 1.1 + i * 1.7 + sd) * 1.2 * (0.5 + f);
+        Pen.line([xx, y, xx + Math.sin(RT * 0.8 + i) * 0.8, y + l], {
+          w: (lampy ? 5.5 : 3) * (1 - f * 0.25),
+          col: LIT,
+          j: 0.9,
+          seed: sd + i * 3,
+          al: Math.min(0.95, (lampy ? 1.1 : 0.75) * a) * R * (1 - f * 0.45) * (0.7 + 0.3 * Math.sin(RT * 0.9 + i * 2.1))
+        });
+      }
+  }
+  // rings where drops land, a few at a time, on the road and the pavement
+  {
+    const zb = DEPTH.F / (1 - yb / DEPTH.HZ) - DEPTH.F;
+    for (let i = 0, n = Math.round(18 * R); i < n; i++) {
+      const T = 0.7 + hf(i * 7 + 1) * 0.6,
+        tt = RT / T + hf(i * 13 + 5),
+        cy = Math.floor(tt),
+        u = (tt - cy) / 0.7;
+      if (u >= 1) continue;
+      const h = i * 7919 + cy * 104729,
+        z = lerp(Z.edge - 2, zb, Math.pow(hf(h + 1), 0.8)),
+        s = dS(z),
+        px = G.cam + hf(h) * G.viewW,
+        py = proj(0, 0, z).y,
+        r = (1.2 + u * 5) * s;
+      if (Math.abs(z - Z.kerb) < 4) continue; // not on the kerb's edge
+      Pen.line(Pen.arc(px, py, r, r * 0.3, 0, TAU, 10), {
+        kind: 'pencil',
+        close: true,
+        w: 0.9 * s,
+        col: '#c8cedb',
+        seed: i + 300,
+        al: (1 - u) * 0.42
+      });
+    }
+  }
+  // the gutter: a thin line of water, and bits drifting along it to the drains
+  {
+    const gy = proj(0, 0, ZG).y,
+      s = dS(ZG),
+      wa = cc + (x0 - cc) / s,
+      wb = cc + (x1 - cc) / s;
+    for (let k = Math.floor(wa / 70); k <= Math.floor(wb / 70); k++) {
+      const a = proj(k * 70 + hf(k + 600) * 12, 0, ZG).x,
+        b = proj(k * 70 + 56 - hf(k + 700) * 14, 0, ZG).x;
+      Pen.line([a, gy + 0.4, (a + b) / 2, gy + 0.9, b, gy + 0.3], { kind: 'pencil', w: 1.2, col: COOL, seed: k + 620, j: 0.4, al: 0.5 * R });
+    }
+    for (let sg = 0; sg < GUTTER.length; sg++) {
+      const [ga, gb] = GUTTER[sg],
+        len = Math.abs(gb - ga),
+        n = Math.round((len / 18) * R),
+        dir = Math.sign(gb - ga);
+      if (Math.max(ga, gb) < wa - 20 || Math.min(ga, gb) > wb + 20) continue;
+      for (let j = 0; j < n; j++) {
+        const q = (hf(sg * 1000 + j) + (RT * 26 * (0.8 + hf(sg * 1000 + j + 500) * 0.4)) / len) % 1,
+          wx = lerp(ga, gb, q);
+        if (wx < wa - 10 || wx > wb + 10) continue;
+        const end = clamp((q - 0.9) / 0.1, 0, 1), // at the drain it turns in towards the grate
+          z = lerp(ZG, ZG - 5, end),
+          p0 = proj(wx - dir * (5 + hf(j + 77) * 5), 0, lerp(ZG, ZG - 5, Math.max(0, end - 0.15))),
+          p1 = proj(wx, 0, z),
+          warm = lampNear(wx) > 0.35;
+        Pen.line([p0.x, p0.y + 0.5, p1.x, p1.y + 0.5], {
+          kind: 'pencil',
+          w: 1.4,
+          col: warm ? '#f6ddb2' : '#d6dbe6',
+          j: 0.3,
+          seed: j + sg * 50,
+          al: 0.55 * clamp(q * 8, 0, 1) * (1 - end * 0.8) * Math.min(1, R * 2)
+        });
+      }
+    }
+  }
+  // the drains: an iron grate in the road at the kerb, a slot in the kerb, and the water going round and in
+  for (const D of DRAINS) {
+    const s = dS(ZG);
+    if (proj(D + 30, 0, ZG).x < x0 || proj(D - 30, 0, ZG).x > x1) continue;
+    const al = Math.min(1, R * 3),
+      gr = P3([
+        D - 16,
+        0,
+        -39,
+        D - 14,
+        0,
+        -39,
+        D + 14,
+        0,
+        -39,
+        D + 16,
+        0,
+        -39,
+        D + 16.2,
+        0,
+        -41,
+        D + 16.8,
+        0,
+        -51,
+        D + 17,
+        0,
+        -53,
+        D + 15,
+        0,
+        -53,
+        D - 15,
+        0,
+        -53,
+        D - 17,
+        0,
+        -53,
+        D - 16.8,
+        0,
+        -51,
+        D - 16.2,
+        0,
+        -41
+      ]),
+      ka = proj(D - 15, 0, Z.kerb),
+      kc = proj(D + 15, 0, Z.kerb);
+    Pen.fill([ka.x, kb + 1.5, kc.x, kb + 1.5, kc.x, kb + 5.5, ka.x, kb + 5.5], '#101013', 0.9 * al);
+    PL([ka.x, kb + 1.2, kc.x, kb + 1.2], 1, { w: 1, seed: D + 1, al: 0.5 * al });
+    Pen.fill(gr, '#111114', 0.85 * al);
+    PL(gr, 1, { close: true, w: 1.3, seed: D + 2, al: 0.45 * al });
+    for (let b = 1; b < 6; b++) L3([D - 16 + b * 5.3, 0, -40, D - 16.5 + b * 5.5, 0, -52], 1, { w: 1, seed: D + 3 + b, al: 0.35 * al });
+    const cxy = proj(D, 0, -46);
+    for (let i = 0; i < 4; i++) {
+      const f = (RT * 0.55 + i / 4) % 1,
+        rr = (1 - f) * 11 * s,
+        a = -RT * 2.4 + i * (TAU / 4) + f * 3;
+      Pen.line(Pen.arc(cxy.x, cxy.y, rr, rr * 0.32, a, a + 1, 4), {
+        kind: 'pencil',
+        w: 1.1,
+        col: '#d6dbe6',
+        seed: D + 20 + i,
+        j: 0.2,
+        al: 0.7 * Math.min(1, R * 1.5) * Math.min(1, (1 - f) * 2.5)
+      });
+    }
+  }
+}
+// how close the middle of the screen is to a drain, 0..1 (for the trickle)
+function drainNear() {
+  let w = 0;
+  for (const D of DRAINS) w = Math.max(w, clamp(1 - Math.abs(camC() - D) / 260, 0, 1));
+  return w;
 }
