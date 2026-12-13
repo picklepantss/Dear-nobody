@@ -52,7 +52,7 @@ drawPerson = function (a) {
   if (!LOOK40.keyline || ctx !== inkX || a.inside || a.erasedT != null || (a.id === 'kow' && a.mode !== 'out') || a.faint || !LAY) return _drawPerson39(a);
   const m = ctx.getTransform(); if (Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6) return _drawPerson39(a);
   const h = charH(a) * 1.5 + 30, x0 = m.a * (a.x - 48) + m.e, x1 = m.a * (a.x + 48) + m.e, y0 = m.d * (a.y - (a.hop || 0) - (a.hy || 0) - h) + m.f, y1 = m.d * (a.y + 14) + m.f;
-  const R = Math.max(1.5, 1.9 * LAY.s * DPR), pad = Math.ceil(R) + 2, w = Math.ceil(x1 - x0) + pad * 2, hh = Math.ceil(y1 - y0) + pad * 2;
+  const R = Math.max(1.5, 1.9 * LAY.s * DPR) * (typeof QUIET === 'object' && qOn() ? 1.6 : 1), pad = Math.ceil(R) + 2, w = Math.ceil(x1 - x0) + pad * 2, hh = Math.ceil(y1 - y0) + pad * 2;
   if (w <= 0 || hh <= 0 || w > 4096 || hh > 4096) return _drawPerson39(a);
   const P = KEYC.p, Sl = KEYC.s; if (P.width < w || P.height < hh) { P.width = Sl.width = Math.max(P.width, w); P.height = Sl.height = Math.max(P.height, hh); }
   const px = P.getContext('2d'), sx = Sl.getContext('2d');
@@ -104,7 +104,7 @@ if (LOOK40.skyline) drawSkyline = function () {
 // ---------- the sun: the yellow haze went olive on black paper. a peachier, softer morning ----------
 if (LOOK40.sun) drawSun = function () {
   const par = .05, c = atmWorld(par), x = cam * par + VIEWW * .72, y = GROUND - 172;
-  const g = c.createRadialGradient(x, y, 4, x, y, 160); g.addColorStop(0, 'rgba(246,190,160,0.15)'); g.addColorStop(.45, 'rgba(226,150,150,0.05)'); g.addColorStop(1, 'rgba(200,140,170,0)');
+  const g = c.createRadialGradient(x, y, 4, x, y, 160); const G = typeof qGlow === 'function' && qOn() ? qGlow() : { s0: '246,190,160', s1: '226,150,150', s2: '200,140,170' }; g.addColorStop(0, 'rgba(' + G.s0 + ',0.15)'); g.addColorStop(.45, 'rgba(' + G.s1 + ',0.05)'); g.addColorStop(1, 'rgba(' + G.s2 + ',0)');
   c.fillStyle = g; c.fillRect(x - 160, y - 160, 320, 320);
   boil('env'); Pen.begin(6900, .6).circ(x, y, 22, 22); Pen.draw(1, '#8a7a84', 1.3, .85);
   Pen.begin(6901, .5); for (let i = 0; i < 9; i++) { const g2 = i / 9 * TAU + RT * .02, r0 = 28, r1 = 34 + (i % 2) * 5; Pen.line(x + Math.cos(g2) * r0, y + Math.sin(g2) * r0, x + Math.cos(g2) * r1, y + Math.sin(g2) * r1, 0); } Pen.draw(1, '#6e6676', 1, .6); // she drew rays on it, bored
