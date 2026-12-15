@@ -16,7 +16,7 @@ let W = 0,
   SAFE = { t: 0, b: 0, l: 0, r: 0 };
 let G = null;
 const GLIT = [COL.chalk, COL.green, COL.chalk, COL.blue, COL.gold, COL.chalk, COL.dad];
-const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: COL.dad };
+const SAY_COL = { cleo: COL.green, jess: COL.blue, dad: '#ff9c90' };
 // what the camera holds at jess's, on the pavement's plane: the garage and cleo, then the whole house and its yard (top: how much above the pavement has to fit)
 const VIEW = {
   garage: { at: X.gStop + 40 },
@@ -49,7 +49,7 @@ function newGame() {
     dust: [],
     sparks: [],
     hint: null,
-    endT: 0,
+    paused: false,
     ptr: null,
     wind: { x: 0 },
     leaves: [],
@@ -189,14 +189,16 @@ function personAt(wx, wy) {
   return null;
 }
 function down(sx, sy, id) {
+  if (G.paused) return pauseDown(sx, sy);
   Snd.wake();
   if (book.open) return bookDown(sx, sy, id);
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) {
     Snd.setOn(!Snd.on);
-    if (!Snd.on) voStopAll();
     return;
   }
+  if (state === 'play' && sy < SAFE.t + 50 && sx > SAFE.l + 55 && sx < SAFE.l + 99) return pauseGame();
   if (pageDown(sx, sy, id)) return;
+  if (G.lock) return;
   const [wx, wy] = toWorld(sx, sy);
   // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
   const a = personAt(wx, wy),
@@ -205,8 +207,11 @@ function down(sx, sy, id) {
     poke(a);
     return;
   }
-  G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: air ? 'air' : 'walk', who: a, t0: RT, moved: 0 };
-  if (!air && !G.lock) G.target = wx;
+  G.ptr = { id, sx, sy, x0: sx, y0: sy, mode: air && a ? 'air' : 'walk', who: a, t0: RT, moved: 0 };
+  if (G.ptr.mode === 'walk') {
+    G.night.aim = null;
+    G.target = wx;
+  }
 }
 function move(sx, sy, id) {
   if (book.open) return bookMove(sx, sy, id);
@@ -237,7 +242,16 @@ cvs.addEventListener('pointerdown', e => {
 });
 cvs.addEventListener('pointermove', e => move(e.clientX, e.clientY, e.pointerId));
 cvs.addEventListener('pointerup', e => up(e.pointerId));
-cvs.addEventListener('pointercancel', e => up(e.pointerId));
+cvs.addEventListener('pointercancel', e => {
+  if (book.open) bookUp(e.pointerId);
+  else if (G.ptr?.id === e.pointerId) {
+    G.ptr = null;
+    if (!G.lock) G.target = null;
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'play' && !book.open && !MANUAL) pauseGame();
+});
 cvs.addEventListener('contextmenu', e => e.preventDefault());
 const KEYS = {};
 addEventListener('blur', () => {
@@ -248,7 +262,18 @@ addEventListener('blur', () => {
   }
 });
 addEventListener('keydown', e => {
-  if (e.repeat) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (G.paused) {
+    if (['Escape', 'KeyP', 'Enter', 'Space'].includes(e.code)) resumeGame();
+    else if (e.code === 'KeyH') backToCover();
+    else if (e.code === 'Digit2' && !G.night.active) skipOpening();
+    e.preventDefault();
+    return;
+  }
+  if (state === 'play' && !book.open && (e.code === 'KeyP' || (e.code === 'Escape' && !G.night.pool))) {
+    pauseGame();
+    return;
+  }
   Snd.wake();
   if (pageKey(e.code)) {
     e.preventDefault();
@@ -260,7 +285,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   KEYS[e.code] = false;
-  if (G && !G.lock && /Arrow|Key[AD]/.test(e.code)) G.target = null;
+  if (G && !G.lock && !G.night.aim && /Arrow|Key[AD]/.test(e.code)) G.target = null;
 });
 
 // ---------- little effects ----------
@@ -315,19 +340,20 @@ function update(dt) {
   if (G.drawCleo) v.p = clamp((RT - G.drawCleo) / 2.2, 0, 1);
   // keys walk her too
   const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0);
-  if (kd && !G.lock) G.target = v.x + kd * 80;
+  if (kd && !G.lock && !G.night.aim) G.target = v.x + kd * 80;
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
   // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
-  if (G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
+  if (!G.night.aim && G.ptr && G.ptr.mode === 'walk' && !G.lock && RT - G.zt.t0 >= G.zt.dur) G.target = toWorld(G.ptr.sx, G.ptr.sy)[0];
   // cleo, at an easy pace
   let moving = false;
   if (G.target != null) {
-    let tx = clamp(G.target, G.night.active ? 1830 : -170, X.edge - 70);
+    const start = G.night.active ? 1830 : G.stopX === X.plant ? X.story : -170;
+    let tx = clamp(G.target, start, X.edge - 70);
     const blocked = G.stopX != null && tx > G.stopX;
     if (blocked) tx = Math.max(v.x, G.stopX);
     const dx = tx - v.x;
     if (Math.abs(dx) > 2.5) {
-      const sp = Math.abs(G.target - v.x) > 190 ? 82 : 66;
+      const sp = !G.lock && (KEYS.ShiftLeft || KEYS.ShiftRight) ? 107 : !G.lock && G.night.active ? 75 : Math.abs(G.target - v.x) > 190 ? 82 : 66;
       v.vx = Math.sign(dx) * sp;
       v.x += v.vx * dt;
       v.f = Math.sign(dx);
@@ -416,9 +442,9 @@ function stepCam(dt) {
   G.zoom = G.zb * (1 + (G.push || 0));
   K = KB * G.zoom;
   G.viewW = W / K; // push: her big moment, the one showy move
-  const lw = LAY.tall ? (G.cleo.f > 0 ? 0.36 : 0.56) : G.cleo.f > 0 ? 0.4 : 0.52;
+  const lw = LAY.tall ? (G.cleo.f > 0 ? 0.34 : 0.64) : G.cleo.f > 0 ? 0.4 : 0.52;
   G.lead = approach(G.lead, lw, dt * 0.35); // turning round, the camera takes its time to swap sides
-  const k = G.night.ride || G.night.race ? 55 : 5,
+  const k = G.night.ride || G.night.race ? 72 : G.view ? 6 : 22,
     cv = G.camV || 0,
     a = k * (camX(G.zoom) - G.cam) - 2 * Math.sqrt(k) * cv;
   G.camV = cv + a * dt;
@@ -473,8 +499,18 @@ function render() {
   screenT();
   c.drawImage(paper, 0, 0, W, H);
   if (book.open) return renderBook();
-  if (G.night.booth) return renderBooth();
-  if (G.night.pool) return renderPool();
+  if (G.paused) return drawPause();
+  if (G.night.review) return renderStrip();
+  if (G.night.booth) {
+    renderBooth();
+    pauseMark();
+    return;
+  }
+  if (G.night.pool) {
+    renderPool();
+    pauseMark();
+    return;
+  }
   if (state === 'title') stepCover();
   const v = G.cleo,
     wa = G.worldAl;
@@ -502,7 +538,12 @@ function render() {
     }
     L.push({ z: it.flat ? 1e4 : it.z, it });
   } // ground too: a yard way off to the side isn't drawn
-  for (const a of [G.dad, G.cleo, G.jess]) if (a.born && !a.inside) L.push({ z: a.z + 0.01, a });
+  for (const a of [G.dad, G.cleo, G.jess]) {
+    if (!a.born || a.inside) continue;
+    const x = proj(a.x, a.y, a.z).x;
+    if (x < G.cam - 78 || x > G.cam + G.viewW + 78) continue;
+    L.push({ z: a.z + 0.01, a });
+  }
   if (G.car) L.push({ z: G.car.z, car: G.car });
   for (const l of G.leaves) if (RT >= l.t0) L.push({ z: l.mode === 'hat' ? -1 : l.z, leaf: l });
   if (G.S.rain > 0) L.push({ z: 5000, fn: wetGround }, { z: 300, fn: rainFar }, { z: 70, fn: rainMid }); // rain: the wet ground, and drops behind people
@@ -543,7 +584,7 @@ function render() {
         Pen.glow(v.x, 3, 80, 12, 0.2 * lw, COL.warm);
       }
     } // a soft pool of light where she stands. under a street lamp, a warm one
-    if (G.night.ride && a === G.jess) {
+    if (G.night.riding && a === G.jess) {
       c.save();
       c.beginPath();
       c.rect(a.x - 55, -210, 110, 184 - a.hop + a.y);
@@ -601,8 +642,8 @@ function render() {
   drawSaid();
   drawDiary();
   drawHint();
-  soundTab();
   drawPageControls();
+  pauseMark();
 }
 function drawDiary() {
   const c = ctx,
@@ -651,18 +692,37 @@ function drawSaid() {
     let w = 0;
     for (const ln of lines) w = Math.max(w, Hand.width(c, ln, sz));
     const cx = clamp(sx(ax), w / 2 + 14, W - w / 2 - 14);
-    let y0 = sy(ay) - 12 - (lines.length - 1) * lh;
+    let y0 = sy(ay) - 16 - (lines.length - 1) * lh;
+    for (const other of [G.cleo, G.jess, G.dad]) {
+      if (other === a || !other.born || other.inside) continue;
+      const head = headAt(other);
+      if (Math.abs(sx(head.x) - cx) < w / 2 + 20 * K && Math.abs(sy(head.y) - y0) < 21 * K + lines.length * lh)
+        y0 = Math.min(y0, sy(head.y) - 25 * K - lines.length * lh);
+    }
     for (let n = 0; n < 6; n++) {
       const R = [cx - w / 2 - 6, y0 - sz, cx + w / 2 + 6, y0 + (lines.length - 1) * lh + 8],
         hit = placed.find(q => R[0] < q[2] && R[2] > q[0] && R[1] < q[3] && R[3] > q[1]);
       if (!hit) break;
       y0 -= R[3] - hit[1] + 2;
     }
-    y0 = Math.max(y0, SAFE.t + sz);
+    y0 = Math.max(y0, SAFE.t + sz + 38);
     placed.push([cx - w / 2 - 6, y0 - sz, cx + w / 2 + 6, y0 + (lines.length - 1) * lh + 8]);
     c.save();
-    c.shadowColor = 'rgba(20,20,24,1)';
-    c.shadowBlur = 12;
+    // A soft patch of board behind the handwriting keeps window light out of the letters.
+    const mid = y0 + (lines.length - 1) * lh * 0.5 - sz * 0.25;
+    c.save();
+    c.translate(cx, mid);
+    c.scale(w / 2 + 25, (lines.length * lh) / 2 + 13);
+    const wash = c.createRadialGradient(0, 0, 0, 0, 0, 1.22);
+    wash.addColorStop(0, '#17171dfa');
+    wash.addColorStop(0.62, '#17171de8');
+    wash.addColorStop(1, '#17171d00');
+    c.globalAlpha = al;
+    c.fillStyle = wash;
+    c.fillRect(-1.22, -1.22, 2.44, 2.44);
+    c.restore();
+    c.shadowColor = '#0c0c12';
+    c.shadowBlur = 5;
     lines.forEach((ln, i) => {
       for (let q = 0; q < 2; q++) Hand.write(c, ln, cx, y0 + i * lh, sz, null, { align: 'center', col, al });
     });
@@ -713,15 +773,17 @@ function drawHint() {
 // ---------- go ----------
 let last = 0;
 const URLQ = new URLSearchParams(location.search),
-  SPEED = Math.max(1, +URLQ.get('speed') || 1),
+  SPEED = clamp(+URLQ.get('speed') || 1, 1, 12),
   MANUAL = URLQ.has('manual'); // ?speed=4 plays fast; ?manual steps only when told (tests)
 if (URLQ.has('look')) LOOK = +URLQ.get('look') || 0; // ?look=1 or ?look=2: the outline experiment (cast.js)
 function frame(ts) {
-  const dt = Math.min(0.05, (ts - last) / 1000 || 0);
+  // Preserve elapsed time on slower devices, without destabilising the springs or jumps.
+  FDT = last ? clamp((ts - last) / 1000, 0, 0.16) * SPEED : 1 / 60;
   last = ts;
-  FDT = dt * SPEED;
-  for (let i = 0; i < SPEED; i++) {
-    if (book.open) break;
+  const ticks = Math.max(1, Math.ceil(FDT * 60)),
+    dt = FDT / ticks;
+  for (let i = 0; i < ticks; i++) {
+    if (book.open || G.paused) break;
     RT += dt;
     if (state !== 'title') update(dt);
   }
@@ -732,7 +794,7 @@ function frame(ts) {
 window.adv = s => {
   const n = Math.max(1, Math.round(s * 60));
   for (let i = 0; i < n; i++) {
-    if (book.open) break;
+    if (book.open || G.paused) break;
     RT += 1 / 60;
     if (state !== 'title') update(1 / 60);
   }

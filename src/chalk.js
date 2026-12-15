@@ -94,6 +94,7 @@ const Pen = {
   k: 1,
   fade: 1, // k: device pixels per drawing unit, so the grain stays the size of real chalk dust whatever the zoom. fade: further back is fainter
   pats: new Map(),
+  grainTransforms: new Map(),
   pat(col, kind) {
     const key = col + kind;
     let p = this.pats.get(key);
@@ -101,8 +102,12 @@ const Pen = {
       p = this.c.createPattern(tile(col, kind), 'repeat');
       this.pats.set(key, p);
     }
-    const s = 1.15 / this.k;
-    p.setTransform(new DOMMatrix([s, 0, 0, s, (this.boil % 5) * 13.7, (this.boil % 3) * 9.1]));
+    const old = this.grainTransforms.get(key);
+    if (!old || old.k !== this.k || old.boil !== this.boil) {
+      const s = 1.15 / this.k;
+      p.setTransform(new DOMMatrix([s, 0, 0, s, (this.boil % 5) * 13.7, (this.boil % 3) * 9.1]));
+      this.grainTransforms.set(key, { k: this.k, boil: this.boil });
+    }
     return p;
   },
   // one hand-drawn line through the points [x,y,x,y...]

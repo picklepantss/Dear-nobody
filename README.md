@@ -1,16 +1,20 @@
 # Dear Nobody
 
-One evening, in chalk. Cleo walks to her best friend Jess's house, the way she does most evenings. Slice of life: nothing big happens, and that's the point.
+Cleo walks to her best friend Jess’s house on a rainy Friday in July. It’s just after seven. They have three dollars and seventy-five cents between them and they’re supposed to be home by nine.
 
-**Scene one (built).** Low sun, first stars, the lamps coming on. Cleo strolls and introduces herself, dry and short. You walk her. At Jess's house, Jess's dad, Mr. Pickett, is in the open garage fixing an old bike, and yells hello. Cleo yells for Jess. Jess pops up at her window, shouts "i'm coming!", and you hear her come down through the house, window by window. The door flies open and she comes out in socks with her sneakers in her hand, and puts them on hopping about, talking the whole time. They say bye to her dad and walk off, and argue about whose story this is, until a passing car's wind does something about it. A wet flyer sends the girls looking for pizza.
+**From the start** follows Cleo down the block. Tap to call Jess up at her window and to peel the flyer off Cleo’s face. Both moments play out on their own if you’d rather watch.
 
-**Pizza walk** starts just after the flyer. Scrounge up a quarter, ride a cart through the parking lot, pull the photo booth curtain, order from Cleo's crush, share a mixtape, copy Jess's splashes at the pool, and race home. Detours are optional. Choose **start walking** to play from the original opening.
+**Skip to pizza** starts just after the flyer. Look for quarters, ride a shopping cart downhill, pull the photo booth curtain, order from Cleo’s crush, share a mixtape, copy Jess’s splashes at the pool and race home. There’s a cat under the light by the pizza place. The detours are optional.
 
-**How it plays.** Touch the street and Cleo walks there (hold and she keeps walking). Arrow keys work too. Tap a puddle to jump in it, or tap a shiny quarter to pick it up.
+## How to play
 
-- Use 1, 2 or 3 for the on-screen options, faces and pool notes. Enter leaves the pool.
-- Space jumps or boosts the final sprint. E picks up a nearby quarter. F flips the cassette. M toggles sound.
-- Open **diary** or press B on the pizza walk. Draw with a finger or mouse, cycle ink, add and drag stickers, and save the page as a PNG. The most recently opened page is stored locally in this browser when storage is available. Starting a new diary replaces the last page. The diary saves memories, not game progress.
+- Tap the street to walk to a spot or hold to keep going. The arrow keys and A/D work too. Hold Shift to hurry. Tap a puddle to splash Jess.
+- Press 1 or 2 on the cover to start. Tap the handwritten choices or press 1, 2 or 3. These keys also change your expression in the booth and play pool notes. Enter leaves the pool.
+- Space jumps, answers a cue or boosts the final sprint. E picks up a nearby quarter or pets Lou. F flips the cassette. M toggles sound.
+- Tap the pause bars or press P. During the opening you can jump ahead to pizza. H returns to the cover from pause.
+- Open **diary** or press B on the pizza walk. Draw with a finger or mouse, cycle ink, add and drag stickers, then save the page as a PNG. Close with B or the last button on the page.
+
+**Continue** on the cover (C) resumes the pizza walk from a saved spot on the pavement. If you leave during a scene it can replay from your last stop. Starting a new pizza walk replaces the checkpoint. **Last page** (B) keeps the previous finished diary until you finish another walk. Saves stay in this browser when local storage is available.
 
 **How it looks.** A chalkboard, just after dark: the street drawn in chalk lines on the dark board, never coloured in, with stars and a chalk moon overhead. The only warm colour is the light from windows, porches, the garage and the street lamps. The street is seen from the pavement: front yards, paths and porches, the houses set back behind them. Further back is smaller, higher and fainter, and slides by slower as you walk. One colour per person: Cleo sage green, Jess blue, Mr. Pickett red.
 

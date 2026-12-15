@@ -46,6 +46,7 @@ const Snd = {
   },
   setOn(v) {
     this.on = v;
+    if (!v) voStopAll();
     if (this.m) this.m.gain.setTargetAtTime(v ? 0.85 : 0, this.a.currentTime, 0.05);
   },
   tone(f, d, type, vol, f2, t) {
@@ -408,7 +409,13 @@ function voPlay(k, ch) {
     }
   };
   src.onended = end;
-  setTimeout(end, (buf.duration + 0.5) * 1000); // onended never comes if the page is asleep: never let a voice hold the story up
+  const release = () => {
+    if (VOICE[ch] !== src) return;
+    if (!G.paused && (Snd.a.state !== 'running' || Snd.a.currentTime > playedAt + buf.duration)) end();
+    else setTimeout(release, 250);
+  };
+  const playedAt = Snd.a.currentTime;
+  setTimeout(release, (buf.duration + 0.5) * 1000); // onended never comes if the page is asleep: never let a voice hold the story up
 }
 function voStopAll() {
   for (const ch of VO_CH)

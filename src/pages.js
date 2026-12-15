@@ -77,14 +77,18 @@ function renderTitle() {
   label('friday, just after seven', W / 2, cy + sz * 0.85, Math.min(sz * 0.36, 36), LIT);
   const [a, b] = coverButtons();
   const fs = clamp(W * 0.073, 22, 39);
-  linkWord('start walking', a.x, a.y, fs, COL.green, W * 0.37);
-  linkWord('pizza walk', b.x, b.y, fs, COL.blue, W * 0.37);
+  linkWord('from the start', a.x, a.y, fs, COL.green, W * 0.37);
+  linkWord('skip to pizza', b.x, b.y, fs, COL.blue, W * 0.37);
 
   if (book.saved) diaryTab('last page');
+  if (book.checkpoint) linkWord('continue', W / 2, SAFE.t + 28, 24, LIT, W * 0.3);
   soundTab();
 }
 function soundTab() {
-  label(Snd.on ? '♪' : '×', SAFE.l + 28, SAFE.t + 26, 29, COL.chalk);
+  const x = SAFE.l + 28,
+    y = SAFE.t + 26;
+  label('♪', x, y, 29, COL.chalk);
+  if (!Snd.on) Pen.line([x - 10, y + 10, x + 10, y - 10], { col: COL.chalk, w: 2.1, seed: 11 });
 }
 function diaryTab(text = 'diary') {
   const y = SAFE.t + 28,
@@ -112,14 +116,39 @@ function drawOptions(p) {
 }
 function drawPageControls() {
   const n = G.night;
+  if (G.cue) drawCue();
+  if (n.prompt && !n.active) drawOptions(n.prompt);
   if (n.finished) return;
   if (n.active) {
     if (!n.ride) diaryTab();
-    if (!n.order && !n.ride) label('$' + (3.75 + 0.25 * n.change.length).toFixed(2), SAFE.l + 90, SAFE.t + 28, 26, LIT);
+    if (!n.order && !n.ride) label('$' + (3.75 + 0.25 * n.change.length).toFixed(2), SAFE.l + 131, SAFE.t + 28, 25, LIT);
     if (n.listening && !n.prompt) drawTapeLabel();
-    if (n.race) label(n.race.start ? 'tap to sprint!' : 'tap to race jess home!', W / 2, H - SAFE.b - 41, LAY.sz, COL.green);
+    if (n.race) {
+      label(n.race.start ? 'keep tapping to run!' : 'tap to race jess home!', W / 2, H - SAFE.b - 41, LAY.sz, COL.green);
+      if (n.race.start) {
+        const span = Math.min(230, W * 0.52),
+          left = (W - span) / 2,
+          y = SAFE.t + H * 0.12;
+        Pen.line([left, y, left + span, y], { col: COL.chalk, w: 1.2, al: 0.65, seed: 20 });
+        for (const a of [G.jess, G.cleo]) {
+          const side = a === G.cleo ? -1 : 1;
+          const x = left + span * clamp((a.x - 4930) / 570, 0, 1);
+          Pen.dot(x, y + side * 6, 5.2, a === G.cleo ? COL.green : COL.blue);
+        }
+        Pen.line([left + span, y - 14, left + span, y + 14], { w: 2, seed: 27 });
+      }
+    }
     if (n.prompt) drawOptions(n.prompt);
-    if (n.ride) label('tap to jump the bumps!', W / 2, H - SAFE.b - 40, LAY.sz, COL.chalk);
+    if (n.ride) {
+      label('tap to jump the bumps!', W / 2, H - SAFE.b - 40, LAY.sz, COL.chalk);
+      for (let i = 0; i < BUMPS.length; i++) {
+        const x = W / 2 + (i - 1.5) * 21,
+          y = SAFE.t + 30;
+        if (n.ride.results[i]) Pen.line([x - 5, y, x - 1, y + 5, x + 7, y - 6], { w: 2.4, seed: 91, col: COL.green });
+        else if (i < n.ride.next) Pen.line([x - 5, y, x + 5, y], { w: 2, seed: 27, col: LIT });
+        else Pen.line(Pen.oval(x, y, 5, 5, 10, 6, 0.09), { w: 1.6, close: true, col: COL.pencil });
+      }
+    }
     if (n.tip && RT - n.tip < 6 && !G.lock) label('7:42 pm   /   two for one', W / 2, H * 0.17, LAY.sz, LIT);
   } else if (!G.lock && G.cleo.x < 540 && !G.hint) {
     label('tap a puddle to jump in', W / 2, H - SAFE.b - 32, LAY.sz * 0.78, COL.blue);
@@ -127,6 +156,10 @@ function drawPageControls() {
 }
 function pageDown(x, y, id) {
   const n = G.night;
+  if (G.cue) {
+    activateCue();
+    return true;
+  }
   if (n.booth) {
     pickFace(x);
     return true;
@@ -135,12 +168,13 @@ function pageDown(x, y, id) {
     poolDown(x, y);
     return true;
   }
+  if (state === 'title' && book.checkpoint && Math.abs(x - W / 2) < Math.min(W * 0.16, 69) && y < SAFE.t + 54) return resumeWalk();
   if (y < SAFE.t + 57 && x > W - 108 - SAFE.r) {
     if (state === 'title' && book.saved) {
       openBook(true);
       return true;
     }
-    if (n.active && !n.ride) {
+    if (n.active && !n.ride && !n.review) {
       openBook();
       return true;
     }
@@ -183,8 +217,13 @@ function pageKey(code) {
     if (code === 'KeyZ') undoInk();
     return true;
   }
+  if (state === 'title' && code === 'KeyC' && book.checkpoint) return resumeWalk();
   if (state === 'title' && ['Enter', 'Space', 'Digit1', 'Digit2'].includes(code)) {
     startWalk(index === 1 || URLQ.has('night'));
+    return true;
+  }
+  if (G.cue && ['Space', 'Enter'].includes(code)) {
+    activateCue();
     return true;
   }
   if (n.pool) {
@@ -202,11 +241,12 @@ function pageKey(code) {
     return true;
   }
   if (code === 'KeyB' && !n.ride && !n.booth) {
-    if (n.active) openBook();
+    if (n.active && !n.review) openBook();
     else if (state === 'title' && book.saved) openBook(true);
     return true;
   }
   if (n.booth) {
+    if (code === 'KeyM') return false;
     if (index !== -1) setFace(index);
     if (code === 'Space') setFace((n.booth.choice + 1) % 3);
     return true;
@@ -221,6 +261,7 @@ function pageKey(code) {
     return true;
   }
   if (state === 'play' && code === 'KeyE') {
+    if (!G.lock && n.lou && Math.abs(n.lou.x - G.cleo.x) < 88) return petCat(n.lou.x, -10);
     const x = QUARTERS.find(q => Math.abs(G.cleo.x - q) < 88 && !n.change.includes(q));
     if (x) playStreet(x, 20);
     return true;
@@ -234,6 +275,7 @@ function startBooth() {
   const film = document.createElement('canvas');
   film.width = 512;
   film.height = 384;
+  G.night.review = null;
   G.night.photos = [];
   G.night.booth = {
     film,

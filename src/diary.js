@@ -10,10 +10,11 @@ try {
   /* Private browsing can disable storage. */
 }
 
-function keepPage() {
-  const n = book.page;
+function pageRecord(n) {
   const record = {};
   for (const key of [
+    'cat',
+    'treat',
     'wet',
     'change',
     'rode',
@@ -33,6 +34,23 @@ function keepPage() {
     'shoe'
   ])
     record[key] = n[key];
+  return record;
+}
+function keepPage() {
+  const record = pageRecord(book.page);
+  if (!book.old && !book.page.finished) {
+    // Keep the finished page on the cover during a replay.
+    if (book.checkpoint) {
+      book.checkpoint.page.stickers = record.stickers;
+      book.checkpoint.page.strokes = record.strokes;
+      try {
+        localStorage.setItem(WALK_KEY, JSON.stringify(book.checkpoint));
+      } catch {
+        book.noStorage = true;
+      }
+    }
+    if (book.saved?.finished) return;
+  }
   book.saved = record;
   try {
     localStorage.setItem(DIARY_KEY, JSON.stringify(record));
@@ -44,11 +62,8 @@ function openBook(old = false) {
   book.open = true;
   book.old = old;
   book.page = old ? book.saved : G.night;
-  book.images = book.page.photos.map(url => {
-    const image = new Image();
-    image.src = url;
-    return image;
-  });
+  book.images = book.page.photos.map(loadPrint);
+  if (!old) saveWalk();
   G.ptr = null;
   if (!G.lock) G.target = null;
   book.drag = null;
@@ -143,7 +158,7 @@ function drawLeafPage(c) {
         ? 'she had money in her shoe.'
         : 'we’re a quarter short.',
     { wave: 'i waved at him.', duck: 'i tried to hide. he saw.', jess: 'jess nearly told him.' }[n.order] || '...pizza?',
-    n.pizza ? 'kept the napkin.' : '',
+    n.pizza ? (n.treat ? 'one soda. two straws.' : 'kept the napkin.') : '',
     ['fridays, even when we’re 30.', 'we’re going to be neighbors.', 'we waited out the rain.'][n.future] || ''
   ];
   if (n.finished) lines.push('i hope we do it again tomorrow.');
@@ -214,6 +229,25 @@ function drawLeafPage(c) {
     INKS[0],
     303
   );
+  if (n.cat) {
+    c.save();
+    c.translate(73, 548);
+    c.rotate(-0.34);
+    c.fillStyle = INKS[0];
+    for (const [x, y, r] of [
+      [0, 4, 8],
+      [-11, -4, 3],
+      [-5, -10, 3],
+      [3, -11, 3],
+      [10, -6, 3]
+    ]) {
+      c.beginPath();
+      c.arc(x, y, r, 0, TAU);
+      c.fill();
+    }
+    write('lou', -12, 33, 20, INKS[0], 42);
+    c.restore();
+  }
   for (const s of n.stickers) sticker(c, s, 1);
   c.lineWidth = 2.8;
   c.lineJoin = c.lineCap = 'round';

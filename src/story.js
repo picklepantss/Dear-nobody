@@ -181,7 +181,7 @@ function sayText(a, text, o) {
   G.said.push(Object.assign({ a, text, t0: RT, dur: d + 0.1 }, o || {}));
   voPlay(k, a.id);
   const t1 = RT + d + 0.2;
-  SAID = VOICE.buf[k] && Snd.on && !o ? RT + d : null;
+  SAID = RT + d;
   return () => RT >= t1;
 }
 // a pause in the acting that also lets the last thing said finish, with a breath after it. nobody steps on a line (only when there are voices: written lines can overlap)
@@ -313,7 +313,7 @@ function* opening() {
   pose(v, 'pocket', { k: 90 });
   v.face = 'flat';
   G.lock = false;
-  G.hint = { text: 'touch the street. she walks there.', after: RT + 0.6, done: () => v.x > 50 };
+  G.hint = { text: 'hold to walk   ·   tap a puddle', after: RT + 0.6, done: () => v.x > 50 };
   side(strollLooks);
 }
 // she doesn't just walk: she looks at things. a star, a window, the lamp
@@ -365,8 +365,11 @@ function* garageBeat() {
     S = G.S;
   S.house = true;
   G.view = VIEW.garage;
-  yield until(() => !v.moving || v.x > X.gStop - 3);
+  // Finish the approach even if a short tap ends outside the camera's new frame.
   G.lock = true;
+  G.ptr = null;
+  G.target = X.gStop;
+  yield until(() => v.x > X.gStop - 3);
   G.target = null;
   v.gaze = { who: d };
   act(d, dadHello);
@@ -374,7 +377,7 @@ function* garageBeat() {
     const t0 = RT;
     yield until(() => talking(d) || RT - t0 > 3);
   } // he gets his shout in first
-  yield until(() => !talking(d) && !VOICE.dad);
+  yield until(() => !talking(d) && !VOICE.dad && !G.said.some(s => s.a === d && RT - s.t0 < s.dur));
   yield secs(0.5);
   v.face = 'smile';
   pose(v, 'small', { k: 110 });
@@ -415,7 +418,7 @@ function* yellBeat() {
   v.f = 1;
   v.gaze = { x: wx, y: r[1] + 30, z: Z.house };
   pose(v, 'look', { k: 90 });
-  yield secs(0.7);
+  yield* invite('tap to call jess', () => proj(wx, r[1] + 30, Z.house), 3.4);
   pose(v, 'inhale', { k: 140, z: 0.6 });
   yield secs(0.45); // the breath
   pose(v, 'cup', { k: 300, z: 0.4 });
@@ -699,14 +702,15 @@ function* byeBeat() {
   pose(v, 'wave', { k: 140, z: 0.45 });
   v.face = 'smile';
   say(v, 'byeMr');
-  yield secs(0.35);
+  yield secs(0.78);
   pose(j, 'wave', { k: 160, z: 0.4 });
   j.face = 'grin';
   say(j, 'byeDad');
   yield held(1.1);
   pose(v, 'pocket', { k: 100 });
   pose(j, 'slouch', { k: 100 });
-  yield until(() => d.pose === 'turn' || d.pose === 'bend'); // he waits for a good moment in his work, which is any moment
+  const waitForDad = secs(1.2);
+  yield until(() => d.pose === 'turn' || d.pose === 'bend' || waitForDad()); // he waits for a good moment in his work, which is any moment
   G.view = VIEW.byeDad;
   yield secs(1.3);
   yield say(d, 'dBye');
@@ -792,7 +796,7 @@ function* jessHeel() {
   const j = G.jess;
   for (let n = 0; ; n++) {
     yield secs(2.4 + n * 0.8);
-    if (!j.follow || G.endT) return;
+    if (!j.follow) return;
     if (!j.moving) continue;
     j.hold = true;
     j.moving = false;
@@ -871,7 +875,7 @@ function* storyBeat() {
     yield until(() => v.x >= G.stopX - 4 || (!v.moving && RT - t0 > 0.6) || RT - t0 > 8);
   }
   G.lock = true;
-  G.target = null;
+  G.ptr = G.target = null;
   yield until(() => !v.moving);
   j.follow = false;
   j.moving = false;
@@ -980,7 +984,7 @@ function* storyBeat() {
     kick(j, 0.035);
     yield secs(0.24);
   } // she is not laughing
-  yield secs(0.35);
+  yield* invite('tap to peel it off', () => headAt(v), 2.5);
   // jess leans in and reads it
   j.face = 'flat';
   j.gaze = spot(v, 12, -82);
