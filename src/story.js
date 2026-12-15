@@ -169,8 +169,10 @@ function pencil(text, o) {
 }
 // someone says something out loud: it floats over their head in their colour. o.at: from somewhere else (a window)
 function say(a, key, o) {
-  const text = TC[key][1],
-    k = voKey(a.id + ':' + text),
+  return sayText(a, TC[key][1], o);
+}
+function sayText(a, text, o) {
+  const k = voKey(a.id + ':' + text),
     d = voDur(k) || 0.7 + Hand.len(text) / 15;
   a.talkT = RT;
   a.talkDur = Math.min(d, 0.5 + Hand.len(text) / 14);
@@ -1045,10 +1047,7 @@ function* storyBeat() {
     tween(v, 'damp', 0, 4);
   });
   yield secs(2.4);
-  pencil(T.tbc);
-  yield secs(4.4);
-  G.endT = RT;
-  Snd.sfx('page');
+  yield* pizzaWalk();
 }
 
 // place-bound beats: they start when cleo gets there. `stop` is where she stops on her own until the beat lets go
@@ -1063,7 +1062,8 @@ function mkTriggers() {
     { x: X.yard - 3, run: runBeat },
     { x: X.yard - 3, run: doorBeat },
     { x: X.yard - 3, run: byeBeat },
-    { x: X.story, run: storyBeat, stop: X.plant }
+    { x: X.story, run: storyBeat, stop: X.plant },
+    ...nightStops()
   ];
 }
 function stepTriggers() {
@@ -1107,7 +1107,7 @@ function stepStreet(dt) {
       v.face = 'smile';
       side(function* () {
         yield secs(1.2);
-        if (v.face === 'smug') v.face = 'flat';
+        if (v.face === 'smile') v.face = 'flat';
       });
     }
   }

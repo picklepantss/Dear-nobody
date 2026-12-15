@@ -20,7 +20,7 @@ const X = {
   yard: 1272,
   story: 1440,
   plant: 1700,
-  edge: 1950
+  edge: 5770
 };
 const Z = { house: 230, deep: 130, porch: 206, steps: 188, dad: 206, mail: 20, fence: 28, edge: 12, lamp: -14, kerb: -36 }; // how far back things stand
 // jess's house, on its own plane: windows [x, y, w, h], her two floors, the front door
@@ -630,11 +630,7 @@ function hedge(x0, x1, p, seed) {
     });
 }
 // how much a street lamp is lighting someone at x (0..1)
-const LAMPS = () => [
-  [X.lamp1, lampOn()],
-  [X.lamp2, 1],
-  [1770, 1]
-];
+const LAMPS = () => [[X.lamp1, lampOn()], [X.lamp2, 1], [1770, 1], ...STREET_LIGHTS.map(x => [x, 1])];
 function lampNear(x) {
   let w = 0;
   for (const [lx, on] of LAMPS()) w = Math.max(w, on * clamp(1 - Math.abs(x - lx - 24) / 110, 0, 1));
@@ -921,6 +917,7 @@ function buildWorld() {
     Z.porch
   );
   item(1600, 1900, p => porchSwing(1735, p), 1, null, Z.porch + 10);
+  buildBlock();
   item(1760, 1800, p => lamp(1770, p, 1), 0.9, null, Z.lamp);
 }
 function porchSwing(x, p) {
@@ -1324,7 +1321,7 @@ function glint(x, y, a, w) {
   if (!rainK() || a <= 0.02) return;
   GLINT.now.push(x, y, Pen.z || 0, a, w);
 }
-const DRAINS = [380, 1290, 1625], // grates in the kerb: past the first lamp, below jess's yard, and where "our story" happens (clear of lamps and props)
+const DRAINS = [380, 1290, 1625, 2190, 2860, 3440, 3920, 4510, 4860, 5290, 5540], // grates in the kerb: past the first lamp, below jess's yard, and where "our story" happens (clear of lamps and props)
   ZG = -43, // the gutter, just in front of the kerb
   RAINL = [
     // the drops, at three depths: far ones fainter, shorter and slower. n: how many per RTILE of the street at full rain

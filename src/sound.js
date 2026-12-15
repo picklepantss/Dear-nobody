@@ -124,6 +124,18 @@ const Snd = {
     if (!this.a || !this.on) return;
     const t = this.a.currentTime;
     switch (n) {
+      case 'coin':
+        this.tone(1046, 0.15, 'sine', 0.04);
+        this.tone(1568, 0.32, 'sine', 0.04, 0, t + 0.08);
+        break;
+      case 'splash':
+        this.noise(0.32, 0.095, 1200, 0.45);
+        for (let i = 0; i < 6; i++) this.tone(440 + i * 79, 0.11, 'sine', 0.018, 910 + i * 120, t + i * 0.029);
+        break;
+      case 'shutter':
+        this.noise(0.05, 0.09, 2100, 0.8);
+        this.noise(0.09, 0.08, 880, 0.55, t + 0.08);
+        break;
       case 'scratch':
         this.noise(0.035, 0.022, 3600 + Math.random() * 1500, 2.2);
         break; // chalk on paper, one letter
@@ -333,6 +345,16 @@ const Music = {
       i = s % 8,
       hz = m => 440 * Math.pow(2, (m - 69) / 12),
       v = this.vol * this.duck;
+    const side = G?.night?.listening;
+    if (side) {
+      const melody = side === 1 ? [12, 19, 14, 16, 12, 9, 7, 9] : [7, 12, 7, 12, 14, 12, 7, 4];
+      if (i % 2 === 0) Snd.tone(hz(ch[0] + melody[Math.floor(s / 2) % 8]), 0.58, 'sine', 0.049, 0, t);
+      if (side === 2) {
+        if (i === 0 || i === 4 || i === 5) Snd.tone(114, 0.24, 'sine', 0.07, 38, t);
+        if (i === 2 || i === 6) Snd.noise(0.19, 0.047, 1400, 0.5, t);
+        Snd.noise(0.053, 0.018, 6500, 1, t);
+      }
+    }
     if (this.rest.includes(i)) return;
     Snd.pluck(hz(ch[this.pat[i]] + (i === 5 ? 12 : 0)), t + Math.random() * 0.012, v * (i % 2 ? 0.7 : 1));
     if (i === 0) Snd.pluck(hz(ch[0] - 12), t, v * 1.1, 2.6);
@@ -350,14 +372,16 @@ function voLoad() {
   if (VOICE.loading || !Snd.a || typeof fetch === 'undefined') return;
   VOICE.loading = true;
   for (const k of VOICE.want)
-    if (voDur(k))
-      fetch('vo4/' + k + '.mp3')
+    if (voDur(k)) {
+      const path = 'vo4/' + k + '.mp3';
+      fetch(typeof bundledVoices === 'undefined' ? path : bundledVoices[path])
         .then(r => r.arrayBuffer())
         .then(b => new Promise((ok, no) => Snd.a.decodeAudioData(b, ok, no)))
         .then(buf => {
           VOICE.buf[k] = buf;
         })
         .catch(() => {});
+    }
 }
 const VO_CH = ['cur', 'cleo', 'jess', 'dad']; // her diary voice, and one each out loud: they talk over each other, nobody talks over themselves
 function voPlay(k, ch) {

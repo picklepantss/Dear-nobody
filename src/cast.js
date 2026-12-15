@@ -1084,6 +1084,18 @@ function drawJess(a) {
     }); // the ring on the sleeve
     heldShoe(a, k, j[2], j[3] + 2, sdd + 5);
     if (k === 'B' && a.cap === 'hand') jessCap(a, j[2] - 2, j[3], 0.25 + Math.sin(RT * 9) * 0.06, 0.9);
+    if (k === 'F' && a.slice) {
+      c.save();
+      c.translate(j[2] + 7, j[3] - 6);
+      Pen.shape([-10, -8, 13, -6, 2, 12], { w: 2, col: '#ffdfa4', fill: '#e6b968', seed: 826 });
+      for (const [x, y] of [
+        [-4, -3],
+        [6, -2],
+        [1, 5]
+      ])
+        Pen.dot(x, y, 2, COL.dad, 1);
+      c.restore();
+    }
     if (k === 'F' && a.flyer) {
       c.save();
       c.translate(j[2] + 4, j[3] - 8);

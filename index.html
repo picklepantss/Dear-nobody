@@ -4,10 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Dear Nobody</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
+<link rel="icon" href="data:,">
 <style>
+@font-face{font-family:"Nanum Pen Script";src:url("data/font/pen.woff2") format("woff2");font-display:swap}
 html,body{height:100%;margin:0}
 body{background:#2b2b30;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #game{position:fixed;inset:0;display:block;width:100%;height:100%;outline:none;touch-action:none}
@@ -16,14 +15,19 @@ body{background:#2b2b30;overflow:hidden;overscroll-behavior:none;touch-action:no
 </style>
 </head>
 <body>
-<canvas id="game" tabindex="0" aria-label="Dear Nobody, one evening. Cleo walks to her best friend Jess's house. Touch the street and Cleo walks there (or use the arrow keys). Drag in the air to draw in gold: on a head it is worn, in the sky it rains, anywhere else it wakes up and follows her."></canvas>
+<canvas id="game" tabindex="0" aria-label="Dear Nobody, one evening. Cleo walks to her best friend Jess's house. Touch the street and Cleo walks there (or use the arrow keys). Tap puddles and coins, use Space to jump, 1 to 3 to choose, and B for the diary on the pizza walk."></canvas>
 <div id="safe"></div><span class="pre">dear nobody</span>
-<script src="data/vo4-durations.js?v=rain1"></script>
-<script src="src/chalk.js?v=rain1"></script>
-<script src="src/sound.js?v=rain1"></script>
-<script src="src/cast.js?v=rain1"></script>
-<script src="src/world.js?v=rain1"></script>
-<script src="src/story.js?v=rain1"></script>
-<script src="src/main.js?v=rain1"></script>
+<script src="data/vo4-durations.js?v=friday1"></script>
+<script src="src/chalk.js?v=friday1"></script>
+<script src="src/sound.js?v=friday1"></script>
+<script src="src/cast.js?v=friday1"></script>
+<script src="src/world.js?v=friday1"></script>
+<script src="src/story.js?v=friday1"></script>
+<script src="src/block.js?v=friday1"></script>
+<script src="src/night.js?v=friday1"></script>
+<script src="src/longway.js?v=friday1"></script>
+<script src="src/diary.js?v=friday1"></script>
+<script src="src/pages.js?v=friday1"></script>
+<script src="src/main.js?v=friday1"></script>
 </body>
 </html>

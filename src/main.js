@@ -62,6 +62,7 @@ function newGame() {
     lead: 0.36,
     camV: 0
   };
+  G.night = newNight();
   G.cam = -G.viewW * 0.4;
   G.triggers = mkTriggers();
   buildWorld();
@@ -189,26 +190,13 @@ function personAt(wx, wy) {
 }
 function down(sx, sy, id) {
   Snd.wake();
+  if (book.open) return bookDown(sx, sy, id);
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) {
     Snd.setOn(!Snd.on);
     if (!Snd.on) voStopAll();
     return;
   }
-  if (state === 'title') {
-    state = 'play';
-    Music.start();
-    Snd.sfx('page');
-    newGame();
-    return;
-  }
-  if (state === 'end') {
-    if (RT - G.endShown > 2.2) {
-      state = 'play';
-      Snd.sfx('page');
-      newGame();
-    }
-    return;
-  }
+  if (pageDown(sx, sy, id)) return;
   const [wx, wy] = toWorld(sx, sy);
   // the ground walks her. a touch up in the air walks her too, or pokes whoever you tapped
   const a = personAt(wx, wy),
@@ -221,6 +209,7 @@ function down(sx, sy, id) {
   if (!air && !G.lock) G.target = wx;
 }
 function move(sx, sy, id) {
+  if (book.open) return bookMove(sx, sy, id);
   const p = G && G.ptr;
   if (!p || p.id !== id) return;
   const d = Math.hypot(sx - p.sx, sy - p.sy);
@@ -230,6 +219,7 @@ function move(sx, sy, id) {
   p.sy = sy;
 }
 function up(id) {
+  if (book.open) return bookUp(id);
   const p = G && G.ptr;
   if (!p || p.id !== id) return;
   G.ptr = null;
@@ -250,19 +240,27 @@ cvs.addEventListener('pointerup', e => up(e.pointerId));
 cvs.addEventListener('pointercancel', e => up(e.pointerId));
 cvs.addEventListener('contextmenu', e => e.preventDefault());
 const KEYS = {};
+addEventListener('blur', () => {
+  for (const key in KEYS) KEYS[key] = false;
+  if (G && !G.lock) {
+    G.ptr = null;
+    G.target = null;
+  }
+});
 addEventListener('keydown', e => {
   if (e.repeat) return;
-  KEYS[e.code] = true;
   Snd.wake();
-  if (e.code === 'Space' || e.code === 'Enter') {
+  if (pageKey(e.code)) {
     e.preventDefault();
-    if (state !== 'play') down(W / 2, H / 2, -1);
+    return;
   }
+  KEYS[e.code] = true;
+
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
 });
 addEventListener('keyup', e => {
   KEYS[e.code] = false;
-  if (G && /Arrow|Key[AD]/.test(e.code)) G.target = null;
+  if (G && !G.lock && /Arrow|Key[AD]/.test(e.code)) G.target = null;
 });
 
 // ---------- little effects ----------
@@ -290,7 +288,7 @@ function follow(a, gap, dt) {
     far = Math.abs(dx);
   if (far > (a.moving ? 3 : 14)) {
     const vs = Math.abs(v.vx),
-      sp = far > 70 ? 125 : far > 20 ? Math.max(80, vs + 20) : Math.max(60, vs);
+      sp = far > 70 ? Math.max(125, vs + 20) : far > 20 ? Math.max(80, vs + 20) : Math.max(60, vs);
     a.vx = Math.sign(dx) * sp;
     a.x += a.vx * dt;
     a.f = Math.sign(dx);
@@ -324,7 +322,7 @@ function update(dt) {
   // cleo, at an easy pace
   let moving = false;
   if (G.target != null) {
-    let tx = clamp(G.target, -170, X.edge - 70);
+    let tx = clamp(G.target, G.night.active ? 1830 : -170, X.edge - 70);
     const blocked = G.stopX != null && tx > G.stopX;
     if (blocked) tx = Math.max(v.x, G.stopX);
     const dx = tx - v.x;
@@ -346,6 +344,7 @@ function update(dt) {
       if (Snd.a && Snd.on) Snd.noise(0.05, 0.028, 240 + Math.random() * 80, 1.4);
     }
   }
+  stepNight(dt);
   if (j.follow) follow(j, j.gap || 40, dt);
   for (const a of [v, j, d]) {
     if (!a.born && !a.inside) continue;
@@ -375,10 +374,6 @@ function update(dt) {
   G.dust = G.dust.filter(p => RT - p.t < 0.7);
   D.rows = D.rows.filter(r => r.fade == null || RT - r.fade < 0.7);
   G.said = G.said.filter(s => RT - s.t0 < s.dur + 0.4);
-  if (G.endT && RT - G.endT > 0.2 && state === 'play') {
-    state = 'end';
-    G.endShown = RT;
-  }
 }
 // the camera. one steady scale for the whole evening (DZ): it only pans, gently, with her, a little ahead of where she's walking.
 // the scale changes only where you'd miss something otherwise (jess's window, on a phone) or where the move is the joke (her big moment).
@@ -423,7 +418,7 @@ function stepCam(dt) {
   G.viewW = W / K; // push: her big moment, the one showy move
   const lw = LAY.tall ? (G.cleo.f > 0 ? 0.36 : 0.56) : G.cleo.f > 0 ? 0.4 : 0.52;
   G.lead = approach(G.lead, lw, dt * 0.35); // turning round, the camera takes its time to swap sides
-  const k = 5,
+  const k = G.night.ride || G.night.race ? 55 : 5,
     cv = G.camV || 0,
     a = k * (camX(G.zoom) - G.cam) - 2 * Math.sqrt(k) * cv;
   G.camV = cv + a * dt;
@@ -477,7 +472,10 @@ function render() {
   const c = ctx;
   screenT();
   c.drawImage(paper, 0, 0, W, H);
-  if (state === 'title') return renderTitle();
+  if (book.open) return renderBook();
+  if (G.night.booth) return renderBooth();
+  if (G.night.pool) return renderPool();
+  if (state === 'title') stepCover();
   const v = G.cleo,
     wa = G.worldAl;
   // evening: a warm low light from where the sun is going down, the rest of the sky going blue-grey
@@ -545,7 +543,14 @@ function render() {
         Pen.glow(v.x, 3, 80, 12, 0.2 * lw, COL.warm);
       }
     } // a soft pool of light where she stands. under a street lamp, a warm one
-    drawActor(a);
+    if (G.night.ride && a === G.jess) {
+      c.save();
+      c.beginPath();
+      c.rect(a.x - 55, -210, 110, 184 - a.hop + a.y);
+      c.clip();
+      drawActor(a);
+      c.restore();
+    } else drawActor(a);
     Pen.boil = Math.floor(RT * 2.5);
     {
       const cl = carLight(ax(a));
@@ -556,6 +561,7 @@ function render() {
     } // the car's lights go over them
   }
   worldT();
+  drawPlaythings();
   if (G.fly) drawFly(G.fly);
   worldT();
   for (const p of G.dust) {
@@ -590,14 +596,13 @@ function render() {
       k = t / s.life;
     spark(s.x + s.vx * t, s.y + s.vy * t + 90 * t * t, s.s * (1 - k * 0.6), GLIT[s.c], 1 - k);
   }
+  if (state === 'title') return renderTitle();
   drawFx();
   drawSaid();
   drawDiary();
   drawHint();
-  c.globalAlpha = 0.5;
-  Hand.write(c, Snd.on ? '♪' : '×', 20 + SAFE.l, 34 + SAFE.t, 24, null, { kind: 'pencil' });
-  c.globalAlpha = 1;
-  if (state === 'end') renderEnd();
+  soundTab();
+  drawPageControls();
 }
 function drawDiary() {
   const c = ctx,
@@ -697,67 +702,14 @@ function drawHint() {
   if (h.after && RT < h.after) return;
   const t0 = (h.shown = h.shown || RT),
     al = clamp((RT - t0) / 0.8, 0, 1) * (h.gone ? 1 - (RT - h.gone) / 0.6 : 1) * (0.75 + 0.25 * Math.sin(RT * 2.4));
-  Hand.write(ctx, h.text, W / 2, LAY.tall ? H - SAFE.b - 30 : Math.min(H - SAFE.b - 22, GY + 70 * KB), Math.round(LAY.sz * 0.74), null, {
-    kind: 'pencil',
+  const bottom = LAY.tall ? H - SAFE.b - 30 : Math.min(H - SAFE.b - 22, GY + 70 * KB);
+  const y = G.night.listening ? H * 0.16 : bottom;
+  Hand.write(ctx, h.text, W / 2, y, Math.round(LAY.sz * 0.8), null, {
+    col: COL.chalk,
     align: 'center',
     al
   });
 }
-function renderTitle() {
-  const c = ctx,
-    cx = W / 2,
-    sz = Math.min(W * 0.17, H * 0.11, 96),
-    ty = H * 0.3;
-  Pen.boil = Math.floor(RT * 3);
-  Pen.glow(cx, H * 0.6, Math.min(W * 0.7, 340), 230, 0.13);
-  Pen.glow(cx, H * 0.72, Math.min(W * 0.5, 260), 120, 0.1, COL.warm);
-  Hand.write(c, 'dear nobody', cx, ty, sz, null, { align: 'center' });
-  Hand.write(c, 'dear nobody', cx + 0.6, ty + 0.4, sz, null, { align: 'center', al: 0.5 });
-  const tw = Hand.width(c, 'dear nobody', sz);
-  Pen.line([cx - tw * 0.5, ty + sz * 0.2, cx + tw * 0.52, ty + sz * 0.14], { w: 3.4, col: COL.green, seed: 5, j: 1.2 });
-  Hand.write(c, 'one evening', cx, ty + sz * 0.78, sz * 0.42, null, { align: 'center', kind: 'pencil' });
-  const k = Math.min(2.1, H / 400),
-    gy = H * 0.72;
-  c.setTransform(DPR * k, 0, 0, DPR * k, cx * DPR, gy * DPR);
-  Pen.k = DPR * k;
-  Pen.base = c.getTransform();
-  Pen.baseInv = Pen.base.inverse();
-  Pen.line([-90, 0, 90, 0], { w: 2.4, seed: 3, j: 0.8 });
-  TV.gaze = { x: 60, y: -40 };
-  stepActor(TV, FDT);
-  drawCleo(TV);
-  screenT();
-  Hand.write(c, 'touch the page to open it', cx, H * 0.86, Math.max(22, sz * 0.36), null, {
-    align: 'center',
-    kind: 'pencil',
-    al: 0.7 + 0.3 * Math.sin(RT * 2.2)
-  });
-  Hand.write(c, 'sound on, if you can.', cx, H * 0.86 + Math.max(26, sz * 0.42), Math.max(18, sz * 0.28), null, {
-    align: 'center',
-    col: COL.green,
-    al: 0.85
-  });
-}
-const TV = mkActor('cleo', 0, { born: true });
-// the end of the scene: the page goes quiet, and asks
-function renderEnd() {
-  const c = ctx,
-    t = RT - G.endShown,
-    k = clamp(t / 2, 0, 1);
-  c.globalAlpha = ease(k);
-  c.drawImage(paper, 0, 0, W, H);
-  c.globalAlpha = 1;
-  if (k < 1) return;
-  Pen.boil = Math.floor(RT * 2.5);
-  const sz = LAY.sz;
-  Hand.write(c, T.tbc, W / 2, H * 0.44, sz, clamp((t - 2.1) * 22, 0, 99), { align: 'center', kind: 'pencil' });
-  if (t > 3.2)
-    Hand.write(c, 'again?', W / 2, H * 0.44 + sz * 2, sz * 0.9, null, {
-      align: 'center',
-      al: (0.55 + 0.3 * Math.sin(RT * 2.2)) * clamp(t - 3.2, 0, 1)
-    });
-}
-
 // ---------- go ----------
 let last = 0;
 const URLQ = new URLSearchParams(location.search),
@@ -769,6 +721,7 @@ function frame(ts) {
   last = ts;
   FDT = dt * SPEED;
   for (let i = 0; i < SPEED; i++) {
+    if (book.open) break;
     RT += dt;
     if (state !== 'title') update(dt);
   }
@@ -779,6 +732,7 @@ function frame(ts) {
 window.adv = s => {
   const n = Math.max(1, Math.round(s * 60));
   for (let i = 0; i < n; i++) {
+    if (book.open) break;
     RT += 1 / 60;
     if (state !== 'title') update(1 / 60);
   }
@@ -787,6 +741,7 @@ window.adv = s => {
 };
 addEventListener('resize', resize);
 resize();
+prepareCover();
 const fontsIn =
   document.fonts && document.fonts.load
     ? Promise.race([document.fonts.load('30px "Nanum Pen Script"'), new Promise(r => setTimeout(r, 2500))])
