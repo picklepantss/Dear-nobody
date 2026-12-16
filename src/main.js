@@ -26,6 +26,7 @@ const VIEW = {
 }; // the bye pans across to him for his line and leans in a little, he's small way up the drive, then back
 
 function newGame() {
+  GLINT.now.length = GLINT.last.length = 0;
   G = {
     cleo: mkActor('cleo', 0),
     jess: mkActor('jess', 1450, { f: -1 }),
@@ -157,7 +158,7 @@ function resize() {
   KB = clamp(Math.min(W / 250, H / 440), 0.7, 2.4);
   K = KB * (G ? G.zoom : 1);
   GY = Math.round(H * (tall ? 0.74 : 0.78));
-  const sz = clamp(Math.round(Math.min(W * 0.078, H * 0.05)), 22, 36),
+  const sz = clamp(Math.round(Math.min(W * 0.082, H * 0.055)), 24, 38),
     m = Math.max(22, Math.round(W * (tall ? 0.07 : 0.08))) + SAFE.l;
   // on a tall phone her writing sits under the street, like a caption, and the whole sky stays free. on a wide screen it sits top left.
   LAY = {
@@ -190,8 +191,8 @@ function personAt(wx, wy) {
 }
 function down(sx, sy, id) {
   if (G.paused) return pauseDown(sx, sy);
-  Snd.wake();
   if (book.open) return bookDown(sx, sy, id);
+  Snd.wake();
   if (sx < 56 + SAFE.l && sy < 56 + SAFE.t) {
     Snd.setOn(!Snd.on);
     return;
@@ -214,6 +215,8 @@ function down(sx, sy, id) {
   }
 }
 function move(sx, sy, id) {
+  if (G.margin && !G.paused && !book.open) return marginMove(sx, sy, id);
+  if (G.night.water && !G.paused && !book.open) return waterMove(sx, sy, id);
   if (book.open) return bookMove(sx, sy, id);
   const p = G && G.ptr;
   if (!p || p.id !== id) return;
@@ -224,6 +227,11 @@ function move(sx, sy, id) {
   p.sy = sy;
 }
 function up(id) {
+  if (G.margin && !book.open) return marginUp(id);
+  if (G.night.water && !book.open) {
+    G.night.water.pointer = null;
+    return;
+  }
   if (book.open) return bookUp(id);
   const p = G && G.ptr;
   if (!p || p.id !== id) return;
@@ -244,6 +252,7 @@ cvs.addEventListener('pointermove', e => move(e.clientX, e.clientY, e.pointerId)
 cvs.addEventListener('pointerup', e => up(e.pointerId));
 cvs.addEventListener('pointercancel', e => {
   if (book.open) bookUp(e.pointerId);
+  else if (G.margin) G.margin.drag = null;
   else if (G.ptr?.id === e.pointerId) {
     G.ptr = null;
     if (!G.lock) G.target = null;
@@ -255,6 +264,8 @@ document.addEventListener('visibilitychange', () => {
 cvs.addEventListener('contextmenu', e => e.preventDefault());
 const KEYS = {};
 addEventListener('blur', () => {
+  if (book.drag) bookUp(book.drag.id);
+  if (G?.margin) G.margin.drag = null;
   for (const key in KEYS) KEYS[key] = false;
   if (G && !G.lock) {
     G.ptr = null;
@@ -270,11 +281,11 @@ addEventListener('keydown', e => {
     e.preventDefault();
     return;
   }
-  if (state === 'play' && !book.open && (e.code === 'KeyP' || (e.code === 'Escape' && !G.night.pool))) {
+  if (state === 'play' && !book.open && (e.code === 'KeyP' || e.code === 'Escape')) {
     pauseGame();
     return;
   }
-  Snd.wake();
+  if (!book.open) Snd.wake();
   if (pageKey(e.code)) {
     e.preventDefault();
     return;
@@ -409,6 +420,7 @@ const DZ = () => 1,
 // G.view: null (follow her), { at } (hold this x, default scale), or { x0, x1, top, zin } (fit that much of the street, never closer than zin, default DZ)
 function camZ() {
   const V = G.view;
+  if (state === 'title') return Math.min(LAY.tall ? 1.09 : 1.055, (GY - H * 0.355) / (KB * 175));
   if (!V || V.at != null) return DZ();
   const avail = LAY.tall ? (GY - SAFE.t - 20) / KB : (GY - 24) / KB;
   const z = Math.min(V.zin || DZ(), W / KB / (V.x1 - V.x0), avail / V.top);
@@ -444,7 +456,7 @@ function stepCam(dt) {
   G.viewW = W / K; // push: her big moment, the one showy move
   const lw = LAY.tall ? (G.cleo.f > 0 ? 0.34 : 0.64) : G.cleo.f > 0 ? 0.4 : 0.52;
   G.lead = approach(G.lead, lw, dt * 0.35); // turning round, the camera takes its time to swap sides
-  const k = G.night.ride || G.night.race ? 72 : G.view ? 6 : 22,
+  const k = G.view ? 6 : 22,
     cv = G.camV || 0,
     a = k * (camX(G.zoom) - G.cam) - 2 * Math.sqrt(k) * cv;
   G.camV = cv + a * dt;
@@ -499,18 +511,8 @@ function render() {
   screenT();
   c.drawImage(paper, 0, 0, W, H);
   if (book.open) return renderBook();
+  if (G.night.water && !G.paused) return renderWater();
   if (G.paused) return drawPause();
-  if (G.night.review) return renderStrip();
-  if (G.night.booth) {
-    renderBooth();
-    pauseMark();
-    return;
-  }
-  if (G.night.pool) {
-    renderPool();
-    pauseMark();
-    return;
-  }
   if (state === 'title') stepCover();
   const v = G.cleo,
     wa = G.worldAl;
@@ -524,7 +526,7 @@ function render() {
   {
     const ky = GY + proj(0, 0, Z.kerb).y * K;
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
-    c.fillStyle = `rgba(12,12,15,${0.45 * wa})`;
+    c.fillStyle = `rgba(7,12,31,${0.45 * wa})`;
     c.fillRect(0, ky, W, H - ky);
   } // the road, darker
   worldT();
@@ -584,14 +586,8 @@ function render() {
         Pen.glow(v.x, 3, 80, 12, 0.2 * lw, COL.warm);
       }
     } // a soft pool of light where she stands. under a street lamp, a warm one
-    if (G.night.riding && a === G.jess) {
-      c.save();
-      c.beginPath();
-      c.rect(a.x - 55, -210, 110, 184 - a.hop + a.y);
-      c.clip();
-      drawActor(a);
-      c.restore();
-    } else drawActor(a);
+    drawActor(a);
+    if (state === 'play' && a !== G.dad && !a.paper && a.p >= 1) wearInk(a);
     Pen.boil = Math.floor(RT * 2.5);
     {
       const cl = carLight(ax(a));
@@ -603,6 +599,7 @@ function render() {
   }
   worldT();
   drawPlaythings();
+  drawCord();
   if (G.fly) drawFly(G.fly);
   worldT();
   for (const p of G.dust) {
@@ -625,8 +622,8 @@ function render() {
   screenT();
   {
     const g = c.createRadialGradient(W * 0.5, GY - 80 * K, Math.min(W, H) * 0.3, W * 0.5, GY - 80 * K, Math.hypot(W, H) * 0.7);
-    g.addColorStop(0, 'rgba(16,16,19,0)');
-    g.addColorStop(1, `rgba(16,16,19,${0.55 * wa})`);
+    g.addColorStop(0, 'rgba(9,12,31,0)');
+    g.addColorStop(1, `rgba(9,12,31,${0.55 * wa})`);
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
   }
@@ -676,7 +673,7 @@ function drawDiary() {
 // what people say, over their heads. newest sits lowest; older lines get pushed up out of its way
 function drawSaid() {
   const c = ctx,
-    sz = Math.round(LAY.sz * 0.82),
+    sz = Math.round(LAY.sz * 0.88),
     lh = sz * 0.95,
     placed = [];
   Pen.boil = Math.floor(RT * 3);
@@ -688,7 +685,7 @@ function drawSaid() {
       ax = h.x,
       ay = s.at ? h.y : h.y - 26,
       col = SAY_COL[a.id];
-    const lines = Hand.wrap(c, s.text, sz, Math.min(230, W - 40));
+    const lines = Hand.wrap(c, s.text, sz, Math.min(268, W * 0.7));
     let w = 0;
     for (const ln of lines) w = Math.max(w, Hand.width(c, ln, sz));
     const cx = clamp(sx(ax), w / 2 + 14, W - w / 2 - 14);
@@ -761,9 +758,9 @@ function drawHint() {
   }
   if (h.after && RT < h.after) return;
   const t0 = (h.shown = h.shown || RT),
-    al = clamp((RT - t0) / 0.8, 0, 1) * (h.gone ? 1 - (RT - h.gone) / 0.6 : 1) * (0.75 + 0.25 * Math.sin(RT * 2.4));
+    al = clamp((RT - t0) / 0.8, 0, 1) * (h.gone ? 1 - (RT - h.gone) / 0.6 : 1) * (0.92 + 0.08 * Math.sin(RT * 2.4));
   const bottom = LAY.tall ? H - SAFE.b - 30 : Math.min(H - SAFE.b - 22, GY + 70 * KB);
-  const y = G.night.listening ? H * 0.16 : bottom;
+  const y = bottom;
   Hand.write(ctx, h.text, W / 2, y, Math.round(LAY.sz * 0.8), null, {
     col: COL.chalk,
     align: 'center',
@@ -783,7 +780,11 @@ function frame(ts) {
   const ticks = Math.max(1, Math.ceil(FDT * 60)),
     dt = FDT / ticks;
   for (let i = 0; i < ticks; i++) {
-    if (book.open || G.paused) break;
+    if (book.open) {
+      stepBook(dt);
+      continue;
+    }
+    if (G.paused) break;
     RT += dt;
     if (state !== 'title') update(dt);
   }
@@ -794,7 +795,11 @@ function frame(ts) {
 window.adv = s => {
   const n = Math.max(1, Math.round(s * 60));
   for (let i = 0; i < n; i++) {
-    if (book.open || G.paused) break;
+    if (book.open) {
+      stepBook(1 / 60);
+      continue;
+    }
+    if (G.paused) break;
     RT += 1 / 60;
     if (state !== 'title') update(1 / 60);
   }

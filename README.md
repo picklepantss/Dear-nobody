@@ -1,24 +1,20 @@
 # Dear Nobody
 
-Cleo walks to her best friend Jess’s house on a rainy Friday in July. It’s just after seven. They have three dollars and seventy-five cents between them and they’re supposed to be home by nine.
-
-**From the start** follows Cleo down the block. Tap to call Jess up at her window and to peel the flyer off Cleo’s face. Both moments play out on their own if you’d rather watch.
-
-**Skip to pizza** starts just after the flyer. Look for quarters, ride a shopping cart downhill, pull the photo booth curtain, order from Cleo’s crush, share a mixtape, copy Jess’s splashes at the pool and race home. There’s a cat under the light by the pizza place. The detours are optional.
+It's a rainy Friday in July. Cleo's writing down what happened on the walk to get pizza. Jess has a different memory of it and a blue pen.
 
 ## How to play
 
-- Tap the street to walk to a spot or hold to keep going. The arrow keys and A/D work too. Hold Shift to hurry. Tap a puddle to splash Jess.
-- Press 1 or 2 on the cover to start. Tap the handwritten choices or press 1, 2 or 3. These keys also change your expression in the booth and play pool notes. Enter leaves the pool.
-- Space jumps, answers a cue or boosts the final sprint. E picks up a nearby quarter or pets Lou. F flips the cassette. M toggles sound.
-- Tap the pause bars or press P. During the opening you can jump ahead to pizza. H returns to the cover from pause.
-- Open **diary** or press B on the pizza walk. Draw with a finger or mouse, cycle ink, add and drag stickers, then save the page as a PNG. Close with B or the last button on the page.
+Tap **open diary** or press Enter. Draw on Jess and give her a second to answer. When you're ready, tap **go on**.
 
-**Continue** on the cover (C) resumes the pizza walk from a saved spot on the pavement. If you leave during a scene it can replay from your last stop. Starting a new pizza walk replaces the checkpoint. **Last page** (B) keeps the previous finished diary until you finish another walk. Saves stay in this browser when local storage is available.
+- Hold the street to walk, tap a puddle or tap Jess. The arrow keys and A/D walk too. Shift hurries, Space hops and E pets Lou when he's close.
+- Cross out an underlined sentence on a scrap of paper with a finger, mouse or Space. Leave it alone to let Cleo tell her version.
+- Tap **diary** or press B during the walk. Change ink, draw, rub out a line or try erasing Jess's handwriting. Use the arrows for older pages, E to toggle the eraser, Z to undo, S to save a PNG and Enter to return. On a small landscape screen, zoom in with R and scroll in the left margin.
+- At the pool, run a finger through the water. At the bus stop, draw from one earbud to the other. Try different pens.
+- Tap the music note or press M on the street for sound. Press P to pause. From pause, 2 skips ahead to the flyer during the opening and H returns to the cover.
 
-**How it looks.** A chalkboard, just after dark: the street drawn in chalk lines on the dark board, never coloured in, with stars and a chalk moon overhead. The only warm colour is the light from windows, porches, the garage and the street lamps. The street is seen from the pavement: front yards, paths and porches, the houses set back behind them. Further back is smaller, higher and fainter, and slides by slower as you walk. One colour per person: Cleo sage green, Jess blue, Mr. Pickett red.
+**Continue** on the cover (C) resumes the walk from a saved spot on the pavement after the flyer. If you leave during a scene it can replay from your last stop. **Last night** (B) keeps the previous finished diary until you finish another walk. Saves stay in this browser when local storage is available. The shared notebook uses separate storage from the earlier single-page game.
 
-The opening has recorded voices. The new dialogue appears as handwriting at reading speed. The Latin subset of Nanum Pen Script is bundled under the SIL Open Font License in `data/font/OFL.txt`.
+The opening has recorded voices. The later dialogue appears as handwriting at reading speed. The Latin subset of Nanum Pen Script is bundled under the SIL Open Font License in `data/font/OFL.txt`.
 
 ## Before merging to main
 

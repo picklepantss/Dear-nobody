@@ -1,42 +1,4 @@
 'use strict';
-// A cassette she made waiting for songs to come on the radio.
-function setTape(track) {
-  if (!track && !G.night.listening) return;
-  G.night.listening = track;
-  Music.bpm = [60, 76, 104][track];
-  Music.step = 0;
-  Snd.sfx('clunk');
-}
-function flipTape() {
-  const n = G.night;
-  n.track = 3 - n.listening;
-  setTape(n.track);
-}
-function drawEarphones() {
-  const a = headAt(G.jess),
-    b = headAt(G.cleo),
-    x = G.jess.x - 3,
-    y = -45 - G.jess.hop;
-  for (const h of [a, b]) {
-    const ex = h.x + (h === a ? -10 : 9);
-    PL([ex, h.y, ex + 5, h.y + 35, lerp(ex, x, 0.4), -26, x, y], 1, { w: 1.35, j: 0.23, seed: 671 });
-    Pen.dot(ex, h.y, 2, COL.chalk);
-  }
-  Pen.shape(boxPath(x - 7, y - 5, 14, 12), { w: 1.5, col: LIT });
-  PL([x - 4, y - 2, x + 4, y - 2], 1, { w: 1.8, seed: 9, col: LIT });
-}
-function drawTapeLabel() {
-  const x = W / 2,
-    y = H - SAFE.b - 47;
-  Pen.shape(boxPath(x - 67, y - 22, 134, 44), { w: 2, seed: 44 });
-  for (const dx of [-45, 45]) {
-    const a = RT * 3;
-    Pen.line(Pen.oval(x + dx, y, 11, 11, 12, 25, 0.1), { close: true, w: 1.8, col: COL.pencil });
-    PL([x + dx - 7 * Math.cos(a), y - 7 * Math.sin(a), x + dx + 7 * Math.cos(a), y + 7 * Math.sin(a)], 1, { w: 2, col: COL.blue });
-  }
-  label(G.night.listening === 1 ? 'side A' : 'side B', x, y, 23, LIT);
-}
-// Their old pool, after hours.
 function drawSwimClub(p) {
   const c = Pen.c;
   c.save();
@@ -60,165 +22,6 @@ function drawSwimClub(p) {
   Hand.write(c, 'closed', 0, -104, 25, null, { align: 'center', col: LIT, al: p });
   c.restore();
 }
-function* poolStop() {
-  const n = G.night,
-    track = n.listening;
-  setTape(0);
-  yield* stopTogether();
-  yield* line(G.jess, "the gate's still open.", 'grin', 'tease');
-  const enter = yield* choose('after hours', ['feet in', 'keep walking']);
-  if (!enter) {
-    n.swam = true;
-    n.pool = { seq: [0, 2, 1], echo: 0, at: RT + 1, notes: [], played: 0 };
-    Music.duck = 0.16;
-    yield until(() => !n.pool);
-    Music.duck = 1;
-    yield* line(G.cleo, 'my socks were finally dry.', 'smile', 'laugh');
-  }
-  if (track) setTape(track);
-  walkOn();
-}
-function ripple(i, blue) {
-  const pool = G.night.pool;
-  pool.notes.push({ at: RT, i, blue });
-  if (Snd.on && Snd.a) {
-    Snd.pluck([329.63, 392, 493.88][i], Snd.a.currentTime, 0.13);
-    Snd.noise(0.18, 0.05, 1300, 0.55);
-  }
-}
-function stepPool() {
-  const p = G.night.pool;
-  p.notes = p.notes.filter(a => RT - a.at < 1.45);
-  if (!p.ready && RT > p.at) {
-    if (p.echo < p.seq.length) {
-      ripple(p.seq[p.echo++], true);
-      p.at = RT + 0.76;
-    } else p.ready = true;
-  }
-}
-function poolNote(i) {
-  const p = G.night.pool;
-  if (!p.ready) return;
-  ripple(i, false);
-  if (p.free) return;
-  if (i === p.seq[p.played]) {
-    p.played++;
-    if (p.played < p.seq.length) return;
-    if (p.seq.length === 5) {
-      p.free = true;
-      G.night.song = true;
-      return;
-    }
-    p.seq.push(p.seq.length === 3 ? 2 : 0);
-    p.again = false;
-  } else p.again = true;
-  p.at = RT + 1.15;
-  p.played = p.echo = 0;
-  p.ready = false;
-}
-function poolDown(x, y) {
-  if (y > H - 72 - SAFE.b && Math.abs(x - W / 2) < 86) {
-    G.night.pool = null;
-    return;
-  }
-  const i = Math.round((x - W / 2) / poolGap());
-  if (Math.abs(i) <= 1 && Math.abs(y - H * 0.56) < Math.max(46, H * 0.133)) poolNote(i + 1);
-}
-function poolGap() {
-  return Math.min(170, H * 0.25, W * 0.285);
-}
-function renderPool() {
-  const p = G.night.pool,
-    sz = clamp(Math.min(W * 0.073, H * 0.064), 20, 36),
-    gap = poolGap();
-  const y = H * 0.56;
-  const g = ctx.createLinearGradient(0, H * 0.15, 0, H);
-  g.addColorStop(0, '#23304400');
-  g.addColorStop(0.55, '#284051');
-  g.addColorStop(1, '#1c222c');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-  poolBackdrop(gap);
-  for (let i = 0; i < 90; i++) {
-    const x = hf(i + 144) * W + 6 * Math.sin(RT * 1.7 + i),
-      dy = H * (0.31 + hf(i) * 0.48);
-    PL([x, dy, x + 8, dy + 1, x + 28, dy], 1, { w: 1.3, seed: i, col: COOL, al: 0.32 });
-  }
-  for (let i = 0; i < 3; i++) {
-    const x = W / 2 + (i - 1) * gap;
-    Pen.glow(x, y, gap * 0.66, gap * 0.46, 0.23, '152,209,244');
-    const beat = p.notes.filter(a => a.i === i).at(-1);
-    for (const a of p.notes.filter(a => a.i === i)) {
-      const k = (RT - a.at) / 1.45;
-      Pen.line(Pen.oval(x, y, gap * 0.83 * k, gap * 0.39 * k, 24, i, 0.04), {
-        w: 3,
-        seed: i,
-        al: 1 - k,
-        col: a.blue ? COL.blue : COL.green,
-        close: true
-      });
-    }
-    const lit = beat && RT - beat.at < 0.46;
-    const r = gap * (lit ? 0.36 : 0.245);
-    Pen.shape(Pen.oval(x, y, r, r * 0.86, 22, i, 0.06), { w: 2.4, seed: 55 + i, fill: lit ? (beat.blue ? COL.blue : COL.green) : '#203040' });
-    label(['1', '2', '3'][i], x, y, sz, lit ? COL.dark : COL.chalk);
-  }
-  for (const note of p.notes) {
-    const age = RT - note.at;
-    if (age > 0.58) continue;
-    for (let i = 0; i < 15; i++) {
-      const dx = age * gap * (hf(i + 36) - 0.5) * 2.8;
-      const dy = gap * age * (3.7 * age - 2.1 * hf(i + 412) - 0.4);
-      if (dy > 0) continue;
-      Pen.dot(W / 2 + (note.i - 1) * gap + dx, y + dy, 1 + hf(i) * 1.8, note.blue ? COL.blue : COL.green, 0.85);
-    }
-  }
-  poolEdge(p, gap);
-  const prompt = p.free ? 'our song.' : p.ready ? 'your turn' : p.again && p.echo === 0 ? 'once more...' : "jess's turn";
-  label(prompt, W / 2, SAFE.t + (H - SAFE.t) * 0.115, sz * 1.23, p.ready ? COL.green : COL.blue);
-  label(p.free ? 'play anything you like' : 'copy her splashes', W / 2, SAFE.t + (H - SAFE.t) * 0.115 + sz * 1.19, sz * 0.86, COL.chalk);
-  for (let i = 0; i < p.seq.length; i++) Pen.dot(W / 2 + (i - (p.seq.length - 1) / 2) * 18, H * 0.35, 4, i < p.played ? COL.green : COL.pencil);
-  linkWord('shoes on', W / 2, H - 32 - SAFE.b, sz, LIT);
-}
-// Jess waits for the first tap. Both girls coast to the finish between taps.
-function sprint() {
-  const r = G.night.race;
-  if (!r.start) r.start = RT;
-  if (RT - r.last < 0.135) return;
-  r.last = RT;
-  r.boost = 1;
-  kick(G.cleo, 0.06);
-  Snd.sfx('step');
-}
-function stepRace(dt) {
-  const n = G.night,
-    r = n.race,
-    v = G.cleo,
-    j = G.jess;
-  if (!r.start) return;
-  r.boost = Math.max(0, r.boost - dt * 1.75);
-  const held = KEYS.ArrowRight || KEYS.KeyD;
-  v.vx = 98 + r.boost * 60 + (held ? 8 : 0);
-  j.vx = 123 + 9 * Math.sin((RT - r.start) * 2);
-  j.z = approach(j.z, 42, dt * 80);
-  v.moving = j.moving = true;
-  v.x += dt * v.vx;
-  j.x = Math.min(5500, j.x + j.vx * dt);
-  if (j.x >= 5500) j.moving = false;
-  if (!r.first && (j.x >= 5500 || v.x >= 5500)) {
-    r.first = true;
-    n.won = v.x >= 5500;
-  }
-  G.view.at = (v.x + j.x) / 2 + 14;
-  for (const a of [v, j]) {
-    if (PUDDLES.some(x => x > 4930 && Math.abs(a.x - x) < a.vx * dt * 0.5)) {
-      splash(a.x, false);
-      jump(a, 105);
-    }
-  }
-}
-
-// Down by the water the girls are on the near edge of the pool, looking away from us.
 function poolBackdrop(gap) {
   const horizon = H * 0.3;
   ctx.save();
@@ -258,12 +61,12 @@ function poolEdge(p, gap) {
   for (const side of [-1, 1]) {
     const blue = side === 1,
       colour = blue ? COL.blue : COL.green;
-    const beat = p.notes.filter(a => a.blue === blue).at(-1);
+    const beat = p.notes.filter(a => a.blue === blue && a.at <= RT).at(-1);
     const t = beat ? clamp((RT - beat.at) / 0.41, 0, 1) : 1;
     const kick = Math.sin(t * Math.PI);
     ctx.save();
     ctx.translate(W / 2 + side * gap * 0.91, edge);
-    const scale = Math.min(gap / 100, H / 505);
+    const scale = Math.min(gap / 89, H / 435);
     ctx.scale(scale, scale);
     for (const i of [-1, 1]) {
       ctx.save();
@@ -294,4 +97,68 @@ function poolEdge(p, gap) {
     PL([-18, -7, -8, -17, 5, -18], 1, { w: 1.6, seed: 68, al: 0.6 });
     ctx.restore();
   }
+}
+// What Cleo draws in the water, Jess copies from the opposite side.
+function waterDown(x, y, id) {
+  const w = G.night.water;
+  if (y > H - SAFE.b - 68) {
+    G.night.water = null;
+    return;
+  }
+  w.pointer = id;
+  waterMove(x, y, id);
+}
+function waterMove(x, y, id) {
+  const w = G.night.water;
+  if (w.pointer !== id || y < H * 0.28 || y > H * 0.79 || RT - w.last < 0.044) return;
+  w.last = RT;
+  const p = turnTo('water');
+  p.ripples ??= [];
+  if (p.ripples.length < 600) p.ripples.push([x / W, y / H]);
+  w.notes.push({ x: x / W, y: y / H, at: RT, blue: false }, { x: 1 - x / W, y: y / H, at: RT + 0.46, blue: true });
+}
+function stepWater() {
+  const p = G.night.water;
+  p.notes = p.notes.filter(m => RT - m.at < 1.46);
+  for (const n of p.notes)
+    if (!n.heard && n.at <= RT) {
+      n.heard = true;
+      if (Snd.a && Snd.on) {
+        Snd.pluck([220, 247, 294, 330, 392, 440][Math.min(5, Math.floor(n.x * 6))] * (n.blue ? 1.5 : 1), Snd.a.currentTime, 0.048);
+        Snd.noise(0.12, 0.02, 1500, 0.8);
+      }
+    }
+}
+function renderWater() {
+  const p = G.night.water,
+    gap = Math.min(178, W * 0.265, H * 0.25);
+  Pen.boil = Math.floor(RT * 3);
+  const g = ctx.createLinearGradient(0, H * 0.16, 0, H);
+  g.addColorStop(0, '#21345700');
+  g.addColorStop(0.58, '#22506b');
+  g.addColorStop(1, '#102339');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  poolBackdrop(gap);
+  for (let i = 0; i < 90; i++) {
+    const x = hf(i + 144) * W + 7 * Math.sin(RT * 2 + i),
+      y = H * (0.31 + hf(i) * 0.48);
+    PL([x, y, x + 8, y + 0.5, x + 24, y], 1, { w: 1.3, seed: i, col: COOL, al: 0.33 });
+  }
+  for (const a of p.notes) {
+    const t = (RT - a.at) / 1.46;
+    if (t < 0) continue;
+    Pen.line(Pen.oval(a.x * W, a.y * H, 2 + t * 57, 1 + t * 21, 18, 9, 0.08), {
+      w: 2.8,
+      seed: 22,
+      col: a.blue ? COL.blue : COL.green,
+      al: 1 - t,
+      close: true
+    });
+  }
+  poolEdge(p, gap);
+  label('drag a finger through the water', W / 2, SAFE.t + Math.max(65, H * 0.16), Math.min(35, W * 0.07), COL.chalk);
+  linkWord('shoes on', W / 2, H - SAFE.b - 32, 29, LIT);
+  diaryTab();
+  pauseMark();
 }

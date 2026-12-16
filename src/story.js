@@ -312,6 +312,8 @@ function* opening() {
   yield narr(T.hi);
   pose(v, 'pocket', { k: 90 });
   v.face = 'flat';
+  yield* turnLeaf('angels', true);
+  fresh();
   G.lock = false;
   G.hint = { text: 'hold to walk   ·   tap a puddle', after: RT + 0.6, done: () => v.x > 50 };
   side(strollLooks);
@@ -426,6 +428,7 @@ function* yellBeat() {
   kick(v, 0.14);
   Snd.sfx('swish');
   yield say(v, 'jess');
+  turnTo('late');
   pose(v, 'look', { k: 90 });
   v.face = 'flat';
   yield secs(0.8);
@@ -573,6 +576,9 @@ function* doorBeat() {
   j.face = 'smug';
   nudge(j, { lean: -0.14, ht: -0.12 }, { k: 160, z: 0.45 });
   say(j, 'wasTwo');
+  side(function* () {
+    yield* aside('late', 6);
+  });
   yield held(0.9, 0.6);
   // the other shoe. she looks at it, crouches for it, brings her foot up and the shoe down
   j.gaze = spot(j, 20, -10);

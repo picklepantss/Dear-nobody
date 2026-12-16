@@ -38,18 +38,18 @@ function strHash(s) {
 }
 
 const COL = {
-  paper: '#2b2b30', // soft pencil gray, not black
+  paper: '#202237', // soft pencil gray, not black
   dark: '#151517', // the inside of a person: near black. the owner tried soft grey (faded) and dim colours (looked bad) and chose this
   skin: '#151517', // faces, hands and bare arms. kept separate from dark in case it is ever wanted
   jean: '#151517', // jeans, likewise
-  shade: '#1f1f23', // houses and trees: quiet dark shapes
-  chalk: '#efeadf',
-  pencil: '#b4b2c2',
-  green: '#a3cf8e',
-  blue: '#8fc4dc',
+  shade: '#181c30', // houses and trees: quiet dark shapes
+  chalk: '#fff4dc',
+  pencil: '#cdcde6',
+  green: '#afe69a',
+  blue: '#8edbff',
   gold: '#ecd27c',
-  dad: '#d9606a',
-  warm: '255,204,140' // evening light: lamps, lit windows, the garage. used with Pen.glow
+  dad: '#ee7772',
+  warm: '255,182,94' // evening light: lamps, lit windows, the garage. used with Pen.glow
 };
 // one colour per person: cleo sage green, jess blue, her dad red flannel. gold is only ever you
 const HAND = '"Nanum Pen Script","Bradley Hand","Segoe Print","Comic Sans MS",cursive';
@@ -436,7 +436,17 @@ function makePaper(w, h, dpr) {
   g.height = Math.ceil(h * dpr);
   const x = g.getContext('2d'),
     r = mulberry(4242);
-  x.fillStyle = COL.paper;
+  const wash = x.createLinearGradient(0, 0, 0, g.height);
+  for (const [t, color] of [
+    [0, '#151832'],
+    [0.2, '#2b3054'],
+    [0.43, '#404167'],
+    [0.58, '#2c2c48'],
+    [0.74, '#1b2035'],
+    [1, '#111427']
+  ])
+    wash.addColorStop(t, color);
+  x.fillStyle = wash;
   x.fillRect(0, 0, g.width, g.height);
   // tooth
   const T = 192,
@@ -447,7 +457,7 @@ function makePaper(w, h, dpr) {
   for (let i = 0; i < T * T; i++) {
     const v = r(),
       l = v < 0.5 ? 255 : 0,
-      a = Math.pow(Math.abs(v - 0.5) * 2, 2.2) * 30;
+      a = Math.pow(Math.abs(v - 0.5) * 2, 2.2) * 24;
     im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = l;
     im.data[i * 4 + 3] = a;
   }

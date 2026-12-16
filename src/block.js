@@ -42,7 +42,7 @@ function buildBlock() {
       x - 60,
       x + 250,
       p => {
-        F3([x - 60, 0, 220, x + 240, 0, 220, x + 240, 0, Z.edge, x - 60, 0, Z.edge], '#212126', 0.78 * p);
+        F3([x - 60, 0, 220, x + 240, 0, 220, x + 240, 0, Z.edge, x - 60, 0, Z.edge], '#171b33', 0.78 * p);
         for (let i = 0; i < 4; i++) L3([x + i * 70, 0, 160, x + i * 70 - 30, 0, 25], p, { al: 0.4, w: 2, seed: x + i });
       },
       1,
@@ -72,18 +72,20 @@ function shop(x, name, p) {
   c.save();
   c.translate(x, 0);
   const pizza = name === 'pizza';
+  const accent = { mart: '#a2dec6', video: '#ceaeef', arcade: '#93d1ff', pizza: '#ff9980' }[name];
   Pen.shape(boxPath(-160, -206, 320, 206), { w: 2, seed: x, p, fill: COL.paper, col: WL });
   PL([-166, -205, -166, -214, 166, -214, 166, -206, -166, -205], p, { w: 2, seed: x + 2 });
   shade(boxPath(-158, -205, 316, 9), p);
   for (let i = 0; i < 3; i++) {
     const left = i === 0 ? -142 : i === 1 ? -47 : 70;
-    litWindow(left, -112, i === 2 ? 69 : 88, i === 2 ? 112 : 77, p, pizza ? 0.77 : name === 'mart' ? 0.1 : 0.33, { tv: name === 'video' });
+    litWindow(left, -112, i === 2 ? 69 : 88, i === 2 ? 112 : 77, p, pizza ? 0.84 : name === 'mart' ? 0.39 : 0.22, { tv: name === 'video' });
   }
   // A silhouette behind the counter. His hand goes up when she recognises him.
   if (pizza) {
-    const wave = G.cleo.x > 3610 && !G.night.order;
+    const wave = G.cleo.x > 3610 && !G.night.ordered;
     c.save();
     c.translate(6, -62);
+    c.scale(1.1, 1.08);
     Pen.shape(Pen.oval(0, -19, 12, 14, 12, 54, 0.07), { p, w: 1.45, seed: 69 });
     PL([-14, -29, -8, -36, 9, -34, 19, -28, -15, -28], p, { w: 3, seed: 61, col: COL.dark });
     Pen.shape([-17, 23, -15, -1, -7, -8, 6, -7, 14, -2, 18, 23], { p, seed: 60 });
@@ -100,20 +102,25 @@ function shop(x, name, p) {
     c.restore();
     Pen.shape(boxPath(-53, -47, 103, 14), { w: 2, seed: 90, p });
   }
-  Pen.shape([-158, -146, 158, -146, 171, -112, -171, -112], { p, fill: '#26262b', w: 2, seed: x });
+  Pen.shape([-158, -146, 158, -146, 171, -112, -171, -112], { p, fill: '#171d35', w: 2, seed: x });
   for (let i = -8; i <= 8; i++) {
     const a = i * 20;
-    if (i % 2 === 0)
-      Pen.hatch([a * 0.92 - 9, -145, a * 0.92 + 9, -145, a + 10, -113, a - 10, -113], { gap: 4, col: pizza ? '#e68e77' : WL, w: 2.4, al: 0.69 * p });
+    if (i % 2 === 0) Pen.hatch([a * 0.92 - 9, -145, a * 0.92 + 9, -145, a + 10, -113, a - 10, -113], { gap: 4, col: accent, w: 2.48, al: 0.78 * p });
     PL([a - 10, -112, a - 9, -106, a, -102, a + 9, -106, a + 10, -112], p, { w: 1.5, seed: i + 10 });
   }
   const sign = { pizza: "LOU'S  PIZZA", arcade: 'STAR   ARCADE', mart: 'MINI  MART', video: 'VIDEO  99' }[name];
-  Pen.glow(0, -174, 136, 38, 0.28 * p, COL.warm);
-  Hand.write(c, sign, 0, -158, 49, null, { align: 'center', col: pizza ? LIT : WL, al: p });
-  for (const dx of [-135, 135]) for (let y = -187; y < -153; y += 12) Pen.dot(dx, y, 2.1, LIT, p);
+  Pen.glow(0, -174, 155, 44, 0.33 * p, pizza ? COL.warm : '100,160,255');
+  PL([-148, -199, 148, -199], p, { col: accent, seed: 807, w: 1.7, al: 0.68 });
+  PL([-148, -151, 148, -151], p, { col: accent, seed: 808, w: 1.7, al: 0.68 });
+  Hand.write(c, sign, 0, -158, 49, null, { align: 'center', col: pizza ? LIT : accent, al: p });
+  for (const dx of [-135, 135])
+    for (let y = -187; y < -153; y += 12) {
+      Pen.glow(dx, y, 10, 10, 0.65 * p, COL.warm);
+      Pen.dot(dx, y, 2.9, '#fff1b2', p);
+    }
   if (pizza) {
-    Pen.shape(boxPath(-127, -101, 49, 52), { p, w: 1.4, seed: 448 });
-    Hand.write(c, '2 for 1', -102, -79, 22, null, { align: 'center', al: p });
+    Pen.shape(boxPath(-135, -101, 70, 52), { p, w: 1.4, seed: 448 });
+    Hand.write(c, '2 for 1', -100, -79, 21, null, { align: 'center', al: p });
     Hand.write(c, '$4', -102, -56, 27, null, { align: 'center', col: LIT, al: p });
   }
   c.restore();
@@ -122,7 +129,7 @@ function drawBoothFront(p) {
   const c = Pen.c;
   c.save();
   c.translate(3336, 0);
-  Pen.shape(boxPath(-59, -165, 118, 165), { p, seed: 3250, w: 2.6, fill: '#282831' });
+  Pen.shape(boxPath(-59, -165, 118, 165), { p, seed: 3250, w: 2.6, fill: '#222039' });
   Pen.shape(boxPath(-49, -126, 68, 123), { p, seed: 3253 });
   Pen.glow(0, -146, 88, 30, 0.33 * p, COL.warm);
   Hand.write(c, 'PHOTOS', 0, -136, 31, null, { align: 'center', col: LIT, al: p });
@@ -159,8 +166,8 @@ function drawShelter(p) {
   c.restore();
 }
 function drawPool(x, p) {
-  const pts = Pen.oval(x, 6, 36, 6, 19, x, 0.16);
-  Pen.fill(pts, '#749fc3', 0.19 * p);
+  const pts = Pen.oval(x, 6, 36, 7.25, 19, x, 0.16);
+  Pen.fill(pts, '#609ce4', 0.31 * p);
   PL(pts, p, { seed: x, w: 1.5, col: COL.blue, al: 0.85, close: true });
   for (let i = 0; i < 3; i++) {
     const t = (RT + i * 0.31) % 1;
@@ -168,27 +175,8 @@ function drawPool(x, p) {
   }
   PL([x - 14, 4, x + 3, 4, x - 3, 8, x + 14, 7], p, { w: 1.5, seed: x, col: COOL });
 }
-function drawCart(x, n) {
-  const c = Pen.c,
-    r = n.ride;
-  c.save();
-  c.translate(x, r ? -r.height : 0);
-  for (const dx of [-18, 19]) {
-    Pen.shape(Pen.oval(dx, -6, 5, 5, 10, 12, 0.07), { w: 2, seed: 88 });
-    const t = x / 5;
-    PL([dx, -6, dx + 4 * Math.cos(t), -6 + 4 * Math.sin(t)], 1, { w: 1, seed: 7 });
-  }
-  PL([-22, -10, 21, -10, -13, -20, -23, -55, -38, -55], 1, { w: 2.6, seed: 70 });
-  PL([-53, -10, -17, -10], 1, { w: 3, seed: 82 });
-  PL([-38, -55, -26, -55], 1, { w: 4, col: COL.dad });
-  Pen.shape([-20, -46, 31, -46, 23, -21, -13, -21], { w: 2.3, seed: 73, fill: '#27282e' });
-  for (let i = 0; i < 7; i++) PL([-17 + i * 7, -46, -11 + i * 5.4, -21], 1, { w: 1, seed: 20 + i });
-  PL([-15, -33, 26, -33], 1, { w: 1.3, seed: 15 });
-  c.restore();
-}
 function drawPlaythings() {
   const n = G.night;
-  const visible = x => x >= G.cam - 48 && x < G.cam + G.viewW + 48 && x < G.cleo.x + 200;
   for (const d of n.drops) {
     const t = RT - d.t;
     for (let i = 0; i < 22; i++) {
@@ -198,41 +186,13 @@ function drawPlaythings() {
     }
   }
   drawCat();
-  if (!n.active) return;
-  if (n.listening) drawEarphones();
-  if (n.race) {
-    for (let i = 0; i < 5; i++) PL([5498, i * 6 - 8, 5505, i * 6 - 5], 1, { w: 3, seed: i + 10, col: LIT });
-    for (const x of [5040, 5180, 5320, 5460])
-      if (visible(x)) {
-        PL([x - 10, 7, x, 1, x - 10, -5, x, 1, x + 9, 1], 1, { col: COL.green, w: 2.3 });
-      }
-  }
-  if (visible(n.cartX)) drawCart(n.cartX, n);
-  for (const x of BUMPS)
-    if (visible(x)) {
-      const next = n.ride && x === BUMPS[n.ride.next];
-      if (next && x - n.cartX < 75) {
-        const pulse = 3 * Math.sin(RT * 6);
-        PL([x - 7, -22 + pulse, x, -15 + pulse, x + 7, -22 + pulse], 1, { col: LIT, w: 2.4, seed: 80 });
-      }
-      Pen.shape([x - 12, 3, x - 8, -5, x + 5, -4, x + 11, 3], { w: 2, seed: x, col: LIT });
-      PL([x - 6, 3, x - 2, -4, x + 2, 3], 1, { w: 1.4, col: LIT });
-    }
-  for (const x of QUARTERS)
-    if (!n.order && !n.change.includes(x) && visible(x)) {
-      Pen.glow(x, 21, 29, 19, 0.29, COL.warm);
-      Pen.shape(Pen.oval(x, 21, 7.5, 5.5, 10, x, 0.09), { col: LIT, w: 2.2, seed: x });
-      Pen.dot(x, 21, 2, LIT, 0.8);
-      spark(x + 8, 13, 4 + 2 * Math.sin(RT * 5), COL.chalk, 0.9);
-    }
 }
-
 // Lou waits in the light outside the pizza place. Pet him and he walks home with you.
 function stepCat(dt) {
   const n = G.night,
     v = G.cleo;
   if (!n.active || (!n.cat && (v.x < 3400 || v.x > 4130))) return;
-  const cat = n.lou || (n.lou = { x: n.cat ? v.x + 46 : 3806, f: -1, phase: 0, last: -4 });
+  const cat = n.lou || (n.lou = { x: n.cat ? v.x + 46 : 3824, f: -1, phase: 0, last: -4 });
   if (!n.cat && !G.lock && v.x > 3670 && v.x < 3820 && !n.noticed) {
     n.noticed = true;
     noise('mrrp?', cat.x, -47);
@@ -251,7 +211,7 @@ function stepCat(dt) {
 function petCat(x, y) {
   const n = G.night,
     c = n.lou;
-  if (!c || Math.abs(c.x - x) > 25 || Math.abs(y + 10) > 24) return false;
+  if (!c || Math.abs(c.x - x) > Math.max(25, 23 / K) || Math.abs(y + 10) > Math.max(24, 23 / K)) return false;
   if (RT - c.last < 1.5) return true;
   G.cleo.gaze = { x: c.x, y: -16, until: RT + 2 };
   c.last = RT;

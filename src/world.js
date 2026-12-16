@@ -307,8 +307,8 @@ function lampOn() {
 }
 
 // the world is drawn in chalk lines on the dark board, a little quieter than the people: a touch greyer, a touch fainter
-const WL = '#d4d0c8',
-  COOL = '#b4c4dc'; // cool: where the moon catches an edge
+const WL = '#c5c9dd',
+  COOL = '#a6d6fa'; // cool: where the moon catches an edge
 const PL = (pts, p, o) => Pen.line(pts, Object.assign({ col: WL, p, al: 0.85 }, o || {}));
 // a few strokes of shading, sketched in: never a fill. lots of board left bare
 const shade = (pts, p, o) => {
@@ -339,19 +339,23 @@ const L3 = (pts, p, o) => PL(P3(pts), p, Object.assign({}, o, { w: ((o && o.w) |
 const F3 = (pts, col, al) => Pen.fill(P3(pts), col, al);
 
 // a window. lit: warm, someone's home, and some of it spills out. tv: a blue flicker. curtain: one that moves a little
-const LIT = '#f2c98c';
+const LIT = '#ffd28c';
 function litWindow(x, y, w, h, p, lit, o) {
   const c = Pen.c;
   o = o || {};
   if (lit) {
-    Pen.glow(x + w / 2, y + h / 2, w * 1.7, h * 1.6, 0.26 * p * lit, COL.warm);
-    c.globalAlpha = 0.7 * p * lit * Pen.fade;
-    c.fillStyle = LIT;
+    Pen.glow(x + w / 2, y + h / 2, w * 1.7, h * 1.6, 0.38 * p * lit, COL.warm);
+    c.globalAlpha = 0.96 * p * lit * Pen.fade;
+    const glow = c.createLinearGradient(x, y, x + w * 0.15, y + h);
+    glow.addColorStop(0, '#ff9759');
+    glow.addColorStop(0.48, '#ffda8e');
+    glow.addColorStop(1, '#d9875c');
+    c.fillStyle = glow;
     c.fillRect(x, y, w, h);
     c.globalAlpha = 1;
   } else {
     c.globalAlpha = 0.9 * p * Pen.fade;
-    c.fillStyle = '#1e1e22';
+    c.fillStyle = '#141932';
     c.fillRect(x, y, w, h);
     c.globalAlpha = 1;
     PL([x + w * 0.2, y + h * 0.5, x + w * 0.45, y + h * 0.2], p, { w: 1, col: COOL, al: 0.4, seed: (x | 0) + 9 });
@@ -439,7 +443,7 @@ function house(x, w, h, roof, p, o) {
       dw = o.door[1],
       dh = o.door[2],
       dp = [dx, -24, dx, -24 - dh, dx + dw, -24 - dh, dx + dw, -24];
-    Pen.fill(dp, '#202024', p);
+    Pen.fill(dp, '#15192b', p);
     PL(dp, p, { close: true, w: 2.2, col: o.doorCol || WL, seed: (x | 0) + 6 });
     Pen.dot(dx + dw - 9, -24 - dh * 0.45, 2.4, '#e8d2a0', p);
   }
@@ -567,7 +571,7 @@ function tufts(x0, x1, z0, z1, n, seed, p) {
   for (let i = 0; i < 4; i++) {
     const B = TUFT[i];
     if (!B.length) continue;
-    c.globalAlpha = (i & 1 ? 0.85 : 0.55) * (i & 2 ? 1 : 0.9) * p * Pen.fade;
+    c.globalAlpha = (i & 1 ? 0.67 : 0.43) * (i & 2 ? 1 : 0.9) * p * Pen.fade;
     c.fillStyle = Pen.pat(i & 2 ? '#e8d6a0' : '#a8c49a', 'chalk');
     c.beginPath();
     for (let j = 0; j < B.length; j += 5) {
@@ -659,8 +663,8 @@ function lamp(x, p, on) {
     c.closePath();
     c.fill();
     c.restore();
-    Pen.glow(x + 24, -170, 32, 32, 0.45 * a, COL.warm);
-    Pen.glow(x + 24, 3, 90, 16, 0.34 * a, COL.warm);
+    Pen.glow(x + 24, -170, 56, 54, 0.6 * a, COL.warm);
+    Pen.glow(x + 24, 3, 94, 18, 0.5 * a, COL.warm);
     glint(x + 24, -172, a, 0);
   }
   Pen.shape([x + 16, -177, x + 33, -177, x + 31, -170, x + 18, -170], {
@@ -668,7 +672,7 @@ function lamp(x, p, on) {
     w: 1.5,
     seed: (x | 0) + 2,
     p,
-    fill: '#f3d9a8',
+    fill: '#fff0bd',
     fal: a * 0.9
   });
   c.restore();
@@ -938,8 +942,8 @@ function drawPavement(p) {
     x1 = G.cam + G.viewW + 40,
     be = proj(0, 0, Z.edge).y,
     kb = proj(0, 0, Z.kerb).y;
-  Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#29292e', p * 0.8);
-  if (rainK()) Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#18181c', 0.4 * rainK() * p); // wet slabs, darker
+  Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#242940', p * 0.8);
+  if (rainK()) Pen.fill([x0, be, x1, be, x1, kb, x0, kb], '#14192e', 0.4 * rainK() * p); // wet slabs, darker
   PL([x0, be, x1, be], p, { w: 1.4, seed: 7, j: 0.9, al: 0.6 });
   Pen.line([x0, kb, x1, kb], { w: 2.6, seed: 8, j: 0.9, p, al: 0.85 });
   PL([x0, kb + 6, x1, kb + 6], p, { w: 1.2, seed: 9, al: 0.5 });
@@ -949,13 +953,13 @@ function drawPavement(p) {
 // ---------- the sky: just after dark. the board itself, lots of stars, a chalk moon, a thin cloud or two ----------
 // the moon: a little lopsided, nearly full. it sits above the roofs and drifts a little as she walks, so it seems to come with her
 function drawMoon(al, vw, top) {
-  const x = vw * 0.84 - G.cam * 0.03,
-    y = top + 44,
+  const x = vw * (state === 'title' && !LAY.tall ? 0.758 : 0.825) - G.cam * 0.006,
+    y = top + Math.max(42, (SAFE.t + 38) / K),
     r = 16;
-  Pen.glow(x, y, 120, 110, 0.1 * al, '200,214,240');
-  Pen.glow(x, y, 46, 44, 0.16 * al, '220,228,248');
+  Pen.glow(x, y, 120, 110, 0.19 * al, '127,169,255');
+  Pen.glow(x, y, 46, 44, 0.33 * al, '220,228,248');
   const disc = Pen.oval(x, y, r, r * 0.97, 18, 41, 0.05);
-  Pen.fill(disc, '#d8dce6', al * 0.2);
+  Pen.fill(disc, '#d8dce6', al * 0.52);
   Pen.hatch([x - r * 0.3, y - r * 0.95, x - r * 0.95, y - r * 0.3, x - r * 0.95, y + r * 0.3, x - r * 0.3, y + r * 0.95, x - r * 0.55, y], {
     gap: 3,
     w: 1.1,
@@ -1050,7 +1054,7 @@ function drawFar(al) {
     x0 = G.cam * par - 20,
     x1 = x0 + G.viewW + 40;
   c.globalAlpha = al;
-  c.fillStyle = '#242428';
+  c.fillStyle = '#222641';
   c.beginPath();
   c.moveTo(x0 - G.cam * par, -150);
   for (let x = Math.floor(x0 / 12) * 12; x <= x1 + 12; x += 12) {
@@ -1066,8 +1070,8 @@ function drawFar(al) {
   c.globalAlpha = 1; // a band of them, fading into the board below
   {
     const g = c.createLinearGradient(0, -150, 0, -90);
-    g.addColorStop(0, 'rgba(36,36,40,' + al + ')');
-    g.addColorStop(1, 'rgba(36,36,40,0)');
+    g.addColorStop(0, 'rgba(34,38,65,' + al + ')');
+    g.addColorStop(1, 'rgba(34,38,65,0)');
     c.fillStyle = g;
     c.fillRect(x0 - G.cam * par, -150.5, x1 - x0, 60);
   }
@@ -1281,7 +1285,7 @@ function drawJessHouse(p) {
     const hw = dr[2] * Math.cos(Math.min(1.45, da)),
       dx = dr[0],
       b = -24;
-    Pen.shape([dx, b, dx, b - dr[3], dx + hw, b - dr[3] - da * 5, dx + hw, b + da * 3], { col: WL, w: 2, seed: 1163, p, fill: '#202024' });
+    Pen.shape([dx, b, dx, b - dr[3], dx + hw, b - dr[3] - da * 5, dx + hw, b + da * 3], { col: WL, w: 2, seed: 1163, p, fill: '#15192b' });
     if (hw > 8) Pen.dot(dx + hw - 7, b - 66, 2, COL.pencil, p);
   }
   PL([dr[0] - 6, dr[1], dr[0] + dr[2] + 6, dr[1]], p, { w: 1.6, seed: 1164 }); // the frame
@@ -1319,7 +1323,8 @@ const rainK = () => (G && G.S.rain) || 0;
 const GLINT = { now: [], last: [] };
 function glint(x, y, a, w) {
   if (!rainK() || a <= 0.02) return;
-  GLINT.now.push(x, y, Pen.z || 0, a, w);
+  const plane = Pen.worldInv.multiply(Pen.c.getTransform());
+  GLINT.now.push(plane.a * x + plane.c * y + plane.e, y, 0, a, w * plane.a);
 }
 const DRAINS = [380, 1290, 1625, 2190, 2860, 3440, 3920, 4510, 4860, 5290, 5540], // grates in the kerb: past the first lamp, below jess's yard, and where "our story" happens (clear of lamps and props)
   ZG = -43, // the gutter, just in front of the kerb
@@ -1425,17 +1430,25 @@ function wetGround() {
       sd = Math.round(lm[g] * 3),
       n = lampy ? 6 : 4,
       ln = lampy ? span : span * (0.4 + 0.25 * a),
-      cols = lampy ? [0] : lm[g + 4] > 40 ? [-0.17, 0.17] : [0];
+      cols = lampy ? [0] : lm[g + 4] > 23 ? [-0.17, 0.17] : [0];
     if (q.x < x0 - 30 || q.x > x1 + 30) continue;
-    Pen.glow(q.x, kb + 8 + ln * 0.4, lampy ? 16 : 10 + lm[g + 4] * q.s * 0.2, ln * 0.55, (lampy ? 0.24 : 0.12) * a * R, COL.warm); // the light, soft in the wet
+    Pen.glow(q.x, kb + 8 + ln * 0.4, lampy ? 25 : 10 + lm[g + 4] * q.s * 0.2, ln * 0.55, (lampy ? 0.48 : 0.27) * a * R, COL.warm); // the light, soft in the wet
     for (const cf of cols)
       for (let i = 0; i < n; i++) {
         const f = (i + 0.2 + hf(sd + i) * 0.6) / n,
           y = kb + 8 + f * ln,
           l = (ln / n) * (0.7 + 0.35 * hf(sd + i + 50)) * (0.8 + 0.25 * Math.sin(RT * 0.7 + i * 1.3)),
           xx = q.x + cf * lm[g + 4] * q.s + (hf(sd + i + 90) - 0.5) * 3 * (1 + f) + Math.sin(RT * 1.1 + i * 1.7 + sd) * 1.2 * (0.5 + f);
-        Pen.line([xx, y, xx + Math.sin(RT * 0.8 + i) * 0.8, y + l], {
-          w: (lampy ? 5.5 : 3) * (1 - f * 0.25),
+        const half = (lampy ? 16 : 8) * (0.38 + 0.62 * hf(sd + i)) * (1 - f * 0.47);
+        const drift = Math.sin(sd + i * 4 + RT * 0.62) * half * 0.62;
+        Pen.line([xx - half + drift, y, xx + drift, y + 0.6, xx + half + drift, y - 0.3], {
+          w: 1.65,
+          seed: sd + 91 + i,
+          col: LIT,
+          al: R * a * (0.92 - f * 0.56)
+        });
+        Pen.line([xx - half * 0.42, y + l * 0.43, xx + half * 0.28 + Math.sin(RT * 0.8 + i) * 2, y + l * 0.44], {
+          w: (lampy ? 3.2 : 2.1) * (1 - f * 0.25),
           col: LIT,
           j: 0.9,
           seed: sd + i * 3,

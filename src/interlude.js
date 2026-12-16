@@ -1,25 +1,29 @@
 'use strict';
 // Only save a walk on the pavement. An interrupted scene restarts at its approach.
-const WALK_KEY = 'dear-nobody.walk.v1';
+const WALK_KEY = 'dear-nobody.pencil.v2';
 try {
   const save = JSON.parse(localStorage.getItem(WALK_KEY));
-  if (Array.isArray(save?.passed) && Array.isArray(save.page?.change) && Array.isArray(save.page?.photos) && save.x >= 1830 && save.x < 4930)
-    book.checkpoint = save;
+  if (Array.isArray(save?.pages) && Array.isArray(save.passed) && save.x >= 1830 && save.x < 5480) book.checkpoint = save;
 } catch {}
-
 function saveWalk() {
   const n = G.night;
-  if (!n.active || n.finished || G.lock || G.cleo.x >= 4930 || n.ride || n.booth || n.pool || n.race) return;
-  const checkpoint = {
+  if (!n.active || n.finished || G.lock || G.cleo.x >= 5480) return;
+  book.checkpoint = {
     x: Math.max(1830, G.cleo.x),
-    page: pageRecord(n),
     passed: G.triggers.filter(t => t.fired).map(t => t.x),
-    cart: n.cartX,
-    tape: n.listening
+    pages: n.leaves,
+    marks: n.marks,
+    chapter: n.chapter,
+    cat: n.cat,
+    wet: n.wet,
+    confessed: n.confessed,
+    soaked: n.soaked
   };
-  book.checkpoint = checkpoint;
+  persistWalk();
+}
+function persistWalk() {
   try {
-    localStorage.setItem(WALK_KEY, JSON.stringify(checkpoint));
+    localStorage.setItem(WALK_KEY, JSON.stringify(book.checkpoint));
   } catch {
     book.noStorage = true;
   }
@@ -31,18 +35,27 @@ function clearWalk() {
   } catch {}
 }
 function resumeWalk() {
-  const save = book.checkpoint;
+  const s = book.checkpoint;
   state = 'play';
   Music.start();
   newGame();
   skipTo('story');
-  for (const t of G.triggers) t.fired = save.passed.includes(t.x);
-  for (const it of ITEMS) if (it.x0 < save.x + REACH) it.r = 1;
-  G.cleo.x = save.x;
-  G.jess.x = save.x - 42;
-  Object.assign(G.night, structuredClone(save.page), { active: true, cartX: save.cart });
-  if (save.tape) setTape(save.tape);
-  walkOn('hold to walk  →');
+  for (const t of G.triggers) t.fired = s.passed.includes(t.x);
+  for (const it of ITEMS) if (it.x0 < s.x + REACH) it.r = 1;
+  G.cleo.x = s.x;
+  G.jess.x = s.x - 43;
+  Object.assign(G.night, {
+    active: true,
+    leaves: s.pages,
+    marks: s.marks,
+    chapter: s.chapter,
+    cat: s.cat,
+    wet: s.wet,
+    confessed: s.confessed,
+    soaked: s.soaked
+  });
+  syncSong(s.pages.find(p => p.key === 'bus'));
+  walkOn();
   camNow();
   Snd.sfx('page');
   return true;
@@ -50,6 +63,7 @@ function resumeWalk() {
 function pauseGame() {
   if (G.paused) return;
   G.ptr = null;
+  if (G.margin) G.margin.drag = null;
   if (!G.lock) G.target = null;
   for (const key in KEYS) KEYS[key] = false;
   saveWalk();
@@ -66,8 +80,10 @@ function backToCover() {
   prepareCover();
 }
 function skipOpening() {
+  const { leaves, marks } = G.night;
   resumeGame();
   startWalk(true);
+  Object.assign(G.night, { leaves, marks });
 }
 function pauseMark() {
   if (state !== 'play') return;
@@ -76,7 +92,7 @@ function pauseMark() {
 }
 function pauseChoices() {
   const options = [['resume', resumeGame]];
-  if (!G.night.active) options.push(['jump to pizza walk', skipOpening]);
+  if (!G.night.active) options.push(['skip to the flyer', skipOpening]);
   options.push(['back to cover', backToCover]);
   const dy = Math.min(58, (H - SAFE.t - SAFE.b) * 0.128);
   return options.map(([name, fn], i) => ({ name, fn, y: SAFE.t + (H - SAFE.t - SAFE.b) * 0.57 + dy * i }));
@@ -91,20 +107,12 @@ function drawPause() {
     h = H - SAFE.t - SAFE.b,
     sz = clamp(h * 0.049, 20, 31),
     x = W / 2;
-  const tips = n.booth
-    ? ['tap a face before the flash', 'or use 1, 2, 3']
-    : n.pool
-      ? ['repeat the blue splashes', 'tap the water or use 1, 2, 3']
-      : n.race
-        ? ['tap in quick bursts to run', 'or press space repeatedly']
-        : n.ride
-          ? ['jump just before each bump', 'tap anywhere or press space']
-          : ['hold the street or use the arrows', 'tap puddles or jump with space', 'choose by tapping or pressing 1, 2, 3'];
+  const tips = ['hold the street to walk', 'open the diary with B', 'scribble on a line or a face'];
   label('intermission', x, SAFE.t + h * 0.115, sz * 1.65, LIT);
   tips.forEach((tip, i) => label(tip, x, SAFE.t + h * (0.255 + i * 0.085), sz, COL.chalk));
   pauseChoices().forEach(({ name, y }, i) => linkWord(name, x, y, sz * 1.1, i === 0 ? COL.green : COL.blue));
-  if (n.active)
-    label(book.noStorage ? 'saving unavailable' : 'continue from your last stop on the cover', x, H - SAFE.b - h * 0.08, sz * 0.78, COL.pencil);
+  if (n.active && book.checkpoint)
+    label(book.noStorage ? 'saving unavailable' : 'your walk is saved on the cover', x, H - SAFE.b - h * 0.08, sz * 0.78, COL.pencil);
 }
 // Small actions are invitations. The scene keeps going if the player is just watching.
 function* invite(text, point, seconds) {
@@ -121,32 +129,4 @@ function drawCue() {
     r = K * (29 + Math.sin(RT * 5) * 2);
   Pen.line(Pen.oval(sx(q.x), sy(q.y), r, r, 24, 59, 0.04), { w: 2, seed: 16, col: LIT, al: 0.86, close: true });
   label(G.cue.text, W / 2, H - SAFE.b - 37, LAY.sz * 0.87, LIT);
-}
-function loadPrint(url) {
-  const image = new Image();
-  image.src = url;
-  return image;
-}
-function renderStrip() {
-  const n = G.night;
-  const w = Math.min((W - 48) * 0.5, (H - SAFE.b - SAFE.t - 207) * 0.61, 292);
-  const h = w * 0.75;
-  const x = W / 2,
-    y = (H - SAFE.b - 67 + SAFE.t) / 2;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(-0.04);
-  ctx.fillStyle = '#fbf0d8';
-  ctx.shadowBlur = 18;
-  ctx.shadowColor = '#121214';
-  ctx.fillRect(-w - 11, -h - 11, w * 2 + 22, h * 2 + 22);
-  ctx.shadowBlur = 0;
-  n.review.forEach((img, i) => {
-    if (img.naturalWidth) ctx.drawImage(img, (i % 2) * (w + 6) - w - 3, Math.floor(i / 2) * (h + 6) - h - 3, w, h);
-  });
-  tape(ctx, -48, -h - 20, 96);
-  ctx.restore();
-  label('star arcade', x, y - h - 47, Math.min(36, H * 0.068), LIT);
-  drawOptions(n.prompt);
-  pauseMark();
 }

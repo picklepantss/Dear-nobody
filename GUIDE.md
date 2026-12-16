@@ -13,11 +13,11 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
 | `src/world.js` | where things are (`X`, `Z`, `HOUSE`), the night sky (stars, the moon, a cloud or two), the pavement, yards, houses with porches, Jess's house and windows, the garage and the bike, the mailbox, the rain and the drains | the street, a prop, or the rain |
 | `src/story.js` | every line (`T`, `TC`, `FX`) and each beat of the evening in order | the story, the lines, the timing |
 | `src/block.js` | extended street and interactive props | art for the pizza walk |
-| `src/night.js` | stops after the flyer, branching dialogue, puddles, cart | pacing and choices |
-| `src/longway.js` | cassette, pool game and race | the route home |
-| `src/diary.js` | notebook coordinates, local save and export | stickers, memories and drawing |
-| `src/pages.js` | cover, choice controls, photo booth | navigation and photos |
-| `src/interlude.js` | pause controls, street checkpoints, optional cues and photo review | taking a break, resuming or retaking photos |
+| `src/night.js` | stops after the flyer, diary interruptions, puddles | pacing and choices |
+| `src/longway.js` | mirrored pool drawings and sounds | the route home |
+| `src/diary.js` | notebook coordinates, local save and export | sketches, replies and drawing |
+| `src/pages.js` | cover, page controls, keyboard input | navigation |
+| `src/interlude.js` | pause controls, street checkpoints, optional cues | taking a break, resuming |
 | `src/main.js` | the frame loop, camera (`VIEW`), touch and keys, drawing a frame, title and end pages | controls, layout, screens |
 
 ## How the pieces work
@@ -47,7 +47,7 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
 
 ## The evening, in order
 
-1. `opening`: title, then the street, just after dark. `strollLooks` has her look around as she walks.
+1. `opening` shows the street at dusk and the first shared drawing. `strollLooks` has her look around as she walks.
 2. `jobBeat`, `lampBeat` (the lamp turns on as she passes, `stepWorld`), `crackBeat` (she hops the crack, `stepStreet`; a pebble gets kicked), `houseBeat`.
 3. `garageBeat`: Mr. Pickett, at the top of the drive, straightens up, waves the wrench, "CLEOPATRA!", and comes a few steps down the drive (`dadHello`). After, he walks back up to the bike.
 4. `yellBeat`: from the pavement she yells up across the lawn. Jess pops up at the bedroom window, "i'm coming!", gone.
@@ -55,7 +55,9 @@ One canvas, plain JavaScript, no build step, no libraries, no image files. The s
 6. `doorBeat`: the door bursts open onto the porch; one sneaker is already on (`j.shoes.B`), the other in her hand; she starts it on the porch, hops off the porch and down the path to the mailbox, tugs at it while they talk, and ends up standing on the heel. The shoes are `j.shoes.B` / `j.shoes.F`: `st` is `'hand'` or `'foot'`, `on` how far on (0 to 1), `crush` the trodden heel. Her cap is `j.cap`: `'pocket'`, `'hand'` or `'on'` (the default).
 7. `byeBeat`: bye to the dad, who answers without looking and drops the wrench. Then `ruffle`: she takes a step of room and drags a hand through her hair (she had a cap once; the owner removed it). Then you walk them off; `jessHeel` has her stop to fix her heel.
 8. `storyBeat` (from `X.story`, she stops by herself at `X.plant`): "anyway. this is cleo." / "and jess." / "and this is my story." / a shove, "OUR story. jerk." Jess's line clears, Cleo takes one step away, sinks into a `crouch` and holds it (Jess: `skept`), then snaps up into `hero`: a lunge (`P.ff`, `P.fb`), chest out (`P.arch`), a fist thrown at the sky (the sleeve stretches), the other on her hip with the elbow out (`P.ak`), chin up, face turned to you (`P.tq`), eyes shut, so sure (`heroShut`). "my. story." goes up big and slanted (`narr(..., { big, rot })`). A chalk car tears past on the road in front (`G.car`, `drawCar`, its lights on them: `carLight`), the writing blows away, then its wind, held for about a second like a poster, the camera pushing in on her with Jess at the edge (`G.push`, the view tweened): hair, strings and laces stream, leaves go up (`spawnLeaves`), the grass lies down, the lamp leans, the stars brighten, the camera pushes in. On the tail of it a wet flyer (`G.fly`, then `v.paper`, drawn by `flyer`) lands flat on her face: "splat." Everything stops, and she stays frozen in the pose, fist still up, while the camera eases back to show Jess. Nothing is said; a last leaf lands on her head. Jess peels a corner, "two for one pizza." "mmf." She peels it off (`v.damp` is the mark it leaves): "...fine. our story." A bump, "we're keeping this.", and they walk on, the camera settling back to its usual distance. The story continues into `pizzaWalk`.
-9. `nightStops()` places the cart, booth, pizza counter, pool, bus shelter and home. `choose()` waits for an answer in the story queue. The games advance in `stepNight`. The diary pauses the game clock while open. `G.night` belongs to one playthrough. The last page and the checkpoint use separate local storage keys. `saveWalk` stores the street position, completed stops, cart position, cassette and page. `resumeWalk` restores these on the pavement. Finishing clears the checkpoint.
+9. `nightStops()` places the puddles, booth, pizza counter, pool, bus shelter and home. `aside()` waits briefly for a scribble on a torn strip. `turnLeaf()` can open the whole diary. `stepBook()` moves the portraits and Jess’s pen while the street clock is frozen.
+10. `G.night.leaves` holds one record per memory in paper coordinates. `syncMarks()` transfers ink to the actors' heads. Joining the earbuds sets the music arrangement and draws the cord between the two moving heads. Water strokes reappear on the pool page. The final drawing copies the original portrait marks.
+11. The completed book and the street checkpoint have separate local storage keys. `saveWalk` stores position, completed stops, character marks and pages. `resumeWalk` restores these on the pavement. Finishing clears the checkpoint.
 
 ## Testing
 
