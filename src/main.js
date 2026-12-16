@@ -190,6 +190,11 @@ function personAt(wx, wy) {
   return null;
 }
 function down(sx, sy, id) {
+  if (!caption.hidden) {
+    caption.blur();
+    return;
+  }
+  if (G.pen || G.margin?.drag) return;
   if (G.paused) return pauseDown(sx, sy);
   if (book.open) return bookDown(sx, sy, id);
   Snd.wake();
@@ -215,6 +220,7 @@ function down(sx, sy, id) {
   }
 }
 function move(sx, sy, id) {
+  if (G.pen) return penMove(sx, sy, id);
   if (G.margin && !G.paused && !book.open) return marginMove(sx, sy, id);
   if (G.night.water && !G.paused && !book.open) return waterMove(sx, sy, id);
   if (book.open) return bookMove(sx, sy, id);
@@ -227,6 +233,7 @@ function move(sx, sy, id) {
   p.sy = sy;
 }
 function up(id) {
+  if (G.pen) return penUp(id);
   if (G.margin && !book.open) return marginUp(id);
   if (G.night.water && !book.open) {
     G.night.water.pointer = null;
@@ -251,7 +258,8 @@ cvs.addEventListener('pointerdown', e => {
 cvs.addEventListener('pointermove', e => move(e.clientX, e.clientY, e.pointerId));
 cvs.addEventListener('pointerup', e => up(e.pointerId));
 cvs.addEventListener('pointercancel', e => {
-  if (book.open) bookUp(e.pointerId);
+  if (G.pen?.id === e.pointerId) cancelPen();
+  else if (book.open) bookUp(e.pointerId);
   else if (G.margin) G.margin.drag = null;
   else if (G.ptr?.id === e.pointerId) {
     G.ptr = null;
@@ -264,6 +272,7 @@ document.addEventListener('visibilitychange', () => {
 cvs.addEventListener('contextmenu', e => e.preventDefault());
 const KEYS = {};
 addEventListener('blur', () => {
+  if (G) cancelPen();
   if (book.drag) bookUp(book.drag.id);
   if (G?.margin) G.margin.drag = null;
   for (const key in KEYS) KEYS[key] = false;
@@ -290,6 +299,7 @@ addEventListener('keydown', e => {
     e.preventDefault();
     return;
   }
+  if (/Arrow|Key[AD]/.test(e.code) && !G.lock) G.night.cruise = false;
   KEYS[e.code] = true;
 
   if (e.code === 'KeyM') Snd.setOn(!Snd.on);
@@ -351,6 +361,7 @@ function update(dt) {
   if (G.drawCleo) v.p = clamp((RT - G.drawCleo) / 2.2, 0, 1);
   // keys walk her too
   const kd = (KEYS.ArrowRight || KEYS.KeyD ? 1 : 0) - (KEYS.ArrowLeft || KEYS.KeyA ? 1 : 0);
+  if (!kd && G.night.cruise && !G.lock && !G.night.aim && !G.night.earbuds && !G.ptr) G.target = v.x + 90;
   if (kd && !G.lock && !G.night.aim) G.target = v.x + kd * 80;
   // a finger held on the ground: she keeps walking toward it for as long as it's there. the page scrolls under it, so it's asked again every frame
   // (not while the scale is easing: then the spot under the finger would slide, so she keeps the one she had)
@@ -421,6 +432,7 @@ const DZ = () => 1,
 function camZ() {
   const V = G.view;
   if (state === 'title') return Math.min(LAY.tall ? 1.09 : 1.055, (GY - H * 0.355) / (KB * 175));
+  if (V?.close) return G.night.lookout ? 1 : Math.min(1.32, W / (KB * 211), GY / (KB * 222));
   if (!V || V.at != null) return DZ();
   const avail = LAY.tall ? (GY - SAFE.t - 20) / KB : (GY - 24) / KB;
   const z = Math.min(V.zin || DZ(), W / KB / (V.x1 - V.x0), avail / V.top);
@@ -506,12 +518,12 @@ function screenT() {
   Pen.k = DPR;
   Pen.fade = 1;
 }
-function render() {
+function render(forPrint = false) {
   const c = ctx;
   screenT();
   c.drawImage(paper, 0, 0, W, H);
   if (book.open) return renderBook();
-  if (G.night.water && !G.paused) return renderWater();
+  if (G.night.water && !G.paused) return renderWater(forPrint);
   if (G.paused) return drawPause();
   if (state === 'title') stepCover();
   const v = G.cleo,
@@ -523,6 +535,7 @@ function render() {
   Pen.k = DPR * K;
   drawSky(wa);
   drawFar(wa * 0.95);
+  townLight();
   {
     const ky = GY + proj(0, 0, Z.kerb).y * K;
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -534,11 +547,13 @@ function render() {
   const L = [];
   for (const it of ITEMS) {
     if (it.r <= 0) continue;
+    const fade = (it.z > 40 || it.flat) && it.x1 < 5300 ? ease(clamp((G.cleo.x - 5200) / 305, 0, 1)) : 0;
+    if (fade === 1) continue;
     {
       const sp = it.flat ? flatSpan(it) : itemSpan(it);
       if (sp[1] < G.cam - 60 || sp[0] > G.cam + G.viewW + 60) continue;
     }
-    L.push({ z: it.flat ? 1e4 : it.z, it });
+    L.push({ z: it.flat ? 1e4 : it.z, it, fade });
   } // ground too: a yard way off to the side isn't drawn
   for (const a of [G.dad, G.cleo, G.jess]) {
     if (!a.born || a.inside) continue;
@@ -559,7 +574,7 @@ function render() {
     if (e.it) {
       if (e.it.flat) worldT();
       else planeT(e.it.z);
-      e.it.draw(e.it.r);
+      e.it.draw(e.it.r * (1 - e.fade));
       continue;
     }
     if (e.car) {
@@ -587,7 +602,8 @@ function render() {
       }
     } // a soft pool of light where she stands. under a street lamp, a warm one
     drawActor(a);
-    if (state === 'play' && a !== G.dad && !a.paper && a.p >= 1) wearInk(a);
+    if (a !== G.dad && !a.paper && a.p >= 1) wearInk(a);
+    if (a === G.cleo && G.scribbled) drawObjection();
     Pen.boil = Math.floor(RT * 2.5);
     {
       const cl = carLight(ax(a));
@@ -634,12 +650,33 @@ function render() {
       k = t / s.life;
     spark(s.x + s.vx * t, s.y + s.vy * t + 90 * t * t, s.s * (1 - k * 0.6), GLIT[s.c], 1 - k);
   }
-  if (state === 'title') return renderTitle();
+  if (state === 'title') {
+    renderTitle();
+    drawSkyInk();
+    drawLivePen();
+    return;
+  }
+  if (G.flash != null && RT - G.flash < 0.41) {
+    ctx.fillStyle = 'rgba(255,246,214,' + 0.74 * (1 - (RT - G.flash) / 0.41) ** 2 + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (G.night.lookout) drawParade();
+  drawSkyInk();
   drawFx();
+  if (forPrint) return;
+  if (G.snapAt && RT - G.snapAt > 1.25) G.snapAt = null;
+  if (G.snapAt && RT >= G.snapAt && !G.pen) {
+    G.snapAt = null;
+    snap(true);
+    G.flash = RT;
+    Snd.sfx('shutter');
+  }
   drawSaid();
   drawDiary();
-  drawHint();
+  if (!G.margin && !G.cue && !G.curfew && !G.night.earbuds && !nearWater() && !G.night.lookout) drawHint();
   drawPageControls();
+  drawLivePen();
+  cameraTab();
   pauseMark();
 }
 function drawDiary() {
@@ -724,6 +761,7 @@ function drawSaid() {
       for (let q = 0; q < 2; q++) Hand.write(c, ln, cx, y0 + i * lh, sz, null, { align: 'center', col, al });
     });
     c.restore();
+    if (G.curfew?.speech === s) drawRule(lines.at(-1), cx, y0 + (lines.length - 1) * lh, sz);
     const ty = y0 + (lines.length - 1) * lh + 8;
     if (Math.abs(sx(ax) - cx) < w / 2 && sy(ay) - ty < 60) Pen.line([sx(ax), ty, sx(ax) + 1, ty + 9], { w: 2, col, seed: 9, j: 0.3, al });
   }
@@ -760,8 +798,9 @@ function drawHint() {
   const t0 = (h.shown = h.shown || RT),
     al = clamp((RT - t0) / 0.8, 0, 1) * (h.gone ? 1 - (RT - h.gone) / 0.6 : 1) * (0.92 + 0.08 * Math.sin(RT * 2.4));
   const bottom = LAY.tall ? H - SAFE.b - 30 : Math.min(H - SAFE.b - 22, GY + 70 * KB);
-  const y = bottom;
-  Hand.write(ctx, h.text, W / 2, y, Math.round(LAY.sz * 0.8), null, {
+  const y = bottom - (W < 560 ? 33 : 0);
+  const sz = Math.min(LAY.sz * 0.8, ((W < 560 ? W - 25 : W - 216) / Math.max(1, Hand.width(ctx, h.text, 28))) * 28);
+  Hand.write(ctx, h.text, W / 2, y, sz, null, {
     col: COL.chalk,
     align: 'center',
     al
@@ -784,7 +823,7 @@ function frame(ts) {
       stepBook(dt);
       continue;
     }
-    if (G.paused) break;
+    if (G.paused || ((G.pen?.actor || G.pen?.rule) && G.pen.xy.length > 2)) break;
     RT += dt;
     if (state !== 'title') update(dt);
   }
@@ -799,7 +838,7 @@ window.adv = s => {
       stepBook(1 / 60);
       continue;
     }
-    if (G.paused) break;
+    if (G.paused || ((G.pen?.actor || G.pen?.rule) && G.pen.xy.length > 2)) break;
     RT += 1 / 60;
     if (state !== 'title') update(1 / 60);
   }

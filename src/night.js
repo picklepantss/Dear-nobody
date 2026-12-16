@@ -7,11 +7,12 @@ function newNight() {
 function nightStops() {
   return [
     { x: 2310, run: rainBeat },
-    { x: 3280, run: arcadeBeat },
+    { x: 2750, run: videoBeat },
+    { x: 3210, run: arcadeBeat },
     { x: 3650, run: pizzaStop },
-    { x: 4210, run: poolStop },
+    { x: 4010, run: poolStop },
     { x: 4930, run: busStop },
-    { x: 5480, run: homeStop }
+    { x: 5640, run: homeStop }
   ];
 }
 function* line(a, text, face, stance) {
@@ -30,7 +31,7 @@ function* stopTogether(offset = 12) {
   const v = G.cleo,
     j = G.jess;
   v.f = 1;
-  G.view = { at: v.x + offset };
+  G.view = { at: v.x + offset, close: true };
   yield secs(0.55);
   j.follow = false;
   j.moving = false;
@@ -61,7 +62,7 @@ function walkOn(hint) {
   saveWalk();
   const start = v.x;
 
-  G.hint = { text: hint || 'hold to walk  →', after: RT + 1.1, done: () => Math.abs(v.x - start) > 60 };
+  if (!n.cruise || hint) G.hint = { text: hint || 'hold the street to walk', after: RT + 0.6, done: () => Math.abs(v.x - start) > 180 };
 }
 function hopStreet() {
   const n = G.night,
@@ -121,6 +122,11 @@ function stepNight(dt) {
   n.drops = n.drops.filter(d => RT - d.t < 0.79);
   stepCat(dt);
   if (n.water) return stepWater();
+  if (n.relax && RT > n.relax && !G.lock) {
+    v.face = 'soft';
+    j.face = 'smile';
+    n.relax = 0;
+  }
   if (G.lock) {
     n.aim = null;
     return;
@@ -173,14 +179,10 @@ function stepNight(dt) {
     }
     n.relax = RT + 1;
   }
-  if (n.relax && RT > n.relax) {
-    j.face = 'smile';
-    v.face = 'soft';
-    n.relax = 0;
-  }
+
   if (!v.moving) {
     n.idle += dt;
-    if (n.idle > 5 && !G.hint) G.hint = { text: 'hold the street to walk  →', done: () => v.moving };
+    if (n.idle > 5 && !G.hint && !nearWater() && !n.earbuds) G.hint = { text: 'hold the street to walk  →', done: () => v.moving };
     if (n.idle > 2 && !j.moving && !v.gaze) v.gaze = { who: j, until: RT + 1.5 };
   } else n.idle = 0;
 }
@@ -214,164 +216,210 @@ function* pizzaWalk() {
     yield until(() => v.x >= 1827);
     G.target = null;
   }
+
   n.active = true;
-  yield* stopTogether();
-  const p = yield* aside('flyer', 4.5);
-  j.flyer = true;
-  yield* line(j, p.cross ? 'you had cheese on your forehead.' : 'which part did you save me from?', 'smug', 'keep');
-  j.flyer = false;
-  yield* line(v, p.cross ? 'it was ink.' : 'hunger.', 'flat', 'pocket');
-  walkOn('hold to walk   ·   diary to interrupt');
+  const p = turnTo('flyer');
+  p.reply = "i'm keeping this.  - j";
+  walkOn('tap a puddle');
 }
 function* rainBeat() {
-  const j = G.jess,
-    v = G.cleo;
-  yield* stopTogether();
-  const p = yield* aside('rain', 4);
-  if (p.cross) {
-    v.f = -1;
-    pose(v, 'laugh', { face: 'grin' });
-    jump(v, 205);
-    yield secs(0.44);
-    splash(v.x, true);
-    G.night.wet++;
-    yield* line(j, 'my sock just made a noise.', 'wide', 'back');
-  } else {
-    jump(j, 215);
-    yield secs(0.44);
-    splash(j.x, true);
-    G.night.wet++;
+  const { cleo: v, jess: j, night: n } = G;
+  const p = turnTo('rain');
+  p.reply = n.wet ? 'my socks would like a word.  - j' : "i don't remember that.  - j";
+  // She waits for you, then doubles back and does it on purpose.
+  if (!n.wet) {
+    j.hold = true;
+    j.moving = false;
+    j.vx = 0;
+    pose(j, 'tease', { face: 'smug' });
+    j.gaze = { who: v };
+    yield secs(0.25);
+    jump(j, 238);
+    glide(j, 2290, 0.46, 'io');
+    yield secs(0.47);
+    splash(2290, true);
+    n.wet++;
     v.face = 'wide';
-    kick(v, -0.18);
-    yield* line(j, 'now i did.', 'grin', 'proud');
+    kick(v, -0.12);
+    v.gaze = { who: j, until: RT + 1.3 };
+    j.hold = false;
+    j.gaze = null;
+    pose(j, 'slouch', { face: 'grin' });
+    yield secs(0.32);
+    sayText(v, 'that went up my leg.');
+    n.relax = RT + 1.8;
+  } else {
+    sayText(j, 'listen.');
+    yield secs(1.25);
+    for (let i = 0; i < 3; i++) {
+      Snd.sfx('squeak');
+      noise('squish', j.x, -11, { sz: 0.72 });
+      yield secs(0.44);
+    }
+    pose(v, 'laugh', { face: 'laugh' });
+    yield secs(0.8);
+    pose(v, 'pocket', { face: 'soft' });
   }
-  walkOn();
+}
+function* videoBeat() {
+  const f = lastFigure();
+  if (!f) return;
+  G.jess.gaze = { x: 2880, y: -96, z: 146, until: RT + 3 };
+  yield* line(G.jess, "hey. that's ours.", 'wide', 'wave');
+  pose(G.jess, 'slouch', { face: 'grin' });
 }
 function* arcadeBeat() {
-  const p = turnTo('booth');
+  const j = G.jess;
   fresh();
-  pencil('one normal picture. please.');
-  G.hint = { text: 'open the diary to draw on it', done: () => G.cleo.x > 3500 };
-  Snd.sfx('shutter');
-  pose(G.jess, 'proud', { face: 'panic' });
-  yield secs(1.15);
-  pose(G.jess, 'slouch', { face: p.strokes.length ? 'laugh' : 'grin' });
+  sayText(j, 'quick. look normal.');
+  yield secs(1.1);
+  pose(j, 'proud', { face: 'panic' });
+  G.cleo.face = 'dead';
+  G.snapAt = RT + 0.18;
+  yield secs(0.65);
+  pose(j, 'slouch', { face: 'grin' });
+  G.cleo.face = 'soft';
 }
 function* pizzaStop() {
-  const v = G.cleo,
-    j = G.jess,
-    n = G.night;
-  yield* stopTogether(17);
-  v.gaze = { x: 3700, y: -88 };
+  const { cleo: v, jess: j, night: n } = G;
+  yield* stopTogether(0);
+  v.gaze = { x: 3690, y: -75, z: 146 };
   yield* line(v, 'oh.', 'wide', 'back');
   yield* line(j, 'is that the guy who lent you his pen?', 'grin', 'tease');
   yield* line(v, 'in october.', 'soft', 'small');
-  yield* line(j, 'you still have it.', 'smug', 'lip');
-  const p = yield* turnLeaf('pizza', true);
+  // His wave hangs for an awkward beat. Pick which telling survives.
+  const p = yield* aside('pizza', 5);
   n.confessed = p.cross;
   n.ordered = true;
   if (p.cross) {
+    G.view = { at: v.x - 33, close: true };
     pose(v, 'crouch', { face: 'panic' });
-    glide(v, j.x - 33, 0.45, 'io');
-    yield secs(0.46);
+    glide(v, j.x - 29, 0.42, 'io');
+    yield secs(0.47);
     j.f = -1;
-    yield* line(j, 'i can still see both your feet.', 'smug', 'slouch');
+    yield* line(j, 'your feet are sticking out.', 'smug', 'lip');
+    G.view = { at: v.x + 80, close: true };
     glide(v, j.x + 54, 0.64, 'io');
-    yield secs(0.7);
+    yield secs(0.65);
     j.f = 1;
     yield* line(v, 'i dropped something.', 'worry', 'small');
-    yield* line(j, 'his pen?', 'grin', 'wave');
   } else {
     pose(v, 'wave', { face: 'happy' });
-    yield secs(0.66);
+    yield secs(0.4);
     yield* line(v, 'you too!', 'happy', 'wave');
     yield* line(j, 'he said hi.', 'smug', 'lip');
     yield* line(v, 'i heard.', 'dead', 'pocket');
   }
   Snd.sfx('door');
   j.napkin = true;
-  yield* line(j, 'he drew a heart on the napkin.', 'grin', 'keep');
   v.f = -1;
   v.gaze = { who: j };
-  yield* line(v, 'give me that.', 'happy', 'offer');
+  yield* line(j, 'look what he drew.', 'grin', 'keep');
+  pose(v, 'offer', { face: 'wide' });
+  yield secs(0.38);
   j.napkin = false;
-  if (!p.reply) p.reply = p.cross ? 'she kept the pen AND the napkin.  - j' : 'you too!!!   - j';
+  p.reply = p.cross ? 'she kept the napkin too.  - j' : 'you too!!!   - j';
   walkOn();
+  sayText(v, 'give me that.');
 }
-function* poolStop() {
-  const n = G.night,
-    j = G.jess;
-  yield* stopTogether();
-  yield* line(j, 'they never fixed that gate.', 'smile', 'tease');
-  const p = yield* aside('water', 6);
-  if (p.cross) {
-    n.soaked = true;
-    n.water = { notes: [], last: -1 };
-    Music.duck = 0.2;
+function nearWater() {
+  return G.night.active && !G.lock && G.cleo.x >= 3985 && G.cleo.x < 4490;
+}
+function poolTap(x, y) {
+  if (!nearWater()) return false;
+  if (
+    (Math.abs(y - (H - SAFE.b - (W < 560 ? 62 : 30))) < 33 && Math.abs(x - W / 2) < 112) ||
+    (y > GY - 90 * K && y < GY - 19 * K && !personAt(...toWorld(x, y)))
+  ) {
+    enterPool();
+    return true;
+  }
+  return false;
+}
+function enterPool() {
+  if (!nearWater()) return;
+  const p = turnTo('water'),
+    n = G.night;
+  p.cross = true;
+  p.reply = MEMORIES.water[4];
+  n.soaked = true;
+  n.water = { notes: [], last: -1 };
+  G.lock = true;
+  G.target = G.ptr = G.hint = null;
+  Music.duck = 0.2;
+  Snd.sfx('splash');
+  run(function* () {
     yield until(() => !n.water);
     Music.duck = 1;
-    yield* line(G.cleo, 'my socks were finally dry.', 'smile', 'laugh');
-  } else {
-    yield* line(j, "i'm counting this as swimming.", 'smile', 'slouch');
-  }
-  walkOn();
+    walkOn();
+    sayText(G.cleo, 'my socks were finally dry.');
+  }, true);
+}
+function* poolStop() {
+  turnTo('water');
+  sayText(G.jess, 'they never fixed that gate.');
 }
 function* busStop() {
-  const n = G.night,
-    v = G.cleo,
-    j = G.jess;
-  yield* stopTogether(-16);
-  tween(G.S, 'rain', 0.9, 2);
+  const { cleo: v, jess: j, night: n } = G;
+  yield* stopTogether(-23);
+  tween(G.S, 'rain', 0.91, 2);
   v.f = -1;
   v.gaze = { who: j };
   j.gaze = { who: v };
   yield* line(v, "do you think we'll still do this?", 'soft', 'small');
   yield* line(j, 'what, eat?', 'grin', 'slouch');
-  yield* line(v, 'when we’re thirty.', 'soft');
-  const p = yield* turnLeaf('bus', true);
-  if (cord(p)) {
-    yield* line(j, 'you come in too early.', 'grin', 'tease');
-    yield* line(v, "you said you didn't know it.", 'smug', 'laugh');
-  }
-  yield secs(1.1);
-  glide(j, v.x - 34, 0.74, 'io');
+  yield* line(v, "when we're thirty.", 'soft');
+  const p = turnTo('bus');
+  n.earbuds = RT;
+  yield until(() => cord(p) || n.passBuds);
+  n.earbuds = null;
+  n.passBuds = false;
+  yield secs(0.5);
+  glide(j, v.x - 37, 0.78, 'io');
   yield secs(0.8);
   yield* line(j, cord(p) ? "we'll need a longer cord." : "i'll come get you.", 'soft', 'slouch');
   if (!cord(p)) yield* line(v, "you'll still be upstairs.", 'smile', 'laugh');
   p.reply = p.reply || MEMORIES.bus[3];
-  tween(G.S, 'rain', 0.35, 4);
+  tween(G.S, 'rain', 0, 6);
   walkOn();
 }
 function* homeStop() {
-  const n = G.night,
-    j = G.jess,
-    v = G.cleo;
-  yield* stopTogether();
-  v.f = -1;
-  yield* line(j, 'can i have the pen?', 'soft', 'keep');
-  yield* line(v, n.confessed ? 'it’s not mine.' : 'why?', 'soft', 'small');
-  yield* line(j, 'last line.', 'smile', 'offer');
-  pose(v, 'offer', { face: 'smile' });
-  yield secs(0.7);
-  j.f = -1;
-  yield* walkTo(j, j.x - 54, 0, 1.35);
-  j.f = 1;
-  yield* line(j, n.cat ? "don't let him follow me upstairs." : 'wait. one more thing.', 'smile', 'wave');
-  if (!n.cat) {
-    glide(j, v.x - 45, 0.75, 'io');
-    yield secs(0.8);
-    j.slice = true;
-    yield* line(j, 'your half.', 'happy', 'keep');
-  }
+  const { cleo: v, jess: j, night: n } = G;
+  yield* stopTogether(-24);
+  pose(v, 'look', { face: 'soft' });
+  pose(j, 'slouch', { face: 'smile' });
+  v.gaze = { x: v.x + 65, y: -214 };
+  j.gaze = { x: j.x - 61, y: -182 };
+  yield secs(0.5);
   const p = turnTo('home');
   p.cat = n.cat;
-  // Jess kept the very first drawing. A copy, so you can change this one separately.
-  const first = n.leaves.find(a => a.key === 'angels');
-  if (first) {
-    p.strokes = structuredClone(first.strokes.filter(s => s.who != null));
-    p.retort = structuredClone(first.retort);
-    p.returnTo = first.returnTo;
+  n.lookout = RT;
+  G.played = null;
+  p.ten = !!n.leaves.find(page => page.key === 'curfew')?.cross;
+  if (p.ten) {
+    yield* line(v, 'it’s sixteen past nine.', 'worry', 'look');
+    yield* line(j, 'he said ten.', 'soft', 'slouch');
+    yield* line(v, 'YOU said ten.', 'flat', 'back');
+    yield* line(j, 'he said that’s fine.', 'grin', 'tease');
+  } else {
+    yield* line(j, 'can you see my house?', 'soft', 'wow');
+    yield* line(v, "your dad's still in the garage.", 'smile', 'look');
   }
+  pose(j, 'slouch', { face: 'smile' });
+  n.stay = true;
+  yield until(() => !n.stay);
+  n.lookout = null;
+  v.f = -1;
+  v.gaze = { who: j };
+  j.gaze = { who: v };
+  yield* line(j, 'give me the pen.', 'soft', 'keep');
+  yield* line(v, n.confessed ? 'it’s not mine.' : 'why?', 'soft', 'small');
+  yield* line(j, 'last line.', 'smile', 'tease');
+  pose(v, 'offer', { face: 'smile' });
+  yield secs(0.7);
+
+  p.portraits = Object.fromEntries(Object.entries(n.marks).map(([id, m]) => [id, structuredClone(m.lines)]));
+  p.skyline = true;
   p.echo = n.listening
     ? 'p.s. i knew all the words.'
     : n.soaked
@@ -381,6 +429,9 @@ function* homeStop() {
         : n.marks.jess?.lines.length
           ? 'p.s. draw me like that again.'
           : 'p.s. tomorrow. same time.';
+  // Prints from the overlook go just before Jess's last line.
+  n.leaves.splice(n.leaves.indexOf(p), 1);
+  n.leaves.push(p);
   n.finished = true;
   clearWalk();
   openBook();

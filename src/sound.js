@@ -348,7 +348,12 @@ const Music = {
       v = this.vol * this.duck;
     const side = G?.night?.listening;
     if (side) {
-      const melody = side === 1 ? [12, 19, 14, 16, 12, 9, 7, 9] : [7, 12, 7, 12, 14, 12, 7, 4];
+      const drawing = lastFigure();
+      const melody = drawing
+        ? drawing.tune.map(n => [4, 7, 9, 12, 14, 16, 19][n])
+        : side === 1
+          ? [12, 19, 14, 16, 12, 9, 7, 9]
+          : [7, 12, 7, 12, 14, 12, 7, 4];
       if (i % 2 === 0) Snd.tone(hz(ch[0] + melody[Math.floor(s / 2) % 8]), 0.58, 'sine', 0.049, 0, t);
       if (side === 2) {
         if (i === 0 || i === 4 || i === 5) Snd.tone(114, 0.24, 'sine', 0.07, 38, t);

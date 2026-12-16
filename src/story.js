@@ -1,5 +1,5 @@
 'use strict';
-// one evening. cleo walks to jess's, tells you who she is on the way, and jess comes out. that's the whole scene for now.
+// one evening. cleo walks to jess's, tells you who she is on the way, and jess comes out. that's the whole first part of their evening.
 // cleo talks to you in her handwriting along the page (narr). out loud, everybody talks over their own heads (say).
 // the beats run one at a time, in order. each actor can also have one thing they keep doing on their own (act): the dad's work, jess's heel.
 // nothing waits on a sound: lines without a recorded clip are written out at reading speed, and every wait has an end.
@@ -312,10 +312,14 @@ function* opening() {
   yield narr(T.hi);
   pose(v, 'pocket', { k: 90 });
   v.face = 'flat';
-  yield* turnLeaf('angels', true);
+  turnTo('angels');
   fresh();
   G.lock = false;
-  G.hint = { text: 'hold to walk   ·   tap a puddle', after: RT + 0.6, done: () => v.x > 50 };
+  G.hint = {
+    text: lastFigure() ? 'try drawing on cleo' : 'draw in the sky. jess gets the blue pen.',
+    after: RT + 0.6,
+    done: () => v.x > 470 || !!G.sketch
+  };
   side(strollLooks);
 }
 // she doesn't just walk: she looks at things. a star, a window, the lamp
@@ -388,6 +392,9 @@ function* garageBeat() {
   v.blush = false;
   v.face = 'flat';
   yield secs(0.2);
+  // Dad keeps calling after her as she starts down the block.
+  G.stopX = null;
+  G.target = X.yard;
   yield say(d, 'upstairs');
   v.face = 'grin';
   pose(v, 'pocket', { k: 100 });
@@ -420,7 +427,7 @@ function* yellBeat() {
   v.f = 1;
   v.gaze = { x: wx, y: r[1] + 30, z: Z.house };
   pose(v, 'look', { k: 90 });
-  yield* invite('tap to call jess', () => proj(wx, r[1] + 30, Z.house), 3.4);
+  yield* invite('draw a yell to her window', () => proj(wx, r[1] + 30, Z.house), 3.4);
   pose(v, 'inhale', { k: 140, z: 0.6 });
   yield secs(0.45); // the breath
   pose(v, 'cup', { k: 300, z: 0.4 });
@@ -431,7 +438,7 @@ function* yellBeat() {
   turnTo('late');
   pose(v, 'look', { k: 90 });
   v.face = 'flat';
-  yield secs(0.8);
+  yield secs(0.48);
   // a moment. then her light, her window, her
   S.bedLit = 1.2;
   Snd.sfx('flick');
@@ -676,7 +683,7 @@ function* doorBeat() {
   v.gaze = Object.assign(spot(j, 12, 0), { until: RT + 1.6 });
   v.face = 'flat';
   nudge(v, { ht: 0.14 }, { k: 80 });
-  yield secs(0.8); // cleo has seen the heel
+  yield secs(0.38); // cleo has seen the heel
   say(v, 'weird');
   yield held(0.9, 0.4);
   nudge(v, { ht: 0 }, { k: 80 });
@@ -715,11 +722,15 @@ function* byeBeat() {
   yield held(1.1);
   pose(v, 'pocket', { k: 100 });
   pose(j, 'slouch', { k: 100 });
-  const waitForDad = secs(1.2);
+  const waitForDad = secs(0.35);
   yield until(() => d.pose === 'turn' || d.pose === 'bend' || waitForDad()); // he waits for a good moment in his work, which is any moment
   G.view = VIEW.byeDad;
-  yield secs(1.3);
-  yield say(d, 'dBye');
+  yield secs(0.62);
+  const goodbye = say(d, 'dBye');
+  const speech = G.said.find(s => s.a === d);
+  G.curfew = { speech, p: turnTo('curfew') };
+  speech.dur = Math.max(speech.dur, 4.1);
+  yield goodbye;
   // and drops the wrench
   act(d, null);
   const h = here0(d);
@@ -731,6 +742,8 @@ function* byeBeat() {
   S.bulb = RT;
   d.gaze = { x: S.wrench.x, y: 0 };
   yield secs(0.6);
+  yield until(() => !G.pen?.rule && (G.curfew.at != null ? RT - G.curfew.at > 0.85 : RT - speech.t0 >= 3.9));
+  G.curfew = null;
   d.face = 'flat';
   yield say(d, 'fine');
   G.view = VIEW.bye;
@@ -742,17 +755,17 @@ function* byeBeat() {
   v.face = 'grin';
   j.face = 'laugh';
   jump(j, 60);
-  yield secs(0.9); // a look between them
+  yield secs(0.52); // a look between them
   v.face = 'flat';
   j.face = 'grin';
   act(d, dadPickUp);
-  yield* ruffle();
-  yield until(() => RT - G.zt.t0 >= G.zt.dur); // the camera is home before her feet are yours again
+  side(ruffle);
+  yield secs(0.35); // the camera is home before her feet are yours again
   G.lock = false;
   G.view = null;
   j.follow = true;
   act(j, jessHeel);
-  G.hint = { text: 'walk on.', after: RT + 2.5, done: () => v.x > X.yard + 60 };
+  if (!G.night.cruise) G.hint = { text: 'walk on.', after: RT + 2.5, done: () => v.x > X.yard + 60 };
 }
 function here0(d) {
   const s = d.x + d.f * 50;
@@ -957,7 +970,7 @@ function* storyBeat() {
   yield secs(0.62);
   // splat
   G.fly = null;
-  v.paper = { peel: 0, off: 0 };
+  v.paper = { peel: 0, off: 0, stuck: true };
   Snd.sfx('splat');
   {
     const h = headAt(v);
@@ -990,39 +1003,64 @@ function* storyBeat() {
     kick(j, 0.035);
     yield secs(0.24);
   } // she is not laughing
-  yield* invite('tap to peel it off', () => headAt(v), 2.5);
-  // jess leans in and reads it
-  j.face = 'flat';
-  j.gaze = spot(v, 12, -82);
-  pose(j, 'peek', { k: 150, z: 0.5 });
-  glide(j, v.x - 50, 0.35, 'io');
-  yield secs(0.4);
-  tween(v.paper, 'peel', 1, 0.25, 'out');
-  Snd.sfx('rub');
-  yield secs(0.3);
-  yield say(j, 'pizza');
-  tween(v.paper, 'peel', 0, 0.15);
-  pose(j, 'stand', { k: 110 });
-  glide(j, v.x - 60, 0.4, 'io');
-  j.face = 'hold';
-  j.gaze = { who: v };
-  yield secs(0.45);
-  say(v, 'mmf');
-  kick(v, 0.05);
-  yield held(1);
-  // she peels it off. slowly
-  pose(v, 'peel', { k: 50, z: 0.8 });
-  yield secs(0.6);
-  tween(v.paper, 'off', 1, 1.2, 'in');
-  Snd.sfx('peel');
-  yield secs(0.75);
-  v.face = 'dead';
-  v.damp = 1;
-  yield secs(0.5);
-  v.paper = null;
-  v.flyer = true;
-  pose(v, 'peeled', { k: 90, z: 0.6 });
-  yield secs(0.7);
+  if (!v.paper.pulled) yield* invite('pull the flyer off', () => headAt(v), 3.4);
+  v.paper.stuck = false;
+  if (v.paper.pulled) {
+    // If you take it off first, Jess reads it over Cleo's shoulder.
+    Snd.sfx('peel');
+    tween(v.paper, 'off', 1, 0.15, 'out');
+    pose(v, 'peel', { k: 240, z: 0.5 });
+    kick(v, 0.12);
+    v.face = 'dead';
+    v.damp = 1;
+    yield secs(0.16);
+    v.paper = null;
+    v.flyer = true;
+    pose(v, 'peeled', { k: 155, z: 0.6 });
+    j.gaze = spot(v, 18, -57);
+    j.face = 'wide';
+    pose(j, 'peek', { k: 130, z: 0.55 });
+    glide(j, v.x - 31, 0.37, 'io');
+    yield secs(0.47);
+    yield say(j, 'pizza');
+    pose(j, 'stand', { k: 110 });
+    j.face = 'grin';
+    glide(j, v.x - 51, 0.4, 'io');
+    yield secs(0.43);
+  } else {
+    // jess leans in and reads it
+    j.face = 'flat';
+    j.gaze = spot(v, 12, -82);
+    pose(j, 'peek', { k: 150, z: 0.5 });
+    glide(j, v.x - 50, 0.35, 'io');
+    yield secs(0.4);
+    tween(v.paper, 'peel', 1, 0.25, 'out');
+    Snd.sfx('rub');
+    yield secs(0.3);
+    yield say(j, 'pizza');
+    tween(v.paper, 'peel', 0, 0.15);
+    pose(j, 'stand', { k: 110 });
+    glide(j, v.x - 60, 0.4, 'io');
+    j.face = 'hold';
+    j.gaze = { who: v };
+    yield secs(0.45);
+    say(v, 'mmf');
+    kick(v, 0.05);
+    yield held(1);
+    // she peels it off. slowly
+    pose(v, 'peel', { k: 50, z: 0.8 });
+    yield secs(0.6);
+    tween(v.paper, 'off', 1, 1.2, 'in');
+    Snd.sfx('peel');
+    yield secs(0.75);
+    v.face = 'dead';
+    v.damp = 1;
+    yield secs(0.5);
+    v.paper = null;
+    v.flyer = true;
+    pose(v, 'peeled', { k: 90, z: 0.6 });
+    yield secs(0.7);
+  }
   yield narr(T.fine, { gap: 0.5 });
   // jess grins, and bumps her
   j.face = 'happy';
@@ -1056,7 +1094,7 @@ function* storyBeat() {
     yield secs(1.5);
     tween(v, 'damp', 0, 4);
   });
-  yield secs(2.4);
+  yield secs(1.45);
   yield* pizzaWalk();
 }
 

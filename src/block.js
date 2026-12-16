@@ -1,13 +1,14 @@
 'use strict';
 // Along the next block. Buildings are on their own planes, toys live on the pavement.
-const STREET_LIGHTS = [2010, 2410, 2840, 3210, 3550, 3950, 4610, 4780, 5090, 5520];
+const STREET_LIGHTS = [2010, 2410, 2840, 3210, 3550, 3950, 4610, 4780, 5090, 5900];
 function buildBlock() {
   for (const x of STREET_LIGHTS) item(x - 28, x + 44, p => lamp(x, p, 1), 0.7, null, Z.lamp);
-  for (const x of [1950, 2220, 4720, 5040, 5350, 5620]) {
+  for (const x of [1950, 2220, 4720, 5040]) {
     item(
       x - 80,
       x + 200,
       p => {
+        if (x >= 4720) F3([x - 80, 0, Z.house, x + 214, 0, Z.house, x + 214, 0, Z.edge, x - 80, 0, Z.edge], '#22243b', p);
         lawn(x - 80, x + 200, p, x);
         tufts(x - 80, x + 194, Z.edge, 180, 14, x, p);
       },
@@ -59,6 +60,7 @@ function buildBlock() {
   ]) {
     item(x - 164, x + 168, p => shop(x, name, p), 1, null, 146);
   }
+  item(5165, 6140, rail, 0.72, null, 22);
   item(3250, 3400, drawBoothFront, 0.95, null, 32);
   item(3890, 4520, drawSwimClub, 1, null, 128);
   item(4790, 5070, drawShelter, 1, null, 30);
@@ -79,6 +81,19 @@ function shop(x, name, p) {
   for (let i = 0; i < 3; i++) {
     const left = i === 0 ? -142 : i === 1 ? -47 : 70;
     litWindow(left, -112, i === 2 ? 69 : 88, i === 2 ? 112 : 77, p, pizza ? 0.84 : name === 'mart' ? 0.39 : 0.22, { tv: name === 'video' });
+  }
+  if (name === 'video') {
+    const f = lastFigure();
+    for (const [i, x] of [-99, -3].entries()) {
+      Pen.shape(boxPath(x - 39, -101, 74, 56), { fill: '#14152a', col: accent, w: 1.9, seed: 125 + i, p });
+      if (f) drawFigure(c, f, x - 2, -74, 33, RT + i);
+      else {
+        PL([x - 28, -66, x - 15, -84, x - 4, -72, x + 8, -89, x + 24, -66], p, { col: accent, w: 2 });
+        Pen.dot(x - 16, -89, 4, LIT, p);
+      }
+      for (let j = 0; j < 10; j++) PL([x - 37, -98 + j * 5, x + 31, -98 + j * 5], p, { w: 1, col: accent, al: 0.18 });
+      Pen.dot(x + 28, -49, 1.4, '#ff8a79', p);
+    }
   }
   // A silhouette behind the counter. His hand goes up when she recognises him.
   if (pizza) {
@@ -102,12 +117,7 @@ function shop(x, name, p) {
     c.restore();
     Pen.shape(boxPath(-53, -47, 103, 14), { w: 2, seed: 90, p });
   }
-  Pen.shape([-158, -146, 158, -146, 171, -112, -171, -112], { p, fill: '#171d35', w: 2, seed: x });
-  for (let i = -8; i <= 8; i++) {
-    const a = i * 20;
-    if (i % 2 === 0) Pen.hatch([a * 0.92 - 9, -145, a * 0.92 + 9, -145, a + 10, -113, a - 10, -113], { gap: 4, col: accent, w: 2.48, al: 0.78 * p });
-    PL([a - 10, -112, a - 9, -106, a, -102, a + 9, -106, a + 10, -112], p, { w: 1.5, seed: i + 10 });
-  }
+  storefront(name, p, accent);
   const sign = { pizza: "LOU'S  PIZZA", arcade: 'STAR   ARCADE', mart: 'MINI  MART', video: 'VIDEO  99' }[name];
   Pen.glow(0, -174, 155, 44, 0.33 * p, pizza ? COL.warm : '100,160,255');
   PL([-148, -199, 148, -199], p, { col: accent, seed: 807, w: 1.7, al: 0.68 });
@@ -124,6 +134,106 @@ function shop(x, name, p) {
     Hand.write(c, '$4', -102, -56, 27, null, { align: 'center', col: LIT, al: p });
   }
   c.restore();
+}
+// Hand-painted shop fronts. Only the two places that serve food have the scalloped awnings.
+function storefront(name, p, accent) {
+  const c = Pen.c;
+  const trim = (path, col, w = 2, seed = 61, al = 1) => PL(path, p, { col, w, seed, al });
+  const panel = (x, y, w, h, col, fill = '#1a1b32') => Pen.shape(boxPath(x, y, w, h), { w: 1.8, p, col, fill, seed: x + 67 });
+  const sign = (s, x, y, sz, col) => Hand.write(c, s, x, y, sz, null, { align: 'center', col, al: p });
+  const bulb = (x, y, col = LIT) => Pen.dot(x, y, 2.35, col, p);
+  if (name === 'arcade') {
+    // A chasing marquee and the big bent star on the roof.
+    Pen.shape([-171, -151, 171, -151, 163, -121, -165, -121], { p, fill: '#221d36', col: accent, w: 2 });
+    for (let i = 0; i < 27; i++) {
+      const x = -155 + i * 12;
+      const on = (i + Math.floor(RT * 5)) % 6 < 3;
+      if (on) Pen.glow(x, -132, 10, 13, 0.53 * p, '255,123,171');
+      Pen.dot(x, -132, on ? 3 : 1.9, on ? '#ffe1a2' : '#b1799b', p);
+    }
+    Pen.glow(-7, -230, 90, 56, 0.32 * p, '242,100,172');
+    for (const s of [1, 0.68]) {
+      const points = [];
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5 - 1.72,
+          r = (i % 2 ? 19 : 39) * s;
+        points.push(Math.cos(a) * r, -228 + Math.sin(a) * r);
+      }
+      Pen.shape(points, { p, fill: '#241c37', col: s === 1 ? '#ffa2c8' : LIT, w: 2.9, seed: 912 });
+    }
+    for (const a of [-1, 1])
+      for (let i = 0; i < 3; i++) trim([a * (37 + i * 4), -216 - i * 7, a * (123 - i * 23), -216 - i * 7], accent, 2.3, 819 + i);
+    for (const x of [-123, -78, -26, 18]) {
+      panel(x - 18, -97, 35, 62, WL);
+      panel(x - 12, -90, 24, 21, accent, '#272644');
+      trim([x - 13, -59, x + 13, -59], WL);
+      Pen.dot(x - 7, -63, 2.2, '#ff829c', p);
+      for (let i = 0; i < 4; i++) Pen.dot(x - 9 + i * 6, -79 + Math.sin(RT * 3 + i) * 6, 2, accent, p);
+    }
+    return;
+  }
+  if (name === 'video') {
+    // Drop box, cassette and film perforations.
+    panel(-163, -148, 326, 28, accent);
+    for (let x = -154; x < 159; x += 15) {
+      Pen.fill(boxPath(x, -140, 7, 10), accent, 0.55 * p);
+    }
+    c.save();
+    c.translate(-89, -223);
+    c.rotate(-0.125);
+    panel(-48, -21, 96, 41, accent);
+    panel(-40, -14, 80, 22, WL);
+    for (const x of [-26, 26]) {
+      Pen.line(Pen.oval(x, -3, 8, 8, 18, 6, 0.05), { w: 2, col: accent, close: true, p });
+      trim([x - 3, -3, x + 3, -3], LIT, 2);
+    }
+    trim([-21, 14, 21, 14], WL, 2.5);
+    c.restore();
+    panel(69, -58, 70, 58, accent, '#2a2645');
+    trim([79, -43, 131, -43], COL.dark, 6);
+    sign('RETURN', 104, -18, 18, accent);
+    Pen.glow(-49, -72, 138, 65, 0.19 * p, '168,114,255');
+    return;
+  }
+  if (name === 'mart') {
+    // Old drinks machine and the outside fruit crates.
+    panel(-152, -116, 78, 116, '#f6b99b', '#592f43');
+    panel(-145, -107, 62, 27, '#ffe7b1', '#9d4d52');
+    sign('COLA', -114, -85, 26, '#fff4cb');
+    for (let y = -71; y < -34; y += 12) {
+      for (let x = -139; x < -102; x += 10) trim([x, y, x + 6, y], LIT, 4, x + y, 0.74);
+      bulb(-91, y);
+    }
+    trim([-132, -18, -96, -18], COL.dark, 9);
+    for (let x = -69; x < 46; x += 56) {
+      for (let i = 0; i < 15; i++) Pen.dot(x + 3 + hf(23 + i) * 43, -28 - hf(i + 6) * 16, 4.6, i % 3 ? '#ffa38a' : LIT, p * 0.86);
+      panel(x, -29, 53, 28, WL, '#352c33');
+      for (let j = 0; j < 2; j++) trim([x + 2, -19 + j * 9, x + 51, -19 + j * 9], LIT, 1.7, 21 + j, 0.57);
+    }
+  } else {
+    Pen.glow(104, -67, 51, 43, 0.38 * p, '255,86,94');
+    Pen.line(Pen.oval(104, -67, 31, 17, 22, 9, 0.05), { w: 2.4, col: '#ff9697', p, close: true });
+    sign('OPEN', 104, -60, 23, LIT);
+    Pen.glow(90, -229, 88, 57, 0.29 * p, COL.warm);
+    c.save();
+    c.translate(90, -223);
+    c.rotate(-0.35);
+    Pen.shape([-37, -19, 37, -19, 0, 29], { p, w: 3, col: LIT, fill: '#382331', seed: 8 });
+    trim([-38, -20, -24, -24, 12, -25, 38, -21], LIT, 5);
+    for (const [x, y] of [
+      [-17, -10],
+      [11, -14],
+      [2, 6]
+    ])
+      Pen.dot(x, y, 5.5, accent, p);
+    c.restore();
+  }
+  Pen.shape([-158, -146, 158, -146, 171, -112, -171, -112], { p, fill: '#171d35', w: 2, seed: 557 });
+  for (let i = -8; i <= 8; i++) {
+    const a = i * 20;
+    if (i % 2 === 0) Pen.hatch([a * 0.92 - 9, -145, a * 0.92 + 9, -145, a + 10, -113, a - 10, -113], { gap: 4, col: accent, w: 2.48, al: 0.78 * p });
+    PL([a - 10, -112, a - 9, -106, a, -102, a + 9, -106, a + 10, -112], p, { w: 1.5, seed: i + 10 });
+  }
 }
 function drawBoothFront(p) {
   const c = Pen.c;
@@ -198,7 +308,7 @@ function stepCat(dt) {
     noise('mrrp?', cat.x, -47);
     G.jess.gaze = { x: cat.x, y: -15, until: RT + 1.7 };
   }
-  const dest = n.cat ? v.x + 51 * v.f : cat.x;
+  const dest = n.cat ? v.x + 49 * (G.lock ? 1 : v.f) : cat.x;
   const dx = dest - cat.x;
   cat.moving = Math.abs(dx) > 2;
   if (cat.moving) {

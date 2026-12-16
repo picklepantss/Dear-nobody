@@ -20,6 +20,13 @@ function prepareCover() {
 function stepCover() {
   for (const a of [G.cleo, G.jess]) stepActor(a, Math.min(FDT, 0.05));
 }
+function enterFromCover() {
+  const { leaves, marks } = G.night;
+  const sketch = G.sketch;
+  startWalk(URLQ.has('night'));
+  Object.assign(G.night, { leaves, marks, cruise: true });
+  G.sketch = sketch;
+}
 function startWalk(late) {
   state = 'play';
   Music.start();
@@ -97,7 +104,11 @@ function renderTitle() {
   ctx.restore();
   label('friday, just after seven', W / 2, cy + sz * 0.85, Math.min(sz * 0.36, 36), LIT);
 
-  linkWord('open diary', W / 2, H - SAFE.b - Math.max(33, H * 0.079), clamp(W * 0.094, 28, 46), COL.green);
+  const p = G.night.leaves[0];
+  const teaser = p?.reply || (G.sketch ? 'now draw on me. i dare you.  – j' : 'draw in the sky. i’ll finish it.  – j');
+  const ty = H - SAFE.b - Math.max(75, H * 0.145);
+  label(teaser, W / 2, ty, clamp(W * 0.07, 21, 32), COL.blue, W * 0.9);
+  linkWord('start walking →', W / 2, H - SAFE.b - Math.max(33, H * 0.079), clamp(W * 0.094, 28, 46), COL.green);
   if (book.saved) diaryTab('last night');
   if (book.checkpoint) linkWord('continue', W / 2, SAFE.t + 28, 24, LIT, W * 0.3);
   soundTab();
@@ -115,15 +126,32 @@ function diaryTab(text = 'diary') {
 }
 function drawPageControls() {
   if (G.cue) drawCue();
+  drawCandid();
+  if (G.night.lookout) {
+    if (G.night.stay) linkWord('head home →', W / 2, H - SAFE.b - 34, 30, COL.green);
+    if (skyPages().length && !G.played) label('tap a drawing to hear it', W / 2, H - SAFE.b - (G.night.stay ? 78 : 34), 24, COL.blue);
+  } else if (!G.cue && !G.margin && !G.curfew) {
+    if (!G.lock) linkWord(G.night.cruise ? 'stop' : 'walk →', W - SAFE.r - 47, H - SAFE.b - 30, 26, COL.green, 78);
+    else if (canFlip()) linkWord('skip »', W - SAFE.r - 46, H - SAFE.b - 30, 23, COL.pencil, 74);
+  }
+  if (G.night.earbuds) drawBuds();
+  if (nearWater()) linkWord('slip through the gate', W / 2, H - SAFE.b - (W < 560 ? 62 : 30), 26, COL.blue);
   if (G.margin) drawMargin();
   diaryTab('diary');
+}
+function tyStart() {
+  return H - SAFE.b - Math.max(62, H * 0.11);
 }
 function pageDown(x, y, id) {
   const n = G.night;
   if (state === 'title') {
     if (book.checkpoint && Math.abs(x - W / 2) < Math.min(W * 0.15, 68) && y < SAFE.t + 56) return resumeWalk();
     if (book.saved && x > W - 112 - SAFE.r && y < SAFE.t + 56) openBook(true);
-    else startWalk(URLQ.has('night'));
+    else if (y > tyStart() || !penDown(x, y, id)) enterFromCover();
+    return true;
+  }
+  if (x > W - SAFE.r - 139 && x <= W - SAFE.r - 95 && y < SAFE.t + 56) {
+    snap();
     return true;
   }
   if (x > W - 95 - SAFE.r && y < SAFE.t + 56) {
@@ -132,22 +160,45 @@ function pageDown(x, y, id) {
   }
   if (G.margin) {
     marginDown(x, y, id);
-    return true;
+    if (G.margin.drag || G.margin.p.cross) return true;
   }
   if (n.water) {
     waterDown(x, y, id);
     return true;
   }
+  if (n.lookout && y > H - SAFE.b - 72) {
+    if (n.stay) n.stay = false;
+    return true;
+  }
+  if (n.earbuds && y > H - SAFE.b - 64) {
+    n.passBuds = true;
+    return true;
+  }
+  if (!G.margin && !G.cue && x > W - SAFE.r - 97 && y > H - SAFE.b - 59) {
+    if (!G.lock) toggleWalk();
+    else flipScene();
+    return true;
+  }
+  if (tapCandid(x, y)) return true;
+  if (penDown(x, y, id)) return true;
   if (G.cue) {
     activateCue();
     return true;
   }
+  if (!G.lock && poolTap(x, y)) return true;
   if (G.lock) return true;
-  return playStreet(...toWorld(x, y));
+  if (playStreet(...toWorld(x, y))) return true;
+  n.cruise = false;
+  return false;
 }
 function pageKey(code) {
   const n = G.night;
+  if (G.pen || G.margin?.drag) return true;
   if (book.open) {
+    if (book.page.key === 'snap' && code === 'KeyT') {
+      writeCaption();
+      return true;
+    }
     if (['Escape', 'KeyB', 'Enter'].includes(code)) closeBook();
     else if (!book.drag) {
       if (code === 'KeyZ') undoInk();
@@ -160,10 +211,10 @@ function pageKey(code) {
       if (code === 'ArrowLeft' || code === 'ArrowRight') changePage(book.index + (code === 'ArrowLeft' ? -1 : 1));
       if (code === 'ArrowDown' || code === 'ArrowUp')
         book.scroll = clamp(book.scroll + (code === 'ArrowUp' ? -1 : 1) * H * 0.55, 0, paperLayout().overflow);
-      if (code === 'Space') {
+      if (code === 'Space' && book.page.key !== 'snap') {
         const l = paperLayout();
         bookDown(l.x + 65 * l.k, l.y + 142 * l.k, -1);
-        bookMove(l.x + (book.page.width + 59) * l.k, l.y + 137 * l.k, -1);
+        bookMove(l.x + ((book.page.width || 275) + 59) * l.k, l.y + 137 * l.k, -1);
         bookUp(-1);
       }
     }
@@ -172,11 +223,19 @@ function pageKey(code) {
   if (state === 'title') {
     if (code === 'KeyC' && book.checkpoint) return resumeWalk();
     if (code === 'KeyB' && book.saved) openBook(true);
-    else if (code === 'Enter' || code === 'Space') startWalk(URLQ.has('night'));
+    else if (code === 'Enter' || code === 'Space') enterFromCover();
     return code !== 'KeyM';
+  }
+  if (code === 'KeyC') {
+    snap();
+    return true;
   }
   if (code === 'KeyB') {
     openBook();
+    return true;
+  }
+  if (G.curfew && code === 'Space') {
+    rewriteRule();
     return true;
   }
   if (G.margin && code === 'Space') {
@@ -193,10 +252,59 @@ function pageKey(code) {
     activateCue();
     return true;
   }
+  if (n.earbuds && code === 'Space') {
+    connectStreet(defaultWire());
+    return true;
+  }
+  if (n.earbuds && code === 'Enter') {
+    n.passBuds = true;
+    return true;
+  }
+  if (n.stay && code === 'Enter') {
+    n.stay = false;
+    return true;
+  }
+  if (code === 'KeyF') {
+    flipScene();
+    return true;
+  }
+  if (code === 'Enter' && !G.lock) {
+    toggleWalk();
+    return true;
+  }
+  if (code === 'KeyE' && nearWater()) {
+    enterPool();
+    return true;
+  }
   if (code === 'Space') {
     hopStreet();
     return true;
   }
   if (code === 'KeyE' && !G.lock && n.lou && Math.abs(n.lou.x - G.cleo.x) < 90) return petCat(n.lou.x, -10);
   return false;
+}
+
+function toggleWalk() {
+  G.night.cruise = !G.night.cruise;
+  G.target = G.ptr = null;
+  G.night.aim = null;
+}
+function canFlip() {
+  return G.lock && !G.night.lookout && !G.night.water && !G.night.finished && !G.night.earbuds && !G.margin && !G.cue && !G.curfew && G.cleo.born;
+}
+function flipScene() {
+  if (!canFlip()) return;
+  // Turn through the current piece of acting, stopping at the next invitation.
+  const sound = Snd.on;
+  Snd.on = false;
+  voStopAll();
+  try {
+    for (let i = 0; i < 60 * 45 && canFlip() && !book.open; i++) {
+      RT += 1 / 60;
+      update(1 / 60);
+    }
+  } finally {
+    Snd.on = sound;
+  }
+  Snd.sfx('page');
 }

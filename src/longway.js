@@ -129,7 +129,7 @@ function stepWater() {
       }
     }
 }
-function renderWater() {
+function renderWater(forPrint) {
   const p = G.night.water,
     gap = Math.min(178, W * 0.265, H * 0.25);
   Pen.boil = Math.floor(RT * 3);
@@ -157,6 +157,8 @@ function renderWater() {
     });
   }
   poolEdge(p, gap);
+  if (forPrint) return;
+  cameraTab();
   label('drag a finger through the water', W / 2, SAFE.t + Math.max(65, H * 0.16), Math.min(35, W * 0.07), COL.chalk);
   linkWord('shoes on', W / 2, H - SAFE.b - 32, 29, LIT);
   diaryTab();

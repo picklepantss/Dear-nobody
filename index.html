@@ -12,23 +12,28 @@ body{background:#202237;overflow:hidden;overscroll-behavior:none;touch-action:no
 #game{position:fixed;inset:0;display:block;width:100%;height:100%;outline:none;touch-action:none}
 #safe{position:fixed;inset:0;pointer-events:none;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .pre{position:absolute;opacity:0;font:20px "Nanum Pen Script"}
+#caption{position:fixed;z-index:1;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(80vw,430px);padding:8px 12px;background:#fff4da;color:#302640;border:none;border-bottom:2px solid #bd4e62;outline:4px solid #292039;font:26px "Nanum Pen Script",cursive;touch-action:manipulation;user-select:text;-webkit-user-select:text}
 </style>
 </head>
 <body>
-<canvas id="game" tabindex="0" aria-label="Dear Nobody, one evening. Cleo walks to her best friend Jess's house. Touch the street and Cleo walks there (or use the arrow keys). Press Enter to start. B opens the diary. Draw on faces or cross out a line. Space strikes a line, arrows turn pages, Z undoes, E erases, S saves a page, Enter returns. P pauses, M toggles sound, C continues a walk."></canvas>
+<canvas id="game" tabindex="0" aria-label="Dear Nobody, one evening. Cleo walks to her best friend Jess's house. Touch the street and Cleo walks there (or use the arrow keys). Press Enter to start walking or stop. Draw in the sky and Jess finishes your doodle. F flips past a scene. Press C to take a photo and T to write a caption on it. B opens the diary. Draw on faces or cross out a line. Space strikes a line, arrows turn pages, Z undoes, E erases, S saves a page, Enter returns. P pauses, M toggles sound, C continues a walk."></canvas>
+<input id="caption" type="text" maxlength="48" placeholder="write a caption…" aria-label="Write a caption" enterkeyhint="done" hidden>
 <div id="safe"></div><span class="pre">dear nobody</span>
-<script src="data/vo4-durations.js?v=ink4"></script>
-<script src="src/chalk.js?v=ink4"></script>
-<script src="src/sound.js?v=ink4"></script>
-<script src="src/cast.js?v=ink4"></script>
-<script src="src/world.js?v=ink4"></script>
-<script src="src/story.js?v=ink4"></script>
-<script src="src/block.js?v=ink4"></script>
-<script src="src/night.js?v=ink4"></script>
-<script src="src/longway.js?v=ink4"></script>
-<script src="src/diary.js?v=ink4"></script>
-<script src="src/pages.js?v=ink4"></script>
-<script src="src/interlude.js?v=ink4"></script>
-<script src="src/main.js?v=ink4"></script>
+<script src="data/vo4-durations.js?v=almost9"></script>
+<script src="src/chalk.js?v=almost9"></script>
+<script src="src/sound.js?v=almost9"></script>
+<script src="src/cast.js?v=almost9"></script>
+<script src="src/world.js?v=almost9"></script>
+<script src="src/story.js?v=almost9"></script>
+<script src="src/block.js?v=almost9"></script>
+<script src="src/night.js?v=almost9"></script>
+<script src="src/longway.js?v=almost9"></script>
+<script src="src/diary.js?v=almost9"></script>
+<script src="src/scribbles.js?v=almost9"></script>
+<script src="src/overlook.js?v=almost9"></script>
+<script src="src/photos.js?v=almost9"></script>
+<script src="src/pages.js?v=almost9"></script>
+<script src="src/interlude.js?v=almost9"></script>
+<script src="src/main.js?v=almost9"></script>
 </body>
 </html>

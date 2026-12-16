@@ -3,11 +3,16 @@
 const WALK_KEY = 'dear-nobody.pencil.v2';
 try {
   const save = JSON.parse(localStorage.getItem(WALK_KEY));
-  if (Array.isArray(save?.pages) && Array.isArray(save.passed) && save.x >= 1830 && save.x < 5480) book.checkpoint = save;
+  if (Array.isArray(save?.pages) && Array.isArray(save.passed) && save.x >= 1830 && save.x < 5640) book.checkpoint = save;
 } catch {}
 function saveWalk() {
   const n = G.night;
-  if (!n.active || n.finished || G.lock || G.cleo.x >= 5480) return;
+  if (!n.active || n.finished) return;
+  // Edits made mid-scene belong to the last safe position on this same walk.
+  if (G.lock || G.cleo.x >= 5640) {
+    if (book.checkpoint?.pages === n.leaves) persistWalk();
+    return;
+  }
   book.checkpoint = {
     x: Math.max(1830, G.cleo.x),
     passed: G.triggers.filter(t => t.fired).map(t => t.x),
@@ -17,7 +22,8 @@ function saveWalk() {
     cat: n.cat,
     wet: n.wet,
     confessed: n.confessed,
-    soaked: n.soaked
+    soaked: n.soaked,
+    ordered: n.ordered
   };
   persistWalk();
 }
@@ -40,7 +46,7 @@ function resumeWalk() {
   Music.start();
   newGame();
   skipTo('story');
-  for (const t of G.triggers) t.fired = s.passed.includes(t.x);
+  for (const t of G.triggers) t.fired = t.x <= s.x || s.passed.includes(t.x);
   for (const it of ITEMS) if (it.x0 < s.x + REACH) it.r = 1;
   G.cleo.x = s.x;
   G.jess.x = s.x - 43;
@@ -52,9 +58,12 @@ function resumeWalk() {
     cat: s.cat,
     wet: s.wet,
     confessed: s.confessed,
-    soaked: s.soaked
+    soaked: s.soaked,
+    ordered: s.ordered ?? s.x > 3650,
+    cruise: true
   });
   syncSong(s.pages.find(p => p.key === 'bus'));
+  if (s.x > 4970) G.S.rain = 0;
   walkOn();
   camNow();
   Snd.sfx('page');
@@ -62,6 +71,7 @@ function resumeWalk() {
 }
 function pauseGame() {
   if (G.paused) return;
+  cancelPen();
   G.ptr = null;
   if (G.margin) G.margin.drag = null;
   if (!G.lock) G.target = null;
@@ -80,10 +90,10 @@ function backToCover() {
   prepareCover();
 }
 function skipOpening() {
-  const { leaves, marks } = G.night;
+  const { leaves, marks, cruise } = G.night;
   resumeGame();
   startWalk(true);
-  Object.assign(G.night, { leaves, marks });
+  Object.assign(G.night, { leaves, marks, cruise });
 }
 function pauseMark() {
   if (state !== 'play') return;
@@ -107,7 +117,7 @@ function drawPause() {
     h = H - SAFE.t - SAFE.b,
     sz = clamp(h * 0.049, 20, 31),
     x = W / 2;
-  const tips = ['hold the street to walk', 'open the diary with B', 'scribble on a line or a face'];
+  const tips = ['walk or stop with enter', 'draw in the sky or on a face', 'diary • B      skip ahead • F'];
   label('intermission', x, SAFE.t + h * 0.115, sz * 1.65, LIT);
   tips.forEach((tip, i) => label(tip, x, SAFE.t + h * (0.255 + i * 0.085), sz, COL.chalk));
   pauseChoices().forEach(({ name, y }, i) => linkWord(name, x, y, sz * 1.1, i === 0 ? COL.green : COL.blue));
@@ -117,10 +127,11 @@ function drawPause() {
 // Small actions are invitations. The scene keeps going if the player is just watching.
 function* invite(text, point, seconds) {
   const cue = (G.cue = { text, point, until: RT + seconds });
-  yield until(() => cue.hit || RT >= cue.until);
+  yield until(() => cue.hit || (RT >= cue.until && !G.pen));
   G.cue = null;
 }
-function activateCue() {
+function activateCue(xy) {
+  if (xy && !G.cleo.paper) G.cueTrail = { xy, at: RT };
   G.cue.hit = true;
   Snd.sfx('flick');
 }

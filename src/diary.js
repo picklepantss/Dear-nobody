@@ -1,6 +1,15 @@
 'use strict';
 // The sentences are Cleo's. The person who gets the blue pen disagrees.
 const MEMORIES = {
+  snap: ['', '', 'draw on your print or tap the caption'],
+  curfew: [
+    'he said to be home by',
+    'nine.',
+    'try changing the time',
+    'he meant my watch.  - j',
+    'ten. he said that’s fine.  - j',
+    'no witnesses.  - j'
+  ],
   angels: [
     "i promised i'd draw jess",
     'like an angel.',
@@ -12,7 +21,7 @@ const MEMORIES = {
   late: [
     'i waited outside for',
     'two whole minutes.',
-    'two? cross that out.',
+    'two? scratch that out.',
     'you counted??  - j',
     'okay. possibly forty.  - j',
     'i was looking for my other foot.  - j'
@@ -34,7 +43,7 @@ const MEMORIES = {
     "you're going in next.  - j"
   ],
   booth: [
-    'four tries at the arcade.',
+    'at the arcade, we got',
     'one normal picture.',
     'ruin the picture',
     'grandma gets a copy.  - j',
@@ -44,13 +53,13 @@ const MEMORIES = {
   pizza: [
     'he waved at me. i was',
     'completely normal.',
-    'cross it out if she panicked',
+    'scratch that out to hide behind jess',
     'sure. then you waved at a bin.  - j',
     'she hid behind me.  - j',
     'he saw you anyway.  - j'
   ],
   water: [
-    'we sat by the deep end.',
+    'the gate was open.',
     'we stayed dry.',
     'cross out the line to get in',
     'still got our shoes on.  - j',
@@ -92,14 +101,6 @@ function turnTo(key) {
   }
   return p;
 }
-function* turnLeaf(key, show = false) {
-  const p = turnTo(key);
-  if (show) {
-    openBook();
-    yield until(() => !book.open);
-  }
-  return p;
-}
 function keepPage() {
   if (book.old || G.night.finished) {
     book.saved = book.pages;
@@ -108,11 +109,12 @@ function keepPage() {
     } catch {
       book.noStorage = true;
     }
-  } else if (G.night.active && !G.lock) saveWalk();
+  } else if (G.night.active) saveWalk();
 }
 function openBook(old = false) {
   if (book.open) return;
-  if (!old) turnTo(G.night.chapter);
+  G.pen = null;
+  const current = old ? null : turnTo(G.night.chapter);
   book.open = true;
   book.old = old;
   book.pages = old ? book.saved : G.night.leaves;
@@ -123,7 +125,7 @@ function openBook(old = false) {
   if (G.margin) G.margin.drag = null;
   if (!G.lock) G.target = null;
   if (G.night.water) G.night.water.pointer = null;
-  changePage(old ? 0 : book.pages.length - 1);
+  changePage(old ? 0 : book.pages.indexOf(current));
   if (!old && G.night.finished) keepPage();
 }
 function changePage(i) {
@@ -136,7 +138,14 @@ function changePage(i) {
   book.drag = null;
   book.scroll = 0;
   const k = book.page.key;
+  if (k === 'snap') {
+    book.actors = [];
+    negative(book.page);
+    Snd.sfx('page');
+    return;
+  }
   const [v, j, face, grin] = {
+    curfew: ['wave', 'talk', 'wide', 'smug'],
     angels: ['look', 'slouch', 'soft', 'grin'],
     late: ['roll', 'skid', 'dead', 'panic'],
     flyer: ['hero', 'talk', 'smug', 'flat'],
@@ -166,7 +175,7 @@ function closeBook() {
       kick(G.jess, 0.14);
       G.jess.gaze = { who: G.cleo, until: RT + 1.5 };
     }
-    if (!G.night.water) G.hint = { text: 'hold to walk  →', after: RT + 1.3, done: () => G.cleo.moving };
+    if (!G.night.water && !G.night.cruise) G.hint = { text: 'hold to walk  →', after: RT + 1.3, done: () => G.cleo.moving };
   }
 }
 function stepBook(dt) {
@@ -282,6 +291,7 @@ function lettering(c, text, x, y, size, color, max = 388) {
   c.fillText(text, x, y, max);
 }
 function drawSheet(c, exporting) {
+  if (book.page.key === 'snap') return printShot(c, book.page, exporting);
   const p = book.page,
     words = MEMORIES[p.key],
     age = exporting ? 9 : book.time - book.reply;
@@ -308,7 +318,8 @@ function drawSheet(c, exporting) {
   }
   const ink = '#302640';
   lettering(c, p.key === 'home' ? '9:16 pm' : 'friday, july 14', 53, 51, 30, ink);
-  lettering(c, '— ' + (book.index + 1) + ' —', 372, 50, 24, PENS[0], 82);
+  if (p.ten) lettering(c, 'plenty of time.  – j', 164, 54, 25, PENS[1], 194);
+  if (!p.figures?.length || p.skyline) lettering(c, '— ' + (book.index + 1) + ' —', 372, 50, 24, PENS[0], 82);
   lettering(c, words[0], 54, 112, 36, ink);
   c.font = '40px ' + HAND;
   const width = (p.width = Math.min(386, c.measureText(words[1]).width));
@@ -344,7 +355,20 @@ function drawSheet(c, exporting) {
     c.fillStyle = '#fff6ca99';
     c.fillRect(53 + r() * 386, 198 + r() * 173, 2, 2);
   }
-  drawKeepsake(c, p, r);
+  if (p.skyline) {
+    valley(c, 53, 251, 386, 194, book.time, 0);
+    const fs = skyPages({ leaves: book.pages }).slice(-7);
+    fs.forEach((f, i) =>
+      drawFigure(
+        c,
+        f,
+        246 + (i - (fs.length - 1) / 2) * Math.min(52, 349 / fs.length),
+        222 + Math.sin(i * 4) * 4,
+        Math.min(36, 270 / fs.length),
+        book.time
+      )
+    );
+  } else drawKeepsake(c, p, r);
   if (p.key === 'booth')
     for (let x = 54; x < 444; x += 29) {
       c.fillStyle = '#db9cad36';
@@ -367,6 +391,15 @@ function drawSheet(c, exporting) {
     Pen.k = Pen.base.a;
     drawActor(a);
     c.restore();
+    const scribbles = p.portraits?.[a.id];
+    if (scribbles) {
+      const h = headAt(a);
+      c.save();
+      c.translate(h.x, h.y);
+      c.scale(2.15, 2.15);
+      for (const s of scribbles) inkLine(c, s.xy, CHALK_INK[s.ink], 1.9);
+      c.restore();
+    }
   }
   Object.assign(Pen, prev);
   if (p.key === 'bus') {
@@ -400,6 +433,11 @@ function drawSheet(c, exporting) {
     c.restore();
   }
   if (p.key === 'home' && p.cat) lettering(c, '+ lou', 364, 491, 23, PENS[2]);
+  if (p.figures?.length && !p.skyline) {
+    const fs = p.figures;
+    const span = Math.min(58, 202 / fs.length);
+    for (const [i, f] of fs.entries()) drawFigure(c, f, 411 - (fs.length - i - 1) * span, 40, Math.min(span * 0.68, 39), book.time, 1, true);
+  }
   for (const stroke of p.strokes) {
     const color = stroke.cord || stroke.who != null ? CHALK_INK[stroke.ink] : PENS[stroke.ink];
     inkLine(c, stroke.xy, color, 3.8);
@@ -469,7 +507,18 @@ function bookDown(x, y, id) {
   const [a, b] = pagePoint(x, y);
   if (a < 0 || a > 470 || b < 0 || b > 608) return;
   const p = book.page;
-  book.undo.push(structuredClone({ strokes: p.strokes, removed: p.removed, retort: p.retort, returnTo: p.returnTo, reply: p.reply, cross: p.cross }));
+  if (p.key === 'snap' && b >= 483 && b <= 532) return writeCaption();
+  book.undo.push(
+    structuredClone({
+      portraits: p.portraits,
+      strokes: p.strokes,
+      removed: p.removed,
+      retort: p.retort,
+      returnTo: p.returnTo,
+      reply: p.reply,
+      cross: p.cross
+    })
+  );
   if (book.undo.length > 20) book.undo.shift();
   const stroke = { ink: book.ink, xy: [] };
   book.drag = { id, stroke, rub: book.rub, length: 0 };
@@ -510,7 +559,7 @@ function bookMove(x, y, id) {
   for (let j = 1; j <= steps; j++) {
     const px = lerp(x0, a, j / steps),
       py = lerp(y0, b, j / steps);
-    if (px > 48 && px < 62 + (p.width || 300) && py > 118 && py < 171) {
+    if (p.key !== 'snap' && px > 48 && px < 62 + (p.width || 300) && py > 118 && py < 171) {
       d.hit = true;
       if (d.rub) {
         p.removed = true;
@@ -519,6 +568,12 @@ function bookMove(x, y, id) {
     }
     if (d.rub) {
       p.strokes = p.strokes.filter(s => !grazes(s.xy, px, py, 16));
+      if (p.portraits)
+        for (const actor of book.actors) {
+          const h = headAt(actor);
+          const marks = p.portraits[actor.id];
+          if (marks) p.portraits[actor.id] = marks.filter(s => !grazes(s.xy, (px - h.x) / 2.15, (py - h.y) / 2.15, 7.5));
+        }
       if (py > 505 && py < 562 && p.reply) {
         d.cheek = true;
         p.reply = null;
@@ -539,6 +594,10 @@ function bookUp(id) {
     words = MEMORIES[p.key],
     xy = d.stroke.xy;
   if (!xy.length) return;
+  if (p.key === 'snap') {
+    keepPage();
+    return;
+  }
   const [x, y] = xy;
   const who = x < 240 ? 0 : 1;
   const h = headAt(book.actors[who]);
@@ -609,11 +668,12 @@ function revenge(who, horns) {
   p.retort = paths.map(xy => xy.map((v, i) => v + (i % 2 ? h.y : h.x)));
 }
 function syncMarks() {
-  if (book.old) return;
+  if (book.old || book.page.key === 'snap') return;
   const p = book.page;
   if (p.key === 'bus') syncSong(p);
   for (const [i, a] of book.actors.entries()) {
     const lines = p.strokes.filter(s => s.who === i).map(s => ({ xy: s.mark, ink: s.ink }));
+    lines.push(...(p.portraits?.[a.id] || []));
     if (p.returnTo === i && p.retort) {
       const h = headAt(a);
       for (const xy of p.retort) lines.push({ xy: xy.map((v, j) => (v - (j % 2 ? h.y : h.x)) / 2.15), ink: 1 });
@@ -656,7 +716,8 @@ function drawCord() {
     const dx = xy[i] - lerp(xy[0], xy.at(-2), f),
       dy = xy[i + 1] - lerp(xy[1], xy.at(-1), f);
     const x = lerp(start.x, end.x, f) + dx * 0.16 * (start.x < end.x ? 1 : -1);
-    path.push(x, lerp(start.y, end.y, f) + 6 + dy * 0.21 + sway * (8 + Math.sin(RT * 5 + f) * 2));
+    const drop = Math.sqrt(sway) * (22 + Math.sin(RT * 5 + f) * 2);
+    path.push(x, lerp(start.y, end.y, f) + 6 + dy * 0.18 + drop);
   }
   inkLine(ctx, path, '#161529', 3);
   inkLine(ctx, path, CHALK_INK[s.ink], 1.65);
@@ -676,8 +737,10 @@ function wearInk(a) {
   ctx.scale(s, s);
   ctx.rotate(Math.atan2(a.headM.b * a.f, a.headM.a * a.f));
   for (const stroke of mark.lines) {
-    inkLine(ctx, stroke.xy, '#1a172a', 3.6);
-    inkLine(ctx, stroke.xy, CHALK_INK[stroke.ink], 2.22);
+    const f = stroke.counter && G.counter?.id === a.id ? clamp((RT - G.counter.at) * 1.9, 0, 1) : 1;
+    if (f > 0 && f < 1) penSound(6, false);
+    inkLine(ctx, stroke.xy, '#1a172a', 3.6, f);
+    inkLine(ctx, stroke.xy, CHALK_INK[stroke.ink], 2.22, f);
   }
   ctx.restore();
 }
@@ -803,6 +866,7 @@ function marginUp(id) {
     keepPage();
     return;
   }
+  if (p.key === 'late') G.scribbled = RT;
   p.cross = true;
   p.reply = MEMORIES[p.key][4];
   m.writtenAt = RT;
